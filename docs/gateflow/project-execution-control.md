@@ -732,6 +732,45 @@
   checks, then enter `draft-PR-pass` and `final closeout`. No merge, approval,
   mark-ready, reviewer request, external comment or issue mutation is
   authorized.
+- Final push passed: controller bookkeeping head
+  `c47f4b50c9eaf09a13eb4c9a9ae036b40fdefd7f` equals the remote branch and
+  `refs/pull/56/head`. Draft PR #56 is OPEN/Draft, `MERGEABLE`, and has no
+  reviewer request, approval or GitHub review.
+- Exact-head hosted CI run `46168033172` completed SUCCESS on `c47f4b50`:
+  `java-runtime` passed in 1h10m32s and `contract-regressions` passed in 31s.
+  PR merge state advanced to `CLEAN`. This is a truthful hosted result for the
+  reviewed/final docs head.
+- `draft-PR-pass` is accepted: all plan, implementation, code, aggregate and PR
+  reviews/fixes/re-reviews exist; A-F01 and B-F02 are closed; B-F01 and
+  A-R1-F01 retain owners/destinations; the accepted PR-review checkpoint is
+  pushed; exact local/remote/PR heads match; and hosted CI is green.
+- Final closeout summary:
+  `docs/gateflow/pa44-operations-trial-policy-read-final-closeout.md`,
+  6,970 bytes / SHA256
+  `bb5f37abb835c3a55f5cfc17e1962228558819412763505b850ca237ef89c7f4`.
+  It records delivered behavior, 1977-test and packaged-JAR/Hosted-CI evidence,
+  frozen-input/no-schema/ACL proof, review history, complete finding status,
+  namespace reconciliation, residual owners/destinations, Draft PR URL,
+  issue-not-applicable status and the post-merge next entry.
+- Residual-risk reconciliation is complete:
+  B-F01 budget timing and CODE-B-F2 cursor/controller duplication go to the
+  boundary-normalization/performance owner; A2-F01 and profile-conditioned
+  controller hardening go to Backend/Test Maintenance; R1 and the F-01
+  namespace bookkeeping go to the next boundary-normalization ledger pass;
+  R2/R4 go to Backend/Database; R5 goes to Backend/Test Maintenance; cursor
+  custody/rotation, TLS, provisioning and live acceptance remain
+  Security/Operations/Platform. No unclassified residual remains.
+- Work unit status: `PA44-operations-trial-policy-read-foundation` is
+  **completed at `final closeout pass`**. Draft PR #56 remains OPEN/Draft at
+  `https://github.com/zh94695424/one-call/pull/56`; no merge, approval,
+  mark-ready action, reviewer request, external comment, issue mutation or
+  branch deletion was performed.
+- Post-merge next entry: after the user merges PR #56, fetch updated `main`,
+  confirm the merge commit, create a fresh managed worktree and `codex/` branch
+  from that merge commit, preserve prior worktrees/private helpers, reread this
+  Control and applicable design sources, and perform a fresh Phaseflow goal
+  confirmation for the next user-approved ONECALL work unit. The unmerged PA44
+  branch and authorization must not be reused.
 
 ## Active resume checkpoint - PA43
 
