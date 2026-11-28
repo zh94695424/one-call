@@ -44,6 +44,50 @@
   push, PR action, merge, approval, ready action, reviewer request or external
   comment is authorized by this checkpoint.
 
+### PA44 operations trial-policy read foundation - goal confirmation accepted
+
+- The user confirmed the binding work unit
+  `PA44-operations-trial-policy-read-foundation` on 2026-11-28. Type:
+  employee-facing read-only API feature.
+- Binding capability: implement only
+  `GET /api/v1/operations/trial-policies` /
+  `listOperationsTrialPolicies`.
+- Binding authority: trusted employee session with current database authority
+  for ACTIVE `ADMIN` or `OPS`; no customer-session reuse and no privilege
+  widening.
+- Binding contract: `cursor` plus `limit`; no filters; stable
+  `versionNo desc, policyVersionId desc` ordering; `TrialPolicyPage` with
+  `items`, `nextCursor`, `hasMore`; exact `TrialPolicySummary` projection only:
+  `policyVersionId`, `campaignKey`, `versionNo`, `grantedSeconds`, `validDays`,
+  `enabled`, schema-permitted `publishedAt`, and `revision`. Publisher identity,
+  raw snapshots and internal credentials are never returned.
+- Binding database boundary: reuse the existing Operations read-only
+  transaction, pool and role context with `entitlement_metering_role`; read
+  only `entitlement_metering.trial_policy_version`. Preserve V001-V020,
+  OpenAPI, docs12/14/15/17 and the PA25 role/membership graph. No migration,
+  grant, role, pool or index should be added unless the plan proves the
+  existing path cannot execute; any such discovery is a scope stop.
+- Success signal: HTTP/PostgreSQL 16 tests prove ADMIN/OPS versus forbidden
+  roles, cursor tamper/filter/endpoint binding, exact limit validation, stable
+  paging and ordering, exact 8-field maximum summary projection,
+  read-only role restoration, zero business/audit/Outbox/idempotency writes,
+  and green existing regressions and architecture guards.
+- Non-goals: the four trial-policy create/replace/publish/disable operations,
+  `R-A0-O20-PUBLISHER` resolution, trial reissue or grant mutation, frontend,
+  audit APIs, cache/search/read models, new contract fields or filters, schema
+  changes, and unrelated refactoring.
+- Direct evidence: OpenAPI operation O12 is frozen at
+  `api/openapi/onecall-v1.openapi.yaml:1851`; no Java controller or service
+  implements `listOperationsTrialPolicies`.
+  `V006__trial_entitlement_issuance_reservation_usage.sql:20` defines
+  `trial_policy_version`, and the existing `OperationsReadContext.Role.TRIAL`
+  already scopes reads through `entitlement_metering_role`, which has the
+  required table SELECT grant. The read-only slice avoids the create-time
+  `R-A0-O20-PUBLISHER` blocker for `published_by_employee_id`.
+- Current gate / next entry point: `plan`. After the plan artifact returns,
+  adjudicate it and dispatch independent plan review to Reviewer A and Reviewer
+  B before any implementation.
+
 ## Active resume checkpoint - PA43
 
 ### PA43 operations order read foundation - goal confirmation accepted
