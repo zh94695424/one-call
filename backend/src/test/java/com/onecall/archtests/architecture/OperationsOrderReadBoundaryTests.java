@@ -96,7 +96,8 @@ public final class OperationsBoundaryFilter implements Filter {
                 || path.matches("/api/v1/operations/ivr-sessions/[^/;%]+")
                 || path.matches("/api/v1/operations/subjects/[^/;%]+")
                 || "/api/v1/operations/orders".equals(path)
-                || path.matches("/api/v1/operations/orders/[^/;%]+"));
+                || path.matches("/api/v1/operations/orders/[^/;%]+")
+                || "/api/v1/operations/trial-policies".equals(path));
 """;
     private static final String EXPECTED_SUFFIX = """
         boolean catalog = "POST".equals(request.getMethod()) && path != null
@@ -213,7 +214,8 @@ public final class OperationsBoundaryFilter implements Filter {
                 || operationsPath.matches("/api/v1/operations/ivr-sessions/[^/;%]+")
                 || operationsPath.matches("/api/v1/operations/subjects/[^/;%]+")
                 || "/api/v1/operations/orders".equals(operationsPath)
-                || operationsPath.matches("/api/v1/operations/orders/[^/;%]+"))
+                || operationsPath.matches("/api/v1/operations/orders/[^/;%]+")
+                || "/api/v1/operations/trial-policies".equals(operationsPath))
                 && (request.getContextPath() + operationsPath).equals(request.getRequestURI())) {
             chain.doFilter(request, response);
             return;
@@ -221,12 +223,13 @@ public final class OperationsBoundaryFilter implements Filter {
 """;
     private static final String EXPECTED_NO_ERROR_DELTA = EXPECTED_PREFIX + BASELINE_ERROR + EXPECTED_BETWEEN + EXPECTED_READ + EXPECTED_SUFFIX;
     private static final String EXPECTED_PROBE_REQUIRED_ERROR_DELTA = EXPECTED_PREFIX + EXPECTED_REQUIRED_ERROR + EXPECTED_BETWEEN + EXPECTED_READ + EXPECTED_SUFFIX;
-    private static final String EXPECTED_NO_ERROR_DELTA_SHA256 = "9b1515baa01e2c5bf47a50828e5365094e66304a41d83829d152ab752fbc80ec";
-    private static final String EXPECTED_PROBE_REQUIRED_ERROR_DELTA_SHA256 = "9818a08d947121c36b2303ff6d054aad6d66935e0cb39f846d12deb2a5b99146";
+    private static final String EXPECTED_NO_ERROR_DELTA_SHA256 = "3aba194a5f5ce6ab8e622ae04570c525d199470bbd1a7ffb323e813669d49a5a";
+    private static final String EXPECTED_PROBE_REQUIRED_ERROR_DELTA_SHA256 = "6ed8e23abc05cc51bd5efa3340a32d0696bc08ecd120cfff7129bc861f117fea";
     private static final List<String> READ_ROUTES = List.of("/api/v1/operations/subjects", "/api/v1/operations/activations",
             "/api/v1/operations/ivr-sessions", "/api/v1/operations/catalog/products", "/api/v1/operations/catalog/products/[^/;%]+",
             "/api/v1/operations/ivr-sessions/[^/;%]+", "/api/v1/operations/subjects/[^/;%]+",
-            "/api/v1/operations/orders", "/api/v1/operations/orders/[^/;%]+");
+            "/api/v1/operations/orders", "/api/v1/operations/orders/[^/;%]+",
+            "/api/v1/operations/trial-policies");
     private static final List<String> COMMAND_ROUTES = List.of("/api/v1/operations/catalog/versions/[^/;%]+/(publications|offsales)",
             "/api/v1/operations/subjects/[^/;%]+/(suspensions|resumptions)", "/api/v1/operations/catalog/versions",
             "/api/v1/operations/catalog/versions/[^/;%]+/draft");
@@ -526,8 +529,8 @@ public final class OperationsBoundaryFilter implements Filter {
         customerGuard(customer);
         for (String mutant : List.of(customer.replace("if (\"GET\".equals(request.getMethod()) && operationsPath", "if (\"POST\".equals(request.getMethod()) && operationsPath"),
                 customer.replace(CUSTOMER_EXPECTED_GET.strip(), CUSTOMER_EXPECTED_GET.strip().replace(
-                        "|| operationsPath.matches(\"/api/v1/operations/orders/[^/;%]+\"))",
-                        "|| operationsPath.matches(\"/api/v1/operations/orders/[^/;%]+\") || operationsPath.matches(\"/api/v1/operations/orders/extra/[^/;%]+\"))")),
+                        "|| operationsPath.matches(\"/api/v1/operations/orders/[^/;%]+\")",
+                        "|| operationsPath.matches(\"/api/v1/operations/orders/[^/;%]+\") || operationsPath.matches(\"/api/v1/operations/orders/extra/[^/;%]+\")")),
                 customer.replace("String operationsPath =", "String unused = \"/api/v1/operations/orders\"; String operationsPath ="),
                 customer.replace("problems.notFound(response, traceId)", "problems.notFound(response, UUID.randomUUID())")))
             assertThatThrownBy(() -> customerGuard(mutant)).isInstanceOf(AssertionError.class);
