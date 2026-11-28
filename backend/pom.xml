@@ -228,6 +228,8 @@
                 <include>**/CustomerOrderReadPrivilegesIT.java</include>
                 <include>**/OperationsOrdersReadIT.java</include>
                 <include>**/OperationsOrderReadRoleLeastPrivilegeIT.java</include>
+                <include>**/OperationsTrialPoliciesReadIT.java</include>
+                <include>**/OperationsTrialPolicyReadRoleLeastPrivilegeIT.java</include>
               </includes>
               <failIfNoTests>true</failIfNoTests>
             </configuration>

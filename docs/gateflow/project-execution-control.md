@@ -332,6 +332,130 @@
   source/CI/XML/JAR/firewall checks and frozen-input proof. No commit, push, PR,
   merge, approval, ready action, reviewer request or external comment is
   authorized in the implementation dispatch.
+- Implementation S1 author / Qwen4 Max task
+  `pa44-s1-implementation-qwen4max-20261128-01` exited 0 after writing exactly
+  the 33 product/test/build/doc paths and
+  `docs/gateflow/pa44-operations-trial-policy-read-s1-implementation.md`.
+  Its workspace-write child environment blocked Tomcat/Docker sockets, so it
+  correctly reported runtime acceptance blocked rather than fabricating green.
+  A same-provider full-access validation continuation
+  `pa44-s1-validation-qwen4max-20261128-01` exited 0 after 267 valid JSONL
+  events with one completion and no failed/error events. It found and repaired
+  two in-allowlist test defects, then completed all runtime checks.
+- Final S1 validation: focused suites 45/45; sibling guards 130/130; clean full
+  `container-smoke verify` BUILD SUCCESS in 1h16m with Surefire 1241 and Failsafe
+  785, zero failures/errors/skips; 137/50 XML; verbatim source=CI=POM=XML passed
+  (187/2026; annotations 2027; POM 50); JAR parity/dependency firewall passed
+  with 116 probes; default/web JAR smoke passed 264 probes plus 18 exact
+  trial-policies HTTP probes; EXPLAIN captured bounded Seq Scan + top-N Sort;
+  V001–V020/OpenAPI/docs12/14/15/17/PA25 remain byte-frozen. Evidence artifact:
+  525 lines / 34,815 bytes / SHA256
+  `de3d6323c586942337b24f5d38ec50c2256b5c8fdc24bd580cd7f1d8588704d5`.
+- Frozen code-review target: baseline HEAD
+  `cae18d5333c6d174cbd9faa490d4504fab04582f`, 34-path LF manifest SHA256
+  `89fc875a3c5950603cbf9e2dc1bf8c08bf1c19bd89b62365cac1de258d27d426`, and
+  binary patch SHA256
+  `5be39e4b0f4d02360dff14cdf87c8ba08b70e8e303695b4dcfd5b646139ac0e4`.
+  Both reviewers received identical isolated worktrees created from the same
+  base and patch and could not read the peer artifact.
+- Code review A / DeepSeek task `pa44-code-review-a-ds-20261128-01` exited 0
+  with valid success JSON, empty stderr and artifact
+  `docs/reviews/code-review-20261128-181522.md`: 33,332 bytes / SHA256
+  `d809a0e45e2da95a0975e3282a4de76c0531264a9340b648542efa3209792a75`.
+  Conclusion APPROVE-WITH-FINDINGS / NO BLOCKER with four Low test-strength
+  findings and no correctness/security/ownership defect.
+- Code review B / Qwen3.8 Flash task
+  `pa44-code-review-b-qwen38flash-20261128-01` exited 0 after 338 valid JSONL
+  events with one completion and no failed/error events. Artifact
+  `docs/reviews/code-review-20261128-182441.md`: 26,665 bytes / SHA256
+  `dd5a2836e92fd4a9de52cdbf6709d6ee7131488c19f595f7a42413c753f6d7f6`.
+  Conclusion pass-with-risks, one Medium mutable-digest defect, one Low
+  architecture duplication observation, and one Low sentinel-test gap.
+- Code-review adjudication. `accepted` for bounded code fix:
+  1. Make `EMPTY_FILTER_DIGEST` immutable to callers and return a defensive
+     clone from an accessor; pin its exact
+     `2ce47f64b12b4e9b7568a56fa0f1b52deef1af31405025bc34ef513552e3712f`
+     value and prevent encode/decode self-reference mutation (B-F1/A-F3).
+  2. Behaviorally or structurally prove all seven 5-second budget checkpoints,
+     especially post-parse, pre-owner-fetch and pre-return (A-F1).
+  3. Pin the sentinel contract: a non-order-invalid sentinel does not invalidate
+     page 1 or leak into items; when later emitted it fails `INTERNAL`; prevent
+     reordering the whole-row validation from silently changing paging (A-F2/
+     B-F3).
+  4. Assert exact leading-zero limit parsing (`001→1`, `020→20`) rather than a
+     broad range (A-F4).
+  B-F2 (sixth hand-written cursor envelope / seventh controller glue copy) is
+  `deferred-with-owner` to Backend/API boundary maintenance in the same later
+  boundary-normalization unit as R1; it is real duplication but not a current
+  correctness/security failure and belongs outside this confirmed slice.
+- Review open questions adjudicated: the manifest formula is Controller
+  bookkeeping and the reproducible patch SHA is the authoritative freeze
+  anchor; provider-resolution ordering is consistent with the PA43 sibling and
+  changes only diagnostic precedence, so no code change is required; frozen
+  POST trial-policy methods returning 404 while unimplemented remain covered by
+  R1/API-boundary governance; the digest value is now explicitly accepted as a
+  cursor-compatibility fact.
+- Current gate / next entry point: `fix`. Dispatch one `qwen4max` code fix
+  inside the existing 33-path allowlist plus a new code-fix artifact
+  `docs/gateflow/pa44-operations-trial-policy-read-s1-code-review-fix-1.md`.
+  It must resolve accepted items 1–4 without weakening assertions, then run
+  focused unit/boundary/guard tests and a clean full container-smoke verify
+  because product code changes after the prior full-green run. After intake,
+  freeze the new diff and dispatch fresh independent A/B code re-review. No
+  implementation-scope expansion, commit, push, PR or external action is
+  authorized.
+- Code fix 1 / Qwen4 Max task `pa44-s1-code-review-fix1-qwen4max-20261128-01`
+  exited 0 after 240 valid JSONL events with one completion and no failed/error
+  events. It fixed all accepted items without changing test inventory:
+  private defensive-copy filter digest with exact pinned value; all seven
+  budget checkpoints behaviorally killed; seven malformed non-order sentinel
+  classes pinned across page 1/page 2; and exact leading-zero limit mapping.
+  An 11/11 mutation battery was killed with source bytes restored. The final
+  clean container-smoke verify again passed 1241 Surefire + 785 Failsafe,
+  zero failures/errors/skips, 137/50 XML, source=CI=POM=XML, JAR/firewall 116,
+  and web/PA44 HTTP probes. Code-fix evidence is 234 lines / 18,052 bytes /
+  SHA256 `b785013165f4d16df749150dfbb0a31fc357eafe00242002e83e86800b76ecbc`.
+- Code re-review frozen input: baseline HEAD
+  `cae18d5333c6d174cbd9faa490d4504fab04582f`, 35-path manifest SHA256
+  `b232c94974eeb313810c6e859d6de296c65d30a7b0bf5018c1721e802449fb4d`, and
+  patch SHA256
+  `78b3330060376a4561ec03755ac76b2f47d79938f657b0ae31d52022b6bd0962`.
+  Both reviewers used isolated applications of this same patch and could not
+  access the peer artifact.
+- Reviewer A initial DeepSeek task failed at model entry with provider
+  `402 Insufficient Balance`, before reading code or writing a review. A fresh
+  same-provider Codex `ds` retry failed identically with five 402 reconnects and
+  no completion. Per the sub-agent switch rule, Reviewer A ran as a fresh
+  `qwen38max` task `pa44-code-rereview-a-qwen38max-20261128-01`, which exited 0
+  after 315 valid JSONL events with one completion and no failed/error events.
+  Its artifact `docs/reviews/code-review-20261128-213914.md` is 44,296 bytes /
+  SHA256
+  `f2f8c72b4f45d2aeb28e8febbcb41382e62e116be5842ee977576b17a390c514`.
+  Conclusion APPROVE-WITH-FINDINGS / NO BLOCKER: prior findings closed, one new
+  Low test-regression observation.
+- Reviewer B / Qwen3.8 Flash task
+  `pa44-code-rereview-b-qwen38flash-20261128-01` exited 0 after 264 valid JSONL
+  events with one completion and no failed/error events. Its artifact
+  `docs/reviews/code-review-20261128-212436.md` is 24,640 bytes / SHA256
+  `71b81b9e26ee9f010d168204e40c924b361bd77801ce2a37abba82c76d39d82e`.
+  Conclusion: no material finding; all accepted fixes closed and B-F2 remained
+  untouched/deferred.
+- Code re-review adjudication: the new A2-F01 observation is
+  `deferred-with-owner` to Backend/Test Maintenance. The current budget test
+  already behaviorally kills all seven checkpoints; A2-F01 concerns only future
+  drift if an unrelated `nanoTime.getAsLong()` call is inserted without updating
+  stage ordinals. A one-line source-count guard can be added in a later test-
+  hardening unit without changing runtime behavior or this slice's acceptance.
+  B-F2 remains deferred to the boundary-normalization unit. The implementation's
+  private field plus `emptyFilterDigest()` accessor is the binding realization of
+  the plan's digest fact; this is an identifier-shape supersession with identical
+  bytes/wire semantics, not goal drift. No blocking or material finding remains.
+- Current gate / next entry point: `accepted slice commit`. Commit exactly the
+  33 implementation/test/build/doc paths, the S1 implementation evidence,
+  code-fix evidence, four code-review/re-review artifacts, and this Control;
+  exclude `.codex` and all unrelated files. Message:
+  `gateflow: accept PA44 S1 trial-policy read`. After the accepted slice
+  checkpoint, proceed to the independent A/B aggregate deepreview.
 
 ## Active resume checkpoint - PA43
 

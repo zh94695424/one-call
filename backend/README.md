@@ -148,6 +148,50 @@ artifact; this capability description is not a production-readiness claim.
 Production provisioning, key custody/rotation, TLS and live validation remain
 Platform/Security/Operations responsibilities and are NOT EXECUTED here.
 
+## PA44 Operations Trial Policy Read Foundation — 2026-11-28
+
+The employee-only operations capability adds exactly GET
+`/api/v1/operations/trial-policies` (listOperationsTrialPolicies). Trusted
+employee sessions are reauthorized against the current ACTIVE ADMIN/OPS
+database row before request parsing or owner reads. No customer workspace or
+caller-supplied role grants authority; a customer token cannot authorize.
+
+OperationsTrialPolicyReadService orchestrates the owner-local
+JooqOperationsTrialPolicyReader through the existing named interface, the
+existing operations read pool, the read-only REQUIRES_NEW/REPEATABLE_READ
+transaction and the TRIAL role scope (entitlement_metering_role). The reader
+selects exactly the eight projection columns from
+entitlement_metering.trial_policy_version; snapshot, snapshot digest and
+publisher identity are never selected or exposed. Rows project as stored,
+including any storage-legal enabled/publishedAt combination; publishedAt
+serializes as an ISO-8601 UTC instant with Z and null stays null.
+
+The page is the exact TrialPolicyPage with the eight-field TrialPolicySummary.
+Paging is the stable keyset versionNo DESC, policyVersionId DESC with an
+authenticated AES-GCM endpoint-isolated cursor reusing the existing operations
+cursor key ring. The endpoint has no filters, so every cursor carries the
+fixed empty-filter digest; the decode-side digest guard is structural and its
+mismatch branch is unreachable at real HTTP. nextCursor is null unless more
+rows exist; limit defaults to 20 within 1–100. No COUNT, OFFSET, SELECT *,
+join, lock or write is used, and no new index is added: the bounded scan plus
+top-N sort runs inside the existing statement timeout.
+
+The operations boundary filter admits only the exact canonical GET equality;
+its ERROR branch is byte-identical. The customer boundary filter gains only
+the same exact GET pass-through equality with its URI guard unchanged. PA42
+remains the current provisioning boundary: V001–V020, the 449-tuple oracle,
+all seven logins and eleven graph edges are unchanged. PA44 adds no migration,
+grant, identity, role, membership, pool, index, schema or contract change and
+no business, audit, Outbox or idempotency write on any path.
+
+Validation inventory is measured from source/CI/POM/XML rather than inferred
+from route count. New production layout is eight Java files; test layout is
+seven unit suites, two PostgreSQL16 IT suites and two non-suite helpers.
+Execution status and exact measured results belong to the PA44 implementation
+artifact; this capability description is not a production-readiness claim.
+Production provisioning, key custody/rotation, TLS and live validation remain
+Platform/Security/Operations responsibilities and are NOT EXECUTED here.
+
 <!-- PA36 HISTORICAL BODY -->
 
 # onecall-runtime（PA0–PA9 foundations / PA10-S1 query / PA11-S1 and PA12 customer API）

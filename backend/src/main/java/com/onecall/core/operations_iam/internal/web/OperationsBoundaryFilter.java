@@ -52,7 +52,8 @@ public final class OperationsBoundaryFilter implements Filter {
                 || path.matches("/api/v1/operations/ivr-sessions/[^/;%]+")
                 || path.matches("/api/v1/operations/subjects/[^/;%]+")
                 || "/api/v1/operations/orders".equals(path)
-                || path.matches("/api/v1/operations/orders/[^/;%]+"));
+                || path.matches("/api/v1/operations/orders/[^/;%]+")
+                || "/api/v1/operations/trial-policies".equals(path));
         boolean catalog = "POST".equals(request.getMethod()) && path != null
                 && path.matches("/api/v1/operations/catalog/versions/[^/;%]+/(publications|offsales)")
                 && (request.getContextPath() + path).equals(request.getRequestURI());
