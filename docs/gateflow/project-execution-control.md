@@ -456,6 +456,26 @@
   exclude `.codex` and all unrelated files. Message:
   `gateflow: accept PA44 S1 trial-policy read`. After the accepted slice
   checkpoint, proceed to the independent A/B aggregate deepreview.
+- Accepted slice commit is `010afc8b0cb59a608dcb968d9597734225e6a3df`,
+  message `gateflow: accept PA44 S1 trial-policy read`. It contains exactly 40
+  intended paths and no `.codex` or unrelated state. The committed product/test
+  bytes are the same frozen candidate that passed the final full clean verify;
+  code-fix evidence and both A/B code review and re-review artifacts are in the
+  checkpoint.
+- Aggregate deepreview input is the complete branch product/test/build/docs
+  change from merged `origin/main` `e0dd92c268859006dc73ce641185d64c64652036`
+  to committed HEAD `010afc8b0cb59a608dcb968d9597734225e6a3df`. Both reviewers
+  use separate detached worktrees at the same HEAD and may not read the peer's
+  in-flight/current aggregate artifact before submission.
+- Current gate / next entry point: `aggregate deepreview`. Reviewer A remains on
+  the previously recorded `qwen38max` fallback because both DeepSeek attempts
+  failed identically at `402 Insufficient Balance` before code access; Reviewer
+  B uses Qwen3.8 Flash. Each may create exactly one timestamped
+  `docs/reviews/code-review-YYYYMMDD-HHMMSS.md` Aggregate Deepreview artifact.
+  Deferred A2-F01 (budget-clock ordinal guard) and B-F2 (cursor/controller
+  duplication) must be re-evaluated but remain with named later owners unless a
+  current correctness/security failure is established. No implementation edit,
+  commit, push, PR or external action is authorized in the review dispatch.
 
 ## Active resume checkpoint - PA43
 
