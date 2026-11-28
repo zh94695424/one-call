@@ -314,6 +314,24 @@
   paths are committed and the commit hash is recorded, proceed to implementation
   S1 with the accepted Plan and its 33-path allowlist. No source implementation
   is authorized until that checkpoint exists.
+- Accepted plan commit is `ebaf95e44273c550b83f1d381f30f34a7966d6b0`,
+  message `gateflow: accept plan for PA44 trial-policy read foundation`. It
+  contains exactly the ten intended Control/plan/fix/review paths; cached
+  whitespace check passed and no source, test, migration, OpenAPI, CI, POM or
+  README path was included.
+- Accepted Plan contract remains SHA256
+  `69f1c7947808f714803ca5522da27a0ce4010493e3a4109279bac8d0254b3c64`;
+  all A/B plan findings and clarifications are closed, R1–R5 are classified,
+  and no blocking open question remains.
+- Current gate / next entry point: `implementation S1`. Dispatch one
+  `qwen4max` implementation task for only the accepted 33-path allowlist, using
+  the exact Plan contract and explicit implementation-care notes. It must stop
+  on any missing SET/SELECT edge, unlisted required guard, schema/contract
+  change, or need to exceed the allowlist. Then run focused unit/web/guard and
+  PostgreSQL 16 IT validation, followed by Controller-owned full clean verify,
+  source/CI/XML/JAR/firewall checks and frozen-input proof. No commit, push, PR,
+  merge, approval, ready action, reviewer request or external comment is
+  authorized in the implementation dispatch.
 
 ## Active resume checkpoint - PA43
 
