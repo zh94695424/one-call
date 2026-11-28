@@ -172,3 +172,25 @@ LF, matching that file's existing convention.
   CI probes and all frozen inventory/hash guards are intact.
 - No external action, stage, commit, push, PR, approval, ready/reviewer request
   performed. Public API/HTTP/SQL/JSON behavior and cursor wire format unchanged.
+
+## 8. Finding-namespace note (PR review fix 1, 2026-11-29, per PR review B F-02)
+
+Append-only bookkeeping clarification; no prior wording, adjudication or disposition
+in this document is renamed in place or otherwise changed. Two distinct findings from
+different review rounds share the similar `B-F2` / `B F-02` spelling:
+
+- `CODE-B-F2` — the code-review-round finding `B-F2` (also spelled conceptually as the
+  deferred code-review finding): cursor-envelope/controller-glue duplication and the
+  normalized filter-digest family contract. This is the finding referenced in §1
+  ("A2-F01 / B-F2 / R1 / R2 / R4 / R5 remain classified deferrals") and in §6; it
+  remains `deferred-with-owner` to the boundary-normalization work unit.
+- `AGG-B-F02` — the aggregate-review-round finding written `B F-02` in §2
+  (unreproducible ERROR-branch subdigest citation in the S1 evidence), FIXED by the
+  append-only supersession note in
+  `docs/gateflow/pa44-operations-trial-policy-read-s1-implementation.md`.
+
+Future references should use the namespaced labels `CODE-B-F2` and `AGG-B-F02` to
+avoid cross-round identifier collision (e.g. misreading the fixed aggregate item as
+still deferred, or vice versa). The original historical wording above is preserved
+verbatim and every prior adjudication stands unchanged. Details and validation:
+`docs/gateflow/pa44-operations-trial-policy-read-pr-review-fix-1.md`.

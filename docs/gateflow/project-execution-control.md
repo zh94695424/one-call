@@ -602,6 +602,123 @@
   uses `qwen38flash`. Each reviewer uses its own isolated worktree and must
   submit its artifact before the Controller reads either conclusion. No PR
   mutation or review assignment is authorized.
+- PR review freeze is base
+  `e0dd92c268859006dc73ce641185d64c64652036` to `df055c40db5058c06e6529ba006b20bb7f5d46c1`
+  (nine commits / 54 paths). Local branch, remote branch and
+  `refs/pull/56/head` matched the frozen head; PR #56 remained OPEN/Draft.
+- Reviewer A's first launch failed before provider/model access because Claude
+  Code rejects `bypassPermissions` under root. A then made exactly two fresh
+  same-provider DeepSeek attempts; both returned `402 Insufficient Balance` with
+  zero input tokens and no artifact. The task was switched, with recorded
+  reason, to fresh `qwen38max` task
+  `pa44-pr56-review-a-qwen38max-20261128-01`. That run exited 0, parsed as 492
+  valid JSONL events with exactly one `turn.completed` and zero failed/error
+  events, and had empty stderr. Artifact
+  `docs/reviews/pr-56-review-a-20261128-232802.md` is 30,432 bytes with SHA256
+  `354a426f0aeed8c0ea851c75be6827c0ce66263f11c28e6d8a2d95d4ffcd680b`.
+  Verdict: no material/blocker finding; one Low documentation finding A-F01.
+- Reviewer B task `pa44-pr56-review-b-qwen38flash-20261128-01` exited 0 and
+  parsed as 348 valid JSONL events with exactly one `turn.completed` and zero
+  failed/error events. Stderr contains three recovered tool-router diagnostics
+  (`invalid agent id`, a closed-stdin write attempt and unsupported `read_file`)
+  but no failed turn. Artifact
+  `docs/reviews/pr-56-review-b-20261128-232803.md` is 21,774 bytes with SHA256
+  `5f730f98fb900f74cee8a3755d776f08bfd36e1849c5f4447eb5d03deaa5b3a3`.
+  Verdict: no material/blocker finding; two Low non-material findings.
+- Peer isolation held: each reviewer named its own isolated worktree and
+  explicitly recorded that it did not read the peer worktree, current peer
+  artifact or peer conclusion before submission.
+- A-F01 is `accepted`: the S1 evidence still carries three pre-code-fix aggregate
+  digests without an in-place supersession note, although the current committed
+  guard pins and code-fix artifact contain the three post-fix values. This is an
+  evidence-auditability gap only and is safe to close append-only.
+- B-F02 is `accepted`: the aggregate-fix record reuses `B-F2` for a deferred
+  code-review finding and `B F-02` for the later aggregate-review finding.
+  Add an explicit namespace note so future bookkeeping cannot cross-reference
+  the wrong item; no earlier decision or meaning is to be rewritten.
+- B-F01 is `deferred-with-owner`: the five-second budget starts before connection
+  acquisition, but the first budget checkpoint occurs after connection and
+  `OperationsReadContext.enter()`. This matches the existing Operations read
+  sibling convention, preserves fail-closed behavior and only permits bounded
+  wasted work under pool contention. Owner: Backend/Operations Read
+  Performance; destination: the boundary-normalization/performance work unit,
+  where all sibling services must change together. It is not a product,
+  security, authorization or wire-contract defect in PA44.
+- Current gate / next entry point: `fix`. Dispatch one `qwen4max` docs-only PR
+  fix for exactly the S1 evidence, aggregate-fix record and one new
+  `pa44-operations-trial-policy-read-pr-review-fix-1.md` artifact. Preserve all
+  accepted semantics, prior text and product/test/build/schema/OpenAPI bytes.
+  After intake, dispatch fresh independent A/B PR re-review against the same
+  frozen PR product range plus the bounded docs delta. No commit, push or PR
+  mutation is authorized to the fix agent.
+- PR-review fix 1 / `qwen4max` task
+  `pa44-pr-review-fix1-qwen4max-20261129-01` exited 0. Its JSONL is 58 valid
+  events with exactly one `turn.completed`, zero failed/error events and empty
+  stderr. Controller intake confirms only the two authorized existing docs
+  changed and one new fix artifact was added; product, test, POM, README, CI,
+  OpenAPI, migration, grant, ACL and PR-review-artifact bytes remain unchanged.
+- A-F01 is `已修复`: the S1 evidence now carries an append-only supersession
+  note mapping the historical 370/372/369 aggregate digests to current committed
+  values and the code-fix-1 conversion record. B-F02 is `已修复`: aggregate-fix
+  §8 defines `CODE-B-F2` versus `AGG-B-F02` without renaming historical text.
+  B-F01 remains `deferred-with-owner` to Backend/Operations Read Performance in
+  the later boundary-normalization/performance work unit.
+- Fix artifact `docs/gateflow/pa44-operations-trial-policy-read-pr-review-fix-1.md`
+  is 10,270 bytes with SHA256
+  `7be5611e5cadc89d463f4da05085e7e4259910e024022e50ea131f3db93cbcdc0`.
+  Updated S1 evidence SHA256 is
+  `d47420679aa6101c76692fa6d063d2f94dc8211910cd11185a19812bcec9dc57`;
+  updated aggregate-fix record SHA256 is
+  `98257afe2401a8a1e541da9f287abc38a184b63d241c52d0de1cc7d64e76ea45`.
+- Current gate / next entry point: `PR re-review`. Freeze the exact docs-only
+  three-path fix patch against product head `df055c40…`, then dispatch fresh,
+  independent A/B re-review against the same product range and byte-identical
+  patch. A uses DeepSeek first only if available; the already-recorded PR-review
+  fallback is `qwen38max`. B uses `qwen38flash`. Each may create exactly one new
+  PR re-review artifact and must submit before the Controller reads either. No
+  source, product, commit, push or PR mutation is authorized to reviewers.
+- PR re-review freeze used a 14,908-byte, three-path patch with SHA256
+  `4a39657f91d48613775f147a754b5ad322d5f4e036cc2af40473534591446f85`,
+  applied to two detached worktrees at `df055c40…`. The three post-fix
+  LF-normalized hashes matched in both worktrees. Each reviewer received only
+  its own prior PR-review artifact and explicitly recorded that it did not read
+  the peer worktree, current peer artifact or peer conclusion before submission.
+- PR Re-reviewer A's DeepSeek requests again failed twice with
+  `402 Insufficient Balance`, zero input tokens and no artifact. Fresh fallback
+  task `pa44-pr56-rereview-a-qwen38max-20261129-01` exited 0, parsed as 145
+  valid JSONL events with exactly one `turn.completed` and zero failed/error
+  events, and had empty stderr. Artifact
+  `docs/reviews/pr-56-rereview-a-20261129-003515.md` is 50,044 bytes with
+  SHA256 `34aab719b589ada6f3422cfafe5ae218303c700bb2d8dceeb8a99d0b532723b7`.
+- PR Re-reviewer B task `pa44-pr56-rereview-b-qwen38flash-20261129-01`
+  exited 0, parsed as 205 valid JSONL events with exactly one `turn.completed`
+  and zero failed/error events, and had empty stderr. Artifact
+  `docs/reviews/pr-56-rereview-b-20261129-003516.md` is 16,923 bytes with
+  SHA256 `1756d7eb603e503293e4bf67f029762b59763e5b69365d6815f66b6c66aeaae7`.
+- Re-review adjudication: A-F01 and B-F02 are `已修复`; B-F01 remains
+  `deferred-with-owner` to Backend/API boundary maintenance in the
+  boundary-normalization work unit. A-R1-F01 is a new Low, non-material
+  identifier-ledger observation about the parallel `F-01` namespace. It is
+  `deferred-with-owner` to Controller bookkeeping, destination the final
+  closeout namespace summary plus the next boundary-normalization ledger pass;
+  it does not justify a third fix round or block PR acceptance.
+- No product/test/build/schema/OpenAPI/ACL byte changed in the fix/re-review
+  loop. No peer-isolation violation, blocking finding or unclassified residual
+  remains.
+- Hosted GitHub CI was observed on the frozen head
+  `df055c40db5058c06e6529ba006b20bb7f5d46c1`: `java-runtime` and
+  `contract-regressions` both completed `SUCCESS`. PR #56 is OPEN/Draft,
+  `mergeable=MERGEABLE`, `mergeStateStatus=CLEAN`, with no review request and no
+  submitted GitHub review. This is a truthful exact-head hosted result for the
+  reviewed product/bookkeeping bytes; it is not a mark-ready, approval or merge
+  action.
+- Current gate / next entry point: `accepted PR review commit`. Commit exactly
+  the two modified Gateflow evidence documents, the PR-review fix artifact, the
+  two initial PR-review artifacts, the two PR re-review artifacts and this
+  Control (eight paths total), excluding `.codex` and all unrelated state.
+  Then push, verify local/remote/PR heads and hosted-check truth, enter
+  `draft-PR-pass`, and perform final closeout. Do not mark ready, request
+  reviewers, approve, merge, post an external comment or mutate an issue.
 
 ## Active resume checkpoint - PA43
 

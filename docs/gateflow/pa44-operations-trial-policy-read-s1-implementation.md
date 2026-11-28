@@ -152,6 +152,27 @@ full-access validation run (349/239/23/20; 137 Surefire XML files / 1241 tests;
 - Aggregate excluding V018/V019/V020 (369 members):
   `b09d496301bbdd800c9c5fdf1c7874b9fd8889a5d2590442d9016cfe2b70b510`
   (`EvidenceRoleIvrAssociationAclBoundaryTests` `:102`, 361→369).
+
+  Supersession note (PR review fix 1, 2026-11-29, per PR review A F-01): the three
+  aggregate digests above (`db813241…` 370-member, `a9dddbce…` 372-member,
+  `b09d4963…` 369-member) are the historical pre-code-fix-1 values and are preserved
+  verbatim. The code-fix-1 production byte change (private `EMPTY_FILTER_DIGEST`
+  representation in `OperationsTrialPolicyReadRequest`) forced aggregate re-pins;
+  the current committed values at the frozen PR head `df055c40…` are:
+  370-member aggregate
+  `6a1d77089aca4050497c6ed44a6c3a33fa71aa484f3ddfa894d9d9e3bdc86f2d`;
+  372-member aggregate
+  `664826a15d1939d089944a8db5e07cdacdc9665c87b27780e535df1ce54f4cbd`;
+  369-member aggregate
+  `62536cca64a42d3e8e7c1b5160823ea0fd123739eba766da07014fd166209017`.
+  Member counts are unchanged (370/372/369). Old→current conversion record:
+  `docs/gateflow/pa44-operations-trial-policy-read-s1-code-review-fix-1.md:114-119`.
+  Current committed pin locations: `CustomerCatalogOfferReadAclBoundaryTests` `:95`
+  (370) and `:130` (372) — the historical `:93` reference above now points at that
+  guard's `assertThat(count).isEqualTo(370)` line — and
+  `EvidenceRoleIvrAssociationAclBoundaryTests` `:102` (369). Details and validation:
+  `docs/gateflow/pa44-operations-trial-policy-read-pr-review-fix-1.md`.
+
 - Test identity set digest:
   `5007aaf9f2fb977de92e3c10408b67dde6b1254267a8866b88febe44622a2a58`.
   Unit methods **1241** (1202 + 39); integration methods **785** (775 + 10);
