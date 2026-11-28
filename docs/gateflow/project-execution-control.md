@@ -582,6 +582,26 @@
   state, then push the branch and create a Draft PR. Do not mark ready, request
   reviewers, approve, merge, post an external comment or otherwise mutate PR
   review assignments.
+- Draft PR #56 was created at
+  `https://github.com/zh94695424/one-call/pull/56`, title
+  `feat(PA44): add operations trial-policy read foundation`, base `main`
+  `e0dd92c268859006dc73ce641185d64c64652036`, head branch
+  `codex/pa44-sharing-persistence-foundation`, initial head
+  `8b7e3ac0503f194062b23d98ff82ffa2b105e999`. GitHub reports `OPEN`,
+  `isDraft=true`, `MERGEABLE` and `mergeStateStatus=UNSTABLE`. Local branch,
+  remote branch and `refs/pull/56/head` initially matched.
+- `mergeStateStatus=UNSTABLE` is not treated as a code or review pass, and no
+  hosted-check conclusion is claimed. The Draft PR was not marked ready, no
+  reviewer was requested, and no approve, merge or external-comment action was
+  performed.
+- Current gate / next entry point: `PR review`. Freeze the final bookkeeping
+  head after recording this PR metadata, then dispatch fresh, independent
+  Reviewer A and Reviewer B against that identical PR base/head range. Reviewer
+  A first attempts Claude Code / DeepSeek `ds`; only after the recorded provider
+  failure and one same-provider retry may it switch to `qwen38max`. Reviewer B
+  uses `qwen38flash`. Each reviewer uses its own isolated worktree and must
+  submit its artifact before the Controller reads either conclusion. No PR
+  mutation or review assignment is authorized.
 
 ## Active resume checkpoint - PA43
 
