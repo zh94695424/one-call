@@ -3162,6 +3162,18 @@ jobs:
                               probes.append((method, order_path, {}, 404, "NOT_FOUND", "Not found"))
                           for alias in (order_path + "/", order_path + ";x", order_path + "%25", order_path + "/extra/extra"):
                               probes.append(("GET", alias, {}, 404, "NOT_FOUND", "Not found"))
+                      path = "/api/v1/operations/trial-policies"
+                      probes.extend([("GET", path, {}, 401, "UNAUTHENTICATED", "Authentication required"),
+                                     ("GET", path, {"Authorization": "bad"}, 401, "UNAUTHENTICATED", "Authentication required"),
+                                     ("GET", path, {"Authorization": "Bearer smoke-opaque"}, 503, "SERVICE_UNAVAILABLE", "Service unavailable"),
+                                     ("GET", path, {"Accept": "text/html", "X-Trace-Id": "untrusted"}, 401, "UNAUTHENTICATED", "Authentication required")])
+                      for method in ("POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"):
+                          probes.append((method, path, {}, 404, "NOT_FOUND", "Not found"))
+                      for alias in (path + "/", path + ";x", path + "%25", path + "/extra/extra",
+                                    "/api/v1/operations/trial-policies%2F", "/api/v1/operations//trial-policies",
+                                    "/api/v1/operations/trial-policies/00000000-0000-0000-0000-000000000001",
+                                    "/api/v1/operations/trial-policie%73"):
+                          probes.append(("GET", alias, {}, 404, "NOT_FOUND", "Not found"))
                       for method, path in (("POST", "/api/v1/operations/catalog/versions"), ("PUT", "/api/v1/operations/catalog/versions/00000000-0000-0000-0000-000000000001/draft")):
                           probes.extend([(method, path, {}, 401, "UNAUTHENTICATED", "Authentication required"),
                                          (method, path, {"Authorization": "Bearer smoke-opaque", "Content-Type": "application/json"}, 503, "SERVICE_UNAVAILABLE", "Service unavailable"),

@@ -226,6 +226,24 @@ Filter delta proof (LF-normalized; raw worktree hashes recorded separately):
   lines). The ERROR-dispatch branch is **byte-identical** (LF SHA256
   `fd51077da7337b66…` before and after); its activations/orders pins remain valid.
 
+  Supersession note (aggregate fix 1, 2026-11-28, per aggregate review B F-02):
+  the `fd51077da7337b66…` subdigest above is superseded as the ERROR-branch
+  citation because it is not reproducible from any stated extraction or
+  normalization definition; the accepted byte-identity finding itself is
+  unchanged and stands. The reproducible anchors are (a) the committed frozen
+  guard
+  `backend/src/test/java/com/onecall/archtests/architecture/OperationsOrderReadBoundaryTests.java:404`,
+  which asserts complete ERROR-branch text equality against
+  `EXPECTED_REQUIRED_ERROR` (lines 56–74) under
+  `PROBE_REQUIRES_ERROR_DELTA = true` (line 238), plus the whole-source frozen
+  equality (line 409) and the whole-source LF SHA256 pin
+  `6ed8e23abc05cc51…` (lines 227 and 412–413); and (b) the independently
+  re-established truth that the ERROR branch is byte-identical base↔HEAD:
+  `git diff e0dd92c2…773b32e4` on `OperationsBoundaryFilter.java` contains only
+  the 3-line read-gate hunk, and brace-matched extraction of the ERROR branch
+  from both committed blobs compares byte-equal. Details and validation:
+  `docs/gateflow/pa44-operations-trial-policy-read-aggregate-fix-1.md`.
+
 ## 4. SQL / role / pool / cursor findings
 
 Owner reader `JooqOperationsTrialPolicyReader.fetchPolicies(Optional<Anchor>, int)`

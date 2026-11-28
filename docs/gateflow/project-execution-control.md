@@ -476,6 +476,101 @@
   duplication) must be re-evaluated but remain with named later owners unless a
   current correctness/security failure is established. No implementation edit,
   commit, push, PR or external action is authorized in the review dispatch.
+- Aggregate deepreview A / Qwen3.8 Max fallback task
+  `pa44-aggregate-review-a-qwen38max-20261128-01` exited 0 after 408 valid
+  JSONL events with one completion and no failed/error events. Artifact
+  `docs/reviews/code-review-20261128-222756.md`: 44,534 bytes / SHA256
+  `8c4bb383f054ebc9bf0e3a6d31323907ae902c30b52dc3c0ef5accd3b53d86f5`.
+  Conclusion: no material finding; contract, authority/filter chain, cursor,
+  SQL/read-only scope, error handling, no-write/no-schema/ACL, inventory and
+  docs were independently corroborated. A2-F01/B-F2/R1/R2/R4/R5 remain
+  classified deferrals.
+- Aggregate deepreview B / Qwen3.8 Flash task
+  `pa44-aggregate-review-b-qwen38flash-20261128-01` exited 0 after 355 valid
+  JSONL events with one completion and no failed/error events. Artifact
+  `docs/reviews/code-review-20261128-221827.md`: 25,813 bytes / SHA256
+  `fb5f2c7f1a642757d991d7f60fedacee6d32e03419e49ca404149ad3c884539f`.
+  Conclusion: no correctness/security defect; two Low evidence/guard gaps.
+- Aggregate adjudication: both B findings are `accepted` for a bounded
+  aggregate fix:
+  1. Port the 18 already-successful PA44 packaged-JAR web-profile probes into
+     the committed CI `default and opt-in web jar smokes` block, using the same
+     problem/header/trace and rejected-route assertions as the PA42/PA43
+     probes; do not alter product behavior.
+  2. Replace the S1 evidence's unreproducible ERROR-branch subdigest citation
+     with a reproducible definition or the committed frozen guard reference;
+     append a supersession note rather than rewriting prior accepted meaning.
+  A2-F01 remains `deferred-with-owner` to Backend/Test Maintenance; B-F2 remains
+  deferred to boundary normalization. R1/R2/R4/R5 remain classified.
+- Current gate / next entry point: `fix`. Dispatch one `qwen4max` aggregate fix
+  limited to `.github/workflows/ci.yml`, the S1 implementation evidence and a
+  new `docs/gateflow/pa44-operations-trial-policy-read-aggregate-fix-1.md`.
+  Product/test source bytes must remain unchanged. After editing CI, extract
+  and run the committed packaged-JAR web smoke block with the prior full-run
+  JAR, plus the PA44 18-probe assertions. No full 76-minute container rerun is
+  needed because production/test bytes do not change; retain prior full-suite
+  evidence. After intake, freeze the new docs/CI diff and dispatch fresh
+  independent A/B aggregate re-review. No commit, push, PR or external action
+  is authorized.
+- Aggregate fix 1 returned with exactly three changed paths: `.github/workflows/
+  ci.yml` (+12/-0), the S1 implementation evidence (+18/-0), and new aggregate-
+  fix evidence `docs/gateflow/pa44-operations-trial-policy-read-aggregate-fix-1.md`
+  (174 lines / 11,040 raw bytes; LF SHA256
+  `0e6b4041fb3188329f4a6fbfe3fb6bb0c31f5d3d5dc0405a92f513b51d37427a`).
+  The CI block adds the same 18 PA44 probes under both `/error` and
+  `/internal/pa34-error`: 36 total against the prior 264, for 300 probes. The
+  prior 264 probes remain byte-identical and ordered, and the S1 evidence
+  change is an append-only supersession note, not a rewrite of accepted meaning.
+  Product, test, POM, README, OpenAPI, migration and ACL bytes remain unchanged.
+- Aggregate-fix validation: the committed packaged-JAR web smokes passed all
+  300 probes; the independent PA44 run passed all 18 probes; YAML and embedded
+  Python parsing passed; the CI guard inventory remained valid; source/CI/POM/
+  XML totals remained 1241 Surefire + 785 Failsafe with zero failures, errors
+  or skips. No full container rerun was repeated because production and test
+  bytes did not change; the prior full-run evidence remains authoritative for
+  those bytes. The frozen aggregate-fix patch is
+  `a8f52962e7b2069938d1fc0a0f7858b7120e90763f8f8c202b293206a9dca0a7`.
+- Fresh aggregate re-review A / `qwen38max` inspected the same three-path frozen
+  change set in its own detached worktree and did not read B's worktree or
+  artifact before submission. Artifact
+  `docs/reviews/code-review-20261128-231841.md` is 25,367 bytes with raw SHA256
+  `1f766aa9262c89bfe74f587a987dfbd3d2360cbc968e7aec7c7ea173d12e4ff8`.
+  B-F01 and B-F02 are CLOSED; no new material finding or goal drift was found.
+- Fresh aggregate re-review B / `qwen38flash`, task
+  `pa44-aggregate-rereview-b-qwen38flash-20261128-01`, inspected the same
+  frozen change set in its own detached worktree and did not read A's worktree
+  or artifact before submission. Artifact
+  `docs/reviews/code-review-20261128-225912.md` is 20,635 bytes with raw SHA256
+  `ece3c74e199fb1ab8acf7e67ad698e68fb25b68d171650ac4240858fae25a2de`.
+  B-F01 and B-F02 are CLOSED. Its only new item is RF-01 Low, concerning the
+  evidence-table LF/raw hash labeling and a missing trailing-newline detail in
+  the ERROR-branch extraction description.
+- RF-01 is `rejected-with-reason`: the S1 row's Raw SHA256 cell explicitly says
+  `(raw=LF)`, the surrounding note distinguishes committed LF bytes from the
+  CRLF checkout, the aggregate-fix artifact states the extraction is
+  LF-normalized, and both reviewers reproduced the committed LF values and
+  patch identity. The observation changes no cited content, validation or
+  finding and does not warrant a third documentation fix. B's guard-output
+  question is also `rejected-with-reason` because the prior full-suite evidence
+  already exists and both reviewers independently established the decisive
+  static guard facts.
+- Residuals remain classified: A2-F01 (budget-clock ordinal guard) is
+  `deferred-with-owner` to Backend/Test Maintenance; B-F2 (cursor/controller
+  duplication and normalized filter-digest family contract) is
+  `deferred-with-owner` to the boundary-normalization work unit; R1
+  (rejected-alias ERROR-dispatch parity) remains with the boundary-normalization
+  owner; R2 (`version_no` capacity/index closure) remains a pre-production
+  enablement gate owned by Backend/Database; R4 (production-unreachable
+  same-version UUID tie) remains with Backend/Database; R5 (sibling-local
+  timestamp source) remains with Backend/Test Maintenance. The test-strength
+  boundary around the profile-conditioned controller is assigned to
+  Backend/Test Maintenance for later guard hardening and is not a current
+  behavior defect.
+- Current gate / next entry point: `accepted deepreview commit`. Commit exactly
+  the three aggregate-fix paths, this Control, the two initial aggregate review
+  artifacts and the two aggregate re-review artifacts (eight paths total),
+  excluding `.codex` and all unrelated state. After that checkpoint, proceed to
+  `ready-to-open-draft-PR`.
 
 ## Active resume checkpoint - PA43
 
