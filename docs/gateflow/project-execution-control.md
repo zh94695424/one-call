@@ -571,6 +571,17 @@
   artifacts and the two aggregate re-review artifacts (eight paths total),
   excluding `.codex` and all unrelated state. After that checkpoint, proceed to
   `ready-to-open-draft-PR`.
+- Accepted deepreview commit is
+  `1667d8432e09a51301c5a412290bbaa0956724cf`, message
+  `gateflow: accept deepreview for PA44 trial-policy read`. It contains exactly
+  the eight intended paths (730 insertions), passed the cached whitespace
+  check, and excludes `.codex` plus all unrelated state. The aggregate review
+  loop is accepted with no blocking or material finding.
+- Current gate / next entry point: `ready-to-open-draft-PR`. Verify the complete
+  branch intent relative to `origin/main`, confirm no copied private helper
+  state, then push the branch and create a Draft PR. Do not mark ready, request
+  reviewers, approve, merge, post an external comment or otherwise mutate PR
+  review assignments.
 
 ## Active resume checkpoint - PA43
 
