@@ -87,6 +87,233 @@
 - Current gate / next entry point: `plan`. After the plan artifact returns,
   adjudicate it and dispatch independent plan review to Reviewer A and Reviewer
   B before any implementation.
+- Plan task `pa44-trial-policy-read-plan-qwen4max-20261128-01` exited 0 after
+  197 valid JSONL events with exactly one `turn.completed` and zero failed or
+  error events. Stderr contains only the known WSL worktree gitdir-resolution
+  warnings; the model turn itself completed successfully. The launcher's run
+  directory stayed `/tmp/sub-agents.pa44-plan.gKkLDZ` and its output names were
+  moved there after the process exited without modifying repository content.
+- The plan wrote exactly
+  `docs/gateflow/pa44-operations-trial-policy-read-plan.md`, 585 lines /
+  43,972 bytes / SHA256
+  `eb82b4cbe734ac0b3bba51c6d0eb79837e58656f2e06024188f41e49eaf066cb`.
+  It made no source, test, migration, OpenAPI, CI, POM, README or Control
+  change. The only other worktree item was an empty zero-byte `.codex` marker
+  created by the runner; it is private, excluded, and not part of the plan.
+- Controller intake read the complete plan and checked its direct evidence for
+  the exact O12 route, `TrialPolicyPage`/`TrialPolicySummary`, existing
+  `OperationsReadContext.Role.TRIAL`, V004 schema USAGE, V006 SELECT grant,
+  global filter admission, current inventory baselines and frozen-input
+  boundaries. The candidate keeps one end-to-end slice and does not add a
+  migration, grant, role, pool, index, write path or unconfirmed future goal.
+- Plan candidate: one list-only slice with exact GET admission, current
+  ADMIN/OPS database authority, endpoint-isolated authenticated cursor, bounded
+  TRIAL-scoped SQL selecting only the eight allowed columns, exact validating
+  projection, and focused/full PostgreSQL 16 plus source/guard/JAR/firewall
+  validation. Its expected implementation boundary is 33 paths
+  (8 new production, 2 modified production, 11 new test/helper, 9 modified
+  current guards, POM, CI and README); final values remain subject to
+  independent review and implementation measurement.
+- Current gate / next entry point: `plan review`. Dispatch two fresh,
+  independent reviewers against the same frozen plan SHA256 and current source:
+  Reviewer A uses Claude Code / DeepSeek `ds`; Reviewer B uses
+  `codex-agent-run --provider qwen38flash`. Each reviewer may create only its
+  own timestamped `docs/reviews/plan-review-YYYYMMDD-HHMMSS.md`; neither may
+  read the other's in-flight or completed artifact before its own artifact is
+  submitted. No source mutation, implementation, commit, push, PR, merge,
+  approval, ready action, reviewer request or external comment is authorized.
+- Plan review A / DeepSeek task
+  `pa44-plan-review-a-ds-20261128-01` exited 0 with valid success JSON,
+  `is_error=false`, `stop_reason=end_turn`, nonempty result and empty stderr.
+  It ran in the isolated worktree
+  `D:\codex-temp\pa44-plan-review-A-20261128` and wrote only
+  `docs/reviews/plan-review-20261128-143815.md`: 37,278 bytes / SHA256
+  `9298fbcee9afb872ffc87cfcde498a6a5327e25e22408a63208f1c3f7b9c8af0`.
+  Conclusion `pass-with-risks`: 4 Medium + 1 Low, no High/Critical.
+- Plan review B / Qwen3.8 Flash task
+  `pa44-plan-review-b-qwen38flash-20261128-01` exited 0 after 337 valid
+  JSONL events with exactly one `turn.completed`, zero top-level failed/error
+  events, and final artifact delivery. It ran in the separate isolated
+  worktree `D:\codex-temp\pa44-plan-review-B-20261128` and wrote only
+  `docs/reviews/plan-review-20261128-144158.md`: 29,667 bytes / SHA256
+  `8cd8f8701cc26118ddd3920e2d85cf83ec8fd0ec9643bfde40e7a1ea602f2103`.
+  Its stderr contains the known worktree gitdir warnings plus one transient
+  `apply_patch` syntax rejection followed by a successful retry; the final
+  artifact and completion are valid. Conclusion `pass-with-risks`: 2 Medium +
+  2 Low, no blocker.
+- Review independence held: A and B inspected separate worktrees with the
+  identical Plan SHA256 `eb82b4cb…f066cb`, Control SHA256 `f297cb05…d450c`,
+  baseline HEAD `37c7e2b0…`, and neither could access the other's artifact.
+  Each submission was complete before the Controller read either conclusion.
+  The review workspaces contained only the imported Control/plan plus the one
+  assigned review artifact; B's runner-created empty `.codex` marker is
+  private and excluded.
+- Plan-review adjudication. The following unique defects are `accepted` for a
+  bounded plan fix:
+  1. Define `nextCursor` as null unless `hasMore=true`; pin exact tail matrices
+     for `total=limit` and `total=limit+1` (A-F5/B1).
+  2. Classify the filterless endpoint's authenticated
+     `CURSOR_FILTER_MISMATCH` as inherited/unreachable at HTTP, or define an
+     explicit codec-only test seam; remove the impossible real-HTTP assertion
+     while retaining tamper/cross-endpoint/wrong-key `CURSOR_INVALID` (A-F2).
+  3. Move same-version UUID tie-break proof to service/codec fixtures and stop
+     requiring same-`versionNo` PostgreSQL rows that violate
+     `uq_trial_policy_campaign_version`; real IT covers unique-version ordering,
+     tail/limit+1 and no duplicates/skips (A-F1).
+  4. Preserve README's existing exactly-four `backend/src/main/java/*.java`
+     tokens and state that the PA44 addendum adds no fifth path token, or add
+     an explicit measured guard justification (A-F3).
+  5. Record `CustomerOrderCreationBoundaryTests:108` as a POM-include
+     `48→50` guard in the authorized modified-test scope (A-F4/B2).
+  6. Treat EXPLAIN as captured evidence, not an assertion that the query uses
+     an index; record the expected bounded Seq Scan + top-N Sort while proving
+     no writes and retaining R2 (B3).
+  7. Describe the canonical draft as `enabled=false, publishedAt=null`; the
+     storage-legal `enabled=true/null` shape is projected as stored, not called
+     the draft default. Pin draft/published/disabled fixtures (B4).
+- Accepted bounded clarifications: duplicate/unknown query keys map to the
+  existing 422 validation convention; explicitly cast the integer seek parameter;
+  require ISO-8601 `Z` `publishedAt` serialization and assert its JSON type;
+  exclude native TRACE/ERROR dispatch from the REQUEST-gate generic-404 probe
+  wording; derive or verify the Git directory/worktree before implementation
+  commands. A's timestamp-helper single-truth suggestion is
+  `deferred-with-owner` to a later Operations contract-hardening unit because
+  the plan follows the existing sibling-local convention and no current
+  correctness failure is established. The exact customer-filter pass-through
+  is `rejected-with-reason` as a new scope requirement: it is a minimal
+  necessary admission for the confirmed capability, runs only after upstream
+  employee authentication, and changes no customer route, body, idempotency or
+  authority behavior.
+- Current gate / next entry point: `fix`. Dispatch one bounded plan fix to
+  Qwen4 Max `qwen4max`; it may modify only the plan and create
+  `docs/gateflow/pa44-operations-trial-policy-read-plan-fix-1.md`. It must
+  address every accepted item above, preserve Goal Confirmation and the
+  33-path/no-schema boundary, and make no source/test/OpenAPI/CI/POM/README/
+  Control change. After intake, dispatch fresh independent A/B re-review
+  against the fixed Plan/Control hashes. No implementation is authorized yet.
+- Plan fix 1 / Qwen4 Max task `pa44-plan-fix1-qwen4max-20261128-01` exited 0
+  after 100 valid JSONL events with exactly one `turn.completed`, zero failed
+  or error events and the expected final message. Stderr contains only the
+  known WSL gitdir warnings plus one rejected intermediate `apply_patch`
+  context followed by the successful final writes.
+- The fixed plan is
+  `docs/gateflow/pa44-operations-trial-policy-read-plan.md`: 753 lines /
+  56,128 bytes / SHA256
+  `bc910b6690bff51d22f24929f11d7a937b06b17c4eb273a0bc3030e9130e31ee`.
+  The disposition record is
+  `docs/gateflow/pa44-operations-trial-policy-read-plan-fix-1.md`: 242 lines /
+  16,089 bytes / SHA256
+  `e41dfa39ed1b9a0230482432c727670dff5ef39bf0944b33fc2cb4d8e5033e69`.
+  No other source/test/migration/OpenAPI/CI/POM/README/Control/review path was
+  changed.
+- Controller intake compared the fixed plan to the frozen reviewed plan and
+  checked the complete fix record. All accepted items are resolved inside the
+  existing 33-path boundary: tail cursor null/hasMore matrix; HTTP-unreachable
+  filter mismatch with codec-only seam; UUID tie-break moved to fake-fact tests;
+  README's four-path-token guard preserved; POM include `48→50` guard named;
+  EXPLAIN capture rather than plan-shape assertion; canonical draft shape fixed;
+  duplicate/invalid input precedence, integer cast, ISO timestamp, TRACE scope
+  and Git-directory derivation clarified. No schema/ACL or goal expansion was
+  introduced.
+- Current gate / next entry point: `re-review`. Use two fresh independent tasks
+  against the identical fixed Plan SHA256 `bc910b66…e31ee` and fix record
+  SHA256 `e41dfa39…13e69`. Reviewer A remains Claude Code / DeepSeek `ds`;
+  Reviewer B remains `codex-agent-run --provider qwen38flash`. Each reviewer
+  runs in its own isolated worktree and may read only its own prior submitted
+  review, never the peer's artifact. Each may create exactly one new
+  timestamped `docs/reviews/plan-review-YYYYMMDD-HHMMSS.md`. No implementation
+  or external action is authorized.
+- Plan re-review A / DeepSeek task `pa44-plan-rereview-a-ds-20261128-01`
+  exited 0 with valid success JSON, `is_error=false`, `stop_reason=end_turn`,
+  nonempty result and empty stderr. It wrote only
+  `docs/reviews/plan-review-20261128-150002.md`: 21,106 bytes / SHA256
+  `0e55573e5e8841abbace387ed0e3df8526b0cb58259a543e836eee8237ff25ac`.
+  Conclusion `pass-with-risks`; A-F1–A-F5 and every accepted clarification are
+  resolved, with zero new material findings.
+- Plan re-review B / Qwen3.8 Flash task
+  `pa44-plan-rereview-b-qwen38flash-20261128-01` exited 0 after 375 valid
+  JSONL events with exactly one `turn.completed`, zero failed/error events and
+  successful artifact delivery. It wrote only
+  `docs/reviews/plan-review-20261128-150932.md`: 23,860 bytes / SHA256
+  `c28a1a812100fc934a1b8049315b443bcede70f74e1814c6e548a14701589ee0`.
+  Conclusion `pass-with-risks`; B1–B4 and three prior open questions resolved,
+  with one new Low N1 for R1 owner naming.
+- Re-review adjudication: B-N1 is `accepted`; assign R1 owner to
+  `Backend/API boundary maintenance` and destination to a separate
+  boundary-normalization work unit that covers the method/alias probes and CI
+  TRACE assertion. Also accept bounded clarifications: EXPLAIN must run in a
+  fixture-owned TRIAL-scoped read-only transaction; R2 must close before
+  production enablement if the endpoint is to be enabled without contrary
+  measured capacity evidence; completion evidence must explicitly map the
+  filter-binding success signal to the codec-only proof; the codec test seam
+  must require a nonnull 32-byte digest; README pins re-target only current
+  `OperationsIvrSessionReadsIT` `:251`/`:275` and retain the historical `:243`
+  ingredient. A's no-action observation about already-covered focused
+  regressions is `rejected-with-reason`; the broader §12 command and stop rule
+  already cover an unlisted exact guard.
+- Current gate / next entry point: `fix`. Dispatch a second strictly bounded
+  `qwen4max` plan fix to amend only the plan and create
+  `docs/gateflow/pa44-operations-trial-policy-read-plan-fix-2.md`. Preserve the
+  confirmed goal, 33-path boundary, no schema/ACL change and every already
+  resolved finding. After intake, dispatch fresh independent A/B re-review
+  against the new fixed hashes. No implementation is authorized yet.
+- Plan fix 2 / Qwen4 Max task `pa44-plan-fix2-qwen4max-20261128-01` exited 0
+  after 70 valid JSONL events with exactly one `turn.completed`, zero failed or
+  error events and a successful final message. The revised plan is
+  `docs/gateflow/pa44-operations-trial-policy-read-plan.md`: 789 lines /
+  58,845 bytes / SHA256
+  `69f1c7947808f714803ca5522da27a0ce4010493e3a4109279bac8d0254b3c64`.
+  The fix-2 record is
+  `docs/gateflow/pa44-operations-trial-policy-read-plan-fix-2.md`: 192 lines /
+  12,110 bytes / SHA256
+  `bb9c9a865116c678c726f0f791e0bcde4b94c3bc2ac9e67140fcc9e67476821b`.
+- Controller intake verified all seven fix-2 changes: R1 named-team owner and
+  destination; fixture-owned EXPLAIN transaction; pre-production R2 closure
+  gate; codec-only filter success-signal mapping; nonnull exact-32-byte codec
+  digests; IVR current vs historical pin distinction; and the recorded
+  rejected-with-reason observation. No source/test/schema/ACL/path change or
+  goal expansion was introduced; the 33-path boundary remains unchanged.
+- Current gate / next entry point: final `re-review`. Dispatch one fresh task
+  each to Reviewer A (`ds`) and Reviewer B (`qwen38flash`) against identical
+  Plan SHA256 `69f1c794…4b3c64` and fix-2 SHA256
+  `bb9c9a86…76821b`. Each uses its isolated worktree, may read only its own
+  latest prior re-review, and may create exactly one new timestamped
+  `docs/reviews/plan-review-YYYYMMDD-HHMMSS.md`. No implementation or external
+  action is authorized.
+- Final plan re-review A / DeepSeek task
+  `pa44-plan-rereview2-a-ds-20261128-01` exited 0 with valid success JSON,
+  `is_error=false`, `stop_reason=end_turn` and empty stderr. It wrote only
+  `docs/reviews/plan-review-20261128-152245.md`: 26,526 bytes / SHA256
+  `09529975c68a507d5a0dad534790da2f405a2f342ea7e9f59b436cc6932ea67f`.
+  Conclusion `pass-with-risks`; all seven fix-2 items resolved, prior findings
+  intact, zero new material findings.
+- Final plan re-review B / Qwen3.8 Flash task
+  `pa44-plan-rereview2-b-qwen38flash-20261128-01` exited 0 after 277 valid
+  JSONL events with exactly one `turn.completed`, zero failed/error events and
+  successful final-message/artifact delivery. It wrote only
+  `docs/reviews/plan-review-20261128-152611.md`: 25,531 bytes / SHA256
+  `e870666444449361ab9df37f913562605d48e26340603f1f180e31bc25b92e3e`.
+  Conclusion `pass-with-risks`; B1–B4/N1 and all prior open questions resolved,
+  zero new findings.
+- Final adjudication: all accepted plan findings are `已修复`; no blocking or
+  needs-more-evidence finding remains. The reviewers' non-blocking
+  implementation-care notes are accepted as implementation constraints, not
+  new scope: use the sibling `Failure(Code.SERVICE_UNAVAILABLE)` convention and
+  test the new codec's decode guard explicitly; prove malformed authority only
+  through fake facts/providers because the live CHECK domain rejects it; keep
+  the planned owner vocabulary unless residual reconciliation later normalizes
+  it; and treat the cited line-range width as provenance only. R1–R5 remain
+  classified with owners/destinations and gate/destination statements.
+- Accepted Plan contract SHA256 is
+  `69f1c7947808f714803ca5522da27a0ce4010493e3a4109279bac8d0254b3c64`
+  (789 lines / 58,845 bytes). The accepted-plan checkpoint contains exactly ten
+  paths: this Control, the plan, `plan-fix-1`, `plan-fix-2`, the two initial
+  A/B reviews, the two post-fix A/B re-reviews and the two final A/B re-reviews.
+  No source/test/migration/OpenAPI/CI/POM/README path is part of this commit.
+- Current gate / next entry point: `accepted plan commit`. After the exact ten
+  paths are committed and the commit hash is recorded, proceed to implementation
+  S1 with the accepted Plan and its 33-path allowlist. No source implementation
+  is authorized until that checkpoint exists.
 
 ## Active resume checkpoint - PA43
 
