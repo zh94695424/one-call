@@ -4,11 +4,45 @@
 >
 > Design source: `docs/12-technology-stack-and-system-architecture.md`
 >
-> Branch: `codex/pa43-next-work-unit`
+> Branch: `codex/pa44-sharing-persistence-foundation`
 >
 > Dispatch protocol: `sub-agents` via one-shot runner processes
 >
 > Dispatch providers: by user decision on 2026-11-27, ONECALL planning, implementation, fixes and the **Code Primary Judge** role are routed to Qwen4 Max `qwen4max` through `codex-agent-run`. Independent Reviewer A's primary is `ds` / DeepSeek. Reviewer B's current route is Qwen3.8 Flash `qwen38flash`. A/B use fresh isolated inputs, submit before the Controller reads either conclusion, and never mutate source or remote state. All artifacts and adjudications follow the current confirmed goal and accepted plan.
+
+## Active resume checkpoint - PA44
+
+### PA44 next work unit - merge intake complete, goal confirmation pending
+
+- Merge intake verified on 2026-11-28: PR #55 is `MERGED` at
+  `2026-11-28T00:53:27Z` with merge commit
+  `e0dd92c268859006dc73ce641185d64c64652036`; its parents are PA43 base
+  `29e715a3dccd8bc3fbedb4a094555294b7482a67` and reviewed head
+  `276d5f217bbeb01a2a2035d584b2c2c45f0a9996`. After `git fetch origin
+  --prune`, `origin/main`, the new worktree HEAD, and the GitHub merge commit
+  all resolve that exact commit.
+- New managed worktree:
+  `C:\Users\Administrator\.codex\worktrees\pa44-sharing-persistence-foundation\codex-call`;
+  branch `codex/pa44-sharing-persistence-foundation`; based exactly on merged
+  `main`; clean and containing no copied `.codex` or `.pa43-*` private helper
+  files. Earlier managed worktrees, `.pa42-*` / `.pa43-*` helpers and private
+  state remain preserved.
+- Active work unit: not yet named or authorized. No new goal, success signal,
+  scope boundary, non-goal, slice principle or implementation path is inferred
+  from the completed PA43 work unit or from historical PA9/V009 records.
+- Current gate / next entry point: `goal confirmation` for the next
+  user-approved ONECALL work unit. The first uncompleted Gate Order entry is
+  `plan`, and it must not be dispatched until the Controller reads the relevant
+  design and code, restates the complete goal contract, and the user confirms.
+- Current dispatch contract: `phaseflow` controller with one-shot
+  `sub-agents` runner processes. Planning, implementation, fixes and Code
+  Primary Judge use `qwen4max`; independent Reviewer A uses DeepSeek `ds`;
+  Reviewer B uses `qwen38flash` unless the user explicitly changes routing.
+  Independent reviewers inspect the same frozen input in fresh tasks and must
+  submit their artifacts before the Controller reads either conclusion.
+- No implementation, plan, review, commit beyond this intake bookkeeping,
+  push, PR action, merge, approval, ready action, reviewer request or external
+  comment is authorized by this checkpoint.
 
 ## Active resume checkpoint - PA43
 
