@@ -212,6 +212,22 @@
   re-reviews and this Control (seven paths total), excluding `.codex` and all
   unrelated state. Then record the commit and dispatch implementation S1 to
   `qwen4max` against the exact 23-path allowlist.
+- Accepted plan commit is
+  `a938a376ed98a028f3cb391c34f68fdae7600a17`, message
+  `gateflow: accept plan for PA45A audit read identity prerequisite`. It contains
+  exactly the seven intended docs paths (1,752 insertions), passed the cached
+  whitespace check, and excludes `.codex` plus all unrelated state.
+- Current gate / next entry point: `implementation S1`. Dispatch one
+  `qwen4max` implementation task against accepted plan SHA256
+  `c5eca40a70688b64fe9c1416579d810d8ee47d9a9b3d7d4ff8e2ba4fab95aadc`.
+  S1 is one database/security behavior slice limited to the exact 23-path
+  allowlist. It must implement the single SET-only edge and synchronized
+  PA25/docs/guard/test changes, preserve the 449 ACL tuple oracle and
+  effective_roles=9, add no production Java/API/migration/role/object, stop on
+  any missing/extra guard or required path, and write
+  `docs/gateflow/pa45a-operations-audit-read-identity-prerequisite-implementation.md`.
+  Run focused guard + PostgreSQL 16 tests, then full clean container smoke,
+  source/CI/POM/XML/JAR/firewall/manifest validation, and stop before code review.
 - No implementation, code review, commit beyond plan-review/fix intake
   bookkeeping, push, PR, merge, approval, ready action, reviewer request or
   external comment is authorized.
