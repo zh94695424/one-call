@@ -331,6 +331,26 @@
   cached path membership and whitespace, commit
   `gateflow: accept PA45A audit read identity prerequisite`, then enter fresh
   independent aggregate deepreview.
+- Accepted slice commit is
+  `6026763ec0ed40582b709de5757b1a03f9ecc6bd`, message
+  `gateflow: accept PA45A audit read identity prerequisite`. It contains exactly
+  the 27 intended paths (837 insertions / 74 deletions), the cached whitespace
+  check passed, no unstaged/untracked path remained, and no `.codex`, target,
+  private helper or unrelated state entered the commit.
+- Current gate / next entry point: `aggregate deepreview`. After this controller
+  bookkeeping update, freeze base
+  `8a016684fe9a93bef2911669be5e1d535ec88c20` through the current bookkeeping
+  HEAD into two byte-identical peer-isolated worktrees. Dispatch fresh Reviewer A
+  (DeepSeek `ds`) and Reviewer B (`qwen38flash`) under `deepreview` against the
+  complete accepted range, accepted plan/fixes/re-reviews, implementation
+  artifact, both code reviews and all validation evidence. They must independently
+  assess aggregate correctness/security, exact scope, authorization boundary,
+  graph/ACL arithmetic, historical replay, SQLSTATE and restoration evidence,
+  test/guard integrity, docs, residual owners and hidden regression. Each writes
+  exactly one timestamped `docs/reviews/code-review-YYYYMMDD-HHMMSS.md` and
+  submits before the Controller reads either conclusion. No source/review
+  mutation, stage, commit, push, PR, merge, approval, ready action, reviewer
+  request, external comment or later gate is authorized.
 - Current dispatch contract: `phaseflow` controller with one-shot `sub-agents`
   runner processes. Planning, implementation and fixes use `qwen4max`;
   independent Reviewer A uses DeepSeek `ds` with established failure fallback;
