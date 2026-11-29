@@ -18,7 +18,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 public class EvidenceRoleIvrAssociationAclIT {
     private static final Path SCRIPT = Path.of("src/main/resources/db/migration/V018__evidence_role_ivr_association_read_privileges.sql");
-    private static final List<String> OPERATIONS = List.of("operations_iam_role", "subject_number_role", "activation_consent_role", "entitlement_metering_role", "evidence_role", "catalog_order_role", "ivr_role");
+    private static final List<String> OPERATIONS = List.of("operations_iam_role", "subject_number_role", "activation_consent_role", "entitlement_metering_role", "evidence_role", "catalog_order_role", "ivr_role", "audit_reader_role");
     private static final List<String> LOGINS = List.of("pa27_query", "pa27_customer", "pa27_command", "pa36_operations", "sharing_public_read_role", "sharing_admission_role", "evidence_media_reader_role");
     private static final List<String> RECORD_COLUMNS = List.of("id", "subject_id", "status", "source_type", "source_ref_id", "identity_at_capture", "session_id", "call_id");
     private static final String ACL = """
@@ -537,6 +537,10 @@ public class EvidenceRoleIvrAssociationAclIT {
     }
     private void success(String mode) throws Exception {
         var result = psql(mode, "pa36_operations"); assertThat(result.getExitCode()).as(result.getStderr()).isZero();
+        assertThat(result.getStdout().strip()).isEqualTo("PA25_" + mode.toUpperCase(Locale.ROOT) + "_OK logins=7 effective_roles=9 memberships=12"); assertThat(result.getStderr()).isEmpty();
+    }
+    private void successHistorical(String mode) throws Exception {
+        var result = psql(mode, "pa36_operations"); assertThat(result.getExitCode()).as(result.getStderr()).isZero();
         assertThat(result.getStdout().strip()).isEqualTo("PA25_" + mode.toUpperCase(Locale.ROOT) + "_OK logins=7 effective_roles=9 memberships=11"); assertThat(result.getStderr()).isEmpty();
     }
     private void pa25Rejects() throws Exception {
@@ -657,7 +661,7 @@ public class EvidenceRoleIvrAssociationAclIT {
         for (int topology = 0; topology < 3; topology++) {
             if (topology == 1) oldGraph(); if (topology == 2) {
                 fixture.postgres.copyFileToContainer(org.testcontainers.images.builder.Transferable.of(CustomerCatalogOfferReadPrivilegesIT.historicalV018Pa25Script().getBytes(java.nio.charset.StandardCharsets.UTF_8)), "/tmp/pa27-identities.sql");
-                try { success("apply"); } finally { fixture.postgres.copyFileToContainer(org.testcontainers.utility.MountableFile.forHostPath(Path.of("ops/postgresql/pa25-runtime-identities.sql").toAbsolutePath()), "/tmp/pa27-identities.sql"); }
+                try { successHistorical("apply"); } finally { fixture.postgres.copyFileToContainer(org.testcontainers.utility.MountableFile.forHostPath(Path.of("ops/postgresql/pa25-runtime-identities.sql").toAbsolutePath()), "/tmp/pa27-identities.sql"); }
             }
             try (var connection = fixture.admin()) { String before = snapshot(connection); execute(connection, Files.readString(SCRIPT)); assertThat(snapshot(connection).equals(before)).isTrue(); }
             if (topology == 1) try (var connection = fixture.admin()) {
@@ -736,7 +740,7 @@ public class EvidenceRoleIvrAssociationAclIT {
             assertThat(one(connection, "SELECT jsonb_agg(to_jsonb(fact) ORDER BY oid)::text FROM pg_authid fact WHERE rolname IN ('pa27_query','pa27_customer','pa27_command')")).isEqualTo(before);
             assertThat(one(connection, "SELECT rolpassword IS NULL FROM pg_authid WHERE rolname='pa36_operations'")).isEqualTo("t");
             assertThat(one(connection, "SELECT shobj_description(oid,'pg_authid')=format('onecall:pa25:v1:db=%s:role=%s:slot=operations_ivr_read:name=%s',(SELECT oid FROM pg_database WHERE datname=current_database()),oid,rolname) FROM pg_roles WHERE rolname='pa36_operations'")).isEqualTo("t");
-            assertThat(one(connection, "SELECT count(*) FROM pg_auth_members WHERE member='pa36_operations'::regrole AND NOT admin_option AND NOT inherit_option AND set_option")).isEqualTo("7");
+            assertThat(one(connection, "SELECT count(*) FROM pg_auth_members WHERE member='pa36_operations'::regrole AND NOT admin_option AND NOT inherit_option AND set_option")).isEqualTo("8");
         }
     }
     @Test
@@ -753,7 +757,7 @@ public class EvidenceRoleIvrAssociationAclIT {
         try (var connection = fixture.admin()) { execute(connection, "COMMENT ON ROLE pa36_operations IS 'onecall:pa25:v1:stale'"); } pa25Rejects();
     }
     @Test
-    void pa25ApplyAndCheckEnforceExactElevenEdgeTopology() throws Exception {
+    void pa25ApplyAndCheckEnforceExactTwelveEdgeTopology() throws Exception {
         upgrade(); provision();
         for (String role : OPERATIONS) {
             try (var connection = fixture.admin()) { execute(connection, "REVOKE " + role + " FROM pa36_operations"); }
@@ -771,7 +775,7 @@ public class EvidenceRoleIvrAssociationAclIT {
         } finally { try (var connection = fixture.admin()) { execute(connection, "DROP ROLE pa36_other_admin"); } }
     }
     @Test
-    void operationsLoginSetsExactlySevenRolesAndRestoresSessionContext() throws Exception {
+    void operationsLoginSetsExactlyEightRolesAndRestoresSessionContext() throws Exception {
         upgrade(); provision();
         try (var application = new AnnotationConfigApplicationContext()) {
             application.getEnvironment().setActiveProfiles("persistence");
@@ -782,13 +786,28 @@ public class EvidenceRoleIvrAssociationAclIT {
             assertThat(application.getBeansOfType(HikariDataSource.class)).hasSize(1);
             for (boolean throwing : List.of(false, true)) {
                 Runnable action = () -> transaction.executeWithoutResult(status -> {
-                    String pid = dsl.fetchSingle("SELECT pg_backend_pid()::text").get(0, String.class); context.enter();
+                    String pid = dsl.fetchSingle("SELECT pg_backend_pid()::text").get(0, String.class);
+                    dsl.execute("SAVEPOINT pa45a_direct");
+                    assertThatThrownBy(() -> dsl.fetchSingle("SELECT count(*) FROM audit.audit_fact")).isInstanceOfSatisfying(org.jooq.exception.DataAccessException.class, failure -> assertThat(failure.sqlState()).isEqualTo("42501"));
+                    dsl.execute("ROLLBACK TO SAVEPOINT pa45a_direct");
+                    assertThat(dsl.fetchSingle("SELECT current_user::text").get(0, String.class)).isEqualTo("pa36_operations");
+                    context.enter();
                     try {
                         for (var role : OperationsReadContext.Role.values()) {
                             context.scoped(role, () -> { assertThat(dsl.fetchSingle("SELECT session_user::text").get(0, String.class)).isEqualTo("pa36_operations"); return null; });
                             assertThat(dsl.fetchSingle("SELECT current_user::text").get(0, String.class)).isEqualTo("operations_iam_role");
                         }
                         dsl.execute("SET LOCAL ROLE ivr_role"); assertThat(dsl.fetchSingle("SELECT current_user::text").get(0, String.class)).isEqualTo("ivr_role"); dsl.execute("SET LOCAL ROLE operations_iam_role");
+                        dsl.execute("SET LOCAL ROLE audit_reader_role");
+                        assertThat(dsl.fetchSingle("SELECT current_user::text").get(0, String.class)).isEqualTo("audit_reader_role");
+                        assertThat(dsl.fetchSingle("SELECT session_user::text").get(0, String.class)).isEqualTo("pa36_operations");
+                        assertThat(Long.parseLong(dsl.fetchSingle("SELECT count(*) FROM audit.audit_fact").get(0, String.class))).isGreaterThanOrEqualTo(0);
+                        assertThat(dsl.fetchSingle("SELECT pg_backend_pid()::text").get(0, String.class)).isEqualTo(pid);
+                        dsl.execute("SAVEPOINT pa45a_readonly");
+                        assertThatThrownBy(() -> dsl.execute("UPDATE audit.audit_fact SET action_code=action_code WHERE false")).isInstanceOfSatisfying(org.jooq.exception.DataAccessException.class, failure -> assertThat(failure.sqlState()).isEqualTo("25006"));
+                        dsl.execute("ROLLBACK TO SAVEPOINT pa45a_readonly");
+                        dsl.execute("SET LOCAL ROLE operations_iam_role");
+                        assertThat(dsl.fetchSingle("SELECT current_user::text").get(0, String.class)).isEqualTo("operations_iam_role");
                         assertThat(dsl.fetchSingle("SELECT pg_backend_pid()::text").get(0, String.class)).isEqualTo(pid);
                         assertThat(dsl.fetchSingle("SHOW transaction_read_only").get(0, String.class)).isEqualTo("on");
                         assertThat(dsl.fetchSingle("SHOW transaction_isolation").get(0, String.class)).isEqualTo("repeatable read");
@@ -821,7 +840,7 @@ public class EvidenceRoleIvrAssociationAclIT {
             assertThat(one(connection, "SELECT has_schema_privilege('pa36_operations','evidence','USAGE')")).isEqualTo("f");
             assertThat(one(connection, "SELECT has_schema_privilege('evidence_role','evidence','USAGE')")).isEqualTo("t");
             for (String column : RECORD_COLUMNS) assertThat(one(connection, "SELECT has_column_privilege('evidence_role','evidence.evidence_record','" + column + "','SELECT')")).isEqualTo("t");
-            assertThat(one(connection, "SELECT count(*) FROM pg_roles WHERE rolname IN ('operations_iam_role','ivr_role','subject_number_role','activation_consent_role','entitlement_metering_role','catalog_order_role') AND rolinherit AND NOT rolcanlogin")).isEqualTo("6");
+            assertThat(one(connection, "SELECT count(*) FROM pg_roles WHERE rolname IN ('operations_iam_role','ivr_role','subject_number_role','activation_consent_role','entitlement_metering_role','catalog_order_role','audit_reader_role') AND rolinherit AND NOT rolcanlogin")).isEqualTo("7");
         }
         for (String name : LOGINS) try (var connection = login(name)) {
             connection.setAutoCommit(false);

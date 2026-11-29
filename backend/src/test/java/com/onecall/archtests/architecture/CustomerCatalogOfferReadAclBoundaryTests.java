@@ -108,11 +108,17 @@ class CustomerCatalogOfferReadAclBoundaryTests {
         assertThat(source).contains("expected_resolved) <> 432", "history) <> 19");
         historicalPa25();
     }
-    @Test void existingSevenLoginElevenEdgeGraphRemainsUnchanged() throws Exception {
+    @Test void existingSevenLoginTwelveEdgeGraphRemainsUnchanged() throws Exception {
         String source = Files.readString(Path.of("ops/postgresql/pa25-runtime-identities.sql")).replace("\r\n","\n");
-        for (String marker : List.of("PA25_APPLY_OK logins=7 effective_roles=9 memberships=11", "PA25_CHECK_OK logins=7 effective_roles=9 memberships=11", "edge_count <> 11", "membership.admin_option OR membership.inherit_option OR NOT membership.set_option")) assertThat(source).contains(marker);
-        String old = historicalPa25();
-        assertThat(source.substring(source.indexOf("external_names text[]"),source.indexOf("expected_acls jsonb"))).isEqualTo(old.replace("\r\n","\n").substring(old.replace("\r\n","\n").indexOf("external_names text[]"),old.replace("\r\n","\n").indexOf("expected_acls jsonb")));
+        for (String marker : List.of("PA25_APPLY_OK logins=7 effective_roles=9 memberships=12", "PA25_CHECK_OK logins=7 effective_roles=9 memberships=12", "edge_count <> 12", "membership.admin_option OR membership.inherit_option OR NOT membership.set_option")) assertThat(source).contains(marker);
+        String old = historicalPa25().replace("\r\n","\n");
+        String currentRegion = source.substring(source.indexOf("external_names text[]"),source.indexOf("expected_acls jsonb"));
+        String oldRegion = old.substring(old.indexOf("external_names text[]"),old.indexOf("expected_acls jsonb"));
+        String oldShared = "    shared_context_targets text[] := ARRAY['subject_number_role', 'activation_consent_role', 'entitlement_metering_role', 'catalog_order_role'];";
+        String newShared = "    shared_context_targets text[] := ARRAY['subject_number_role', 'activation_consent_role', 'entitlement_metering_role', 'catalog_order_role', 'audit_reader_role'];";
+        assertThat(oldRegion.indexOf(oldShared)).isEqualTo(oldRegion.lastIndexOf(oldShared)).isNotNegative();
+        assertThat(currentRegion).isEqualTo(oldRegion.replace(oldShared, newShared));
+        assertThat(currentRegion.split("audit_reader_role", -1).length - 1).isEqualTo(1);
     }
     @Test void currentDocsPreserveHistoricalBoundaries() throws Exception {
         for (String name : List.of("backend/README.md", "docs/operations/pa25-production-database-identity-provisioning-runbook.md")) {
@@ -140,7 +146,7 @@ class CustomerCatalogOfferReadAclBoundaryTests {
             }
         }
         assertThat(unit).isEqualTo(1241); assertThat(integration).isEqualTo(785); assertThat(annotations).isEqualTo(2027);
-        assertThat(hash((String.join("\n",identities)+"\n").getBytes(StandardCharsets.UTF_8))).isEqualTo("5007aaf9f2fb977de92e3c10408b67dde6b1254267a8866b88febe44622a2a58");
+        assertThat(hash((String.join("\n",identities)+"\n").getBytes(StandardCharsets.UTF_8))).isEqualTo("dbc8ee63c0839de1475c9bdd55cfcdbadf10e635eccbcc1e4635a39d03cd4660");
         String ci=Files.readString(ROOT.resolve(".github/workflows/ci.yml")); assertThat(ci).contains("pa40a_unit_additions", "pa40a_container_additions", "method_totals == [1127, 738]", "line_scan_total == 1866", "current_method_totals == [1241, 785]", "current_line_scan_total == 2027");
         assertThat(Files.readString(Path.of("pom.xml"))).contains("<include>**/CustomerCatalogOfferReadPrivilegesIT.java</include>", "<include>**/CustomerCatalogOffersIT.java</include>");
     }

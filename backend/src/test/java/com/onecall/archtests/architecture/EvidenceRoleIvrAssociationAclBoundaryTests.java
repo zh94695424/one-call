@@ -17,8 +17,8 @@ class EvidenceRoleIvrAssociationAclBoundaryTests {
     private static final String V018 = "V018__evidence_role_ivr_association_read_privileges.sql";
     private static final Path MIGRATIONS = Path.of("src/main/resources/db/migration");
     private static final int CHECKSUM = 1606293398;
-    private static final List<String> UNIT = List.of("v018NamesOnlyTheTwoOwnerIssuedAssociationColumns", "v018GuardsAuthorityHistoryProvenanceAndExactReplayStates", "v001ThroughV017AndPublicContractsRemainByteFrozen", "pa25UsesExactEighteenHistoryAndIndependent410TupleOracle", "pa25DefinesOnlyTheElevenApprovedNonInheritingEdges", "currentSecurityAndRunbookBoundariesAgreeWithoutRewritingHistory", "pa36HasNoApplicationApiPoolOrDependencyExpansion", "ciPomAndOrdinaryMethodInventoryMatchExactly");
-    private static final List<String> CONTAINER = List.of("v017DeniesBothAssociationColumnsWith42501", "freshAndUpgradeHaveExactEighteenHistoryAndFrozenPredecessors", "v018AddsExactlyTwoOwnerIssuedTuplesAndMatches410Oracle", "evidenceRoleReadsAllEightColumnsAndDeniesEveryUngrantableColumn", "v018ReplaysOnlyExactCleanOrCompleteStatesWithoutDrift", "v018RejectsPartialExtraWrongGrantorAndGrantOptionStatesAtomically", "v018RejectsAuthorityHistoryAndProvenanceDriftAtomically", "v018RejectsTopologyAttributesOwnershipSettingsAndDefaultDrift", "pa25RequiresV018AndExact410OracleInBothModes", "pa25UpgradesThreeSlotsToFourAndPreservesExistingCredentialBytes", "pa25RejectsInvalidOperationsInputAndCollidingProvenance", "pa25ApplyAndCheckEnforceExactElevenEdgeTopology", "operationsLoginSetsExactlySevenRolesAndRestoresSessionContext", "allOtherLoginAndDirectRoleBoundariesRemainExact", "pa25FailuresAreAtomicSanitizedAndNeverAdoptOrRestamp", "v018PreservesBusinessDefinitionsOwnersAndAllUnrelatedAcls");
+    private static final List<String> UNIT = List.of("v018NamesOnlyTheTwoOwnerIssuedAssociationColumns", "v018GuardsAuthorityHistoryProvenanceAndExactReplayStates", "v001ThroughV017AndPublicContractsRemainByteFrozen", "pa25UsesExactEighteenHistoryAndIndependent410TupleOracle", "pa25DefinesOnlyTheTwelveApprovedNonInheritingEdges", "currentSecurityAndRunbookBoundariesAgreeWithoutRewritingHistory", "pa36HasNoApplicationApiPoolOrDependencyExpansion", "ciPomAndOrdinaryMethodInventoryMatchExactly");
+    private static final List<String> CONTAINER = List.of("v017DeniesBothAssociationColumnsWith42501", "freshAndUpgradeHaveExactEighteenHistoryAndFrozenPredecessors", "v018AddsExactlyTwoOwnerIssuedTuplesAndMatches410Oracle", "evidenceRoleReadsAllEightColumnsAndDeniesEveryUngrantableColumn", "v018ReplaysOnlyExactCleanOrCompleteStatesWithoutDrift", "v018RejectsPartialExtraWrongGrantorAndGrantOptionStatesAtomically", "v018RejectsAuthorityHistoryAndProvenanceDriftAtomically", "v018RejectsTopologyAttributesOwnershipSettingsAndDefaultDrift", "pa25RequiresV018AndExact410OracleInBothModes", "pa25UpgradesThreeSlotsToFourAndPreservesExistingCredentialBytes", "pa25RejectsInvalidOperationsInputAndCollidingProvenance", "pa25ApplyAndCheckEnforceExactTwelveEdgeTopology", "operationsLoginSetsExactlyEightRolesAndRestoresSessionContext", "allOtherLoginAndDirectRoleBoundariesRemainExact", "pa25FailuresAreAtomicSanitizedAndNeverAdoptOrRestamp", "v018PreservesBusinessDefinitionsOwnersAndAllUnrelatedAcls");
     private static final String HISTORY = """
             001|V001__platform_schemas_roles_idempotency_outbox_audit.sql|-709123726|platform schemas roles idempotency outbox audit
             002|V002__identity_organization_and_employee.sql|-1229975166|identity organization and employee
@@ -114,13 +114,13 @@ class EvidenceRoleIvrAssociationAclBoundaryTests {
         assertThat(tagged(current,"history").size()).isEqualTo(20);
     }
     @Test
-    void pa25DefinesOnlyTheElevenApprovedNonInheritingEdges() throws Exception {
+    void pa25DefinesOnlyTheTwelveApprovedNonInheritingEdges() throws Exception {
         String source = pa25();
         for (String input : List.of("sharing_login", "customer_login", "command_login", "operations_login")) assertThat(source).contains("\\if :{?" + input + "}", "pa25." + input);
-        assertThat(source).contains("operations_ivr_read", "FOR slot_index IN 1..4", "edge_count <> 11", "membership.admin_option OR membership.inherit_option OR NOT membership.set_option", "NOT grantor.rolsuper", "boundary_names := managed_names || shared_context_targets", "setrole = ANY(boundary_oids)", "ARRAY boundary_names", "'operations_iam_role', 'ivr_role') OR role_name = ANY(shared_context_targets)", "CREATE ROLE %I LOGIN NOINHERIT", "PA25_APPLY_OK logins=7 effective_roles=9 memberships=11", "PA25_CHECK_OK logins=7 effective_roles=9 memberships=11");
+        assertThat(source).contains("operations_ivr_read", "FOR slot_index IN 1..4", "edge_count <> 12", "membership.admin_option OR membership.inherit_option OR NOT membership.set_option", "NOT grantor.rolsuper", "boundary_names := managed_names || shared_context_targets", "setrole = ANY(boundary_oids)", "ARRAY boundary_names", "'operations_iam_role', 'ivr_role') OR role_name = ANY(shared_context_targets)", "CREATE ROLE %I LOGIN NOINHERIT", "PA25_APPLY_OK logins=7 effective_roles=9 memberships=12", "PA25_CHECK_OK logins=7 effective_roles=9 memberships=12");
         String pairs = source.substring(source.indexOf("FOR object_row IN SELECT * FROM (VALUES"), source.indexOf("edges(target_name, member_name)"));
         var matcher = Pattern.compile("\\('([^']+)', external_names\\[(\\d)\\]\\)").matcher(pairs); Set<String> actual = new TreeSet<>(); while (matcher.find()) assertThat(actual.add(matcher.group(1) + "|" + matcher.group(2))).isTrue();
-        assertThat(actual).containsExactlyInAnyOrder("sharing_role|1", "customer_iam_role|2", "sharing_command_role|3", "evidence_role|3", "operations_iam_role|4", "subject_number_role|4", "activation_consent_role|4", "entitlement_metering_role|4", "evidence_role|4", "catalog_order_role|4", "ivr_role|4");
+        assertThat(actual).containsExactlyInAnyOrder("sharing_role|1", "customer_iam_role|2", "sharing_command_role|3", "evidence_role|3", "operations_iam_role|4", "subject_number_role|4", "activation_consent_role|4", "entitlement_metering_role|4", "evidence_role|4", "catalog_order_role|4", "audit_reader_role|4", "ivr_role|4");
     }
     @Test
     void currentSecurityAndRunbookBoundariesAgreeWithoutRewritingHistory() throws Exception {
@@ -131,8 +131,11 @@ class EvidenceRoleIvrAssociationAclBoundaryTests {
             var paths = Pattern.compile("`(backend/src/main/java/[^`]+\\.java)`").matcher(current); int consumers = 0; while (paths.find()) { Path path = Path.of("..").resolve(paths.group(1)); assertThat(path).exists(); assertThat(Files.readString(path)).contains(path.getFileName().toString().replace(".java", "")); consumers++; } assertThat(consumers).isEqualTo(4);
             if (!fields[0].equals("docs/17-production-security-design-spec.md"))
                 assertThat(current).contains("PA42 Current Provisioning Boundary", "**20**", "**449**", "**92**", "seven schema USAGE", "85 column SELECT");
+            assertThat(current).contains("memberships=12", "audit_reader_role", "ADMIN FALSE, INHERIT FALSE, SET TRUE");
+            if (fields[0].equals("docs/17-production-security-design-spec.md")) assertThat(current).contains("PA45A Current Audit Read Identity Boundary");
+            else assertThat(current).contains("PA45A Operations Audit Read Identity Prerequisite");
         }
-        byte[] docs = Files.readAllBytes(Path.of("../docs/17-production-security-design-spec.md")); assertThat(hash(lf(docs))).isEqualTo("4e7df589380f70ba7e9e1a5b7e9c1542ca6ed89313a775dacfc91e109852ceb6");
+        byte[] docs = Files.readAllBytes(Path.of("../docs/17-production-security-design-spec.md")); assertThat(hash(lf(docs))).isEqualTo("9f5590b0c51a96651289e082a239db726160d7bc6111d92a0dbffdeddf7ce60f");
     }
     @Test
     void pa36HasNoApplicationApiPoolOrDependencyExpansion() throws Exception {

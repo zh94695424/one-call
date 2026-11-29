@@ -1,3 +1,55 @@
+## PA45A Current Audit Read Identity Boundary — 2026-11-29
+
+This section is authoritative for the current membership graph and supersedes the
+PA36 section's "This section is authoritative" claim for that graph. The PA36
+section below is retained historical-era evidence: its "exactly seven SET roles,
+no eighth" sentence, its eleven approved pair list and its `memberships=11`
+markers are superseded by this PA45A boundary. Every byte from the PA36 heading
+onward, including the historical body, is preserved unchanged.
+
+PA45A adds exactly one production provisioning membership edge:
+
+```text
+LO -> audit_reader_role   WITH ADMIN FALSE, INHERIT FALSE, SET TRUE
+```
+
+The current approved graph is **twelve** membership edges with **eight**
+Operations SET targets: the original eleven edges (including the original seven
+LO SET edges) remain exact, and the twelfth edge is
+`audit_reader_role|pa36_operations|false|false|true|true` with an actual unmanaged
+superuser grantor. Current success markers are exactly
+`PA25_APPLY_OK logins=7 effective_roles=9 memberships=12` and
+`PA25_CHECK_OK logins=7 effective_roles=9 memberships=12`.
+
+audit_reader_role is the fifth shared-context target alongside subject_number_role,
+activation_consent_role, entitlement_metering_role and catalog_order_role: it is a
+migration-created NOLOGIN role with migration-default INHERIT TRUE, holding only
+audit schema USAGE and audit.audit_fact SELECT from V001. It is not a tenth
+ACL-monitored effective role: the 449-tuple monitored ACL oracle and
+effective_roles=9 are unchanged. Capability boundary is 14 (nine monitored roles
+plus five shared-context targets) and full boundary 18 (including the four
+external logins). Managed names remain 13; project roles remain 31 before
+provisioning and 35 afterward.
+
+The edge grants no direct table privilege to the operations login and no write:
+without SET, direct SELECT on audit.audit_fact by the login stays denied (42501);
+after SET LOCAL ROLE audit_reader_role the minimum SELECT succeeds while
+INSERT/UPDATE/DELETE/TRUNCATE remain denied at the ACL layer (42501) on a writable
+connection. A write attempted inside a read-only transaction fails earlier with
+25006, which is read-only-wrapper evidence, never ACL evidence. Role, session and
+backend identity restoration after success, failure, rollback and backend
+termination remain exact. No other login gains a route to audit_reader_role.
+
+No V001–V020 migration change, no V021, no new role/login/schema/table/column/
+function/index, no direct audit.audit_fact grant to the login, no audit API,
+controller, service, OperationsReadContext.Role.AUDIT value, access event or
+Outbox write is added here; the later audit read endpoint is not implemented.
+Frozen V018/V019/V020 replay verifiers still pin the eleven-edge era for their
+marked provisioned branch; replaying them against a database already provisioned
+with the current twelve-edge graph is rejected by their frozen guard and is not a
+supported operation. Production acceptance is **NOT EXECUTED**; no production
+readiness is claimed.
+
 ## PA36 Current Runtime Boundary (V018)
 
 This section is authoritative. Everything after `<!-- PA36 HISTORICAL BODY -->` is retained historical/non-current evidence, including all formerly undated PA25 instructions and counts. Do not use those old three-input commands for current provisioning.

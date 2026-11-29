@@ -107,6 +107,16 @@ public class CustomerCatalogOfferReadPrivilegesIT {
             assertThat(historical.indexOf(token)).isEqualTo(historical.lastIndexOf(token)).isNotNegative();
             historical = historical.replace(token, token.endsWith("449") ? token.substring(0, token.length()-3)+"432" : token.substring(0, token.length()-2)+"19");
         }
+        for (String[] delta : List.of(
+                new String[]{"    shared_context_targets text[] := ARRAY['subject_number_role', 'activation_consent_role', 'entitlement_metering_role', 'catalog_order_role', 'audit_reader_role'];", "    shared_context_targets text[] := ARRAY['subject_number_role', 'activation_consent_role', 'entitlement_metering_role', 'catalog_order_role'];"},
+                new String[]{"                  OR (target.rolname = ANY(ARRAY['operations_iam_role', 'subject_number_role', 'activation_consent_role', 'entitlement_metering_role', 'evidence_role', 'catalog_order_role', 'ivr_role', 'audit_reader_role']) AND member_role.rolname = external_names[4]))", "                  OR (target.rolname = ANY(ARRAY['operations_iam_role', 'subject_number_role', 'activation_consent_role', 'entitlement_metering_role', 'evidence_role', 'catalog_order_role', 'ivr_role']) AND member_role.rolname = external_names[4]))"},
+                new String[]{"        IF (requested_mode = 'check' OR pass = 2) AND edge_count <> 12 THEN", "        IF (requested_mode = 'check' OR pass = 2) AND edge_count <> 11 THEN"},
+                new String[]{"                ('audit_reader_role', external_names[4]),\n", ""},
+                new String[]{"\\echo PA25_APPLY_OK logins=7 effective_roles=9 memberships=12", "\\echo PA25_APPLY_OK logins=7 effective_roles=9 memberships=11"},
+                new String[]{"\\echo PA25_CHECK_OK logins=7 effective_roles=9 memberships=12", "\\echo PA25_CHECK_OK logins=7 effective_roles=9 memberships=11"})) {
+            assertThat(historical.indexOf(delta[0])).isEqualTo(historical.lastIndexOf(delta[0])).isNotNegative();
+            historical = historical.replace(delta[0], delta[1]);
+        }
         assertThat(sha(historical.getBytes(StandardCharsets.UTF_8))).isEqualTo("ae0261bf90f916323bd387ca5dc314ab425576b6a17560408e9bf9fee2db7e47");
         return historical.replace("\n", "\r\n");
     }
@@ -460,13 +470,23 @@ public class CustomerCatalogOfferReadPrivilegesIT {
         }
         assertThat(acls()).isEqualTo(CustomerOrderReadPrivilegesIT.current449Oracle());
     }
-    @Test void allSevenLoginsElevenMembershipEdgesAndCredentialsRemainUnchanged() throws Exception {
-        provisionHistorical(); String before;
-        try (var connection = fixture.admin()) { before = one(connection, "SELECT jsonb_agg(to_jsonb(role) ORDER BY oid)::text FROM pg_authid role")+one(connection, "SELECT jsonb_agg(to_jsonb(edge) ORDER BY oid)::text FROM pg_auth_members edge"); }
+    @Test void allSevenLoginsTwelveMembershipEdgesAndCredentialsRemainUnchanged() throws Exception {
+        provisionHistorical();
+        String edgeQuery = "SELECT target.rolname||'|'||member_role.rolname||'|'||membership.admin_option||'|'||membership.inherit_option||'|'||membership.set_option||'|'||grantor.rolsuper FROM pg_auth_members membership JOIN pg_roles target ON target.oid=membership.roleid JOIN pg_roles member_role ON member_role.oid=membership.member JOIN pg_roles grantor ON grantor.oid=membership.grantor WHERE target.rolname NOT LIKE 'pg_%' OR member_role.rolname NOT LIKE 'pg_%' ORDER BY 1";
+        String authidBefore; List<String> edgesBefore;
+        try (var connection = fixture.admin()) { authidBefore = one(connection, "SELECT jsonb_agg(to_jsonb(role) ORDER BY oid)::text FROM pg_authid role"); edgesBefore = strings(connection, edgeQuery); }
+        assertThat(edgesBefore).hasSize(11);
         upgrade();
         assertThat(Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password).locations("classpath:db/migration").load().migrate().migrationsExecuted).isEqualTo(1);
-        for (String mode : List.of("apply", "check", "apply", "check")) { var result = fixture.psql(mode); assertThat(result.getExitCode()).isZero(); assertThat(result.getStdout().strip()).isEqualTo("PA25_"+mode.toUpperCase(Locale.ROOT)+"_OK logins=7 effective_roles=9 memberships=11"); }
-        try (var connection = fixture.admin()) { assertThat((one(connection, "SELECT jsonb_agg(to_jsonb(role) ORDER BY oid)::text FROM pg_authid role")+one(connection, "SELECT jsonb_agg(to_jsonb(edge) ORDER BY oid)::text FROM pg_auth_members edge")).equals(before)).isTrue(); }
+        for (String mode : List.of("apply", "check", "apply", "check")) { var result = fixture.psql(mode); assertThat(result.getExitCode()).isZero(); assertThat(result.getStdout().strip()).isEqualTo("PA25_"+mode.toUpperCase(Locale.ROOT)+"_OK logins=7 effective_roles=9 memberships=12"); }
+        try (var connection = fixture.admin()) {
+            assertThat(one(connection, "SELECT jsonb_agg(to_jsonb(role) ORDER BY oid)::text FROM pg_authid role")).isEqualTo(authidBefore);
+            List<String> edgesAfter = strings(connection, edgeQuery);
+            List<String> expected = new ArrayList<>(edgesBefore);
+            expected.add("audit_reader_role|pa36_operations|false|false|true|true");
+            Collections.sort(expected);
+            assertThat(edgesAfter).containsExactlyElementsOf(expected);
+        }
     }
     @Test void customerPoolRestoresRoleTransactionAndSettingsOnSuccessAndFailure() throws Exception {
         upgrade(); provisionV019(); fixture.web();

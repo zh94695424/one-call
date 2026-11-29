@@ -28,9 +28,9 @@ class OperationsOrderReadRoleLeastPrivilegeIT {
     }
     @Test void provisionedLoginHasExactlyExistingSafeSetEdgesAndNoDirectObjectAccess() throws Exception {
         try (var connection = fixture.admin()) {
-            assertThat(one(connection, "SELECT count(*) FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.member WHERE r.rolname='pa36_operations' AND NOT m.admin_option AND NOT m.inherit_option AND m.set_option")).isEqualTo("7");
+            assertThat(one(connection, "SELECT count(*) FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.member WHERE r.rolname='pa36_operations' AND NOT m.admin_option AND NOT m.inherit_option AND m.set_option")).isEqualTo("8");
             assertThat(one(connection, "SELECT string_agg(target.rolname,',' ORDER BY target.rolname) FROM pg_auth_members m JOIN pg_roles member ON member.oid=m.member JOIN pg_roles target ON target.oid=m.roleid WHERE member.rolname='pa36_operations'"))
-                    .isEqualTo("activation_consent_role,catalog_order_role,entitlement_metering_role,evidence_role,ivr_role,operations_iam_role,subject_number_role");
+                    .isEqualTo("activation_consent_role,audit_reader_role,catalog_order_role,entitlement_metering_role,evidence_role,ivr_role,operations_iam_role,subject_number_role");
             var field = EvidenceRoleIvrAssociationAclIT.class.getDeclaredField("ACL"); field.setAccessible(true);
             try (var statement = connection.createStatement(); var rows = statement.executeQuery((String) field.get(null))) {
                 var actual = new TreeSet<String>();

@@ -521,7 +521,7 @@ class DatabaseRuntimeAclRbacHardeningIT {
         var result = postgres.execInContainer("psql", "-X", "-w", "-U", "fixture_admin", "-d", "pa26", "-v", "mode=" + mode,
                 "-v", "sharing_login=pa26_lq", "-v", "customer_login=pa26_lc", "-v", "command_login=pa26_lw", "-v", "operations_login=pa36_operations", "-f", "/tmp/pa26-identities.sql");
         assertThat(result.getExitCode()).isZero();
-        assertThat(result.getStdout().strip()).isEqualTo("PA25_" + mode.toUpperCase(java.util.Locale.ROOT) + "_OK logins=7 effective_roles=9 memberships=11");
+        assertThat(result.getStdout().strip()).isEqualTo("PA25_" + mode.toUpperCase(java.util.Locale.ROOT) + "_OK logins=7 effective_roles=9 memberships=12");
         assertThat(result.getStderr()).isEmpty();
     }
 

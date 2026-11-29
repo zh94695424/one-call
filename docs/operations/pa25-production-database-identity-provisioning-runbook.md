@@ -95,6 +95,45 @@ Existing TLS, pg_hba, protected credential custody, pool-drain and rollback
 ownership prerequisites remain unchanged. Rollback means transaction abort or
 Controller/Database-owned backup restore, not a privilege REVOKE migration.
 
+## PA45A Operations Audit Read Identity Prerequisite — 2026-11-29
+
+PA45A supersedes the PA42 "eleven-membership-edge" and "seven SET targets"
+wording for the membership graph only; the PA42 ACL counts (**20** migrations,
+**449** tuples, customer **92** = seven schema USAGE + 85 column SELECT) are
+unchanged. The current approved graph is **twelve** membership edges with
+**eight** Operations SET targets. Exactly one edge is added:
+
+```text
+LO -> audit_reader_role   WITH ADMIN FALSE, INHERIT FALSE, SET TRUE
+```
+
+audit_reader_role is the fifth shared-context target (NOLOGIN, migration-default
+INHERIT TRUE, only audit schema USAGE and audit.audit_fact SELECT from V001); it
+is not a monitored effective role. effective_roles=9 and the 449-tuple oracle are
+unchanged; capability boundary is 14 and full boundary 18. Current success
+markers are exactly `PA25_APPLY_OK logins=7 effective_roles=9 memberships=12`
+and `PA25_CHECK_OK logins=7 effective_roles=9 memberships=12`. Apply/check
+inputs and the four-name command pattern are unchanged from the PA42 block.
+
+Validation steps on PostgreSQL 16 after Flyway V001→V020 and PA25 apply/check:
+
+1. Assert the exact twelve-edge graph; the original eleven edges stay exact and
+   the new edge is `audit_reader_role|pa36_operations|false|false|true|true`.
+2. Without SET, direct login SELECT on audit.audit_fact is denied (42501) and
+   `has_table_privilege` for the login is false.
+3. After `SET LOCAL ROLE audit_reader_role` the minimum SELECT succeeds;
+   INSERT/UPDATE/DELETE/TRUNCATE stay denied with 42501 on a writable direct
+   connection. Inside a read-only transaction a write attempt fails with 25006
+   (read-only wrapper), which is never ACL evidence.
+4. Role/session/backend identity restoration is exact across success, failure,
+   rollback and backend termination; pool checkout returns the operations login
+   with autoCommit=true and readOnly=false.
+
+No migration, new role/object, direct login table grant, audit API, access event
+or Outbox write is added. Production acceptance is **NOT EXECUTED**; TLS,
+pg_hba, credential custody, pool-drain and deployment prerequisites retain their
+Platform/Security/Operations owners.
+
 
 <!-- PA36 HISTORICAL BODY -->
 

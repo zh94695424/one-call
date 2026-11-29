@@ -228,20 +228,114 @@
   `docs/gateflow/pa45a-operations-audit-read-identity-prerequisite-implementation.md`.
   Run focused guard + PostgreSQL 16 tests, then full clean container smoke,
   source/CI/POM/XML/JAR/firewall/manifest validation, and stop before code review.
-- No implementation, code review, commit beyond plan-review/fix intake
-  bookkeeping, push, PR, merge, approval, ready action, reviewer request or
-  external comment is authorized.
-- No implementation, code review, commit beyond plan-intake bookkeeping, push,
-  PR, merge, approval, ready action, reviewer request or external comment is
-  authorized.
+- Implementation S1 / controller intake: `qwen4max` task
+  `pa45a-identity-implementation-qwen4max-20261129-01` completed with exit `0`.
+  Its 709 JSONL lines all parse, there is exactly one `turn.completed`, stderr is
+  empty, and the final message reports PASS. Five intermediate
+  `command_execution` records have a nonzero exit (repository-pointer probe,
+  patch-plus-grep composition, local Maven inspection, one raw/LF pin diagnostic,
+  and one grep-quoting diagnostic); each was inspected, corrected where needed,
+  and followed by the final green runs. They are not provider/turn failures.
+- Implementation artifact
+  `docs/gateflow/pa45a-operations-audit-read-identity-prerequisite-implementation.md`
+  is 28,132 bytes, raw SHA256
+  `301b05ed18c01b989ed0caa44ba940a39ab86a011aa773759e48bb047e6e6c89`
+  and LF SHA256
+  `485fbf006bdac9b7332c2947cd4c8453e315f4497f52839c77d5fb29924d6a64`.
+  Controller intake independently confirms `git diff --check` is clean; the
+  candidate is exactly the accepted 23 modified paths plus this one new evidence
+  artifact, with no `.codex`, generated, target, private-helper or extra path.
+- Implementation evidence is accepted for entry to code review, not yet as a
+  slice pass: focused boundary tests are 69/0/0/0; the final-byte PostgreSQL 16
+  focused set is 180/0/0/0 across 13 IT classes; the final full clean
+  `-Pcontainer-smoke verify` is Surefire 1241 + Failsafe 785 = 2,026 methods and
+  2,027 annotation lines with zero skips/errors/failures; the CI inventory,
+  bounded JAR smoke and dependency-firewall checkers pass. Direct login read is
+  denied with `42501`, `audit_reader_role` SELECT succeeds after the SET-only
+  edge, writable-connection writes remain `42501`, the read-only wrapper remains
+  distinct at `25006`, and the matrix is 98 probes with 15 allowed / 83 rejected.
+- R1-R5 remain classified exactly as in the accepted plan and implementation
+  artifact. R3 is closed by final-byte measurement. R4 remains
+  Platform/Security/Operations production prerequisite work and carries no
+  production-readiness claim; R5 remains later PA45 work.
+- Current gate / next entry point: `code review`. Freeze baseline
+  `8a016684fe9a93bef2911669be5e1d535ec88c20`, the 23-path candidate, the
+  implementation artifact, the accepted plan/fixes/re-reviews, validation
+  evidence and this Control into two byte-identical peer-isolated worktrees.
+  Dispatch fresh Reviewer A (DeepSeek `ds`) and Reviewer B (`qwen38flash`) under
+  `deepreview` Current Changes Mode. Both must independently attack the
+  single-edge authorization, SET-only graph arithmetic, 449 oracle,
+  ownership/grantor semantics, historical reconstruction, hash/guard consumers,
+  SQLSTATE separation, restoration proofs and test integrity. Each may create
+  exactly one timestamped `docs/reviews/code-review-YYYYMMDD-HHMMSS.md` and must
+  submit before the Controller reads either conclusion.
+- No source/test/doc modification by reviewers, stage, commit, push, PR, merge,
+  approval, ready action, reviewer request, external comment or later gate is
+  authorized. Fixes require controller adjudication of the two independent
+  reviews first.
+- Reviewer A / DeepSeek task `pa45a-code-review-a-ds-20261129-01` exited `0`
+  with valid JSON `subtype=success`, `is_error=false`,
+  `stop_reason=end_turn`, nonempty result and empty stderr. Artifact
+  `docs/reviews/code-review-20261129-142502.md` is 18,473 bytes with SHA256
+  `bd0aac95f0f189155cc7cf8e99d18fd0f9add330d3833dafb23f423ddddb0d67`;
+  conclusion `pass-with-risks`, `未发现实质性问题`.
+- Reviewer B / `qwen38flash` task
+  `pa45a-code-review-b-qwen38flash-20261129-01` exited after 747 valid JSONL
+  events with exactly one `turn.completed`, zero `turn.failed`, and a nonempty
+  final message. Its 12 failed `command_execution` records are read-only sandbox,
+  path-translation and shell diagnostics followed by successful work, not
+  provider failure; stderr records the same recovered path/tool diagnostics.
+  Artifact `docs/reviews/code-review-20261129-145441.md` is 27,382 bytes with
+  SHA256 `0412312f4edf75d3cd293e594e8d0f0bc87104e56d4ac0b2850303f99d2d1a6e`;
+  conclusion `PASS-WITH-RISKS / NO BLOCKER`, `未发现实质性问题`.
+- Both reviewers independently received the same 25-file frozen input. The
+  Controller's exact manifest recipe, resolving both reviewers' open question,
+  is: sort relative paths; for each use
+  `<path>\t<uppercase raw SHA256>\tTrue`; join with LF and add one trailing LF;
+  SHA256 the UTF-8 bytes. This reproduces
+  `b4eca8b4425145119adbc3bd2c39c4b540e21df2fdac5a75d85844c7c03f03a3`.
+  Reviewer B also reproduced all 25 raw path/hash pairs and the source deltas;
+  Reviewer A independently rechecked 25/25 raw files and the key current LF
+  pins. The main candidate remained byte-identical during review, with only the
+  Control's second-round intake update added by the Controller.
+- Finding adjudication:
+  - A-NB-1 (optional comment distinguishing six enum values from eight raw SET
+    targets): `rejected-with-reason`; behavior and names are correct and the
+    accepted plan explicitly requires no enum change.
+  - A-NB-2 (readability of the `NOT(A AND B)` pg-membership predicate):
+    `rejected-with-reason`; the predicate is logically correct and explicitly
+    tested.
+  - A-NB-3 (historical 7/11 wording retained): accepted as plan R2, not a defect.
+  - A-NB-4 (five semantic edits vs six changed lines): `rejected-with-reason`;
+    the implementation describes five diff hunks, which is exact.
+  - B-F-01 (one cosmetic README blank line): `deferred-with-owner` to
+    Documentation/Test Maintenance; no behavior, marker, hash-redaction or
+    current docs guard is affected.
+  - B-F-02 (SQL vs Java ordering relies on matching collation for current names):
+    `deferred-with-owner` to Test Maintenance; current 12 tuples are ordered
+    identically, the risk is future false red rather than false green, and it is
+    not required to prove this work unit.
+  - B-F-03 (docs17 whole-file pin fan-out): `deferred-with-owner` to
+    Test Maintenance/Documentation; the fan-out is intentional accepted-plan
+    F06 behavior and changing it would expand this slice.
+  - B's shared-context ACL-monitoring gap: `deferred-with-owner` to
+    Database/Test Maintenance for a later monitoring-hardening unit; V001 byte
+    freeze and the 20-migration history check remain the current controls.
+- No finding is `accepted`, so there is no implementation fix or re-review work;
+  the `fix` / `re-review` loop closes as a recorded no-op. R1/R2/R4/R5 retain
+  their existing owners and destinations; no unclassified blocking risk remains.
+- Current gate / next entry point: `accepted slice commit`. Stage exactly the 23
+  implementation paths, the implementation artifact, both independent code
+  review artifacts and this Control (27 paths total). Exclude B's runner-local
+  `.codex`, private prompts, generated output and every unrelated file. Verify
+  cached path membership and whitespace, commit
+  `gateflow: accept PA45A audit read identity prerequisite`, then enter fresh
+  independent aggregate deepreview.
 - Current dispatch contract: `phaseflow` controller with one-shot `sub-agents`
   runner processes. Planning, implementation and fixes use `qwen4max`;
   independent Reviewer A uses DeepSeek `ds` with established failure fallback;
   Reviewer B uses `qwen38flash`. Reviewers use fresh isolated inputs and submit
   before the Controller reads either conclusion.
-- No implementation, code review, commit beyond goal-confirmation bookkeeping,
-  push, PR, merge, approval, ready action, reviewer request or external comment
-  is authorized by this checkpoint.
 
 ## Previous work unit - PA44
 

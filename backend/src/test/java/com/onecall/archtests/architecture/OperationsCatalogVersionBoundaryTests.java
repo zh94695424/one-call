@@ -23,6 +23,6 @@ public final class OperationsCatalogVersionBoundaryTests {
         for (var pin : pins.entrySet()) assertThat(HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest((pin.getKey().equals("ops/postgresql/pa25-runtime-identities.sql") ? CustomerCatalogOfferReadAclBoundaryTests.historicalPa25().getBytes(java.nio.charset.StandardCharsets.UTF_8) : Files.readAllBytes(Path.of(pin.getKey())))))).isEqualTo(pin.getValue());
         CustomerCatalogOfferReadAclBoundaryTests.currentMigrationProof();
         byte[] current = Files.readAllBytes(Path.of("ops/postgresql/pa25-runtime-identities.sql"));
-        assertThat(HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(new String(current,java.nio.charset.StandardCharsets.UTF_8).replace("\r\n","\n").getBytes(java.nio.charset.StandardCharsets.UTF_8)))).isEqualTo("b1cd2e464810e00d69482be2dff26d5cf5c9dc23dd098fbc1cf2ec26417e0853");
+        assertThat(HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(new String(current,java.nio.charset.StandardCharsets.UTF_8).replace("\r\n","\n").getBytes(java.nio.charset.StandardCharsets.UTF_8)))).isEqualTo("798c586a5ec325e3194bc89c8309533e1abf229c928af49ecd7efab63d47c8be");
     }
 }
