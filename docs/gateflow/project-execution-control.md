@@ -462,6 +462,76 @@
   exactly one timestamped `docs/reviews/pr-57-review-YYYYMMDD-HHMMSS.md` and
   submits before the Controller reads either conclusion. Do not merge, approve,
   mark ready, request reviewers, comment externally or mutate an issue.
+- PR Reviewer A / DeepSeek task `pa45a-pr57-review-a-ds-20261129-01` exited `0`
+  with valid JSON `subtype=success`, `is_error=false`,
+  `stop_reason=end_turn`, nonempty result and empty stderr. Artifact
+  `docs/reviews/pr-57-review-20261129-215648.md` is 18,801 bytes with raw
+  SHA256 `edc530a7f1a1d603bebb9a46af290aa0e250be6efe8bea2d9dc7b8ec797d3d74`;
+  conclusion `pass-with-risks`, no material defect.
+- PR Reviewer B / `qwen38flash` task
+  `pa45a-pr57-review-b-qwen38flash-20261129-01` produced 524 valid JSONL events
+  with exactly one `turn.completed`, zero `turn.failed`, and a nonempty final
+  message. Five failed command records and stderr are recovered path/tool
+  diagnostics; the review completed. Artifact
+  `docs/reviews/pr-57-review-20261129-221501.md` is 32,411 bytes with raw
+  SHA256 `4eadbeef4df114a8aaec8d3ea16a2c6ea8881efb6dc68405c18b639ea9b2272a`;
+  conclusion `pass-with-risks`, no material defect.
+- PR-review intake facts: the frozen reviewed head/tree are
+  `10487a8d43e413403d4ca3f2c19028d20f0ccb4e` /
+  `22a349122f1e328f6c3b45e324b871cbe3597e50`; the range is eight PA45A commits
+  and 35 unique paths. Reviewer B independently reproduced the 23-path allowlist,
+  all raw/LF pins, four composites, the 69/180/2026/2027 inventory, the
+  historical reversal and the arithmetic; Reviewer A independently reproduced
+  the load-bearing byte pins, graph, SQLSTATE and restoration logic.
+- At PR intake, hosted `contract-regressions` is `COMPLETED/SUCCESS` and
+  `java-runtime` is `IN_PROGRESS`; `mergeStateStatus=UNSTABLE` remains pending,
+  not a green-CI claim. Both reviewers explicitly kept hosted checks out of their
+  pass basis.
+- PR finding adjudication:
+  - PRR-A1 (Control does not self-record the already-declared PR-review head):
+    `rejected-with-reason` as a code finding. A commit cannot contain its own
+    hash; the prior Control correctly declared the next bookkeeping action, and
+    this acceptance checkpoint now records the exact frozen head/tree.
+  - PRR-A2 (raw-vs-LF labels on review artifacts): `rejected-with-reason`; this
+    checkpoint labels both PR artifacts as raw and earlier accepted bytes remain
+    consistent with their copied forms. No source or validation meaning changes.
+  - PRR-A3 (full-table audit read delegated to the shared operations credential,
+    no RLS): `deferred-with-owner` to PA45 for endpoint scoping/access events and
+    Security for data minimization. It is the explicitly authorized minimum read
+    boundary, not an unauthorized widening.
+  - B-F-01 (README/runbook retain PA36-era self-authority and 7/11 prose):
+    `deferred-with-owner` to Documentation/Test Maintenance; docs17 states the
+    supersession, the behavior/guards are correct, and this remains a docs
+    consolidation item. R2 is recorded as only partially discharged for those two
+    addenda.
+  - B-F-02 (shared-context ACL oracle now excludes five SET-able targets,
+    including audit_reader_role): `deferred-with-owner` to Database/Test
+    Maintenance for a later ACL-monitoring hardening unit; V001 byte freeze and
+    the exact 20-migration history remain the current controls.
+  - B-F-03 (no sequencing note that this edge precedes PA45 access events):
+    `deferred-with-owner` to Platform/Security/Operations and PA45.
+  - B-F-04 (an existing 11-edge provisioned DB must run `apply` before `check`;
+    the expected initial `PA25_TOPOLOGY_REJECTED` is undocumented): deferred to
+    Database/Operations documentation. The fail-closed behavior is correct.
+  - B-F-05 / prior F-B-01 (runner-local logs and evidence custody):
+    `deferred-with-owner` to Controller/Gateflow; hosted checks are now being
+    observed separately and runner-local green evidence was not inflated.
+  - B-F-06 (README cosmetic blank line): `deferred-with-owner` to
+    Documentation/Test Maintenance, unchanged from B-F-01/F-B-05.
+- Open questions are resolved for this gate: PR body validation figures are
+  explicitly local, not hosted CI; R2 remains partially deferred for README/
+  runbook wording; shared-context ACL monitoring remains a later hardening unit;
+  upgrade sequencing is assigned to Database/Operations docs; final PR-head/tree
+  is recorded above. No accepted finding exists, so PR fix / re-review closes as
+  a recorded no-op. No blocking or unclassified residual remains.
+- Current gate / next entry point: `accepted PR review commit`. Stage exactly the
+  two PR-review artifacts and this Control (3 paths), verify membership and
+  whitespace, commit
+  `gateflow: accept PR review for PA45A audit read identity prerequisite`, push,
+  and verify the resulting local/remote/PR head. Then enter `draft-PR-pass` only
+  after recording the final push and the observed hosted-check state. Do not
+  merge, approve, mark ready, request reviewers, comment externally or mutate an
+  issue.
 - Current dispatch contract: `phaseflow` controller with one-shot `sub-agents`
   runner processes. Planning, implementation and fixes use `qwen4max`;
   independent Reviewer A uses DeepSeek `ds` with established failure fallback;
