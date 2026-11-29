@@ -351,6 +351,70 @@
   submits before the Controller reads either conclusion. No source/review
   mutation, stage, commit, push, PR, merge, approval, ready action, reviewer
   request, external comment or later gate is authorized.
+- Aggregate Reviewer A / DeepSeek task
+  `pa45a-aggregate-a-ds-20261129-01` exited `0` with valid JSON
+  `subtype=success`, `is_error=false`, `stop_reason=end_turn`, nonempty result
+  and empty stderr. Artifact
+  `docs/reviews/code-review-20261129-213629.md` is 21,919 bytes with raw SHA256
+  `44179efe6f9adc7be3510638df3cf728eab866a11800576cbe37b1712e66d0b9`;
+  conclusion `pass-with-risks`, no material defect.
+- Aggregate Reviewer B / `qwen38flash` task
+  `pa45a-aggregate-b-qwen38flash-20261129-01` produced 325 valid JSONL events
+  with exactly one `turn.completed`, zero `turn.failed`, and a nonempty final
+  message. Its six failed `command_execution` records and stderr are recovered
+  path/tool/sandbox diagnostics; no model turn failed and the requested review
+  completed. Artifact `docs/reviews/code-review-20261129-215019.md` is 26,052
+  bytes with raw SHA256
+  `947979cb8e5495570262dbff8a64a95580bc5684cc7418672d53eab3f7226ad1`;
+  conclusion `pass-with-risks`, no material defect.
+- Both aggregate reviewers independently received the same frozen HEAD/tree
+  `60ed2ac4964570bd9442acc81361c952aea88f34` /
+  `225dcafc50bf1825a98e36d3ee73cca7b62a1818`. Reviewer B independently
+  reproduced all 23 implementation path hashes, the two composites, the
+  historical reconstruction, the scope equality and the validation arithmetic;
+  Reviewer A independently rechecked all 23 implementation path hashes and the
+  load-bearing equations and guards. Their remaining execution limitations are
+  classified as review-evidence risk, not implementation failure.
+- Aggregate finding adjudication:
+  - AGG-A1 (base diff not independently reproduced by A): `deferred-with-owner`
+    to Controller/Gateflow; per-file hashes, frozen tree/tree-object equality and
+    B's independently reproduced range provide compensating evidence.
+  - AGG-A2 (PG16/full CI not re-executed by A): `deferred-with-owner` to
+    Controller/CI; implementation ran the final-byte suite and independent
+    reviewers checked proof logic and non-vacuity.
+  - AGG-A3 (28-entry composite not recomputed by A): `deferred-with-owner` to
+    Controller/CI; the final composite was measured by implementation and
+    independently reproduced by B.
+  - AGG-A4 ("98 probes" is target-granular while both SET forms execute):
+    `rejected-with-reason`; this matches the accepted plan's 7-login x
+    14-target matrix and does not reduce coverage.
+  - F-B-01 (dispatch-time frozen manifest not reproducible from the later
+    committed Control): `deferred-with-owner` to Controller/Gateflow. The
+    aggregate validly identified the dispatch-time 25-file snapshot; retaining
+    manifest inputs in a future checkpoint is a process improvement, not a
+    defect in this slice.
+  - F-B-02 (Control does not label code-review artifact bytes as raw vs LF):
+    `rejected-with-reason` for this accepted candidate. The recorded 18,473 /
+    27,382 byte sizes and `bd0aac95…` / `0412312f…` hashes match the copied
+    acceptance-tree bytes; future entries should label normalization explicitly.
+  - F-B-03 (annotation total includes one prose `@Test` mention):
+    `deferred-with-owner` to Test Maintenance; pre-existing false-red-only
+    convention, unchanged in count by PA45A.
+  - F-B-04 (renames appear in slice-of-origin inventory lists):
+    `rejected-with-reason`; the accepted plan explicitly required the five
+    renames and synchronized CI inventories to avoid stale current names.
+  - F-B-05 (README cosmetic blank line): `deferred-with-owner` to
+    Documentation/Test Maintenance, consistent with B-F-01; no consumer effect.
+  - R1/R2/R4/R5 and the shared-context ACL-monitoring gap retain their owners
+    and destinations. No blocking question or unclassified residual remains.
+- No aggregate finding is `accepted`, so the aggregate fix / re-review loop
+  closes as a recorded no-op. Aggregate deepreview passes.
+- Current gate / next entry point: `accepted deepreview commit`. Stage exactly
+  the two aggregate review artifacts and this Control (3 paths); verify exact
+  index membership and whitespace; commit
+  `gateflow: accept deepreview for PA45A audit read identity prerequisite`.
+  Then enter `ready-to-open-draft-PR`. No merge, approval, mark-ready action,
+  reviewer request, external comment or issue mutation is authorized.
 - Current dispatch contract: `phaseflow` controller with one-shot `sub-agents`
   runner processes. Planning, implementation and fixes use `qwen4max`;
   independent Reviewer A uses DeepSeek `ds` with established failure fallback;
