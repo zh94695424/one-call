@@ -532,6 +532,36 @@
   after recording the final push and the observed hosted-check state. Do not
   merge, approve, mark ready, request reviewers, comment externally or mutate an
   issue.
+- Accepted PR review commit is
+  `96cdd215a51d8b2fe10562d3e9cf16d124c9d83b`, message
+  `gateflow: accept PR review for PA45A audit read identity prerequisite`. It
+  contains exactly the two PR-review artifacts and this Control (512
+  insertions); cached whitespace and path membership passed, and the commit was
+  pushed with local/remote/PR head equality.
+- Hosted CI run `46272194123`
+  (`https://github.com/zh94695424/one-call/actions/runs/46272194123`) completed
+  `SUCCESS` on exact head
+  `96cdd215a51d8b2fe10562d3e9cf16d124c9d83b`: both `java-runtime` and
+  `contract-regressions` are successful. For `java-runtime`, toolchain and Docker
+  preflight, full build/module/container smoke, the smoke-presence assertion,
+  default/opt-in web-JAR smokes and the production dependency firewall all
+  passed. PR #57 still reports OPEN, DRAFT, `mergeStateStatus=CLEAN`; this is a
+  hosted-check result only, not production readiness.
+- `draft-PR-pass` is reached: all PR-review findings are adjudicated, no accepted
+  finding requires a fix/re-review, the accepted PR-review commit is pushed, and
+  local/remote/PR heads match. The PR fix / re-review loop closes as a recorded
+  no-op.
+- Current gate / next entry point: `final closeout`. Reconcile all residual risks,
+  create
+  `docs/gateflow/pa45a-operations-audit-read-identity-prerequisite-final-closeout.md`,
+  and update this Control with what changed, validation including exact-head CI,
+  docs, final finding status, remaining owners/destinations, Draft PR #57,
+  issue-not-applicable status, final closeout pass, completed work-unit status
+  and the post-merge next entry. The next entry is a fresh Phaseflow goal
+  confirmation for the later PA45 operations audit read foundation from updated
+  `main`; it must not reuse this branch or this prerequisite authorization.
+  Do not merge, approve, mark ready, request reviewers, comment externally or
+  mutate an issue.
 - Current dispatch contract: `phaseflow` controller with one-shot `sub-agents`
   runner processes. Planning, implementation and fixes use `qwen4max`;
   independent Reviewer A uses DeepSeek `ds` with established failure fallback;
