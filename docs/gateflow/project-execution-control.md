@@ -562,6 +562,36 @@
   `main`; it must not reuse this branch or this prerequisite authorization.
   Do not merge, approve, mark ready, request reviewers, comment externally or
   mutate an issue.
+- Final closeout summary:
+  `docs/gateflow/pa45a-operations-audit-read-identity-prerequisite-final-closeout.md`.
+  It records the delivered single-edge prerequisite, exact implementation and
+  review scope, local validation, hosted CI success on
+  `96cdd215a51d8b2fe10562d3e9cf16d124c9d83b`, docs decisions, all finding
+  dispositions, residual owners/destinations, Draft PR #57, issue-not-applicable
+  status and post-merge next entry.
+- Residual-risk reconciliation is complete. R1 remains with
+  Controller/Database for a later replay-verifier unit; R2 with
+  Documentation/Test Maintenance; R4 with Platform/Security/Operations; R5 with
+  the later PA45 audit-read work unit. The shared-context ACL-monitoring gap is
+  with Database/Test Maintenance; full-table audit-read scoping/minimization and
+  access events are with PA45/Security; upgrade sequencing docs are with
+  Database/Operations documentation; future evidence custody is with
+  Controller/Gateflow. No unclassified residual risk remains.
+- The closeout delivery is documentation-only after the accepted PR-review head
+  and hosted CI success. It changes no product, test, CI, migration, schema or
+  application byte from `96cdd215a51d8b2fe10562d3e9cf16d124c9d83b`.
+- Final controller state: `final closeout pass`. Work unit
+  `PA45A-operations-audit-read-identity-prerequisite` is completed. PR #57
+  remains Open/Draft at its reviewed head until this documentation-only closeout
+  delivery is pushed; no merge, approval, mark-ready action, reviewer request,
+  external comment or issue mutation occurred. The final closeout delivery
+  commit is the commit containing this record and the closeout summary.
+- Post-merge next entry: after the user merges PR #57, fetch updated `origin/main`,
+  create a fresh managed worktree and `codex/` branch from the merge commit,
+  preserve prior worktrees/private helpers, reread this Control and applicable
+  design sources, and perform a fresh Phaseflow goal confirmation for the later
+  PA45 operations audit read foundation. Do not start it from this branch or
+  reuse PA45A authorization.
 - Current dispatch contract: `phaseflow` controller with one-shot `sub-agents`
   runner processes. Planning, implementation and fixes use `qwen4max`;
   independent Reviewer A uses DeepSeek `ds` with established failure fallback;
