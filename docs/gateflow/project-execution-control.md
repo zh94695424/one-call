@@ -442,6 +442,26 @@
   draft creation, set the next gate to `PR review`. Do not merge, approve, mark
   ready for review, request GitHub reviewers, comment externally or mutate an
   issue.
+- Push succeeded: current Controller checkpoint head
+  `57f5ed6117c0d5c2403653a076fff948f7e30adc` is present on
+  `origin/codex/pa45a-audit-read-identity-prerequisite`. Draft PR #57 is
+  `https://github.com/zh94695424/one-call/pull/57`, base `main`, head branch
+  `codex/pa45a-audit-read-identity-prerequisite`, Open, Draft, mergeable, with
+  local branch / remote branch / `refs/pull/57/head` all resolving
+  `57f5ed6117c0d5c2403653a076fff948f7e30adc`.
+- GitHub Actions on that head queued `java-runtime` and
+  `contract-regressions`; neither had completed or produced a conclusion at
+  intake. `mergeStateStatus=UNSTABLE` therefore records pending checks and is not
+  a passing-CI claim. No merge, approval, mark-ready action, reviewer request,
+  external comment or issue mutation occurred.
+- Current gate / next entry point: `PR review`. Update this Control with the
+  PR-review freeze facts, commit and push the resulting bookkeeping head, verify
+  it is the new PR head, then freeze that exact head/full diff/metadata into two
+  byte-identical peer-isolated worktrees. Dispatch fresh Reviewer A (DeepSeek
+  `ds`) and Reviewer B (`qwen38flash`) under `deepreview` PR mode. Each writes
+  exactly one timestamped `docs/reviews/pr-57-review-YYYYMMDD-HHMMSS.md` and
+  submits before the Controller reads either conclusion. Do not merge, approve,
+  mark ready, request reviewers, comment externally or mutate an issue.
 - Current dispatch contract: `phaseflow` controller with one-shot `sub-agents`
   runner processes. Planning, implementation and fixes use `qwen4max`;
   independent Reviewer A uses DeepSeek `ds` with established failure fallback;
