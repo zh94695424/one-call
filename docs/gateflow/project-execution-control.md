@@ -4,13 +4,79 @@
 >
 > Design source: `docs/12-technology-stack-and-system-architecture.md`
 >
-> Branch: `codex/pa44-sharing-persistence-foundation`
+> Branch: `codex/pa45a-audit-read-identity-prerequisite`
 >
 > Dispatch protocol: `sub-agents` via one-shot runner processes
 >
 > Dispatch providers: by user decision on 2026-11-27, ONECALL planning, implementation, fixes and the **Code Primary Judge** role are routed to Qwen4 Max `qwen4max` through `codex-agent-run`. Independent Reviewer A's primary is `ds` / DeepSeek. Reviewer B's current route is Qwen3.8 Flash `qwen38flash`. A/B use fresh isolated inputs, submit before the Controller reads either conclusion, and never mutate source or remote state. All artifacts and adjudications follow the current confirmed goal and accepted plan.
 
-## Active resume checkpoint - PA44
+## Active resume checkpoint - PA45A
+
+### PA45A operations audit read identity prerequisite - goal confirmation accepted
+
+- Merge intake verified on 2026-11-29: PR #56 is `MERGED` with merge commit
+  `f6284d4b19c68f8b3e8335dc0bbc6782a4565371`; `origin/main`, the new worktree
+  HEAD and the GitHub merge commit resolve that exact commit.
+- New managed worktree:
+  `C:\Users\Administrator\.codex\worktrees\pa45a-audit-read-identity-prerequisite\codex-call`;
+  branch `codex/pa45a-audit-read-identity-prerequisite`; clean and based exactly
+  on merged `main`, with no copied `.codex`, PA44 helper or PA45 draft state.
+  The PA44 and PA45 worktrees and their artifacts remain preserved.
+- The user confirmed the new binding work unit
+  `PA45A-operations-audit-read-identity-prerequisite` on 2026-11-29. Type:
+  database identity/security prerequisite for the later audit read API.
+- Binding authorization: add exactly one production provisioning
+  `pa36_operations -> audit_reader_role` membership edge with
+  `ADMIN FALSE, INHERIT FALSE, SET TRUE`. This is the sole exception to the
+  earlier PA45 no-role/ACL-change boundary; it authorizes no other grant,
+  membership, role, schema or table privilege expansion.
+- Binding motivation: `audit.audit_fact` SELECT is already held only by
+  `audit_reader_role`, while the Operations provisioning script currently gives
+  `pa36_operations` exactly seven SET edges and no route to that reader role.
+  The later PA45 audit endpoint is therefore production-inert until this edge
+  is made explicit and independently proven.
+- Binding success signal:
+  - PA25 provisioning applies exactly one new `SET` edge and raises approved
+    SET edges from 7 to 8 and the corresponding membership graph from 11 to 12
+    without granting the login direct table privileges;
+  - after `SET LOCAL ROLE audit_reader_role`, `pa36_operations` can execute the
+    minimum read against `audit.audit_fact`; without switching role direct
+    access remains denied;
+  - SELECT succeeds while INSERT/UPDATE/DELETE/TRUNCATE remain denied, role
+    restoration and backend identity remain correct, and the original seven
+    Operations SET edges remain exact;
+  - all affected PA25 scripts, security-design text, ACL/membership oracles,
+    boundary pins and PostgreSQL 16/Testcontainers tests are updated together
+    and independently reviewed.
+- Binding non-goals: no V001-V020 change or new migration; no new role, login,
+  schema, table, column, function or index; no direct `audit.audit_fact` grant to
+  the login; no audit API/application source in this unit; no audit
+  access-event implementation; no changes to other login edges or production
+  deployment; no trial-policy write work; no production-readiness claim.
+- Direct evidence: `audit.audit_fact` exists in
+  `backend/src/main/resources/db/migration/V001__platform_schemas_roles_idempotency_outbox_audit.sql:394`
+  and its SELECT is granted only to `audit_reader_role` at `:533`.
+  `backend/ops/postgresql/pa25-runtime-identities.sql` currently enumerates the
+  seven approved operations SET pairs and enforces the 7-login/11-membership
+  graph. `docs/17-production-security-design-spec.md:24-33` states that LO has
+  exactly seven SET roles and no eighth. Existing boundary and container tests
+  pin those counts and iterate every `OperationsReadContext.Role`.
+- Current gate / next entry point: `plan`. Dispatch one `qwen4max` task to write
+  `docs/gateflow/pa45a-operations-audit-read-identity-prerequisite-plan.md`
+  from the binding contract. The plan must derive every exact affected path,
+  security invariant, PostgreSQL proof and docs/guard synchronization, and
+  propose the minimal verifiable slice(s). No source/script/doc change outside
+  that plan is authorized until plan review and accepted-plan checkpoint.
+- Current dispatch contract: `phaseflow` controller with one-shot `sub-agents`
+  runner processes. Planning, implementation and fixes use `qwen4max`;
+  independent Reviewer A uses DeepSeek `ds` with established failure fallback;
+  Reviewer B uses `qwen38flash`. Reviewers use fresh isolated inputs and submit
+  before the Controller reads either conclusion.
+- No implementation, code review, commit beyond goal-confirmation bookkeeping,
+  push, PR, merge, approval, ready action, reviewer request or external comment
+  is authorized by this checkpoint.
+
+## Previous work unit - PA44
 
 ### PA44 next work unit - merge intake complete, goal confirmation pending
 
