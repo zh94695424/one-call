@@ -415,6 +415,33 @@
   `gateflow: accept deepreview for PA45A audit read identity prerequisite`.
   Then enter `ready-to-open-draft-PR`. No merge, approval, mark-ready action,
   reviewer request, external comment or issue mutation is authorized.
+- Accepted deepreview commit is
+  `da2af880ed6f7e976a748b20e4ff0bc7a12418b7`, message
+  `gateflow: accept deepreview for PA45A audit read identity prerequisite`.
+  It contains exactly the two aggregate review artifacts and this Control
+  (389 insertions), with clean cached whitespace and no unrelated path.
+- `ready-to-open-draft-PR` preflight passed: branch
+  `codex/pa45a-audit-read-identity-prerequisite` is based on merged `origin/main`
+  `f6284d4b19c68f8b3e8335dc0bbc6782a4565371`; worktree/index are clean; the
+  branch history is exactly the six PA45A goal/plan/slice/deepreview/controller
+  checkpoints; `git diff --check origin/main...HEAD` is clean; the complete
+  range has 35 paths and only the intended 23 implementation paths plus the
+  accepted plan/fix/review/implementation/Control artifacts. No V001-V020,
+  application source, OpenAPI, POM or out-of-scope module appears.
+- All approved slices are complete; accepted slice and aggregate deepreview
+  commits exist; every accepted finding has a final status; deferred findings
+  and residual risks R1/R2/R4/R5 plus the shared-context ACL-monitoring gap have
+  named owners/destinations. Docs decisions are complete and production
+  acceptance remains `NOT EXECUTED`. This work unit is not tied to a GitHub
+  issue, so issue linking is not applicable.
+- Current gate / next entry point: `ready-to-open-draft-PR` controller
+  bookkeeping, then `push`. Create a controller-only checkpoint recording the
+  accepted deepreview and readiness facts, push
+  `codex/pa45a-audit-read-identity-prerequisite`, create a Draft PR against
+  `main`, and verify local branch, remote branch and PR head. After successful
+  draft creation, set the next gate to `PR review`. Do not merge, approve, mark
+  ready for review, request GitHub reviewers, comment externally or mutate an
+  issue.
 - Current dispatch contract: `phaseflow` controller with one-shot `sub-agents`
   runner processes. Planning, implementation and fixes use `qwen4max`;
   independent Reviewer A uses DeepSeek `ds` with established failure fallback;
