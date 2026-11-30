@@ -298,6 +298,35 @@
   `gateflow: accept plan for PA45 operations audit read foundation`, then
   dispatch implementation S1 to `qwen4max`. No push, PR, merge, approval, ready
   action, reviewer request, external comment or later gate is authorized yet.
+- Accepted plan chain is complete: initial plan and initial reviews are in
+  `31c7c4ce…`; amended cumulative plan and fix artifact are in `96e00640…`;
+  final A/B plan re-reviews and this Control are in accepted-plan commit
+  `f62defa96a89f4ab5c58c349e3c28d798b3d75f9`, message
+  `gateflow: accept plan for PA45 operations audit read foundation`. The final
+  commit contains exactly the two re-reviews and Control; the cumulative
+  accepted-plan chain contains all seven plan-gate paths and no source/test/
+  migration/OpenAPI/CI/POM/README byte.
+- Current gate / next entry point: `implementation S1`. Dispatch one
+  `qwen4max` sub-agent task against accepted plan LF-SHA256
+  `ec0f61e7d2fd39bc79af57330a08923da0089f92f8e10f6305ae4dfd2c891daf`.
+  The task is exactly one `pa45-audit-read-end-to-end` slice and exactly the 40
+  allowlisted paths. It must implement the endpoint/A2 redaction/cursor/keyset/
+  authority/role/zero-write behavior and all synchronized tests, guards,
+  CI/POM/README bookkeeping; write only
+  `docs/gateflow/pa45-operations-audit-read-foundation-implementation.md` in
+  addition to the 40 paths; and carry forward the low implementation notes:
+  explicit jsonb `::text` snapshot casts, mandatory `canConvertToInt()` before
+  int conversion, narrowed occurred_at test prose, routine sharing-revoke
+  null-reason fixture coverage, and CI route-smoke parity or explicit IT
+  justification.
+- Required S1 validation: focused unit/boundary loop including every breaking
+  guard; full clean `./mvnw -B -ntp -Pcontainer-smoke verify`; OpenAPI
+  `npm ci && npm run check:s3`; PostgreSQL 16 assert-scoped, zero-write, role/
+  session/backend/pool restoration, direct/writable SQLSTATE probes and A2
+  traversal/no-leak tests. Re-measure all hashes/counts from final bytes and
+  exclude `.codex`, prompts, target/generated/private helper paths.
+- Stop before code review. No commit, stage, push, PR, merge, approval, ready
+  action, reviewer request, external comment or implementation scope widening.
 
 ## Previous work unit - PA45A
 
