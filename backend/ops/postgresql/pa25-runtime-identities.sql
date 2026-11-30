@@ -41,7 +41,7 @@ DECLARE
     slots text[] := ARRAY['sharing_query', 'customer_context', 'sharing_command', 'operations_ivr_read'];
     effective_names text[] := ARRAY['sharing_role', 'customer_iam_role', 'sharing_command_role',
         'evidence_role', 'sharing_public_read_role', 'sharing_admission_role', 'evidence_media_reader_role', 'operations_iam_role', 'ivr_role'];
-    shared_context_targets text[] := ARRAY['subject_number_role', 'activation_consent_role', 'entitlement_metering_role', 'catalog_order_role'];
+    shared_context_targets text[] := ARRAY['subject_number_role', 'activation_consent_role', 'entitlement_metering_role', 'catalog_order_role', 'audit_reader_role'];
     boundary_names text[];
     boundary_oids oid[];
     managed_names text[];
@@ -4082,7 +4082,7 @@ BEGIN
               AND (NOT ((target.rolname = 'sharing_role' AND member_role.rolname = external_names[1])
                   OR (target.rolname = 'customer_iam_role' AND member_role.rolname = external_names[2])
                   OR (target.rolname IN ('sharing_command_role', 'evidence_role') AND member_role.rolname = external_names[3])
-                  OR (target.rolname = ANY(ARRAY['operations_iam_role', 'subject_number_role', 'activation_consent_role', 'entitlement_metering_role', 'evidence_role', 'catalog_order_role', 'ivr_role']) AND member_role.rolname = external_names[4]))
+                  OR (target.rolname = ANY(ARRAY['operations_iam_role', 'subject_number_role', 'activation_consent_role', 'entitlement_metering_role', 'evidence_role', 'catalog_order_role', 'ivr_role', 'audit_reader_role']) AND member_role.rolname = external_names[4]))
                   OR membership.admin_option OR membership.inherit_option OR NOT membership.set_option
                   OR NOT grantor.rolsuper OR grantor.oid = ANY(boundary_oids))
         ) OR EXISTS (
@@ -4093,7 +4093,7 @@ BEGIN
         END IF;
         SELECT count(*) INTO edge_count FROM pg_auth_members
             WHERE roleid = ANY(boundary_oids) OR member = ANY(boundary_oids);
-        IF (requested_mode = 'check' OR pass = 2) AND edge_count <> 11 THEN
+        IF (requested_mode = 'check' OR pass = 2) AND edge_count <> 12 THEN
             RAISE EXCEPTION 'rejected';
         END IF;
         failure_category := 'PA25_OWNERSHIP_REJECTED';
@@ -4319,6 +4319,7 @@ BEGIN
                 ('entitlement_metering_role', external_names[4]),
                 ('evidence_role', external_names[4]),
                 ('catalog_order_role', external_names[4]),
+                ('audit_reader_role', external_names[4]),
                 ('ivr_role', external_names[4])) edges(target_name, member_name) LOOP
                 IF NOT EXISTS (SELECT 1 FROM pg_auth_members WHERE roleid = to_regrole(object_row.target_name)
                     AND member = to_regrole(object_row.member_name)) THEN
@@ -4335,7 +4336,7 @@ SELECT current_setting('pa25.mode') = 'apply' AS is_apply \gset
 COMMIT;
 \o
 \if :is_apply
-\echo PA25_APPLY_OK logins=7 effective_roles=9 memberships=11
+\echo PA25_APPLY_OK logins=7 effective_roles=9 memberships=12
 \else
-\echo PA25_CHECK_OK logins=7 effective_roles=9 memberships=11
+\echo PA25_CHECK_OK logins=7 effective_roles=9 memberships=12
 \endif

@@ -26,14 +26,14 @@ class CustomerOrderRoleLeastPrivilegeIT {
     @Test void postgres16Flyway19AndExactPa25TopologyAreUsed() throws Exception {
         assertThat(Integer.parseInt(fixture.value("SHOW server_version_num"))).isBetween(160000, 169999);
         assertThat(fixture.value("SELECT count(*) FROM flyway_schema_history WHERE success")).isEqualTo("20");
-        var check = fixture.base.psql("check"); assertThat(check.getExitCode()).as(check.getStderr()).isZero(); assertThat(check.getStdout()).contains("PA25_CHECK_OK logins=7 effective_roles=9 memberships=11");
+        var check = fixture.base.psql("check"); assertThat(check.getExitCode()).as(check.getStderr()).isZero(); assertThat(check.getStdout()).contains("PA25_CHECK_OK logins=7 effective_roles=9 memberships=12");
         org.flywaydb.core.Flyway.configure().dataSource(fixture.base.url, "fixture_admin", fixture.base.password).locations("classpath:db/migration").load().validate();
     }
     @Test void loHasNoRightsUntilLiteralOwnerRoleSwitch() throws Exception {
         denied(null, "SELECT id FROM catalog_order.customer_order"); denied(null, "SELECT id FROM activation_consent.consent_record");
         try (var connection = fixture.runtime()) {
             assertThat(one(connection, "SELECT rolsuper OR rolinherit OR rolcreaterole OR rolcreatedb FROM pg_roles WHERE rolname=current_user")).isEqualTo("f");
-            assertThat(one(connection, "SELECT count(*) FROM pg_auth_members m JOIN pg_roles member ON member.oid=m.member WHERE member.rolname='pa36_operations' AND m.set_option AND NOT m.inherit_option AND NOT m.admin_option")).isEqualTo("7");
+            assertThat(one(connection, "SELECT count(*) FROM pg_auth_members m JOIN pg_roles member ON member.oid=m.member WHERE member.rolname='pa36_operations' AND m.set_option AND NOT m.inherit_option AND NOT m.admin_option")).isEqualTo("8");
             connection.setAutoCommit(false); execute(connection, "SET LOCAL ROLE catalog_order_role"); execute(connection, "SELECT id FROM catalog_order.customer_order"); execute(connection, "SET LOCAL ROLE activation_consent_role"); execute(connection, "SELECT id FROM activation_consent.consent_record"); connection.rollback();
         }
     }

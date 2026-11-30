@@ -192,6 +192,38 @@ artifact; this capability description is not a production-readiness claim.
 Production provisioning, key custody/rotation, TLS and live validation remain
 Platform/Security/Operations responsibilities and are NOT EXECUTED here.
 
+## PA45A Operations Audit Read Identity Prerequisite — 2026-11-29
+
+PA45A adds exactly one production provisioning membership edge,
+`pa36_operations -> audit_reader_role` with
+`ADMIN FALSE, INHERIT FALSE, SET TRUE`, making the later audit read path
+provisionable. The current graph is
+twelve membership edges with eight Operations SET targets; the original eleven
+edges remain exact. The PA42 "eleven-membership-edge" and "seven SET targets"
+wording above is superseded for the graph only; its **20** migrations, **449**
+ACL tuples and customer **92** (seven schema USAGE + 85 column SELECT) counts
+are unchanged.
+
+audit_reader_role is the fifth shared-context target: a migration-created
+NOLOGIN role with migration-default INHERIT TRUE holding only audit schema
+USAGE and audit.audit_fact SELECT from V001. It is not a monitored effective
+role; effective_roles=9 and the 449-tuple oracle stay unchanged. Capability
+boundary is 14 and full boundary 18. Current markers are
+`PA25_APPLY_OK logins=7 effective_roles=9 memberships=12` and
+`PA25_CHECK_OK logins=7 effective_roles=9 memberships=12`.
+
+The edge grants no direct table privilege and no write. Without SET the login's
+direct SELECT on audit.audit_fact stays denied (42501); under
+SET LOCAL ROLE audit_reader_role the minimum SELECT succeeds while
+INSERT/UPDATE/DELETE/TRUNCATE stay denied at the ACL layer (42501) on writable
+connections. Writes inside read-only transactions fail earlier with 25006,
+which is read-only-wrapper evidence, not ACL evidence. Role/session/backend
+restoration stays exact. No migration, new role/object, audit API,
+OperationsReadContext.Role.AUDIT value, access event or Outbox write is added;
+the later audit endpoint remains unimplemented. Production acceptance is
+**NOT EXECUTED** and no production-readiness claim is made.
+
+
 <!-- PA36 HISTORICAL BODY -->
 
 # onecall-runtime（PA0–PA9 foundations / PA10-S1 query / PA11-S1 and PA12 customer API）

@@ -295,6 +295,6 @@ class CustomerBusinessNumberReadPrivilegeIT {
         upgrade(); try (var connection = fixture.admin()) { assertThat(one(connection, "SELECT jsonb_agg(to_jsonb(value) ORDER BY oid)::text FROM pg_authid value").equals(identities)).isTrue(); }
         latest(); fixture.provision(); fixture.web(); fixture.seed(); fixture.json("personal", "", 200); fixture.cleanPool();
         fixture.json("org4", "", 403); fixture.cleanPool();
-        var result = fixture.psql("check"); assertThat(result.getExitCode()).isZero(); assertThat(result.getStdout().strip()).isEqualTo("PA25_CHECK_OK logins=7 effective_roles=9 memberships=11");
+        var result = fixture.psql("check"); assertThat(result.getExitCode()).isZero(); assertThat(result.getStdout().strip()).isEqualTo("PA25_CHECK_OK logins=7 effective_roles=9 memberships=12");
     }
 }

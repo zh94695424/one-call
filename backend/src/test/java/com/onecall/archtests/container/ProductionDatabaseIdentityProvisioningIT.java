@@ -71,7 +71,7 @@ class ProductionDatabaseIdentityProvisioningIT {
             "sharing_public_read_role", "sharing_admission_role", "evidence_media_reader_role", "operations_iam_role", "ivr_role");
     private static final List<String> LEGACY_LOGINS = java.util.stream.Stream.concat(EXTERNAL.stream().limit(3), DIRECT.stream()).toList();
     private static final List<String> LOGINS = java.util.stream.Stream.concat(LEGACY_LOGINS.stream(), EXTERNAL.stream().skip(3)).toList();
-    private static final List<String> SHARED_CONTEXT_TARGETS = List.of("subject_number_role", "activation_consent_role", "entitlement_metering_role", "catalog_order_role");
+    private static final List<String> SHARED_CONTEXT_TARGETS = List.of("subject_number_role", "activation_consent_role", "entitlement_metering_role", "catalog_order_role", "audit_reader_role");
     private static final List<String> CAPABILITY_BOUNDARY = java.util.stream.Stream.concat(EFFECTIVE.stream(), SHARED_CONTEXT_TARGETS.stream()).toList();
     private static final List<String> BOUNDARY = java.util.stream.Stream.concat(EXTERNAL.stream(), CAPABILITY_BOUNDARY.stream()).toList();
     private static final List<String> MANAGED = java.util.stream.Stream.concat(EXTERNAL.stream(), EFFECTIVE.stream()).toList();
@@ -80,7 +80,7 @@ class ProductionDatabaseIdentityProvisioningIT {
     private static final Map<String, List<String>> TARGETS = Map.of(
             EXTERNAL.get(0), List.of("sharing_role"), EXTERNAL.get(1), List.of("customer_iam_role"),
             EXTERNAL.get(2), List.of("sharing_command_role", "evidence_role"),
-            EXTERNAL.get(3), List.of("operations_iam_role", "subject_number_role", "activation_consent_role", "entitlement_metering_role", "evidence_role", "catalog_order_role", "ivr_role"));
+            EXTERNAL.get(3), List.of("operations_iam_role", "subject_number_role", "activation_consent_role", "entitlement_metering_role", "evidence_role", "catalog_order_role", "ivr_role", "audit_reader_role"));
     private static final List<String> SNAPSHOTS = List.of(
             "SELECT row_to_json(value)::text FROM pg_authid value ORDER BY oid",
             "SELECT (to_jsonb(value)-'oid')::text FROM pg_auth_members value ORDER BY roleid,member,grantor",
@@ -305,9 +305,9 @@ class ProductionDatabaseIdentityProvisioningIT {
                 }
             }
         }
-        assertThat(allowed).isEqualTo(14);
-        assertThat(rejected).isEqualTo(77);
-        assertThat(allowed + rejected).isEqualTo(91);
+        assertThat(allowed).isEqualTo(15);
+        assertThat(rejected).isEqualTo(83);
+        assertThat(allowed + rejected).isEqualTo(98);
     }
 
     @Test
@@ -328,6 +328,27 @@ class ProductionDatabaseIdentityProvisioningIT {
             execute(connection, "BEGIN READ ONLY; SET LOCAL ROLE sharing_command_role");
             denied(connection, "UPDATE sharing.evidence_share_grant SET status=status WHERE false", "25006");
             execute(connection, "ROLLBACK");
+        }
+        try (Connection connection = login(EXTERNAL.get(3))) {
+            assertThat(one(connection, "SHOW transaction_read_only")).isEqualTo("off");
+            denied(connection, "SELECT count(*) FROM audit.audit_fact", "42501");
+            execute(connection, "SET ROLE audit_reader_role");
+            identity(connection, "audit_reader_role", "pa36_operations");
+            assertThat(Long.parseLong(one(connection, "SELECT count(*) FROM audit.audit_fact"))).isGreaterThanOrEqualTo(0);
+            for (String write : List.of("INSERT INTO audit.audit_fact SELECT * FROM audit.audit_fact",
+                    "UPDATE audit.audit_fact SET action_code=action_code WHERE false",
+                    "DELETE FROM audit.audit_fact WHERE false",
+                    "TRUNCATE audit.audit_fact")) {
+                denied(connection, write, "42501");
+            }
+            execute(connection, "RESET ROLE");
+            identity(connection, "pa36_operations", "pa36_operations");
+        }
+        try (Connection admin = admin()) {
+            assertThat(one(admin, "SELECT has_table_privilege('pa36_operations','audit.audit_fact','SELECT')")).isEqualTo("f");
+            for (String privilege : List.of("INSERT", "UPDATE", "DELETE", "TRUNCATE")) {
+                assertThat(one(admin, "SELECT has_table_privilege('audit_reader_role','audit.audit_fact','" + privilege + "')")).isEqualTo("f");
+            }
         }
         for (String login : List.of(EXTERNAL.get(0), EXTERNAL.get(1), DIRECT.get(0), DIRECT.get(2))) {
             try (Connection connection = login(login)) { denied(connection, "SET ROLE sharing_command_role", "42501"); }
@@ -846,7 +867,7 @@ class ProductionDatabaseIdentityProvisioningIT {
         var result = invocation(arguments(mode, EXTERNAL), "pa25", "fixture_admin");
         assertThat(result.getExitCode()).as("PA25 script exit; raw diagnostics withheld").isZero();
         assertThat(result.getStderr().isBlank()).isTrue();
-        assertThat(result.getStdout().strip()).isEqualTo("PA25_" + mode.toUpperCase(java.util.Locale.ROOT) + "_OK logins=7 effective_roles=9 memberships=11");
+        assertThat(result.getStdout().strip()).isEqualTo("PA25_" + mode.toUpperCase(java.util.Locale.ROOT) + "_OK logins=7 effective_roles=9 memberships=12");
     }
 
     private void reject(String mode, String category) throws Exception { rejectInvocation(arguments(mode, EXTERNAL), category, "pa25", "fixture_admin"); }
@@ -895,7 +916,7 @@ class ProductionDatabaseIdentityProvisioningIT {
     private void assertGraph() throws Exception {
         List<String> expected = TARGETS.entrySet().stream().flatMap(entry -> entry.getValue().stream()
                 .map(target -> target + "|" + entry.getKey() + "|false|false|true|true")).sorted().toList();
-        assertThat(expected).hasSize(11);
+        assertThat(expected).hasSize(12);
         try (Connection admin = admin()) {
             assertThat(strings(admin, "SELECT target.rolname||'|'||member_role.rolname||'|'||membership.admin_option||'|'||membership.inherit_option||'|'||membership.set_option||'|'||grantor.rolsuper FROM pg_auth_members membership JOIN pg_roles target ON target.oid=membership.roleid JOIN pg_roles member_role ON member_role.oid=membership.member JOIN pg_roles grantor ON grantor.oid=membership.grantor WHERE target.rolname NOT LIKE 'pg_%' OR member_role.rolname NOT LIKE 'pg_%' ORDER BY 1")).containsExactlyElementsOf(expected);
         }

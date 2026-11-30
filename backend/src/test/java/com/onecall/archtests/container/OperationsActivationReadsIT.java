@@ -275,7 +275,7 @@ class OperationsActivationReadsIT {
         if (!name.endsWith("docs/17-production-security-design-spec.md")) return bytes;
         String text = new String(bytes, java.nio.charset.StandardCharsets.UTF_8).replace("\r\n", "\n");
         String lf = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(text.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
-        assertThat(lf).isEqualTo("4e7df589380f70ba7e9e1a5b7e9c1542ca6ed89313a775dacfc91e109852ceb6");
+        assertThat(lf).isEqualTo("9f5590b0c51a96651289e082a239db726160d7bc6111d92a0dbffdeddf7ce60f");
         String marker = "\n<!-- PA36 HISTORICAL BODY -->\n\n";
         int offset = text.indexOf(marker); assertThat(offset).isGreaterThan(0); assertThat(text.indexOf(marker, offset + 1)).isEqualTo(-1);
         return text.substring(offset + marker.length()).getBytes(java.nio.charset.StandardCharsets.UTF_8);

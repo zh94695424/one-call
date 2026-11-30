@@ -188,7 +188,7 @@ final class OperationsCatalogDraftFixture implements AutoCloseable {
             independent.start(null);
             var result = independent.psql("check");
             assertThat(result.getExitCode()).as(result.getStderr()).isZero();
-            assertThat(result.getStdout()).contains("PA25_CHECK_OK logins=7 effective_roles=9 memberships=11");
+            assertThat(result.getStdout()).contains("PA25_CHECK_OK logins=7 effective_roles=9 memberships=12");
         }
     }
     @Override public void close() { base.close(); }
