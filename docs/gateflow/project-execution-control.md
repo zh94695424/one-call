@@ -28,42 +28,65 @@
   on merged `main`, with no copied `.codex`, private helpers or uncommitted
   PA45 planning state. The prior PA44, PA45 planning and PA45A worktrees and
   their artifacts remain preserved.
-- Proposed, not yet confirmed, next work unit:
-  `PA45-operations-audit-read-foundation`; type: employee-facing read-only API
-  feature. The user's `已合并` message authorizes merge intake and preparation of
-  goal confirmation, not plan or implementation.
-- Proposed binding capability: implement only
+- The user confirmed the binding work unit
+  `PA45-operations-audit-read-foundation` on 2026-11-30; type: employee-facing
+  read-only API feature.
+- Binding capability: implement only
   `GET /api/v1/operations/audit` / `listOperationsAuditFacts`, preserving the
   frozen OpenAPI contract (`cursor + limit`, no filters, stable
   `occurredAt desc, auditId desc`, `AuditFactPage`, redacted snapshots).
-- Proposed binding authority: trusted employee session with current database
+- Binding authority: trusted employee session with current database
   authority for ACTIVE `ADMIN` or `OPS`, using the existing employee-session
   audience and the current database role read path.
-- Proposed database boundary: reuse the existing Operations read-only
+- Binding database boundary: reuse the existing Operations read-only
   transaction, pool and `OperationsReadContext`; add the audit read role to that
   context and use the PA45A-provisioned SET-only
   `pa36_operations -> audit_reader_role` edge. Read only `audit.audit_fact`;
   preserve V001-V020, the PA25 graph, OpenAPI and all application write paths.
-- Proposed non-goals: no filters/search/export/live-tail, no raw snapshots,
+- Binding non-goals: no filters/search/export/live-tail, no raw snapshots,
   request IDs or credentials, no audit mutation, schema/migration/grant/ACL
   change, OpenAPI change, UI/cache/read model, unrelated refactor or production
-  readiness claim. `AUDIT_READ` / `AUDIT_READ_DENIED` access events are not
-  silently implied: their write/audit relationship is a blocking scope question
-  for confirmation because frozen security design requires access events while
-  the prior PA45 zero-write goal excluded them.
+  readiness claim.
+- The user explicitly selected scope option A: this work unit is strictly
+  zero-write and does not implement `AUDIT_READ` or `AUDIT_READ_DENIED`
+  persistence. `SECURITY_SENSITIVE_READ` and `SECURITY_REDACTION_BLOCKED` are
+  likewise not invoked or written by this read-only slice. The frozen security
+  design remains unamended; conformance for the audit-side access-event rows is
+  deferred-with-owner to PA45/Security and a later, separately confirmed audit
+  access-event persistence/database work unit. This work unit must state that
+  limitation explicitly and must not claim production readiness.
 - The prior PA45 planning branch and artifacts remain evidence only. They are
   not an accepted plan for this fresh work unit and cannot be reused without
-  re-planning against the merged 8-SET/12-membership graph.
-- Current gate / next entry point: `goal confirmation`; the first uncompleted
-  Gate Order entry is `plan`, but no plan may be dispatched until the user
-  confirms or corrects the proposed contract, especially the access-event
-  boundary. Dispatch protocol will remain one-shot `sub-agents`; planning will
-  be routed to `qwen4max`, independent Reviewer A to DeepSeek `ds`, and Reviewer
-  B to `qwen38flash`. Design/Control and direct code evidence will adjudicate
-  subsequent artifacts.
-- No plan, source, test, migration, OpenAPI, CI, ACL, commit beyond merge-intake
-  bookkeeping, push, PR, merge, approval, ready action, reviewer request or
-  external comment is authorized by this checkpoint.
+  re-planning against the merged 8-SET/12-membership graph. The fresh plan must
+  address every accepted finding in the preserved PA45 plan reviews:
+  - derive the complete allowlist mechanically, including every current
+    `Role.values()` security proof and every hash/count consumer;
+  - use the OpenAPI one-directional nullable rule (`null` implies SYSTEM; a
+    SYSTEM row may still carry a non-null UUID) and do not poison valid rows;
+  - keep full-page traversal, malformed-row 500, tie-break and sentinel tests in
+    explicitly isolated fixture datasets where they would otherwise conflict;
+  - seed a non-null `request_id` canary and prove it never appears in output;
+  - test an equal-`occurredAt` group that crosses a page boundary;
+  - define an explicit fail-closed policy for storage-legal array snapshots
+    without representing unreadable stored content as absent;
+  - enumerate exact projection, request/error precedence, cursor AAD binding,
+    role restoration, zero-write proof and all validation commands;
+  - keep exactly one end-to-end implementation slice unless the evidence
+    establishes a genuinely independent behavior boundary.
+- Current gate / next entry point: `plan`. Dispatch one fresh `qwen4max`
+  planning task through the one-shot `sub-agents` runner. It may write only
+  `docs/gateflow/pa45-operations-audit-read-foundation-plan.md`, inspect all
+  relevant source/design/tests and use the preserved prior PA45 plan/review
+  artifacts as evidence, not authority. The plan must be code-generation-ready,
+  preserve this confirmed goal contract and access-event deferral, and stop
+  before plan review. Planning must not change source, tests, migrations,
+  OpenAPI, CI, POM, README, Control or any review artifact; no commit, push, PR,
+  merge, approval, ready action, reviewer request or external comment.
+- Subsequent independent reviewers remain Reviewer A DeepSeek `ds` and Reviewer B
+  `qwen38flash`, both against identical frozen inputs with submission before the
+  Controller reads either conclusion. Design/Control and direct code evidence
+  adjudicate every artifact; the plan artifact alone cannot authorize
+  implementation.
 
 ## Previous work unit - PA45A
 
