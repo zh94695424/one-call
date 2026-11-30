@@ -4,11 +4,177 @@
 >
 > Design source: `docs/12-technology-stack-and-system-architecture.md`
 >
-> Branch: `codex/pa45-operations-audit-read-foundation`
+> Branch: `codex/pa46-operations-audit-access-event-foundation`
 >
 > Dispatch protocol: `sub-agents` via one-shot runner processes
 >
 > Dispatch providers: by user decision on 2026-11-27, ONECALL planning, implementation, fixes and the **Code Primary Judge** role are routed to Qwen4 Max `qwen4max` through `codex-agent-run`. Independent Reviewer A's primary is `ds` / DeepSeek. Reviewer B's current route is Qwen3.8 Flash `qwen38flash`. A/B use fresh isolated inputs, submit before the Controller reads either conclusion, and never mutate source or remote state. All artifacts and adjudications follow the current confirmed goal and accepted plan.
+
+## Active resume checkpoint - PA46
+
+### PA46 operations audit access-event foundation - goal confirmation accepted
+
+- Merge intake verified on 2026-11-30: PR #58 is `MERGED` with merge commit
+  `9c9da8ce3f381c3d0182d9c56898e90a6a334b17`; its parents are previous
+  `main` `723ed5549446bb450244a45c7f98dc20db7692fd` and final reviewed head
+  `054a77064b8283e4fc84b73c166e6089319c0c9a`. `git ls-remote` resolves
+  `refs/heads/main` and the local `origin/main`/worktree HEAD to the exact merge
+  commit, while `refs/pull/58/head` remains the final reviewed head. The
+  final-head hosted `java-runtime` and `contract-regressions` checks succeeded.
+- New managed worktree:
+  `C:\Users\Administrator\.codex\worktrees\pa46-operations-audit-access-event-foundation\codex-call`;
+  branch `codex/pa46-operations-audit-access-event-foundation`; clean and based
+  exactly on merged `main`. The prior PA8 and PA45/PA45A worktrees and their
+  private helpers remain preserved. Nothing was copied from `.pa8-*`, `.codex`
+  or another worktree, and those paths are outside this work unit's commit
+  scope.
+- The user confirmed the binding work unit
+  `PA46-operations-audit-access-event-foundation` on 2026-11-30; type:
+  architecture-sensitive PostgreSQL persistence/migration and application
+  transaction-boundary feature.
+- Binding goal: persist exactly the two frozen audit-read security outcomes
+  `AUDIT_READ` and `AUDIT_READ_DENIED` through an access-event path that does
+  not recursively call `audit.append_fact`, and integrate that persistence into
+  the existing Operations audit-read success/denial flow while preserving the
+  PA45 API/read behavior and A2 null-projection semantics.
+- Binding lifecycle and immutability:
+  - persisted access events are append-only and must reject UPDATE, DELETE and
+    TRUNCATE;
+  - an event has an explicit deterministic identity, exact retry is idempotent,
+    and reuse of that identity with changed content fails closed without a
+    duplicate row;
+  - the allowed actor/object/action fields and success-versus-denial lifecycle
+    are constrained by database rules rather than convention alone;
+  - writes and read-result delivery have an explicit all-or-nothing transaction
+    boundary; an access-event failure must not produce a successful audit read
+    or a falsely successful denied response;
+  - role switching and restoration remain explicit and verified.
+- Binding authorization boundary: the plan must define the minimal exact
+  database role/function/table/default-privilege design and public
+  application boundary required for this capability. Any new role, grant,
+  schema change, table, constraint, function or migration must be named and
+  justified; no broad schema/table write grant and no recursive audit-fact
+  append are permitted. The read-side `audit_reader_role` SELECT-only boundary
+  and the PA45 read path's successful zero-write behavior before this new
+  feature are preserved.
+- Binding success signals:
+  - exactly `AUDIT_READ` and `AUDIT_READ_DENIED` are admitted, with exact
+    action/actor/object and reason/outcome constraints and no arbitrary action
+    codes;
+  - successful employee audit reads create one stable access event; rejected
+    audit reads create the frozen denial event with the approved
+    non-sensitive failure classification, without changing the existing
+    HTTP/error contract;
+  - exact replay yields one logical event and no duplicate; changed content for
+    the same identity is a stable conflict; transaction/failure injection
+    leaves neither a partial event nor a falsely delivered success;
+  - PostgreSQL 16 tests prove append-only behavior, constraints, least
+    privilege, exact grants/ACL, role restoration, idempotency/conflict,
+    atomicity and non-recursion into `audit.audit_fact`;
+  - existing PA45 contract, cursor/pagination, authority precedence, A2 null
+    semantics and all V001-V020 bytes remain unchanged, with explicit tests for
+    unexpected writes and denial paths.
+- Binding non-goals:
+  - no `SECURITY_SENSITIVE_READ` or `SECURITY_REDACTION_BLOCKED` persistence;
+  - no R12 `occurred_at` storage-constraint remediation;
+  - no independent ACL hardening/fix; any ACL change here must be intrinsic,
+    minimal, explicitly enumerated and necessary for the two access events;
+  - no audit-fact schema redesign, historical backfill, repair of existing
+    snapshots, read-model/cache, UI, filters, export or live-tail;
+  - no changes to V001-V020, unrelated roles/grants, unrelated endpoints or
+    production-readiness claim; a new migration must be additive and leave
+    those files byte-identical;
+  - the later independent ACL/database and security remediation units retain
+    their original ownership.
+- Direct evidence: `docs/17-production-security-design-spec.md` fixes
+  `AUDIT_READ` and `AUDIT_READ_DENIED` as the only two `access_event`
+  persistence rows, forbids recursive `audit.append_fact`, and requires
+  append-only employee audit access events. V001 defines
+  `audit.audit_fact`, its append function and SELECT-only
+  `audit_reader_role`; PA45's
+  `DefaultOperationsAuditReadService` currently executes the read in the
+  read-only `OperationsReadContext.Role.AUDIT` transaction and therefore has
+  no access-event write path. No generic `platform.access_event` table exists;
+  `sharing.share_access_event` is sharing-owned and cannot be commandeered for
+  audit events.
+- Current gate / next entry point: `plan`. Dispatch one fresh `qwen4max`
+  planning task through the one-shot `sub-agents` runner. It must read
+  Gateflow, this Control, `docs/12`, `docs/14`, `docs/17`, V001-V020, the PA45
+  implementation/OpenAPI/tests and relevant security/review artifacts. It may
+  write only
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-plan.md` and
+  must stop before plan review. Planning must not change source, tests,
+  migrations, OpenAPI, CI, POM, README, Control or any review artifact; no
+  commit, push, PR, merge, approval, ready action, reviewer request, external
+  comment or implementation.
+- The plan is the binding scope contract's implementation proposal and must be
+  code-generation-ready. It must choose and justify the minimal persistent
+  access-event store and public boundary without silently expanding scope; fix
+  the exact schema/function/role/grant design; specify exact success and denial
+  write points, authority/error/write precedence, transaction and role
+  restoration; define identity, idempotency and conflict semantics; define
+  whether each allowed failure writes a denial event; define failure behavior if
+  access-event persistence is unavailable; preserve the PA45 read contract and
+  A2 null semantics; and provide behavior-based implementation slices,
+  PostgreSQL 16/ACL/constraint/append-only/atomicity/non-recursion tests,
+  zero-unexpected-write proofs, docs decision and classified residual risks.
+  The plan must not invent `SECURITY_SENSITIVE_READ`, redaction-block events,
+  R12 work or the independent ACL unit.
+- Plan task `pa46-audit-access-event-plan-qwen4max-20261130-01` exited `0`
+  after 167 valid JSONL events, exactly one `turn.completed`, zero
+  `turn.failed`/error events and a nonempty final message. stderr contains only
+  the known recovered WSL worktree-pointer diagnostics. The task created no
+  source/test/migration/OpenAPI/CI/POM/README/review change.
+- Plan artifact
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-plan.md` is
+  517 lines / 64,284 bytes with raw=LF SHA256
+  `cae1e2a4b9ddb808c91aa7589da18f019aea04cd592f3feddee86aa9272c87f9`.
+- Controller intake accepts the plan's core structure for independent review:
+  one end-to-end behavior slice; additive
+  `V021__audit_access_event.sql`; audit-owned append-only
+  `audit.audit_access_event`; one SECURITY DEFINER append function; one
+  intrinsic EXECUTE grant to existing `operations_iam_role`; dedicated
+  read-write append transaction after the unchanged read-only reader
+  transaction; deterministic request-trace identity with fingerprint
+  replay/conflict; exact lifecycle constraints; PA45 A2/cursor/wire
+  preservation; and PostgreSQL 16 append-only/ACL/atomicity/non-recursion
+  proofs. V001-V020 and OpenAPI remain frozen.
+- Intake does not itself accept the plan. A/B must independently challenge, in
+  particular: whether filter-level authentication rejection must also produce
+  `AUDIT_READ_DENIED`; whether excluding infrastructure/rate-limit failures is
+  consistent with the confirmed rejected-read semantics; commit/response
+  ordering and false-success/false-denial behavior; deterministic
+  identity/fingerprint uniqueness and concurrency; SECURITY DEFINER and
+  search-path safety; exact role/ACL/default-privilege deltas; V021
+  Flyway/PA25/history/oracle consistency; no recursive append/non-vacuous
+  non-recursion proof; maintainability and test feasibility; and whether the
+  single slice is code-generation-ready without hidden policy choices.
+- Subsequent plan review will freeze identical inputs for independent Reviewer
+  A DeepSeek `ds` and Reviewer B `qwen38flash`. Each writes its own
+  `planreview` artifact and submits before the Controller reads either peer
+  conclusion; neither may read the other's prompt, output or artifact.
+- Current gate / next entry point: `plan review`. Create a protected local
+  controller checkpoint containing only this Control and the new plan, then
+  freeze that exact commit into two peer-isolated worktrees. Reviewer A and
+  Reviewer B must use `planreview`, read the same Gateflow/Control/design/code
+  inputs and plan, write one unique timestamped
+  `docs/reviews/plan-review-YYYYMMDD-HHMMSS.md` artifact each, and submit before
+  the Controller reads either conclusion. Neither may modify source, tests,
+  migrations, OpenAPI, CI, POM, README, Control or the plan. No commit, push,
+  PR, merge, approval, ready action, reviewer request, external comment or
+  implementation is authorized.
+- Gate order remains:
+  `plan -> plan review -> fix -> re-review -> accepted plan commit ->
+  implementation -> code review -> fix/re-review -> accepted slice commit ->
+  aggregate deepreview -> fix/re-review -> accepted deepreview commit ->
+  ready-to-open-draft-PR -> push -> create draft PR -> PR review ->
+  fix/re-review -> accepted PR review commit -> push -> draft-PR-pass ->
+  final closeout`.
+- Route and write controls: planning, implementation and fixes use
+  `qwen4max`; Reviewer A uses `ds`; Reviewer B uses `qwen38flash`. A/B must
+  review the same frozen diff and cannot read each other's conclusions before
+  both artifacts are submitted. No merge, approval, mark-ready action,
+  reviewer request or external comment is authorized.
 
 ## Active resume checkpoint - PA45
 
