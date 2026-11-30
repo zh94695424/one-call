@@ -87,6 +87,108 @@
   Controller reads either conclusion. Design/Control and direct code evidence
   adjudicate every artifact; the plan artifact alone cannot authorize
   implementation.
+- Plan task `pa45-audit-read-plan-qwen4max-20261130-01` exited after 255
+  nonempty JSONL lines with zero invalid JSON, exactly one `turn.completed`,
+  zero `turn.failed` events and empty stderr. Three failed
+  `command_execution` records were repository-pointer/shell-query diagnostics
+  followed by successful work; they are not provider failures. The final
+  message reports no blocker.
+- Plan artifact
+  `docs/gateflow/pa45-operations-audit-read-foundation-plan.md` is 396 lines /
+  60,990 bytes with raw=LF SHA256
+  `d8975f83d5328e514752c46daa649b4df5829ba0626c75b77e578f6baa662d06`.
+  It proposes one end-to-end slice and exactly 40 implementation paths.
+- Controller plan intake accepts the plan's core structure for review:
+  current PA45A identity is consumed without schema/grant change; the
+  Operations read-only pool/context are reused; `Role.AUDIT` is the sole
+  context constant addition; one owner adapter implements the existing named
+  interface; cursor, keyset, one-directional SYSTEM nullability, request-ID
+  canary, cross-page equal-timestamp tie-break and isolated malformed datasets
+  are explicit; the complete allowlist was mechanically re-derived against the
+  merged tree and includes every known hash/count/`Role.values()` consumer.
+- Controller decision on the plan's R6: non-null stored snapshots that cannot
+  form a valid non-null frozen `RedactedAuditSnapshot` are fail-closed `500`,
+  never converted to null and never emitted raw. SQL NULL remains the only
+  source of a null snapshot. This is the conservative consequence of the
+  frozen object-only redaction contract and scope A's no-write boundary. An
+  unrepresentable row can hide the older tail through this interface; that
+  availability cost remains R6 owned by PA45/Operations, with compensating
+  `SECURITY_REDACTION_BLOCKED` persistence deferred under R4. The endpoint
+  remains no-production-readiness.
+- Current gate / next entry point: `plan review`. Freeze the accepted planning
+  baseline `fa6ce58d31346c9558340ea6ad34e5840bd91b1e`, the current Control,
+  the 60,990-byte plan, the current merged source and the preserved prior
+  PA45 plan/review evidence into two peer-isolated worktrees. Dispatch fresh
+  Reviewer A (DeepSeek `ds`) and Reviewer B (`qwen38flash`) using `planreview`.
+  Both must independently challenge goal alignment, access-event deferral,
+  fail-closed snapshot availability, the 40-path allowlist, guard/count/hash
+  arithmetic, ownership and one module edge, authority/error precedence,
+  cursor/keyset semantics, test non-vacuity, fixture isolation and
+  code-generation readiness. Each writes exactly one timestamped
+  `docs/reviews/plan-review-YYYYMMDD-HHMMSS.md` and submits before the
+  Controller reads either conclusion. No source/plan mutation, commit, push,
+  PR, merge, approval, ready action, reviewer request, external comment or
+  implementation is authorized during review.
+- Plan Reviewer A / DeepSeek task
+  `pa45-plan-review-a-ds-20261130-01` exited `0` with valid JSON
+  `subtype=success`, `is_error=false`, `stop_reason=end_turn`, nonempty result
+  and empty stderr. Artifact
+  `docs/reviews/plan-review-20261130-093952.md` is 17,281 bytes with raw SHA256
+  `294ba6d330c1268890360debe902380fd6b416b6a39ded5698071056ea117b33`;
+  conclusion `pass-with-risks`, with two medium findings (unbounded snapshot
+  revision; misdescribed historical `Role.values()` proof).
+- Plan Reviewer B / `qwen38flash` task
+  `pa45-plan-review-b-qwen38flash-20261130-01` produced 436 valid JSONL events
+  with exactly one `turn.completed`, zero `turn.failed`, and a nonempty final
+  message. Three failed command records and stderr are recovered path/tool
+  diagnostics. Artifact `docs/reviews/plan-review-20261130-095427.md` is 37,121
+  bytes with raw SHA256
+  `c998f5690c202d77bcd496079ed49db468a412058812f05b412c9cff9221d479`;
+  conclusion `fail`, with blockers F1/F2 and medium F3/low F4.
+- Controller adjudication:
+  - A-01 and B-F3: `accepted`. The plan must bound snapshot `revision` to the
+    `Integer` domain or fail closed, and must provide an exact
+    `audit.append_fact`-insertable seed matrix.
+  - A-02 / B-F1: `accepted`. `CustomerCatalogOfferReadPrivilegesIT:552` is a
+    live `Role.values()` loop over a historical 7-SET/11-edge graph; the plan's
+    claim that it already uses an explicit six-role list and "stays frozen" is
+    wrong. The fix must explicitly replace the sweep with the six historical
+    roles, preserve `set_option=7`, correct the `:522` citation and identify the
+    current-graph AUDIT proof as compensation.
+  - B-F4: `accepted` for plan clarification. The audit service must reuse the
+    existing `OperationsSubjectReadService.Code`/`Failure`; its port must define
+    its own rejection exception, anchor/fact records and exact method names.
+  - B-F2: `accepted` as a correctness/availability finding, but it reopens a
+    user-visible goal decision. A mechanical sweep found three merged
+    production writers that emit non-null snapshots with zero admitted keys:
+    `JooqCustomerOrderRepository`, `JooqSubjectClaimRepository` and
+    `JooqPurchaseConsentRepository`. Under the Controller's previous uniform
+    fail-closed policy, every page containing existing order/claim/consent audit
+    rows returns 500; with no mutation, filters or cursor past the bad row,
+    the endpoint is effectively unusable on current production-shaped data.
+  - The Controller withdraws its earlier R6 acceptance pending explicit user
+    re-confirmation. The plan cannot be fixed or reviewed to pass while this
+    user-visible policy remains unresolved. A-01/A-02/F3/F4 remain accepted for
+    the eventual bounded plan fix but the current gate is blocked before that
+    fix.
+- Blocking goal re-confirmation: the user must choose the snapshot projection
+  policy against the now-proven writer inventory.
+  - **A2 (recommended):** keep zero-write scope; any non-null stored snapshot
+    that cannot form a valid non-null frozen `RedactedAuditSnapshot` is projected
+    as JSON null, with no raw content, no access-event write, and explicit
+    documentation that null means "no safely projectable redacted view" as well
+    as genuinely absent storage. This preserves endpoint availability and the
+    frozen nullable schema, but accepts redacted information loss.
+  - **A1:** retain uniform fail-closed 500; explicitly accept that existing
+    order/claim/purchase-consent audit rows can make the endpoint permanently
+    500 until a later data/remediation or access-event unit.
+  - Expanding this work unit to repair/migrate audit snapshots or persist
+    `SECURITY_REDACTION_BLOCKED` remains out of scope unless separately
+    authorized.
+- Current gate / next entry point: blocking `goal confirmation` for the snapshot
+  projection policy. No plan fix, re-review, implementation, commit beyond
+  review-intake bookkeeping, push, PR, merge, approval, ready action, reviewer
+  request or external comment is authorized until the user selects A2 or A1.
 
 ## Previous work unit - PA45A
 
