@@ -476,6 +476,59 @@
   conclusion. No plan/source mutation, commit beyond this checkpoint, push, PR,
   merge, approval, ready action, reviewer request, external comment or
   implementation is authorized.
+- Second Plan Re-reviewer A / DeepSeek task
+  `pa46-plan-rereview2-a-ds-20261130-01` exited `0` with valid JSON
+  `subtype=success`, `is_error=false`, `stop_reason=end_turn`, nonempty result
+  and empty stderr. Artifact
+  `docs/reviews/plan-review-20261130-202118.md` is 16,899 bytes / 143 lines,
+  SHA256
+  `5c068cfe230eb1cc3022aaf98328eb739f5815d81d72e2d753dd21ebce5e2ebe`;
+  conclusion `fail`.
+- Reviewer B provider chain for this round: initial `qwen38flash` and its one
+  permitted fresh retry both failed immediately with `429`; HY4 and
+  `mimo26pro` both failed with `402` service/model unavailable. None produced
+  a review artifact or repository change. A fresh GPT fallback
+  `pa46-plan-rereview2-b-gpt-20261130-01` then exited `0` with 139 valid JSONL
+  events, exactly one `turn.completed`, zero `turn.failed`/error event types
+  and a nonempty final message. Artifact
+  `docs/reviews/plan-review-20261130-203255.md` is 31,528 bytes / 212 lines,
+  SHA256
+  `9ba19df1fa2f3d841116d77bcd6e1fce74478f7ef9c3351c965938a9e07586cf`;
+  conclusion `fail`.
+- Both submitted second re-reviewers used checkpoint `d8f6f924…` in fresh
+  peer-isolated worktrees and did not read each other's new review.
+- Controller second-re-review adjudication:
+  - `accepted`: `CustomerOrderReadPrivilegesIT` migrates from 019 to 021 and
+    then re-executes the frozen V020 SQL. V020's own history guard rejects a
+    21-row history before its ACL checks, so `:136` throws and the `:243` ACL
+    rejection category becomes wrong. The plan must either stop replaying
+    V020 after the latest upgrade or isolate V020 replay/ACL-reject proofs in
+    a genuinely target-020 history state. The `:244-248` HISTORY assertions
+    must not pass merely because the current history is 21.
+  - `accepted`: `CustomerOrdersReadIT` is in the mandatory Failsafe set and
+    pins current successful versions to `001..020`; it is absent from the
+    95-path plan. Add it, classify current `1..20` as `1..21`, and recount the
+    exact implementation boundary.
+  - `accepted`: the OpenAPI completion command runs `cd .. && npm run
+    check:s3` after `cd backend`, landing at the repository root where no
+    `package.json` exists. Use `api/openapi` directly or `npm --prefix
+    api/openapi`, with the CI-aligned locked-install prerequisite.
+  - All other second-re-review closures are independently confirmed at plan
+    level: 17 filter constructions, three service constructors, 40 list calls,
+    54 migration-result sites, docs/14 §13.8 isolation and 45/532/17, qualifier
+    names, 379/380, distinct traces, digest/mutation proof, R-PA46-14,
+    historical reconstruction and all initial findings.
+- No user scope decision is required; these are bounded plan corrections.
+- Current gate / next entry point: `plan fix 3`. Dispatch one fresh `gpt`
+  docs-only task to amend the cumulative plan and create
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-plan-fix-3.md`.
+  It must close the three accepted findings above and the associated vacuous
+  HISTORY assertions, update all exact path/guard/command counts, preserve one
+  behavior slice and stop before another independent re-review. It may modify
+  only the cumulative plan and fix-3 artifact; no source, tests, migrations,
+  OpenAPI, CI, POM, README, docs/14, Control or review artifact may change.
+  No commit, push, PR, merge, approval, ready action, reviewer request,
+  external comment or implementation is authorized.
 - Gate order remains:
   `plan -> plan review -> fix -> re-review -> accepted plan commit ->
   implementation -> code review -> fix/re-review -> accepted slice commit ->
