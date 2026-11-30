@@ -529,6 +529,48 @@
   OpenAPI, CI, POM, README, docs/14, Control or review artifact may change.
   No commit, push, PR, merge, approval, ready action, reviewer request,
   external comment or implementation is authorized.
+- Plan-fix-3 task `pa46-plan-fix3-gpt-20261130-01` exited `0` after 108 valid
+  JSONL events, exactly one `turn.completed`, zero `turn.failed`/error event
+  types and a nonempty final message. Recovered tool diagnostics include the
+  known WSL gitdir pointer warning, one absent `python` alias followed by
+  `python3`, and intermediate selector/command failures followed by successful
+  validation; no provider/task failure remained.
+- Final cumulative plan
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-plan.md` is
+  1,045 lines / 176,104 bytes with raw=LF SHA256
+  `294092ab7cc3b722af783601ede34a9c1b4dc3fb13c62251d360bc6f851cf9fc`.
+  Fix-3 artifact
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-plan-fix-3.md`
+  is 169 lines / 21,765 bytes with raw=LF SHA256
+  `006c42712f9ba7fe5fd67f460db2d209319d31adc7e82117361e89c72eedbbd6`.
+- Controller plan-fix-3 intake confirms:
+  - `CustomerOrderReadPrivilegesIT` now has a target-020 helper and separates
+    historical V020 replay/ACL/HISTORY proof from latest V021 450/21 proof.
+    Clean replay controls surround all six mutations; rank 20→21 remains at
+    target 020; frozen SQL is never replayed after 021.
+  - `CustomerOrdersReadIT` is added to the write inventory, its exact
+    successful-history range becomes 001..021, and the closed boundary is
+    96 unique paths (90 existing + 6 new). Failsafe registration and all 16
+    methods remain explicit.
+  - OpenAPI validation now enters `api/openapi`, runs `npm ci` and
+    `npm run check:s3`, matching CI and the committed lock.
+  - exact plan review/current-state counts, PA25 historical reconstruction,
+    docs/14 EOF isolation/45-532-17, qualifier names, 379/380 manifests,
+    digest/mutation proof, R-PA46-14 evidence and all residual classifications
+    remain intact.
+  - one end-to-end PA46-S1 slice remains; no source/test/migration/OpenAPI/
+    CI/POM/README/docs14/review/Control change was made by the task.
+- Current gate / next entry point: `plan re-review 3`. Commit this amended plan,
+  fix-3 and Control as an intermediate checkpoint, then freeze that exact commit
+  into two fresh peer-isolated worktrees. Dispatch independent Reviewer A
+  (`ds`) and Reviewer B (`gpt`; all previously configured B provider routes
+  are unavailable or rate-limited). Both must verify the three final fixes,
+  96-path inventory, target-020/current-V021 method choreography, exact CI
+  manifests, API validation recipe and all prior closures. Each writes one
+  timestamped artifact and submits before the Controller reads either
+  conclusion. No plan/source mutation, commit beyond checkpoint, push, PR,
+  merge, approval, ready action, reviewer request, external comment or
+  implementation is authorized.
 - Gate order remains:
   `plan -> plan review -> fix -> re-review -> accepted plan commit ->
   implementation -> code review -> fix/re-review -> accepted slice commit ->
