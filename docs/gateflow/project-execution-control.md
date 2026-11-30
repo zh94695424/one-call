@@ -12,7 +12,7 @@
 
 ## Active resume checkpoint - PA45
 
-### PA45 operations audit read foundation - aggregate deepreview complete, accepted deepreview checkpoint pending
+### PA45 operations audit read foundation - aggregate deepreview accepted, draft PR pending
 
 - Merge intake verified on 2026-11-30: PR #57 is `MERGED` at
   `2026-11-30T01:09:46Z` with merge commit
@@ -528,15 +528,32 @@
     explicitly state construction rather than test proof.
   - A's post-commit deadline observation and B's R9/R11 restatements remain
     under existing R1/R9/R11 owners; no new product fix is authorized.
-- Current gate / next entry point: `accepted deepreview commit`. Copy the two
-  aggregate artifacts into `docs/reviews`, stage exactly those two artifacts and
-  this Control (3 paths), verify cached membership/whitespace, and commit
+- Accepted deepreview commit is
+  `77c376a3e780c1c3531573ba0bf1a8b08e1c3fe7`, message
   `gateflow: accept aggregate deepreview for PA45 operations audit read
-  foundation`. Preserve the implementation/test bytes from accepted slice
-  `364236c5…` and exclude `.codex`, `.review-inputs`, prompts, snapshots,
-  generated output and all unrelated paths. After commit proceed to
-  `ready-to-open-draft-PR`, push and create the draft PR; merge, approval,
-  mark-ready, reviewer requests and external comments remain prohibited.
+  foundation`. It contains exactly three intended paths: the two aggregate
+  review artifacts and this Control. `STAGED=3`, staged set equality and
+  `git diff --cached --check` passed; implementation/test/CI/POM/README bytes
+  remain those of accepted slice `364236c5…`. No unrelated path entered the
+  commit.
+- `ready-to-open-draft-PR` is accepted: all approved slices, accepted code
+  review/re-review, aggregate deepreview/re-review disposition, artifacts,
+  validations and residual owners exist. Branch product bytes are the exact
+  accepted slice; frozen OpenAPI, V001-V020 and prior security inputs are
+  unchanged. R12 remains the accepted medium storage/security residual; all
+  other R1-R14 and low maintenance/evidence items have owner/destination. No
+  production readiness is claimed.
+- Current gate / next entry point: `push`, then `create draft PR`, then
+  `PR review`. Push this branch and verify local/remote equality before creating
+  a Draft PR against `main`. The PR body must truthfully state the read-only
+  endpoint, A2 null semantics, exact frozen contract/page behavior, reused
+  PA45A identity/read resources, zero-write/access-event deferral, green
+  focused/full/OpenAPI validation, and residual R1-R14 ownership without a
+  production-readiness claim. It must not claim hosted CI until a current
+  workflow run actually succeeds. After draft creation, freeze the exact PR
+  range for fresh independent A/B `deepreview` PR review. No merge, approval,
+  mark-ready, reviewer request, external comment or issue mutation is
+  authorized.
 
 ## Previous work unit - PA45A
 
