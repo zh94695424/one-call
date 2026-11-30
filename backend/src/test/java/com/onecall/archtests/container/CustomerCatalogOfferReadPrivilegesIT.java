@@ -549,7 +549,7 @@ public class CustomerCatalogOfferReadPrivilegesIT {
                 Runnable action = () -> transaction.executeWithoutResult(status -> {
                     String pid = dsl.fetchSingle("SELECT pg_backend_pid()::text").get(0, String.class); context.enter();
                     try {
-                        for (var role : OperationsReadContext.Role.values()) {
+                        for (var role : List.of(OperationsReadContext.Role.SUBJECT, OperationsReadContext.Role.ACTIVATION, OperationsReadContext.Role.TRIAL, OperationsReadContext.Role.EVIDENCE, OperationsReadContext.Role.ORDER, OperationsReadContext.Role.IVR)) {
                             context.scoped(role, () -> { assertThat(dsl.fetchSingle("SELECT session_user::text").get(0, String.class)).isEqualTo("pa36_operations"); return null; });
                             assertThat(dsl.fetchSingle("SELECT current_user::text").get(0, String.class)).isEqualTo("operations_iam_role");
                         }

@@ -90,9 +90,9 @@ class CustomerCatalogOfferReadAclBoundaryTests {
         for (String directory : List.of("src/main/java", "src/main/resources")) try (var paths = Files.walk(Path.of(directory))) {
             for (Path path : paths.filter(Files::isRegularFile).filter(path -> !path.getFileName().toString().equals(V019) && !path.getFileName().toString().equals("V020__customer_order_read_privileges.sql")).sorted().toList()) { manifest.append(path.toString().replace('\\','/')).append(' ').append(hash(lf(Files.readAllBytes(path)))).append('\n'); count++; }
         }
-        assertThat(count).isEqualTo(370);
+        assertThat(count).isEqualTo(378);
         var lines = manifest.toString().lines().sorted().toList();
-        assertThat(hash((String.join("\n",lines)+"\n").getBytes(StandardCharsets.UTF_8))).isEqualTo("6a1d77089aca4050497c6ed44a6c3a33fa71aa484f3ddfa894d9d9e3bdc86f2d");
+        assertThat(hash((String.join("\n",lines)+"\n").getBytes(StandardCharsets.UTF_8))).isEqualTo("e9c1923e370bb9285ba628af93bd73ce8e4ab16a122cb5d00ccd2620b05a7ccc");
         currentMigrationProof();
     }
     @Test void pa25PinsNineteenHistoryAndIndependent432TupleOracle() throws Exception {
@@ -129,11 +129,11 @@ class CustomerCatalogOfferReadAclBoundaryTests {
     }
     @Test void migrationOnlyAddsOnePackagedResource() throws Exception {
         currentMigrationProof();
-        try (var source=Files.walk(Path.of("src/main/java")); var resources=Files.walk(Path.of("src/main/resources"))) { assertThat(source.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(349); assertThat(resources.filter(Files::isRegularFile).count()).isEqualTo(23); }
+        try (var source=Files.walk(Path.of("src/main/java")); var resources=Files.walk(Path.of("src/main/resources"))) { assertThat(source.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(357); assertThat(resources.filter(Files::isRegularFile).count()).isEqualTo(23); }
         String ci = Files.readString(ROOT.resolve(".github/workflows/ci.yml")); assertThat(ci).contains("entries.count('BOOT-INF/classes/db/migration/"+V019+"') == 1");
         List<String> manifest=new ArrayList<>();
         for(String directory:List.of("src/main/java","src/main/resources")) try(var files=Files.walk(Path.of(directory))) { for(Path file:files.filter(Files::isRegularFile).toList()) manifest.add(file.toString().replace('\\','/')+" "+hash(lf(Files.readAllBytes(file)))); }
-        Collections.sort(manifest); assertThat(manifest).hasSize(372); assertThat(hash((String.join("\n",manifest)+"\n").getBytes(StandardCharsets.UTF_8))).isEqualTo("664826a15d1939d089944a8db5e07cdacdc9665c87b27780e535df1ce54f4cbd");
+        Collections.sort(manifest); assertThat(manifest).hasSize(380); assertThat(hash((String.join("\n",manifest)+"\n").getBytes(StandardCharsets.UTF_8))).isEqualTo("0052524fe00d207fc7afe53fa1c4ba1507fafa11ddc68de4bd42da9b7ace32c3");
     }
     @Test void sourceCiPomAndXmlIdentitiesMatchExactly() throws Exception {
         Set<String> identities = new TreeSet<>(); int annotations=0, unit=0, integration=0;
@@ -145,9 +145,9 @@ class CustomerCatalogOfferReadAclBoundaryTests {
                 while(matcher.find()) { assertThat(identities.add(fqcn+"#"+matcher.group(1))).isTrue(); if(path.getFileName().toString().endsWith("IT.java")) integration++;else unit++; }
             }
         }
-        assertThat(unit).isEqualTo(1241); assertThat(integration).isEqualTo(785); assertThat(annotations).isEqualTo(2027);
-        assertThat(hash((String.join("\n",identities)+"\n").getBytes(StandardCharsets.UTF_8))).isEqualTo("dbc8ee63c0839de1475c9bdd55cfcdbadf10e635eccbcc1e4635a39d03cd4660");
-        String ci=Files.readString(ROOT.resolve(".github/workflows/ci.yml")); assertThat(ci).contains("pa40a_unit_additions", "pa40a_container_additions", "method_totals == [1127, 738]", "line_scan_total == 1866", "current_method_totals == [1241, 785]", "current_line_scan_total == 2027");
+        assertThat(unit).isEqualTo(1282); assertThat(integration).isEqualTo(798); assertThat(annotations).isEqualTo(2081);
+        assertThat(hash((String.join("\n",identities)+"\n").getBytes(StandardCharsets.UTF_8))).isEqualTo("8b30ac7227d11541c6f46f617db570e291499ca7464c7c0f656490f43f59a755");
+        String ci=Files.readString(ROOT.resolve(".github/workflows/ci.yml")); assertThat(ci).contains("pa40a_unit_additions", "pa40a_container_additions", "method_totals == [1127, 738]", "line_scan_total == 1866", "current_method_totals == [1282, 798]", "current_line_scan_total == 2081");
         assertThat(Files.readString(Path.of("pom.xml"))).contains("<include>**/CustomerCatalogOfferReadPrivilegesIT.java</include>", "<include>**/CustomerCatalogOffersIT.java</include>");
     }
 }

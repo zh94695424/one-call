@@ -52,7 +52,7 @@ class ModuleBoundaryTests {
             Map.entry("sharing", Set.of("evidence::share-projection", "evidence::media-read")),
             Map.entry("ai_orchestration", Set.of("evidence", "entitlement_metering")),
             Map.entry("notary", Set.of("evidence")),
-            Map.entry("operations_audit", Set.of()),
+            Map.entry("operations_audit", Set.of("operations_iam::operations-subject-read")),
             Map.entry("platform_reliability", Set.of()));
 
     @Test
@@ -111,8 +111,8 @@ class ModuleBoundaryTests {
                 .as(name + " discovered edges must stay within allowedDependencies")
                 .containsAll(targets));
         assertThat(discovered.values().stream().flatMap(Set::stream))
-                .as("exactly fourteen production edges exist: retained thirteen plus catalog_order -> activation_consent")
-                .containsExactlyInAnyOrder("activation_consent", "sharing", "evidence", "subject_number", "activation_consent", "evidence", "catalog_order", "entitlement_metering", "operations_iam", "operations_iam", "operations_iam", "operations_iam", "operations_iam", "operations_iam");
+                .as("exactly fifteen production edges exist: retained fourteen plus operations_audit -> operations_iam")
+                .containsExactlyInAnyOrder("activation_consent", "sharing", "evidence", "subject_number", "activation_consent", "evidence", "catalog_order", "entitlement_metering", "operations_iam", "operations_iam", "operations_iam", "operations_iam", "operations_iam", "operations_iam", "operations_iam");
     }
 
     @Test

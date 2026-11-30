@@ -97,7 +97,8 @@ public final class OperationsBoundaryFilter implements Filter {
                 || path.matches("/api/v1/operations/subjects/[^/;%]+")
                 || "/api/v1/operations/orders".equals(path)
                 || path.matches("/api/v1/operations/orders/[^/;%]+")
-                || "/api/v1/operations/trial-policies".equals(path));
+                || "/api/v1/operations/trial-policies".equals(path)
+                || "/api/v1/operations/audit".equals(path));
 """;
     private static final String EXPECTED_SUFFIX = """
         boolean catalog = "POST".equals(request.getMethod()) && path != null
@@ -215,7 +216,8 @@ public final class OperationsBoundaryFilter implements Filter {
                 || operationsPath.matches("/api/v1/operations/subjects/[^/;%]+")
                 || "/api/v1/operations/orders".equals(operationsPath)
                 || operationsPath.matches("/api/v1/operations/orders/[^/;%]+")
-                || "/api/v1/operations/trial-policies".equals(operationsPath))
+                || "/api/v1/operations/trial-policies".equals(operationsPath)
+                || "/api/v1/operations/audit".equals(operationsPath))
                 && (request.getContextPath() + operationsPath).equals(request.getRequestURI())) {
             chain.doFilter(request, response);
             return;
@@ -223,13 +225,13 @@ public final class OperationsBoundaryFilter implements Filter {
 """;
     private static final String EXPECTED_NO_ERROR_DELTA = EXPECTED_PREFIX + BASELINE_ERROR + EXPECTED_BETWEEN + EXPECTED_READ + EXPECTED_SUFFIX;
     private static final String EXPECTED_PROBE_REQUIRED_ERROR_DELTA = EXPECTED_PREFIX + EXPECTED_REQUIRED_ERROR + EXPECTED_BETWEEN + EXPECTED_READ + EXPECTED_SUFFIX;
-    private static final String EXPECTED_NO_ERROR_DELTA_SHA256 = "3aba194a5f5ce6ab8e622ae04570c525d199470bbd1a7ffb323e813669d49a5a";
-    private static final String EXPECTED_PROBE_REQUIRED_ERROR_DELTA_SHA256 = "6ed8e23abc05cc51bd5efa3340a32d0696bc08ecd120cfff7129bc861f117fea";
+    private static final String EXPECTED_NO_ERROR_DELTA_SHA256 = "41725ba42a09caa0f2de926ee4d335f804e8fcdc63f8fa852b99b0578ab48007";
+    private static final String EXPECTED_PROBE_REQUIRED_ERROR_DELTA_SHA256 = "f7dd06c9f32f247d64598286d7debae115e13a98b9b9b027c57da0f7258b9dee";
     private static final List<String> READ_ROUTES = List.of("/api/v1/operations/subjects", "/api/v1/operations/activations",
             "/api/v1/operations/ivr-sessions", "/api/v1/operations/catalog/products", "/api/v1/operations/catalog/products/[^/;%]+",
             "/api/v1/operations/ivr-sessions/[^/;%]+", "/api/v1/operations/subjects/[^/;%]+",
             "/api/v1/operations/orders", "/api/v1/operations/orders/[^/;%]+",
-            "/api/v1/operations/trial-policies");
+            "/api/v1/operations/trial-policies", "/api/v1/operations/audit");
     private static final List<String> COMMAND_ROUTES = List.of("/api/v1/operations/catalog/versions/[^/;%]+/(publications|offsales)",
             "/api/v1/operations/subjects/[^/;%]+/(suspensions|resumptions)", "/api/v1/operations/catalog/versions",
             "/api/v1/operations/catalog/versions/[^/;%]+/draft");
