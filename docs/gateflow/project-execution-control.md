@@ -12,7 +12,7 @@
 
 ## Active resume checkpoint - PA45
 
-### PA45 operations audit read foundation - code review re-review complete, accepted-slice checkpoint pending
+### PA45 operations audit read foundation - accepted slice committed, aggregate deepreview pending
 
 - Merge intake verified on 2026-11-30: PR #57 is `MERGED` at
   `2026-11-30T01:09:46Z` with merge commit
@@ -481,15 +481,34 @@
 - Both re-reviews independently confirm the docs-only fix changed only the
   implementation artifact, the 40 implementation paths are unchanged, no
   blocker or medium finding remains, and every remaining low item has an
-  owner/destination. Current gate / next entry point: `accepted slice commit`.
-  Copy the four formal review artifacts into `docs/reviews`, keep the invalid
-  first-A process output outside the repository, update this Control, stage
-  exactly the 40 implementation paths, the implementation artifact, the four
-  formal review artifacts and this Control, verify staged membership/whitespace,
-  and commit `gateflow: accept PA45 operations audit read S1`. Exclude `.codex`,
-  `.review-inputs`, prompts, scratch snapshots, target/generated output and all
-  frozen/unrelated paths. No push, PR, merge, approval, ready action, reviewer
-  request, external comment or issue mutation is authorized.
+  owner/destination. A3/B2 are the accepted code-review/re-review pair; the
+  earlier first-A harness failure and its artifact remain outside the
+  repository as invalid process evidence only.
+- Accepted slice commit is
+  `364236c55ed729512ffeb086795e781e55a59dcf`, message
+  `gateflow: accept PA45 operations audit read S1`. It contains exactly 46
+  staged paths: 40 implementation paths, the implementation artifact, the four
+  formal code-review/re-review artifacts and this Control
+  (3,517 insertions / 75 deletions). `STAGED=46`, set equality with the intended
+  list and `git diff --cached --check` passed before commit. `.codex`, prompts,
+  `.review-inputs`, snapshots, generated output and frozen/unrelated paths were
+  excluded. The worktree is clean apart from the pre-existing zero-byte
+  `.codex`.
+- Current gate / next entry point: `aggregate deepreview`. Fresh Reviewer A
+  DeepSeek `ds` and Reviewer B `qwen38flash` must inspect the identical frozen
+  range from merged `main`
+  `723ed5549446bb450244a45c7f98dc20db7692fd` through the current controller
+  bookkeeping HEAD immediately above accepted slice `364236c5…` in separate
+  peer-free snapshots using `deepreview`. Both must cover the whole
+  endpoint, tests, contract/security/transaction/keyset behavior, all accepted
+  artifacts and R1-R14, and independently decide whether the docs-only fix
+  preserved every implementation byte and whether any aggregate blocker,
+  cross-slice interaction, evidence mismatch or unowned residual remains. Each
+  writes exactly one new timestamped `docs/reviews/aggregate-deepreview-
+  YYYYMMDD-HHMMSS.md` in its own snapshot and submits before the Controller
+  reads either conclusion. No product/test/docs mutation by reviewers, commit,
+  push, PR, merge, approval, ready action, reviewer request, external comment or
+  other gate is authorized.
 
 ## Previous work unit - PA45A
 
