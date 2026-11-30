@@ -12,7 +12,7 @@
 
 ## Active resume checkpoint - PA45
 
-### PA45 operations audit read foundation - aggregate deepreview accepted, draft PR pending
+### PA45 operations audit read foundation - draft PR #58 open, PR review pending
 
 - Merge intake verified on 2026-11-30: PR #57 is `MERGED` at
   `2026-11-30T01:09:46Z` with merge commit
@@ -543,17 +543,30 @@
   unchanged. R12 remains the accepted medium storage/security residual; all
   other R1-R14 and low maintenance/evidence items have owner/destination. No
   production readiness is claimed.
-- Current gate / next entry point: `push`, then `create draft PR`, then
-  `PR review`. Push this branch and verify local/remote equality before creating
-  a Draft PR against `main`. The PR body must truthfully state the read-only
-  endpoint, A2 null semantics, exact frozen contract/page behavior, reused
-  PA45A identity/read resources, zero-write/access-event deferral, green
-  focused/full/OpenAPI validation, and residual R1-R14 ownership without a
-  production-readiness claim. It must not claim hosted CI until a current
-  workflow run actually succeeds. After draft creation, freeze the exact PR
-  range for fresh independent A/B `deepreview` PR review. No merge, approval,
-  mark-ready, reviewer request, external comment or issue mutation is
-  authorized.
+- Push gate passed: `git push -u origin
+  codex/pa45-operations-audit-read-foundation` created the remote branch; local
+  and remote both resolved `8346db465172c8391e23c6b1874668f66123e2fd`.
+- Draft PR `https://github.com/zh94695424/one-call/pull/58` was created against
+  `main`; verified metadata is `OPEN`, `isDraft=true`, head branch
+  `codex/pa45-operations-audit-read-foundation`, base `main`, head
+  `8346db465172c8391e23c6b1874668f66123e2fd`. The PR body records the read-only
+  endpoint, A2 null semantics, frozen page/contract, PA45A reuses, zero-write
+  access-event deferral, focused/full/OpenAPI validation and R1-R14 ownership
+  without a production-readiness claim.
+- Hosted CI `ci` run `46371393878` has `java-runtime` and
+  `contract-regressions` jobs in `QUEUED` state at first observation. No green
+  hosted-CI claim is made until both actually succeed on the final PR head.
+- Current gate / next entry point: `PR review`. After this Control commit is
+  pushed, refresh PR #58 head and freeze that exact base/head range into two
+  fresh peer-isolated snapshots. Reviewer A DeepSeek `ds` and Reviewer B
+  `qwen38flash` must independently use `deepreview` in PR mode against PR #58,
+  verify metadata/range/body/code/tests/validation/frozen inputs, challenge the
+  accepted aggregate decisions and prompt for aggregate blocker, cross-slice
+  interaction, evidence mismatch, leakage, transaction cleanup, cursor/keyset,
+  route/auth or residual ownership defects. Each writes exactly one new
+  `docs/reviews/pr-58-review-{a,b}-YYYYMMDD-HHMMSS.md` and submits before the
+  Controller reads either conclusion. No merge, approval, mark-ready, reviewer
+  request, external comment or issue mutation is authorized.
 
 ## Previous work unit - PA45A
 
