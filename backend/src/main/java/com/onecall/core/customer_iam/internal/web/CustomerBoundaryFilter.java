@@ -73,7 +73,8 @@ public final class CustomerBoundaryFilter implements Filter {
                 || operationsPath.matches("/api/v1/operations/subjects/[^/;%]+")
                 || "/api/v1/operations/orders".equals(operationsPath)
                 || operationsPath.matches("/api/v1/operations/orders/[^/;%]+")
-                || "/api/v1/operations/trial-policies".equals(operationsPath))
+                || "/api/v1/operations/trial-policies".equals(operationsPath)
+                || "/api/v1/operations/audit".equals(operationsPath))
                 && (request.getContextPath() + operationsPath).equals(request.getRequestURI())) {
             chain.doFilter(request, response);
             return;

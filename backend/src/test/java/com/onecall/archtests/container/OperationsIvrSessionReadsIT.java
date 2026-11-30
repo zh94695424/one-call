@@ -256,7 +256,7 @@ class OperationsIvrSessionReadsIT {
         currentPins.put("backend/ops/postgresql/pa25-runtime-identities.sql", List.of("798c586a5ec325e3194bc89c8309533e1abf229c928af49ecd7efab63d47c8be", "798c586a5ec325e3194bc89c8309533e1abf229c928af49ecd7efab63d47c8be"));
         currentPins.put("docs/17-production-security-design-spec.md", List.of("9f5590b0c51a96651289e082a239db726160d7bc6111d92a0dbffdeddf7ce60f", "9f5590b0c51a96651289e082a239db726160d7bc6111d92a0dbffdeddf7ce60f"));
         currentPins.put("docs/operations/pa25-production-database-identity-provisioning-runbook.md", List.of("71e1943ddfe1a643b741e664fd410d658217e62ebb7f57abb55f250d228f9855", "71e1943ddfe1a643b741e664fd410d658217e62ebb7f57abb55f250d228f9855"));
-        currentPins.put("backend/README.md", List.of("d303105875ff976fa48744419be478d333ed1449e5bebd2c0979071adbe91528", "d303105875ff976fa48744419be478d333ed1449e5bebd2c0979071adbe91528"));
+        currentPins.put("backend/README.md", List.of("7fe99d5f8a605ee75380c91fde1c4bb750a5c1b97c186e5e8cbe8829c85f0239", "7fe99d5f8a605ee75380c91fde1c4bb750a5c1b97c186e5e8cbe8829c85f0239"));
         currentPins.put("backend/src/main/resources/db/migration/V020__customer_order_read_privileges.sql", List.of("804c46dda94cdfdf609b16057200fe5a9a526f288ef291ad82fc71edeeaf19dd", "804c46dda94cdfdf609b16057200fe5a9a526f288ef291ad82fc71edeeaf19dd"));
         assertThat(currentPins).hasSize(28);
         StringBuilder currentTable = new StringBuilder(), currentBare = new StringBuilder();
@@ -280,7 +280,7 @@ class OperationsIvrSessionReadsIT {
         for(String text:List.of(currentBare+currentBare.toString().lines().findFirst().orElseThrow()+"\n", currentBare.toString().substring(currentBare.indexOf("\n")+1), currentBare+"0".repeat(64)+"  fake-path\n", currentBare.toString().replaceFirst("[0-9a-f]{64}","0".repeat(64)))) assertThatThrownBy(() -> verifyCurrentRepresentations.accept(currentTable.toString(),text)).isInstanceOf(AssertionError.class);
         var currentBinary = new java.io.ByteArrayOutputStream();
         for(var entry:currentPins.entrySet()) { currentBinary.writeBytes(entry.getKey().getBytes(charset)); currentBinary.write(0); currentBinary.writeBytes(HexFormat.of().parseHex(entry.getValue().get(0))); currentBinary.writeBytes(HexFormat.of().parseHex(entry.getValue().get(1))); }
-        assertThat(sha256.apply(currentBinary.toByteArray())).isEqualTo("0086df8394da189c406ffe9fb6e04f359d9b937c3d846647cd82cf4d9247279a");
+        assertThat(sha256.apply(currentBinary.toByteArray())).isEqualTo("2525cc6c67c24c5359e754a5d7963a20d154b10d66d858ade1e18d963861aad0");
         java.util.function.Consumer<java.nio.file.Path> verifyCurrentBytes = root -> {
             try {
                 for(var entry:currentPins.entrySet()) {

@@ -223,6 +223,60 @@ OperationsReadContext.Role.AUDIT value, access event or Outbox write is added;
 the later audit endpoint remains unimplemented. Production acceptance is
 **NOT EXECUTED** and no production-readiness claim is made.
 
+## PA45 Operations Audit Read Foundation — 2026-11-30
+
+PA45 adds exactly one read endpoint, `GET /api/v1/operations/audit`
+(`listOperationsAuditFacts`), implementing the already-frozen OpenAPI
+operation. A verified employee session is authorized against the current
+database ACTIVE ADMIN/OPS row before request parsing or owner reads; a
+customer token cannot authorize. The page is the exact frozen AuditFactPage
+with eleven-field AuditFact rows and the closed three-key
+RedactedAuditSnapshot (status, revision, reasonCode). Paging is the stable
+keyset occurredAt DESC, auditId DESC with an authenticated AES-GCM
+endpoint-isolated cursor reusing the existing operations cursor key ring;
+the only query parameters are cursor and limit (default 20, within 1–100),
+with no filters, so every cursor carries the fixed empty-filter digest.
+nextCursor is null unless more rows exist.
+
+OperationsAuditReadService orchestrates the owner-local
+JooqOperationsAuditReader through the existing named interface, the existing
+operations read pool, the read-only REQUIRES_NEW/REPEATABLE_READ transaction
+and the new OperationsReadContext.Role.AUDIT scope, which SETs only
+audit_reader_role through the PA45A `pa36_operations -> audit_reader_role`
+SET-only edge. The reader selects exactly eleven columns from
+audit.audit_fact — never request_id — with explicit before_snapshot::text /
+after_snapshot::text casts. No COUNT, OFFSET, SELECT *, join, lock or write
+is used and no new index is added.
+
+Snapshots project under the user-confirmed A2 policy: only the keys status,
+revision and reasonCode are admitted from a stored object, each type- and
+range-checked (revision within 0..Integer.MAX_VALUE before any int
+conversion); every other key, including enc ciphertext envelopes, is
+ignored. A null snapshot means either no stored snapshot or no safely
+projectable redacted view; redacted information loss is accepted. Arrays,
+zero-admitted objects, wrong-typed admitted values and out-of-range
+revisions project to JSON null, never to a 500 and never to raw content.
+Scalar contract violations and order corruption remain 500. RATE_LIMITED is
+declared in the frozen problem union but never emitted, exactly as in PA44.
+
+The operations boundary filter admits only the exact canonical GET equality
+with its ERROR branch byte-identical; the customer boundary filter gains
+only the same exact GET pass-through equality. PA42 remains the current
+provisioning boundary and PA45A the current identity graph: V001–V020, the
+449-tuple oracle, seven logins and twelve membership edges are unchanged.
+PA45 adds no migration, grant, identity, role, membership, pool, index,
+schema or contract change and no business, audit, Outbox or idempotency
+write on any path. AUDIT_READ, AUDIT_READ_DENIED, SECURITY_SENSITIVE_READ
+and SECURITY_REDACTION_BLOCKED persistence is deferred to the later audit
+access-event work unit; docs/17 stays unchanged.
+
+Validation inventory is measured from source/CI/POM/XML rather than inferred
+from route count. Execution status and exact measured results belong to the
+PA45 implementation artifact; this capability description is not a
+production-readiness claim. Production provisioning, key custody/rotation,
+TLS and live validation remain Platform/Security/Operations responsibilities
+and are NOT EXECUTED here.
+
 
 <!-- PA36 HISTORICAL BODY -->
 

@@ -32,7 +32,7 @@ class CustomerOrderCreationBoundaryTests {
         assertThat(modules.getModuleByName("catalog_order").orElseThrow().getNamedInterfaces().getByName("customer-order-command")).isPresent();
         assertThat(modules.getModuleByName("activation_consent").orElseThrow().getNamedInterfaces().getByName("purchase-consent")).isPresent();
         assertThat(CustomerOrderCreationService.class.getDeclaredMethods()).hasSize(1); assertThat(PurchaseConsentService.class.getDeclaredMethods()).hasSize(4);
-        assertThat(modules.stream().mapToLong(module -> module.getDirectDependencies(modules).uniqueModules().count()).sum()).isEqualTo(14);
+        assertThat(modules.stream().mapToLong(module -> module.getDirectDependencies(modules).uniqueModules().count()).sum()).isEqualTo(15);
         assertThat(modules.getModuleByName("entitlement_metering").orElseThrow().getDirectDependencies(modules).uniqueModules().map(module -> module.getIdentifier().toString())).doesNotContain("catalog_order");
         for (String path : PRODUCTION) if (path.contains("purchase")) assertThat(owner(path)).doesNotContain("activationtrial", "activation-trial", "issue_first_trial");
     }
@@ -97,7 +97,7 @@ class CustomerOrderCreationBoundaryTests {
     @Test void productionAndTestAllowlistIsExact() throws Exception {
         assertThat(PRODUCTION).hasSize(18).doesNotHaveDuplicates(); assertThat(CURRENT_PRODUCTION).hasSize(20).doesNotHaveDuplicates(); for (String path : CURRENT_PRODUCTION) assertThat(MAIN.resolve(path)).isRegularFile();
         try (var production = Files.walk(Path.of("src/main/java")); var tests = Files.walk(Path.of("src/test/java"))) {
-            assertThat(production.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(349); assertThat(tests.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(239);
+            assertThat(production.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(357); assertThat(tests.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(250);
         }
         for (String directory : List.of("catalog_order/internal/customerorder", "activation_consent/internal/purchase", "catalog_order/customerorder", "activation_consent/purchaseconsent")) {
             try (var files = Files.list(MAIN.resolve(directory))) { assertThat(files.filter(Files::isRegularFile).map(path -> MAIN.relativize(path).toString().replace('\\', '/')).toList()).containsExactlyInAnyOrderElementsOf(CURRENT_PRODUCTION.stream().filter(path -> path.startsWith(directory + "/")).toList()); }
@@ -105,7 +105,7 @@ class CustomerOrderCreationBoundaryTests {
     }
     @Test void sourceCiPomAndXmlInventoryIsExact() throws Exception {
         new CustomerCatalogOfferReadAclBoundaryTests().sourceCiPomAndXmlIdentitiesMatchExactly();
-        String pom = Files.readString(Path.of("pom.xml")); assertThat(Pattern.compile("<include>\\*\\*/[^<]+IT.java</include>").matcher(pom).results().count()).isEqualTo(50);
+        String pom = Files.readString(Path.of("pom.xml")); assertThat(Pattern.compile("<include>\\*\\*/[^<]+IT.java</include>").matcher(pom).results().count()).isEqualTo(52);
         String ci = Files.readString(Path.of("../.github/workflows/ci.yml")); assertThat(ci).contains("pa41_start_totals == [1071, 701]", "pa41_start_line_scan_total == 1773", "method_totals == [1127, 738]", "line_scan_total == 1866");
     }
 }

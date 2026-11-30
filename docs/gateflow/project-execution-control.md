@@ -4,13 +4,633 @@
 >
 > Design source: `docs/12-technology-stack-and-system-architecture.md`
 >
-> Branch: `codex/pa45a-audit-read-identity-prerequisite`
+> Branch: `codex/pa45-operations-audit-read-foundation`
 >
 > Dispatch protocol: `sub-agents` via one-shot runner processes
 >
 > Dispatch providers: by user decision on 2026-11-27, ONECALL planning, implementation, fixes and the **Code Primary Judge** role are routed to Qwen4 Max `qwen4max` through `codex-agent-run`. Independent Reviewer A's primary is `ds` / DeepSeek. Reviewer B's current route is Qwen3.8 Flash `qwen38flash`. A/B use fresh isolated inputs, submit before the Controller reads either conclusion, and never mutate source or remote state. All artifacts and adjudications follow the current confirmed goal and accepted plan.
 
-## Active resume checkpoint - PA45A
+## Active resume checkpoint - PA45
+
+### PA45 operations audit read foundation - PR re-review passed, accepted PR checkpoint pending
+
+- Merge intake verified on 2026-11-30: PR #57 is `MERGED` at
+  `2026-11-30T01:09:46Z` with merge commit
+  `723ed5549446bb450244a45c7f98dc20db7692fd`; its parents are PA45A base
+  `f6284d4b19c68f8b3e8335dc0bbc6782a4565371` and final reviewed head
+  `9a77ee041b3e92c7208b8d4312d0201b9dce8635`.
+  `origin/main`, the new worktree HEAD and the GitHub merge commit resolve the
+  exact merge commit. Final-head hosted CI run `46279441781` passed both
+  `java-runtime` and `contract-regressions`.
+- New managed worktree:
+  `C:\Users\Administrator\.codex\worktrees\pa45-operations-audit-read-foundation\codex-call`;
+  branch `codex/pa45-operations-audit-read-foundation`; clean and based exactly
+  on merged `main`, with no copied `.codex`, private helpers or uncommitted
+  PA45 planning state. The prior PA44, PA45 planning and PA45A worktrees and
+  their artifacts remain preserved.
+- The user confirmed the binding work unit
+  `PA45-operations-audit-read-foundation` on 2026-11-30; type: employee-facing
+  read-only API feature.
+- Binding capability: implement only
+  `GET /api/v1/operations/audit` / `listOperationsAuditFacts`, preserving the
+  frozen OpenAPI contract (`cursor + limit`, no filters, stable
+  `occurredAt desc, auditId desc`, `AuditFactPage`, redacted snapshots).
+- Binding authority: trusted employee session with current database
+  authority for ACTIVE `ADMIN` or `OPS`, using the existing employee-session
+  audience and the current database role read path.
+- Binding database boundary: reuse the existing Operations read-only
+  transaction, pool and `OperationsReadContext`; add the audit read role to that
+  context and use the PA45A-provisioned SET-only
+  `pa36_operations -> audit_reader_role` edge. Read only `audit.audit_fact`;
+  preserve V001-V020, the PA25 graph, OpenAPI and all application write paths.
+- Binding non-goals: no filters/search/export/live-tail, no raw snapshots,
+  request IDs or credentials, no audit mutation, schema/migration/grant/ACL
+  change, OpenAPI change, UI/cache/read model, unrelated refactor or production
+  readiness claim.
+- The user explicitly selected scope option A: this work unit is strictly
+  zero-write and does not implement `AUDIT_READ` or `AUDIT_READ_DENIED`
+  persistence. `SECURITY_SENSITIVE_READ` and `SECURITY_REDACTION_BLOCKED` are
+  likewise not invoked or written by this read-only slice. The frozen security
+  design remains unamended; conformance for the audit-side access-event rows is
+  deferred-with-owner to PA45/Security and a later, separately confirmed audit
+  access-event persistence/database work unit. This work unit must state that
+  limitation explicitly and must not claim production readiness.
+- The prior PA45 planning branch and artifacts remain evidence only. They are
+  not an accepted plan for this fresh work unit and cannot be reused without
+  re-planning against the merged 8-SET/12-membership graph. The fresh plan must
+  address every accepted finding in the preserved PA45 plan reviews:
+  - derive the complete allowlist mechanically, including every current
+    `Role.values()` security proof and every hash/count consumer;
+  - use the OpenAPI one-directional nullable rule (`null` implies SYSTEM; a
+    SYSTEM row may still carry a non-null UUID) and do not poison valid rows;
+  - keep full-page traversal, malformed-row 500, tie-break and sentinel tests in
+    explicitly isolated fixture datasets where they would otherwise conflict;
+  - seed a non-null `request_id` canary and prove it never appears in output;
+  - test an equal-`occurredAt` group that crosses a page boundary;
+  - define an explicit fail-closed policy for storage-legal array snapshots
+    without representing unreadable stored content as absent;
+  - enumerate exact projection, request/error precedence, cursor AAD binding,
+    role restoration, zero-write proof and all validation commands;
+  - keep exactly one end-to-end implementation slice unless the evidence
+    establishes a genuinely independent behavior boundary.
+- Current gate / next entry point: `plan`. Dispatch one fresh `qwen4max`
+  planning task through the one-shot `sub-agents` runner. It may write only
+  `docs/gateflow/pa45-operations-audit-read-foundation-plan.md`, inspect all
+  relevant source/design/tests and use the preserved prior PA45 plan/review
+  artifacts as evidence, not authority. The plan must be code-generation-ready,
+  preserve this confirmed goal contract and access-event deferral, and stop
+  before plan review. Planning must not change source, tests, migrations,
+  OpenAPI, CI, POM, README, Control or any review artifact; no commit, push, PR,
+  merge, approval, ready action, reviewer request or external comment.
+- Subsequent independent reviewers remain Reviewer A DeepSeek `ds` and Reviewer B
+  `qwen38flash`, both against identical frozen inputs with submission before the
+  Controller reads either conclusion. Design/Control and direct code evidence
+  adjudicate every artifact; the plan artifact alone cannot authorize
+  implementation.
+- Plan task `pa45-audit-read-plan-qwen4max-20261130-01` exited after 255
+  nonempty JSONL lines with zero invalid JSON, exactly one `turn.completed`,
+  zero `turn.failed` events and empty stderr. Three failed
+  `command_execution` records were repository-pointer/shell-query diagnostics
+  followed by successful work; they are not provider failures. The final
+  message reports no blocker.
+- Plan artifact
+  `docs/gateflow/pa45-operations-audit-read-foundation-plan.md` is 396 lines /
+  60,990 bytes with raw=LF SHA256
+  `d8975f83d5328e514752c46daa649b4df5829ba0626c75b77e578f6baa662d06`.
+  It proposes one end-to-end slice and exactly 40 implementation paths.
+- Controller plan intake accepts the plan's core structure for review:
+  current PA45A identity is consumed without schema/grant change; the
+  Operations read-only pool/context are reused; `Role.AUDIT` is the sole
+  context constant addition; one owner adapter implements the existing named
+  interface; cursor, keyset, one-directional SYSTEM nullability, request-ID
+  canary, cross-page equal-timestamp tie-break and isolated malformed datasets
+  are explicit; the complete allowlist was mechanically re-derived against the
+  merged tree and includes every known hash/count/`Role.values()` consumer.
+- The Controller's initial R6 choice (uniform fail-closed 500) was superseded
+  after independent review proved that three of seven merged writers create
+  zero-admitted snapshots and existing data would make the endpoint unusable.
+  The user subsequently confirmed scope A2 below.
+- Current gate / next entry point: `plan review`. Freeze the accepted planning
+  baseline `fa6ce58d31346c9558340ea6ad34e5840bd91b1e`, the current Control,
+  the 60,990-byte plan, the current merged source and the preserved prior
+  PA45 plan/review evidence into two peer-isolated worktrees. Dispatch fresh
+  Reviewer A (DeepSeek `ds`) and Reviewer B (`qwen38flash`) using `planreview`.
+  Both must independently challenge goal alignment, access-event deferral,
+  fail-closed snapshot availability, the 40-path allowlist, guard/count/hash
+  arithmetic, ownership and one module edge, authority/error precedence,
+  cursor/keyset semantics, test non-vacuity, fixture isolation and
+  code-generation readiness. Each writes exactly one timestamped
+  `docs/reviews/plan-review-YYYYMMDD-HHMMSS.md` and submits before the
+  Controller reads either conclusion. No source/plan mutation, commit, push,
+  PR, merge, approval, ready action, reviewer request, external comment or
+  implementation is authorized during review.
+- Plan Reviewer A / DeepSeek task
+  `pa45-plan-review-a-ds-20261130-01` exited `0` with valid JSON
+  `subtype=success`, `is_error=false`, `stop_reason=end_turn`, nonempty result
+  and empty stderr. Artifact
+  `docs/reviews/plan-review-20261130-093952.md` is 17,281 bytes with raw SHA256
+  `294ba6d330c1268890360debe902380fd6b416b6a39ded5698071056ea117b33`;
+  conclusion `pass-with-risks`, with two medium findings (unbounded snapshot
+  revision; misdescribed historical `Role.values()` proof).
+- Plan Reviewer B / `qwen38flash` task
+  `pa45-plan-review-b-qwen38flash-20261130-01` produced 436 valid JSONL events
+  with exactly one `turn.completed`, zero `turn.failed`, and a nonempty final
+  message. Three failed command records and stderr are recovered path/tool
+  diagnostics. Artifact `docs/reviews/plan-review-20261130-095427.md` is 37,121
+  bytes with raw SHA256
+  `c998f5690c202d77bcd496079ed49db468a412058812f05b412c9cff9221d479`;
+  conclusion `fail`, with blockers F1/F2 and medium F3/low F4.
+- Controller adjudication:
+  - A-01 and B-F3: `accepted`. The plan must bound snapshot `revision` to the
+    `Integer` domain or fail closed, and must provide an exact
+    `audit.append_fact`-insertable seed matrix.
+  - A-02 / B-F1: `accepted`. `CustomerCatalogOfferReadPrivilegesIT:552` is a
+    live `Role.values()` loop over a historical 7-SET/11-edge graph; the plan's
+    claim that it already uses an explicit six-role list and "stays frozen" is
+    wrong. The fix must explicitly replace the sweep with the six historical
+    roles, preserve `set_option=7`, correct the `:522` citation and identify the
+    current-graph AUDIT proof as compensation.
+  - B-F4: `accepted` for plan clarification. The audit service must reuse the
+    existing `OperationsSubjectReadService.Code`/`Failure`; its port must define
+    its own rejection exception, anchor/fact records and exact method names.
+  - B-F2: `accepted` as a correctness/availability finding, but it reopens a
+    user-visible goal decision. A mechanical sweep found three merged
+    production writers that emit non-null snapshots with zero admitted keys:
+    `JooqCustomerOrderRepository`, `JooqSubjectClaimRepository` and
+    `JooqPurchaseConsentRepository`. Under the Controller's previous uniform
+    fail-closed policy, every page containing existing order/claim/consent audit
+    rows returns 500; with no mutation, filters or cursor past the bad row,
+    the endpoint is effectively unusable on current production-shaped data.
+  - The Controller withdraws its earlier R6 acceptance pending explicit user
+    re-confirmation. The plan cannot be fixed or reviewed to pass while this
+    user-visible policy remains unresolved. A-01/A-02/F3/F4 remain accepted for
+    the eventual bounded plan fix but the current gate is blocked before that
+    fix.
+- The user confirmed snapshot projection scope **A2** on 2026-11-30. The
+  binding rule replaces uniform 500/R6:
+  - SQL NULL projects to JSON null;
+  - any non-null stored snapshot that cannot form a valid non-null frozen
+    `RedactedAuditSnapshot` -- including arrays, zero-admitted objects and
+    wrong-typed admitted values -- also projects to JSON null;
+  - no stored snapshot content is ever emitted, and no access-event or
+    remediation write occurs;
+  - the implementation/doc must explicitly state that null means either no
+    stored snapshot or no safely projectable redacted view. This accepts
+    redacted information loss so the endpoint remains available on existing
+    order, claim and purchase-consent audit rows.
+  - audit-snapshot repair/migration and all `AUDIT_READ`/`AUDIT_READ_DENIED`/
+    `SECURITY_SENSITIVE_READ`/`SECURITY_REDACTION_BLOCKED` persistence remain
+    outside this work unit and deferred-with-owner to PA45/Security and the
+    later audit access-event persistence/database work unit. No production
+    readiness is claimed.
+- Current gate / next entry point: `plan fix`. Dispatch one `qwen4max` docs-only
+  task through the one-shot `sub-agents` runner. It may modify only the
+  cumulative plan and create
+  `docs/gateflow/pa45-operations-audit-read-foundation-plan-fix-1.md`. It must:
+  - apply A2 uniformly, replace the old fail-closed-500/R6 text, and seed the
+    real zero-admitted production writer shapes with null/no-leak assertions;
+  - close A-01 with an explicit `0..Integer.MAX_VALUE` revision rule and test;
+  - close A-02 / B-F1 by changing the historical
+    `CustomerCatalogOfferReadPrivilegesIT:552` instruction to an explicit six
+    historical roles, preserving `set_option=7` (`:522`) and naming the
+    current-graph AUDIT proof;
+  - close B-F3 with an exact `audit.append_fact`-valid seed matrix, nested
+    `enc` redaction shape and zero-admitted/wrong-type A2-null cases;
+  - close B-F4 with exact ownership/type/member names: reuse
+    `OperationsSubjectReadService.Code`/`Failure`, and define the audit port's
+    own nested rejection exception/anchor/fact records and exact methods;
+  - correct all evidence citations, preserve one slice and exactly 40 paths,
+    all frozen inputs, R4 deferral and no-production-readiness boundary.
+  After completion, freeze the amended plan/fix/current reviews/Control for
+  fresh independent A/B plan re-review. No source/test/migration/OpenAPI/CI/
+  POM/README/Control change, commit, push, PR, merge, approval, ready action,
+  reviewer request, external comment or implementation is authorized.
+- Plan-fix task `pa45-plan-fix1-qwen4max-20261130-01` completed after 160 valid
+  JSONL events with exactly one `turn.completed`, zero `turn.failed`, and one
+  failed repository-pointer probe followed by successful work. Stderr contains
+  the known recovered `.git` path/tool warnings; the model turn completed.
+- Amended cumulative plan
+  `docs/gateflow/pa45-operations-audit-read-foundation-plan.md` is 481 lines /
+  92,718 bytes with raw=LF SHA256
+  `ec0f61e7d2fd39bc79af57330a08923da0089f92f8e10f6305ae4dfd2c891daf`.
+  Fix artifact
+  `docs/gateflow/pa45-operations-audit-read-foundation-plan-fix-1.md` is 111
+  lines / 19,286 bytes with raw=LF SHA256
+  `9d7419f2e32c7f55dfc55ca08fb58aab5115d69d59e8bfc2d6253e45b640c8e6`.
+- Controller intake confirms the fix is bounded to those two docs and closes the
+  accepted findings: A2 null projection is uniform for arrays, zero-admitted
+  objects, wrong-typed values and out-of-`Integer` revisions; the seven-writer
+  inventory and real order/claim/consent shapes are covered; `revision` is
+  range-checked before conversion; the historical pool proof is explicitly
+  narrowed to six roles with `set_option=7` preserved and the current-graph
+  AUDIT proof named; the seed matrix is insertable through `audit.append_fact`;
+  exact port ownership/type/member names are fixed. One slice and exactly 40
+  implementation paths remain. No source/test/migration/OpenAPI/CI/POM/README
+  or existing review artifact changed.
+- Residual risks R1-R11 remain classified with owners/destinations. R6 is now
+  the user-confirmed A2 redacted information loss; R8/R9 track producer-side
+  zero-admitted snapshots and the write-capable principal set; R10 records the
+  narrowed historical proof and its compensating current-graph proof. Audit
+  access-event persistence remains R4 deferred-with-owner; no production
+  readiness is claimed.
+- Current gate / next entry point: final `plan re-review`. Commit this amended
+  plan, fix artifact and Control as an intermediate controller checkpoint, then
+  freeze that exact HEAD plus the two initial plan-review artifacts into two
+  byte-identical peer-isolated worktrees. Dispatch fresh Reviewer A (DeepSeek
+  `ds`) and Reviewer B (`qwen38flash`) using `planreview`. Both must verify
+  complete closure of A-01, A-02/B-F1, B-F2, B-F3, B-F4 and line-drift fixes;
+  preserve A2/R4, one slice, 40 paths, frozen inputs and all residual owners;
+  find no new material issue. Each writes exactly one timestamped
+  `docs/reviews/plan-review-YYYYMMDD-HHMMSS.md` and submits before the
+  Controller reads either conclusion. No plan/source mutation, commit beyond
+  checkpoint bookkeeping, push, PR, merge, approval, ready action, reviewer
+  request, external comment or implementation is authorized during re-review.
+- Final Plan Re-reviewer A / DeepSeek task
+  `pa45-plan-rereview-a-ds-20261130-01` exited `0` with valid JSON
+  `subtype=success`, `is_error=false`, `stop_reason=end_turn`, nonempty result
+  and empty stderr. Artifact
+  `docs/reviews/plan-review-20261130-102325.md` is 19,990 bytes with raw SHA256
+  `4fc5757f62d613c94a9937b15da69a34cadabee03203dec6cb6216ad2c17eb42`;
+  conclusion `pass-with-risks`, all prior findings `已修复`, no blocker.
+- Final Plan Re-reviewer B / `qwen38flash` task
+  `pa45-plan-rereview-b-qwen38flash-20261130-01` produced 415 valid JSONL
+  events with exactly one `turn.completed`, zero `turn.failed`, one recovered
+  repository-pointer command failure and path/tool stderr diagnostics. Artifact
+  `docs/reviews/plan-review-20261130-103118.md` is 40,863 bytes with raw SHA256
+  `bc121e62a76a5dac377164fea5f86f2f20b8628ed97f322a487a112db42db47f`;
+  conclusion `pass-with-risks`, no blocker.
+- Final finding adjudication:
+  - A-01, A-02/B-F1, B-F2, B-F3 and B-F4: `已修复`, independently confirmed.
+  - Evidence citation drift: `部分修复`; all decision-bearing citations are
+    corrected, with six low ±1/±2 source-line imprecisions remaining. These are
+    `deferred-with-owner` to Implementation S1, which must use current measured
+    lines in its evidence artifact.
+  - Reviewer A N-O1 (explicit jsonb `::text` casts): `deferred-with-owner` to
+    Implementation S1; use `before_snapshot::text AS before_snapshot` and
+    `after_snapshot::text AS after_snapshot` or prove the jOOQ converter.
+  - Reviewer A N-O2 / Reviewer B finding 1 (`canConvertToInt`, out-of-API-range
+    `occurred_at` wording): `deferred-with-owner` to Implementation S1; make
+    `canConvertToInt()` mandatory for integer revisions, narrow the storage-
+    impossible prose, and add an out-of-range occurred_at IT only if it can be
+    seeded without widening scope.
+  - Reviewer B finding 3 (routine sharing revoke with JSON-null `reasonCode`
+    absent from the N-series): `deferred-with-owner` to Implementation S1; add
+    the real revoke/null-reason seed inside an already allowlisted fixture path
+    and assert A2 null/no leak.
+  - Reviewer B finding 4 (CI route-smoke family parity): `deferred-with-owner`
+    to Implementation S1/CI; add the audit route family inside the already
+    allowlisted CI file or explicitly document that the two IT method families
+    provide the equivalent evidence.
+- Both re-reviewers independently verify one end-to-end slice, exactly 40
+  paths, 7 logins / 8 SET / 12 memberships, unchanged OpenAPI/V001-V020/PA25,
+  A2/R4, all inventory arithmetic and R1-R11 owners. The plan is accepted as
+  code-generation-ready; no blocking open question remains.
+- Accepted Plan contract is the 481-line / 92,718-byte LF-SHA256
+  `ec0f61e7d2fd39bc79af57330a08923da0089f92f8e10f6305ae4dfd2c891daf`
+  with fix artifact LF-SHA256
+  `9d7419f2e32c7f55dfc55ca08fb58aab5115d69d59e8bfc2d6253e45b640c8e6`.
+- Current gate / next entry point: `accepted plan commit`. The amended plan,
+  plan-fix artifact and both initial reviews are already preserved in parent
+  checkpoints `96e00640` / `31c7c4ce`; stage the two final plan re-reviews and
+  this Control (3 changed paths), verify the cumulative accepted-plan chain
+  contains all seven plan-gate paths, and exclude `.codex`, prompts and all
+  unrelated state. Verify staged membership and whitespace, commit
+  `gateflow: accept plan for PA45 operations audit read foundation`, then
+  dispatch implementation S1 to `qwen4max`. No push, PR, merge, approval, ready
+  action, reviewer request, external comment or later gate is authorized yet.
+- Accepted plan chain is complete: initial plan and initial reviews are in
+  `31c7c4ce…`; amended cumulative plan and fix artifact are in `96e00640…`;
+  final A/B plan re-reviews and this Control are in accepted-plan commit
+  `f62defa96a89f4ab5c58c349e3c28d798b3d75f9`, message
+  `gateflow: accept plan for PA45 operations audit read foundation`. The final
+  commit contains exactly the two re-reviews and Control; the cumulative
+  accepted-plan chain contains all seven plan-gate paths and no source/test/
+  migration/OpenAPI/CI/POM/README byte.
+- Implementation S1 task
+  `pa45-audit-read-implementation-qwen4max-20261130-01` completed against
+  accepted-plan checkpoint `e4d9e473b36e94246ae719aecb263242dd3d16d9`.
+  `result.jsonl` has 668/668 valid JSONL events, exactly one
+  `turn.completed`, zero `turn.failed`/provider-failure events and a nonempty
+  final message. `stderr` contains only recovered path/tool and temporary-debug
+  diagnostics; the model turn completed successfully.
+- Implementation artifact
+  `docs/gateflow/pa45-operations-audit-read-foundation-implementation.md` is
+  29,249 bytes with raw SHA256
+  `9e19a60f4e97ddb86974b2bc1f67795cc4eb84b0bdf17073f588fc05822ec65b`.
+  Controller path intake parses plan §11 as exactly 40 implementation paths;
+  the complete candidate set is exactly those 40 paths plus this one artifact.
+  `.codex`, prompts, target/generated output and private helpers are excluded.
+  `git diff --check` is clean and no OpenAPI, V001-V020, PA25, docs/17,
+  runbook or other frozen path is present.
+- Validation is accepted from the real logs and artifacts: focused §12.4
+  loop `139 / 0 / 0 / 0`; full
+  `./mvnw -B -ntp -Pcontainer-smoke clean verify` `BUILD SUCCESS` with
+  Surefire `1282 / 0 / 0 / 0` and Failsafe `798 / 0 / 0 / 0` across
+  196 classes / 2080 methods; PostgreSQL 16.16; OpenAPI
+  `npm ci && npm run check:s3` passed with 49 operations and unchanged bytes.
+  Final measured inventory is production/test 357/250, main total 380,
+  aggregates 378/377, module edges 15, `Role` values 7, unit/IT classes
+  144/52, methods 1282/798, annotation lines 2081 and POM includes 52.
+- The implementation explicitly uses the jsonb `::text` aliases,
+  `canConvertToInt()` before conversion, the narrowed `occurred_at` storage
+  prose plus isolated out-of-range seed, the six historical role edit with
+  `set_option=7` preserved, the compensating current-graph AUDIT proof, the
+  routine sharing-revoke null-`reasonCode` A2 case and the CI route-smoke
+  family. No accepted implementation finding remains open for code review to
+  inherit as a known blocker.
+- Current gate / next entry point: `code review` for sole slice
+  `pa45-audit-read-end-to-end`. Freeze base
+  `e4d9e473b36e94246ae719aecb263242dd3d16d9` and the exact 40-path candidate
+  plus implementation artifact and this Control into two byte-identical,
+  peer-isolated worktrees. Dispatch fresh Reviewer A as Claude Code / DeepSeek
+  `ds` and fresh Reviewer B as Codex / `qwen38flash`, both using `deepreview`
+  against the identical candidate. Each must independently inspect the full
+  diff, real code/tests, project instructions, security/projection/cursor/
+  keyset/authority/role/zero-write behavior, inventory arithmetic and residual
+  ownership; each writes exactly one new timestamped
+  `docs/reviews/code-review-YYYYMMDD-HHMMSS.md` in its own snapshot and submits
+  before the Controller reads either conclusion. Neither reviewer may read the
+  peer artifact/output. No source/tests/config/docs mutation, commit, push, PR,
+  merge, approval, ready action, reviewer request or external comment is
+  authorized during review.
+- Initial A/B launch failed before model execution because PowerShell split the
+  runner arguments (`--provider is required`); no artifact or repository write
+  occurred. The same frozen inputs were retried with explicit shell launchers.
+  Reviewer A's first completed attempt is process evidence only because its
+  Claude sandbox could not read the required `deepreview` skill; it was not read
+  as the formal A conclusion. Fresh A2 copied the unchanged skill and shared
+  validation logs read-only into its isolated sandbox.
+- Formal Reviewer A2 task `pa45-code-review-a2-ds-20261130-01` exited with valid
+  JSON `subtype=success`, `is_error=false`, `stop_reason=end_turn`, nonempty
+  result and empty stderr. Artifact
+  `docs/reviews/code-review-20261130-142000.md` is 17,795 bytes with raw SHA256
+  `fbd3fe5c967c8cfad7af0dc776a148fed0aeaa5b1d96347afa6ee46872c8e40c`;
+  conclusion `pass-with-risks`, 0 blockers / 0 medium / 1 low. It read the
+  `deepreview` skill and authoritative logs, independently re-hashed the real
+  candidate and confirmed all 42 paths; it did not rerun Maven because its
+  sandbox blocks the toolchain.
+- Formal Reviewer B task `pa45-code-review-b-qwen38flash-20261130-01` produced
+  747/747 valid JSONL events, exactly one `turn.completed`, zero
+  `turn.failed`/provider-failure events, empty stderr and a nonempty final
+  message. Artifact `docs/reviews/code-review-20261130-131101.md` is 31,819
+  bytes with raw SHA256
+  `e931b6e4bd96b1e3e519dd1dffc83aa1f53929573f6dd7acb539338bb9bd6185`;
+  conclusion `pass-with-risks`, 0 blockers / 1 medium / 2 low. B independently
+  reran 184 unit/guard/container tests in a scratch copy, all green, and
+  verified 80/80 per-file raw/LF digests plus all frozen inputs.
+- Both final reviewers independently matched all 42 candidate files at the
+  supplied input snapshot; each added only its review artifact (B added one
+  artifact; A2 additionally had the Controller-authored read-only
+  `.review-inputs/` harness) and no candidate file changed. Neither read the
+  peer artifact/output.
+- Finding adjudication:
+  - `CR-B-M01` (storage-legal out-of-API-range `occurred_at` can create an
+    unrecoverable sanitized scalar 500, including head-of-list impact for a
+    future value; append-only storage and a write-capable principal set):
+    `accepted`. No behavior change in this slice; the implementation artifact
+    must add an owner-bearing residual covering the scalar analogue to
+    R6/R8/R9, the storage/repair limitation and the later database/security
+    destination.
+  - `CR-B-L01` (bounded rows can carry unbounded jsonb width; full snapshot text
+    is materialized and parsed while holding one of four pool connections):
+    `deferred-with-owner` to PA45/Backend/Operations and later
+    performance/resource hardening; record it with the existing R2/R9-class
+    residual disclosure.
+  - `CR-B-L02` (`AuditFacts`/`Anchor` default record `toString()` can expose raw
+    snapshot text if future diagnostics print it): `deferred-with-owner` to
+    PA45/Backend and later logging/secret-hygiene hardening. The current slice
+    has no emission path; this is a latent defense-in-depth issue.
+  - `CR-A2-L01` (test name says an empty page never resolves the owner while the
+    reader is resolved before `fetchFacts`): `rejected-with-reason` as a formal
+    change request. The exact method name is part of the accepted plan and CI
+    method inventory, the assertion covers the actual empty-page contract, and
+    no behavior defect exists. It remains visible as nonfunctional naming debt.
+- Code-review fix task `pa45-code-review-fix1-qwen4max-20261130-01` produced
+  61/61 valid JSONL events with exactly one `turn.completed`, no
+  `turn.failed`/provider failure and a completed final message. Stderr contains
+  only recovered WSL `/mnt/c` worktree-pointer diagnostics. The task changed
+  only the implementation artifact from 29,249 bytes / SHA256 `9e19a60f…` to
+  33,950 bytes / SHA256
+  `d3c1ec80deb61ecb0d4c723c7969539285d272a09279e20c21309599ea6c57b4`.
+  The diff contains only R12-R14 and the Controller-adjudication appendix;
+  removing those inserted lines reproduces the pre-edit hash. No executable,
+  README, CI/POM, Control or frozen path was changed by the fix task.
+- R12 closes `CR-B-M01` by classifying the storage-legal out-of-API-range scalar
+  as a later security/database remediation risk. R13 records unbounded jsonb
+  width/parse cost with Backend/Operations ownership. R14 records future port
+  record stringification with Backend/logging-hygiene ownership. The rejected
+  A2 naming finding remains visible as nonfunctional plan/CI naming debt.
+- Current gate / next entry point: `code review re-review`. Freeze current HEAD
+  `e4d9e473b36e94246ae719aecb263242dd3d16d9`, the post-fix 42-path candidate,
+  this Control and the updated implementation artifact into two fresh
+  peer-isolated snapshots. Both may receive the Controller-adjudicated finding
+  list above, but neither may read the peer prompt/output/review artifact.
+  Fresh Reviewer A2 and Reviewer B2 use `deepreview` and independently verify
+  that R12-R14 accurately classify the risks, `CR-A2-L01` rejection is coherent,
+  no source/test/README/frozen byte changed, the 40 implementation paths and
+  validation evidence remain exact, and no new material issue exists. Each
+  writes one new timestamped `docs/reviews/code-review-YYYYMMDD-HHMMSS.md` and
+  submits before the Controller reads either conclusion. Docs are read-only to
+  both reviewers. No commit, push, PR, merge, approval, ready action, reviewer
+  request, external comment or other gate is authorized.
+- Post-fix re-review A3 task `pa45-code-review-a3-ds-20261130-01` exited with
+  valid JSON `subtype=success`, `is_error=false`, `stop_reason=end_turn`,
+  nonempty result and empty stderr. Artifact
+  `docs/reviews/code-review-20261130-142500.md` is 14,640 bytes with raw SHA256
+  `18be090f301c9ccfec2d3b7d09be1715f0da401830fd30a6a4d6c912c56351a8`;
+  conclusion `pass-with-risks`, 0 blocker / 0 medium / 1 low. A3 independently
+  matched all 40 implementation hashes, both formal re-review inputs and frozen
+  paths, and confirmed R12/R13 ownership and the `CR-A2-L01` rejection.
+- Post-fix re-review B2 task
+  `pa45-code-review-b2-qwen38flash-20261130-01` produced 411/411 valid JSONL
+  events with exactly one `turn.completed`, zero failed events and a nonempty
+  final message. Artifact `docs/reviews/code-review-20261130-142501.md` is
+  31,026 bytes with raw SHA256
+  `ae7b037badbbcd7003c2bda0b433e3096ca89cf996b190a75fdc5590a7930a0e`;
+  conclusion `pass-with-risks`, 0 blocker / 0 medium / 4 low. B2 independently
+  reconstructed the pre-fix artifact hash from the post-fix file, verified all
+  80 raw/LF implementation digests and all frozen inputs, and confirmed the
+  docs-only delta.
+- Re-review finding adjudication:
+  - A3-01 (`R14` names `Anchor` although only `AuditFacts` carries snapshot
+    text): `deferred-with-owner` to PA45/Backend logging/secret-hygiene
+    hardening. `AuditFacts` is the sole raw-snapshot carrier; `Anchor` contains
+    only time/UUID. No current emission path or behavior defect.
+  - B2-CRR-01 (R9 enumerates seven `append_fact` grantees while current V001-
+    V020 grants reach twelve): `deferred-with-owner` to PA45/Security and the
+    later audit remediation/access-event database unit. The complete grant
+    surface must be re-derived there from V001/V004/V008/V010 rather than copied
+    from R9. R12 already states it is broader.
+  - B2-CRR-02 (container IT seeds the oldest out-of-range time but not the
+    far-future head-of-list variant): `deferred-with-owner` to the later audit
+    remediation database/IT hardening unit. The far-future 500 behavior has
+    unit proof, and the accepted plan made the PostgreSQL out-of-range IT
+    conditional; the current proof remains truthful.
+  - B2-CRR-03 (stale active-section heading): fixed in this Controller update.
+  - B2-CRR-04 (reviewer-input manifest recipe absent): fixed by recording the
+    canonical recipe below. The earlier `e803e17d...` value came from the
+    Controller's culture-aware PowerShell `Sort-Object`; it is not the portable
+    canonical value.
+- Portable committed-blob manifest recipe for the 42 peer-input paths: extract
+  the 40 paths from plan §11, add the implementation artifact and Control, sort
+  paths with `LC_ALL=C`, hash each exact `git show <commit>:<path>` blob with
+  SHA-256, emit `<path><space><lowercase-digest><LF>`, include one final LF, and
+  SHA-256 that UTF-8 stream. Results:
+  `bd6dad87ba6e8f4f249a0bc4326d2732ccccfe49a38049be0850f70678615b95`
+  at PR-review head `9b9aac98…`, and
+  `95c012139edff5d7115dc162169e7133da77a808100749bbf378e0da5e1791b4`
+  at accepted slice `364236c5…`. Earlier `e803e17d...` and `5ad97fed...` were
+  Controller checkout/culture-sorted convenience values and are explicitly not
+  portable evidence. Reviewer per-file checks and these committed-blob digests
+  establish byte identity.
+- Both re-reviews independently confirm the docs-only fix changed only the
+  implementation artifact, the 40 implementation paths are unchanged, no
+  blocker or medium finding remains, and every remaining low item has an
+  owner/destination. A3/B2 are the accepted code-review/re-review pair; the
+  earlier first-A harness failure and its artifact remain outside the
+  repository as invalid process evidence only.
+- Accepted slice commit is
+  `364236c55ed729512ffeb086795e781e55a59dcf`, message
+  `gateflow: accept PA45 operations audit read S1`. It contains exactly 46
+  staged paths: 40 implementation paths, the implementation artifact, the four
+  formal code-review/re-review artifacts and this Control
+  (3,517 insertions / 75 deletions). `STAGED=46`, set equality with the intended
+  list and `git diff --cached --check` passed before commit. `.codex`, prompts,
+  `.review-inputs`, snapshots, generated output and frozen/unrelated paths were
+  excluded. The worktree is clean apart from the pre-existing zero-byte
+  `.codex`.
+- Aggregate deepreview ran against identical nine-commit range
+  `723ed5549446bb450244a45c7f98dc20db7692fd..14bcd175da8c079a005cb153f4ccf3d57c76129a`
+  in fresh peer-isolated snapshots. Reviewer A DeepSeek
+  `pa45-aggregate-deepreview-a-ds-20261130-01` exited valid JSON success,
+  `is_error=false`, `end_turn`, nonempty result and empty stderr. Artifact
+  `docs/reviews/aggregate-deepreview-a-20261130-144000.md` is 21,376 bytes with
+  raw SHA256
+  `faab48f8760d36490d3c7379413da746f47b2baa8acd507a9bd0dc314f7b0ad8`;
+  conclusion `pass-with-risks`, no new blocker/high/medium/low finding.
+- Reviewer B `qwen38flash`
+  `pa45-aggregate-deepreview-b-qwen38flash-20261130-01` produced 644/644 valid
+  JSONL events, exactly one `turn.completed`, zero failed event types, recovered
+  tool diagnostics only, and a nonempty final message. Artifact
+  `docs/reviews/aggregate-deepreview-b-20261130-144001.md` is 28,299 bytes with
+  raw SHA256
+  `742c4c41ea06b5b7bb4baf00f7cf97d680f968e92056d8957f67ffd4ca83ee60`;
+  conclusion `pass-with-risks`, 0 blocker / 0 medium / 1 new low.
+- Both aggregate reviewers independently verified the accepted slice's exact
+  46 paths and 3,517/75 inventory, the post-slice HEAD delta as Control-only,
+  all implementation/test/CI/POM/README bytes, frozen inputs and green
+  focus/full/OpenAPI logs. No cross-slice behavior defect, secret leak,
+  transaction/cleanup defect, contract regression or unowned residual remains.
+- Aggregate finding adjudication:
+  - `AGG-B-01` (R11 says cross-endpoint AAD isolation is proven by codec tests,
+    but the suite exercises same-codec round trips and rejects the trial cursor
+    by payload width/key id before AEAD; the real same-width order cursor has no
+    negative assertion): `deferred-with-owner` to PA45/Backend in a later
+    Operations read-hardening unit. The behavior is correct by construction
+    because purpose/endpoint/sort constants differ and are included in AAD; no
+    cross-endpoint acceptance or runtime defect is claimed. The later test must
+    use the same key/frame width and prove AEAD rejection, or R11 wording must
+    explicitly state construction rather than test proof.
+  - A's post-commit deadline observation and B's R9/R11 restatements remain
+    under existing R1/R9/R11 owners; no new product fix is authorized.
+- Accepted deepreview commit is
+  `77c376a3e780c1c3531573ba0bf1a8b08e1c3fe7`, message
+  `gateflow: accept aggregate deepreview for PA45 operations audit read
+  foundation`. It contains exactly three intended paths: the two aggregate
+  review artifacts and this Control. `STAGED=3`, staged set equality and
+  `git diff --cached --check` passed; implementation/test/CI/POM/README bytes
+  remain those of accepted slice `364236c5…`. No unrelated path entered the
+  commit.
+- `ready-to-open-draft-PR` is accepted: all approved slices, accepted code
+  review/re-review, aggregate deepreview/re-review disposition, artifacts,
+  validations and residual owners exist. Branch product bytes are the exact
+  accepted slice; frozen OpenAPI, V001-V020 and prior security inputs are
+  unchanged. R12 remains the accepted medium storage/security residual; all
+  other R1-R14 and low maintenance/evidence items have owner/destination. No
+  production readiness is claimed.
+- Push gate passed: `git push -u origin
+  codex/pa45-operations-audit-read-foundation` created the remote branch; local
+  and remote both resolved `8346db465172c8391e23c6b1874668f66123e2fd`.
+- Draft PR `https://github.com/zh94695424/one-call/pull/58` was created against
+  `main`; verified metadata is `OPEN`, `isDraft=true`, head branch
+  `codex/pa45-operations-audit-read-foundation`, base `main`, head
+  `8346db465172c8391e23c6b1874668f66123e2fd`. The PR body records the read-only
+  endpoint, A2 null semantics, frozen page/contract, PA45A reuses, zero-write
+  access-event deferral, focused/full/OpenAPI validation and R1-R14 ownership
+  without a production-readiness claim.
+- Hosted CI `ci` run `46371393878` has `java-runtime` and
+  `contract-regressions` jobs in `QUEUED` state at first observation. No green
+  hosted-CI claim is made until both actually succeed on the final PR head.
+- PR review A `pa45-pr58-review-a-ds-20261130-01` exited valid JSON success,
+  `is_error=false`, `end_turn`, nonempty result and empty stderr. Artifact
+  `docs/reviews/pr-58-review-a-20261130-151500.md` is 16,460 bytes with raw
+  SHA256
+  `9e9306a2e30c93f386382eeab24b4be5d26f83c82f990f08693b398f5e190faa`;
+  conclusion `pass-with-risks`, no new blocker/high/medium/low finding. Its live
+  `gh` access was sandbox-limited, so it used the permitted frozen base-diff
+  fallback and did not claim hosted-CI state.
+- PR review B `pa45-pr58-review-b-qwen38flash-20261130-01` produced 522/522
+  valid JSONL events, exactly one `turn.completed`, zero failed event types,
+  recovered tool diagnostics only, and a nonempty final message. Artifact
+  `docs/reviews/pr-58-review-b-20261130-151501.md` is 25,622 bytes with raw
+  SHA256
+  `75b224f0b6b80a98f799d112900a86d805790d7439fc19400df9df9e571317ab`;
+  conclusion `pass-with-risks`, 0 blocker / 0 high / 0 medium / 1 new low.
+  B retrieved live PR metadata and confirmed OPEN/Draft, base/head, 54 paths,
+  unchanged PR body, no reviews/comments, and final-head CI state at review end
+  (`contract-regressions` success; `java-runtime` in progress).
+- PR review finding adjudication:
+  - `PRB58-01` (portable 42-path manifest recipe/digest could not be reproduced
+    from committed blobs because it used Controller worktree mixed-EOL raw
+    hashes): `accepted` and fixed in this Controller-only evidence update with
+    the exact committed-blob canonical-LF recipes/digests above. This has no
+    product, test, wire, security or CI-pin effect; every review independently
+    verified 40/40 implementation canonical-LF hashes and 13/13 gate artifact
+    hashes.
+  - `AGG-B-01`, R1-R14 and all previously adjudicated low/naming items retain
+    their existing owners/destinations.
+- PR review fix commit
+  `aba2b169dbc5663c8ef16d4fb04c5ae59d904bfb` changed only Control; local/remote
+  branch and PR #58 head resolved this exact commit. PR remained OPEN/Draft
+  against unchanged `main`.
+- PR re-review A `pa45-pr58-rereview-a-ds-20261130-01` completed with valid
+  Claude JSON success, empty stderr and artifact
+  `docs/reviews/pr-58-rereview-a-20261130-155500.md` (9,410 bytes, SHA256
+  `3ebfa5720e4de4f7be9e3dda65c7351201109222ce6374aa8bd09bc034875ee9`).
+  Conclusion `pass-with-risks`; it independently reproduced both committed-blob
+  digests, verified the one-file Control-only delta and no implementation/
+  test/CI/POM/README drift, and reported no new material finding. Its live
+  GitHub metadata access was sandbox-limited and explicitly not inferred.
+- PR re-review B `pa45-pr58-rereview-b-qwen38flash-20261130-01` completed with
+  valid JSONL, exactly one `turn.completed`, recovered tool diagnostics only,
+  and artifact `docs/reviews/pr-58-rereview-b-20261130-155501.md` (11,300 bytes,
+  SHA256
+  `1b586de26dcfb718d59ce277b8b1c02afbee4351d618802b4e4e50e9f4fe333e`).
+  Conclusion `pass-with-risks`, zero findings. B observed live PR OPEN/Draft,
+  exact base/head, body byte equality and final-head checks at that moment:
+  `contract-regressions` success, `java-runtime` in progress.
+- Initial PR-review artifacts are preserved with exact hashes:
+  A `docs/reviews/pr-58-review-a-20261130-151500.md` = 16,460 bytes / SHA256
+  `9e9306a2e30c93f386382eeab24b4be5d26f83c82f990f08693b398f5e190faa`;
+  B `docs/reviews/pr-58-review-b-20261130-151501.md` = 25,622 bytes / SHA256
+  `75b224f0b6b80a98f799d112900a86d805790d7439fc19400df9df9e571317ab`.
+- Controller adjudication: `PRB58-01` is `已修复` by the committed-blob
+  recipe/digests above and both independent re-reviews. No other accepted
+  finding is open. R1-R14, `AGG-B-01`, and all prior low/naming items retain
+  owners/destinations. No hosted-green or production-readiness claim is made
+  while `java-runtime` is nonterminal.
+- Current gate / next entry point: `accepted PR review commit`. Stage exactly
+  the four PR review/re-review artifacts and this Control (5 paths), verify
+  cached membership/whitespace, and commit
+  `gateflow: accept PR review for PA45 operations audit read foundation`.
+  Product/test/CI/POM/README bytes remain those of accepted slice `364236c5…`.
+  After this checkpoint, record its commit/final closeout in a controller-only
+  bookkeeping commit, push, wait for both hosted checks on the true final PR
+  head, then enter `draft-PR-pass` only if both succeed. No merge, approval,
+  mark-ready, reviewer request, external comment or issue mutation is
+  authorized.
+
+## Previous work unit - PA45A
 
 ### PA45A operations audit read identity prerequisite - goal confirmation accepted
 

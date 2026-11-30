@@ -83,7 +83,7 @@ class OperationsIvrSessionReadBoundaryTests {
     @Test
     void namedInterfaceAndExactThirteenModuleEdgesArePreserved() throws Exception {
         var exercised = EnumSet.noneOf(OperationsReadContext.Role.class);
-        for (String file : List.of("OperationsSubjectReadRoleLeastPrivilegeIT.java", "OperationsIvrSessionReadRoleLeastPrivilegeIT.java")) {
+        for (String file : List.of("OperationsSubjectReadRoleLeastPrivilegeIT.java", "OperationsIvrSessionReadRoleLeastPrivilegeIT.java", "OperationsAuditReadRoleLeastPrivilegeIT.java")) {
             String handoff = java.nio.file.Files.readString(java.nio.file.Path.of("src/test/java/com/onecall/archtests/container").resolve(file));
             var loops = java.util.regex.Pattern.compile("for \\(var role : List\\.of\\(([^)]+)\\)\\)").matcher(handoff);
             assertThat(loops.find()).as(file).isTrue();
@@ -93,7 +93,7 @@ class OperationsIvrSessionReadBoundaryTests {
         assertThat(exercised).containsExactlyInAnyOrder(OperationsReadContext.Role.values());
         var modules = org.springframework.modulith.core.ApplicationModules.of(com.onecall.core.OneCallApplication.class); modules.verify();
         assertThat(source("ivr/package-info.java")).contains("operations_iam::operations-subject-read"); assertThat(source("operations_iam/package-info.java")).doesNotContain("ivr", "evidence");
-        int count = modules.stream().mapToInt(module -> (int) module.getDirectDependencies(modules).uniqueModules().count()).sum(); assertThat(count).isEqualTo(14);
+        int count = modules.stream().mapToInt(module -> (int) module.getDirectDependencies(modules).uniqueModules().count()).sum(); assertThat(count).isEqualTo(15);
     }
     @Test
     void frozenInputsEighteenMigrationsAndIndependentVerifierRemainExact() throws Exception {
@@ -276,7 +276,7 @@ class OperationsIvrSessionReadBoundaryTests {
         currentPins.put("backend/ops/postgresql/pa25-runtime-identities.sql", List.of("798c586a5ec325e3194bc89c8309533e1abf229c928af49ecd7efab63d47c8be", "798c586a5ec325e3194bc89c8309533e1abf229c928af49ecd7efab63d47c8be"));
         currentPins.put("docs/17-production-security-design-spec.md", List.of("9f5590b0c51a96651289e082a239db726160d7bc6111d92a0dbffdeddf7ce60f", "9f5590b0c51a96651289e082a239db726160d7bc6111d92a0dbffdeddf7ce60f"));
         currentPins.put("docs/operations/pa25-production-database-identity-provisioning-runbook.md", List.of("71e1943ddfe1a643b741e664fd410d658217e62ebb7f57abb55f250d228f9855", "71e1943ddfe1a643b741e664fd410d658217e62ebb7f57abb55f250d228f9855"));
-        currentPins.put("backend/README.md", List.of("d303105875ff976fa48744419be478d333ed1449e5bebd2c0979071adbe91528", "d303105875ff976fa48744419be478d333ed1449e5bebd2c0979071adbe91528"));
+        currentPins.put("backend/README.md", List.of("7fe99d5f8a605ee75380c91fde1c4bb750a5c1b97c186e5e8cbe8829c85f0239", "7fe99d5f8a605ee75380c91fde1c4bb750a5c1b97c186e5e8cbe8829c85f0239"));
         currentPins.put("backend/src/main/resources/db/migration/V019__customer_catalog_offer_read_privileges.sql", List.of("32fc494347cb88acca8b8f3d882cef5d357d76195e501df45cad056f9b50659e", "32fc494347cb88acca8b8f3d882cef5d357d76195e501df45cad056f9b50659e"));
         currentPins.put("backend/src/main/resources/db/migration/V020__customer_order_read_privileges.sql", List.of("804c46dda94cdfdf609b16057200fe5a9a526f288ef291ad82fc71edeeaf19dd", "804c46dda94cdfdf609b16057200fe5a9a526f288ef291ad82fc71edeeaf19dd"));
         assertThat(currentPins).hasSize(28);
@@ -301,7 +301,7 @@ class OperationsIvrSessionReadBoundaryTests {
         for(String text:List.of(currentBare+currentBare.toString().lines().findFirst().orElseThrow()+"\n", currentBare.toString().substring(currentBare.indexOf("\n")+1), currentBare+"0".repeat(64)+"  fake-path\n", currentBare.toString().replaceFirst("[0-9a-f]{64}","0".repeat(64)))) assertThatThrownBy(() -> verifyCurrentRepresentations.accept(currentTable.toString(),text)).isInstanceOf(AssertionError.class);
         var currentBinary = new java.io.ByteArrayOutputStream();
         for(var entry:currentPins.entrySet()) { currentBinary.writeBytes(entry.getKey().getBytes(charset)); currentBinary.write(0); currentBinary.writeBytes(HexFormat.of().parseHex(entry.getValue().get(0))); currentBinary.writeBytes(HexFormat.of().parseHex(entry.getValue().get(1))); }
-        assertThat(sha256.apply(currentBinary.toByteArray())).isEqualTo("0086df8394da189c406ffe9fb6e04f359d9b937c3d846647cd82cf4d9247279a");
+        assertThat(sha256.apply(currentBinary.toByteArray())).isEqualTo("2525cc6c67c24c5359e754a5d7963a20d154b10d66d858ade1e18d963861aad0");
         java.util.function.Consumer<java.nio.file.Path> verifyCurrentBytes = root -> {
             try {
                 for(var entry:currentPins.entrySet()) {
