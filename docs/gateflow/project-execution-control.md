@@ -205,6 +205,46 @@
   fresh independent A/B plan re-review. No source/test/migration/OpenAPI/CI/
   POM/README/Control change, commit, push, PR, merge, approval, ready action,
   reviewer request, external comment or implementation is authorized.
+- Plan-fix task `pa45-plan-fix1-qwen4max-20261130-01` completed after 160 valid
+  JSONL events with exactly one `turn.completed`, zero `turn.failed`, and one
+  failed repository-pointer probe followed by successful work. Stderr contains
+  the known recovered `.git` path/tool warnings; the model turn completed.
+- Amended cumulative plan
+  `docs/gateflow/pa45-operations-audit-read-foundation-plan.md` is 481 lines /
+  92,718 bytes with raw=LF SHA256
+  `ec0f61e7d2fd39bc79af57330a08923da0089f92f8e10f6305ae4dfd2c891daf`.
+  Fix artifact
+  `docs/gateflow/pa45-operations-audit-read-foundation-plan-fix-1.md` is 111
+  lines / 19,286 bytes with raw=LF SHA256
+  `9d7419f2e32c7f55dfc55ca08fb58aab5115d69d59e8bfc2d6253e45b640c8e6`.
+- Controller intake confirms the fix is bounded to those two docs and closes the
+  accepted findings: A2 null projection is uniform for arrays, zero-admitted
+  objects, wrong-typed values and out-of-`Integer` revisions; the seven-writer
+  inventory and real order/claim/consent shapes are covered; `revision` is
+  range-checked before conversion; the historical pool proof is explicitly
+  narrowed to six roles with `set_option=7` preserved and the current-graph
+  AUDIT proof named; the seed matrix is insertable through `audit.append_fact`;
+  exact port ownership/type/member names are fixed. One slice and exactly 40
+  implementation paths remain. No source/test/migration/OpenAPI/CI/POM/README
+  or existing review artifact changed.
+- Residual risks R1-R11 remain classified with owners/destinations. R6 is now
+  the user-confirmed A2 redacted information loss; R8/R9 track producer-side
+  zero-admitted snapshots and the write-capable principal set; R10 records the
+  narrowed historical proof and its compensating current-graph proof. Audit
+  access-event persistence remains R4 deferred-with-owner; no production
+  readiness is claimed.
+- Current gate / next entry point: final `plan re-review`. Commit this amended
+  plan, fix artifact and Control as an intermediate controller checkpoint, then
+  freeze that exact HEAD plus the two initial plan-review artifacts into two
+  byte-identical peer-isolated worktrees. Dispatch fresh Reviewer A (DeepSeek
+  `ds`) and Reviewer B (`qwen38flash`) using `planreview`. Both must verify
+  complete closure of A-01, A-02/B-F1, B-F2, B-F3, B-F4 and line-drift fixes;
+  preserve A2/R4, one slice, 40 paths, frozen inputs and all residual owners;
+  find no new material issue. Each writes exactly one timestamped
+  `docs/reviews/plan-review-YYYYMMDD-HHMMSS.md` and submits before the
+  Controller reads either conclusion. No plan/source mutation, commit beyond
+  checkpoint bookkeeping, push, PR, merge, approval, ready action, reviewer
+  request, external comment or implementation is authorized during re-review.
 
 ## Previous work unit - PA45A
 
