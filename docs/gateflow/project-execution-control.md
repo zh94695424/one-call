@@ -571,6 +571,52 @@
   conclusion. No plan/source mutation, commit beyond checkpoint, push, PR,
   merge, approval, ready action, reviewer request, external comment or
   implementation is authorized.
+- Final-round Plan Re-reviewer A / DeepSeek task
+  `pa46-plan-rereview3-a-ds-20261130-01` exited `0` with valid JSON
+  `subtype=success`, `is_error=false`, `stop_reason=end_turn`, nonempty result
+  and empty stderr. Artifact
+  `docs/reviews/plan-review-20261130-210037.md` is 13,835 bytes / 102 lines,
+  SHA256
+  `e00f8bedc4a3437bf3250dc4525ef20d675ebcfa27b9e96a59ed2b0e967fde7c`;
+  conclusion `pass-with-risks`, with no material plan-level finding.
+- Final-round Plan Re-reviewer B / GPT task
+  `pa46-plan-rereview3-b-gpt-20261130-01` exited `0` with 92 valid JSONL
+  events, exactly one `turn.completed`, zero `turn.failed`/error event types
+  and a nonempty final message. Artifact
+  `docs/reviews/plan-review-20261130-210444.md` is 22,096 bytes / 161 lines,
+  SHA256
+  `186cb9c4937fb06851fa36395c9c0cf8f8549da510f8d1d803d6b4c5849e349c`;
+  conclusion `fail` with one medium finding.
+- Both used checkpoint `d7d90c26…` in peer-isolated worktrees and did not read
+  each other's new artifact.
+- Controller adjudication: A's no-material-finding conclusion and B's one
+  concrete counterexample are reconciled in favor of B. `reason_code` is
+  nullable for successful events. The proposed lifecycle CHECK combines
+  comparisons with OR and can evaluate to SQL `UNKNOWN` for a denial with NULL
+  reason; PostgreSQL accepts `UNKNOWN` CHECK results. Thus a direct owner
+  INSERT of `AUDIT_READ_DENIED` with NULL reason can bypass the intended denial
+  invariant. The plan must make the lifecycle CHECK total, such as wrapping the
+  entire existing expression with `IS TRUE`, or explicitly requiring
+  `reason_code IS NOT NULL` in both denied branches. It must add fresh-DB
+  PostgreSQL 16 direct-owner INSERT negatives for both SERVICE/null-actor and
+  EMPLOYEE/non-null-actor denial+NULL reason, assert SQLSTATE `23514` on the
+  lifecycle constraint, verify savepoint rollback/no row delta, and retain
+  positive valid success/denial plus function `P0001` control cases. Sync the
+  same exact predicate into the planned docs/14 dictionary. This is a bounded
+  binding-lifecycle correction inside the existing 96-path/six-new-path
+  boundary.
+- A's implementation-time Flyway helper wiring/re-measured total notes and all
+  R-PA46 residuals remain classified; no new user decision is needed.
+- Current gate / next entry point: `plan fix 4`. Dispatch one fresh `gpt`
+  docs-only task to amend the cumulative plan and create
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-plan-fix-4.md`.
+  It must close the NULL-reason CHECK counterexample, add exact direct-INSERT
+  tests and docs/14 predicate synchronization, preserve every other fix and
+  one PA46-S1 slice, and stop before another independent re-review. It may
+  modify only the cumulative plan and fix-4 artifact; no source, tests,
+  migrations, OpenAPI, CI, POM, README, docs/14, Control or review artifact may
+  change. No commit, push, PR, merge, approval, ready action, reviewer request,
+  external comment or implementation is authorized.
 - Gate order remains:
   `plan -> plan review -> fix -> re-review -> accepted plan commit ->
   implementation -> code review -> fix/re-review -> accepted slice commit ->
