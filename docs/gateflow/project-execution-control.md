@@ -169,6 +169,77 @@
   checkpoint contained one trailing space; it was removed as mechanical
   whitespace cleanup before this accepted input checkpoint, changing only the
   final plan hash to `256f4653…`. `git diff --check` is clean.
+- Plan Re-reviewer A / DeepSeek task
+  `pa46-plan-review-a-ds-20261130-01` exited `0` with valid JSON
+  `subtype=success`, `is_error=false`, `stop_reason=end_turn`, nonempty result
+  and empty stderr. Artifact
+  `docs/reviews/plan-review-20261130-180804.md` is 25,745 bytes / 135 lines,
+  SHA256
+  `59d9d8140d234c0e7586a3a3c860c6a39fc1f80dbc8d9ce36f84b397267b6ed6`.
+  Its independent conclusion is `fail`.
+- Plan Reviewer B / `qwen38flash` task
+  `pa46-plan-review-b-qwen38flash-20261130-01` produced 356 valid JSONL events
+  with exactly one `turn.completed`, zero `turn.failed`/error event types and a
+  nonempty final message. stderr contains only the known recovered WSL
+  worktree-pointer diagnostics. Artifact
+  `docs/reviews/plan-review-20261130-182004.md` is 63,055 bytes / 711 lines,
+  SHA256
+  `3fe1b61db50e457c0af20536bd1fd34600a2aa3b6182829b7fb1910a7a588d76`.
+  Its independent conclusion is `fail`.
+- Both reviewers examined the identical checkpoint `8572b688…` in peer-isolated
+  worktrees. Neither read the peer prompt/output/artifact, and both submitted
+  before the Controller read either conclusion.
+- Controller review adjudication:
+  - `accepted`: the plan's claimed exact test/build inventory is incomplete.
+    `backend/pom.xml` is omitted even though `container-smoke` uses a closed
+    Failsafe include list; without adding the two new PostgreSQL ITs those
+    binding proofs do not execute.
+  - `accepted`: the PA25 449→450 / 20→21 edit is not a local numeric bump.
+    `CustomerCatalogOfferReadPrivilegesIT` derives historical V019/V018 scripts
+    from the live PA25 text by exact tokens and SHA pins; the plan neither names
+    nor specifies the required two-level reconstruction changes.
+  - `accepted`: the plan misses additional current-state guards and migration
+    counts, including the 44-table whole-DB pin, multiple
+    `applied().hasSize(20)` fixtures/suites, aggregate manifest hashes, and
+    literal PA25 guard strings. The discovery command cannot enumerate the
+    complete write boundary.
+  - `accepted`: the PA45 event-count tests share an untruncatable static
+    fixture. Exact global counts will be order-dependent; event assertions must
+    be trace-scoped or use fresh-DB isolation. The plan also conflates
+    privilege-denied `42501` with trigger-denied `P0001` for runtime roles.
+  - `accepted`: the plan weakens the existing whole-database zero-write
+    inventory instead of excluding only `audit.audit_access_event`. Preserve
+    the all-other-tables digest and prove the before/after table-set delta is
+    exactly the new access-event table.
+  - `accepted`: DB reason/actor/lifecycle constraints require an explicit
+    service-code mapping, deliberate narrowing rationale and migration
+    extension rule; the unreachable conflict branch and access-event
+    retrieval/retention ownership must be stated accurately.
+  - `accepted`: the append transaction's placement on the feature-gated
+    four-connection read pool, its interaction with the 5-second budget and
+    pool bounds, and an operator-visible append-failure signal require explicit
+    plan decisions and tests.
+  - `accepted`: `docs/14` is the frozen structural data model and currently
+    closes the audit schema at one table/one write function and fixed global
+    counts. Adding `audit.audit_access_event` creates a real source-of-truth
+    conflict; it cannot remain an unconfirmed residual.
+  - `accepted`: the plan misclassifies wrong-audience filter rejection as a
+    reachable service-level denial. `OperationsBoundaryFilter` rejects it
+    before the service, so the proposed integration test is infeasible.
+- Blocking user scope decisions:
+  - Should filter-level authentication rejection on the exact audit-read route
+    (missing/invalid/foreign-audience bearer) write `AUDIT_READ_DENIED` with a
+    `SERVICE` actor, or remain excluded from PA46 and be assigned to a
+    separately authorized security-auth event unit?
+  - Should PA46 amend `docs/14` in-band to add the new table, access-event
+    lifecycle/dictionary and revised frozen counts, or explicitly supersede
+    those docs/14 clauses for PA46 and assign the amendment to a named later
+    work unit before implementation?
+- Current gate / next entry point: `plan fix`, blocked on those two explicit
+  user scope decisions. No source/test/migration/OpenAPI/CI/POM/README change,
+  implementation, commit beyond this review-evidence checkpoint, push, PR,
+  merge, approval, ready action, reviewer request or external comment is
+  authorized until the decisions are recorded and the plan fix is completed.
 - Gate order remains:
   `plan -> plan review -> fix -> re-review -> accepted plan commit ->
   implementation -> code review -> fix/re-review -> accepted slice commit ->
