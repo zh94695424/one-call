@@ -127,8 +127,8 @@
   source/test/migration/OpenAPI/CI/POM/README/review change.
 - Plan artifact
   `docs/gateflow/pa46-operations-audit-access-event-foundation-plan.md` is
-  517 lines / 64,284 bytes with raw=LF SHA256
-  `cae1e2a4b9ddb808c91aa7589da18f019aea04cd592f3feddee86aa9272c87f9`.
+  517 lines / 64,283 bytes with raw=LF SHA256
+  `256f4653a44fb4f4f4da732954a47a45b3a905946a9466639bba18ec7eda3680`.
 - Controller intake accepts the plan's core structure for independent review:
   one end-to-end behavior slice; additive
   `V021__audit_access_event.sql`; audit-owned append-only
@@ -163,6 +163,12 @@
   migrations, OpenAPI, CI, POM, README, Control or the plan. No commit, push,
   PR, merge, approval, ready action, reviewer request, external comment or
   implementation is authorized.
+- Plan-review checkpoint `9adaf6bfb30f743c5a93a64f0cf1384b729099d8`
+  (`gateflow: checkpoint PA46 plan for review`) contains exactly the two
+  intended paths: the 64,283-byte plan and this Control. The initial plan
+  checkpoint contained one trailing space; it was removed as mechanical
+  whitespace cleanup before this accepted input checkpoint, changing only the
+  final plan hash to `256f4653…`. `git diff --check` is clean.
 - Gate order remains:
   `plan -> plan review -> fix -> re-review -> accepted plan commit ->
   implementation -> code review -> fix/re-review -> accepted slice commit ->
