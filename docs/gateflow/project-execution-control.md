@@ -106,15 +106,10 @@
   canary, cross-page equal-timestamp tie-break and isolated malformed datasets
   are explicit; the complete allowlist was mechanically re-derived against the
   merged tree and includes every known hash/count/`Role.values()` consumer.
-- Controller decision on the plan's R6: non-null stored snapshots that cannot
-  form a valid non-null frozen `RedactedAuditSnapshot` are fail-closed `500`,
-  never converted to null and never emitted raw. SQL NULL remains the only
-  source of a null snapshot. This is the conservative consequence of the
-  frozen object-only redaction contract and scope A's no-write boundary. An
-  unrepresentable row can hide the older tail through this interface; that
-  availability cost remains R6 owned by PA45/Operations, with compensating
-  `SECURITY_REDACTION_BLOCKED` persistence deferred under R4. The endpoint
-  remains no-production-readiness.
+- The Controller's initial R6 choice (uniform fail-closed 500) was superseded
+  after independent review proved that three of seven merged writers create
+  zero-admitted snapshots and existing data would make the endpoint unusable.
+  The user subsequently confirmed scope A2 below.
 - Current gate / next entry point: `plan review`. Freeze the accepted planning
   baseline `fa6ce58d31346c9558340ea6ad34e5840bd91b1e`, the current Control,
   the 60,990-byte plan, the current merged source and the preserved prior
@@ -171,24 +166,45 @@
     user-visible policy remains unresolved. A-01/A-02/F3/F4 remain accepted for
     the eventual bounded plan fix but the current gate is blocked before that
     fix.
-- Blocking goal re-confirmation: the user must choose the snapshot projection
-  policy against the now-proven writer inventory.
-  - **A2 (recommended):** keep zero-write scope; any non-null stored snapshot
-    that cannot form a valid non-null frozen `RedactedAuditSnapshot` is projected
-    as JSON null, with no raw content, no access-event write, and explicit
-    documentation that null means "no safely projectable redacted view" as well
-    as genuinely absent storage. This preserves endpoint availability and the
-    frozen nullable schema, but accepts redacted information loss.
-  - **A1:** retain uniform fail-closed 500; explicitly accept that existing
-    order/claim/purchase-consent audit rows can make the endpoint permanently
-    500 until a later data/remediation or access-event unit.
-  - Expanding this work unit to repair/migrate audit snapshots or persist
-    `SECURITY_REDACTION_BLOCKED` remains out of scope unless separately
-    authorized.
-- Current gate / next entry point: blocking `goal confirmation` for the snapshot
-  projection policy. No plan fix, re-review, implementation, commit beyond
-  review-intake bookkeeping, push, PR, merge, approval, ready action, reviewer
-  request or external comment is authorized until the user selects A2 or A1.
+- The user confirmed snapshot projection scope **A2** on 2026-11-30. The
+  binding rule replaces uniform 500/R6:
+  - SQL NULL projects to JSON null;
+  - any non-null stored snapshot that cannot form a valid non-null frozen
+    `RedactedAuditSnapshot` -- including arrays, zero-admitted objects and
+    wrong-typed admitted values -- also projects to JSON null;
+  - no stored snapshot content is ever emitted, and no access-event or
+    remediation write occurs;
+  - the implementation/doc must explicitly state that null means either no
+    stored snapshot or no safely projectable redacted view. This accepts
+    redacted information loss so the endpoint remains available on existing
+    order, claim and purchase-consent audit rows.
+  - audit-snapshot repair/migration and all `AUDIT_READ`/`AUDIT_READ_DENIED`/
+    `SECURITY_SENSITIVE_READ`/`SECURITY_REDACTION_BLOCKED` persistence remain
+    outside this work unit and deferred-with-owner to PA45/Security and the
+    later audit access-event persistence/database work unit. No production
+    readiness is claimed.
+- Current gate / next entry point: `plan fix`. Dispatch one `qwen4max` docs-only
+  task through the one-shot `sub-agents` runner. It may modify only the
+  cumulative plan and create
+  `docs/gateflow/pa45-operations-audit-read-foundation-plan-fix-1.md`. It must:
+  - apply A2 uniformly, replace the old fail-closed-500/R6 text, and seed the
+    real zero-admitted production writer shapes with null/no-leak assertions;
+  - close A-01 with an explicit `0..Integer.MAX_VALUE` revision rule and test;
+  - close A-02 / B-F1 by changing the historical
+    `CustomerCatalogOfferReadPrivilegesIT:552` instruction to an explicit six
+    historical roles, preserving `set_option=7` (`:522`) and naming the
+    current-graph AUDIT proof;
+  - close B-F3 with an exact `audit.append_fact`-valid seed matrix, nested
+    `enc` redaction shape and zero-admitted/wrong-type A2-null cases;
+  - close B-F4 with exact ownership/type/member names: reuse
+    `OperationsSubjectReadService.Code`/`Failure`, and define the audit port's
+    own nested rejection exception/anchor/fact records and exact methods;
+  - correct all evidence citations, preserve one slice and exactly 40 paths,
+    all frozen inputs, R4 deferral and no-production-readiness boundary.
+  After completion, freeze the amended plan/fix/current reviews/Control for
+  fresh independent A/B plan re-review. No source/test/migration/OpenAPI/CI/
+  POM/README/Control change, commit, push, PR, merge, approval, ready action,
+  reviewer request, external comment or implementation is authorized.
 
 ## Previous work unit - PA45A
 
