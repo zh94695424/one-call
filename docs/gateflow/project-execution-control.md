@@ -12,7 +12,7 @@
 
 ## Active resume checkpoint - PA45
 
-### PA45 operations audit read foundation - draft PR #58 open, PR review pending
+### PA45 operations audit read foundation - PR review complete, evidence fix pending
 
 - Merge intake verified on 2026-11-30: PR #57 is `MERGED` at
   `2026-11-30T01:09:46Z` with merge commit
@@ -471,13 +471,18 @@
     canonical recipe below. The earlier `e803e17d...` value came from the
     Controller's culture-aware PowerShell `Sort-Object`; it is not the portable
     canonical value.
-- Canonical peer-input manifest recipe for the post-fix 42 paths: UTF-8 ASCII
-  path strings sorted lexicographically by ordinal/byte value, one
-  `<path><space><lowercase-raw-SHA256><LF>` row per file, followed by exactly one
-  final LF; SHA256 the full UTF-8 byte stream. Result:
-  `5ad97fedda2241eef623338a7aafc7e1d2683e136e267a615f66b8455bdf87c0`.
-  The reviewers' per-file checks, not the earlier culture-sorted convenience
-  digest, establish byte identity.
+- Portable committed-blob manifest recipe for the 42 peer-input paths: extract
+  the 40 paths from plan §11, add the implementation artifact and Control, sort
+  paths with `LC_ALL=C`, hash each exact `git show <commit>:<path>` blob with
+  SHA-256, emit `<path><space><lowercase-digest><LF>`, include one final LF, and
+  SHA-256 that UTF-8 stream. Results:
+  `bd6dad87ba6e8f4f249a0bc4326d2732ccccfe49a38049be0850f70678615b95`
+  at PR-review head `9b9aac98…`, and
+  `95c012139edff5d7115dc162169e7133da77a808100749bbf378e0da5e1791b4`
+  at accepted slice `364236c5…`. Earlier `e803e17d...` and `5ad97fed...` were
+  Controller checkout/culture-sorted convenience values and are explicitly not
+  portable evidence. Reviewer per-file checks and these committed-blob digests
+  establish byte identity.
 - Both re-reviews independently confirm the docs-only fix changed only the
   implementation artifact, the 40 implementation paths are unchanged, no
   blocker or medium finding remains, and every remaining low item has an
@@ -556,17 +561,43 @@
 - Hosted CI `ci` run `46371393878` has `java-runtime` and
   `contract-regressions` jobs in `QUEUED` state at first observation. No green
   hosted-CI claim is made until both actually succeed on the final PR head.
-- Current gate / next entry point: `PR review`. After this Control commit is
-  pushed, refresh PR #58 head and freeze that exact base/head range into two
-  fresh peer-isolated snapshots. Reviewer A DeepSeek `ds` and Reviewer B
-  `qwen38flash` must independently use `deepreview` in PR mode against PR #58,
-  verify metadata/range/body/code/tests/validation/frozen inputs, challenge the
-  accepted aggregate decisions and prompt for aggregate blocker, cross-slice
-  interaction, evidence mismatch, leakage, transaction cleanup, cursor/keyset,
-  route/auth or residual ownership defects. Each writes exactly one new
-  `docs/reviews/pr-58-review-{a,b}-YYYYMMDD-HHMMSS.md` and submits before the
-  Controller reads either conclusion. No merge, approval, mark-ready, reviewer
-  request, external comment or issue mutation is authorized.
+- PR review A `pa45-pr58-review-a-ds-20261130-01` exited valid JSON success,
+  `is_error=false`, `end_turn`, nonempty result and empty stderr. Artifact
+  `docs/reviews/pr-58-review-a-20261130-151500.md` is 16,460 bytes with raw
+  SHA256
+  `9e9306a2e30c93f386382eeab24b4be5d26f83c82f990f08693b398f5e190faa`;
+  conclusion `pass-with-risks`, no new blocker/high/medium/low finding. Its live
+  `gh` access was sandbox-limited, so it used the permitted frozen base-diff
+  fallback and did not claim hosted-CI state.
+- PR review B `pa45-pr58-review-b-qwen38flash-20261130-01` produced 522/522
+  valid JSONL events, exactly one `turn.completed`, zero failed event types,
+  recovered tool diagnostics only, and a nonempty final message. Artifact
+  `docs/reviews/pr-58-review-b-20261130-151501.md` is 25,622 bytes with raw
+  SHA256
+  `75b224f0b6b80a98f799d112900a86d805790d7439fc19400df9df9e571317ab`;
+  conclusion `pass-with-risks`, 0 blocker / 0 high / 0 medium / 1 new low.
+  B retrieved live PR metadata and confirmed OPEN/Draft, base/head, 54 paths,
+  unchanged PR body, no reviews/comments, and final-head CI state at review end
+  (`contract-regressions` success; `java-runtime` in progress).
+- PR review finding adjudication:
+  - `PRB58-01` (portable 42-path manifest recipe/digest could not be reproduced
+    from committed blobs because it used Controller worktree mixed-EOL raw
+    hashes): `accepted` and fixed in this Controller-only evidence update with
+    the exact committed-blob canonical-LF recipes/digests above. This has no
+    product, test, wire, security or CI-pin effect; every review independently
+    verified 40/40 implementation canonical-LF hashes and 13/13 gate artifact
+    hashes.
+  - `AGG-B-01`, R1-R14 and all previously adjudicated low/naming items retain
+    their existing owners/destinations.
+- Current gate / next entry point: `PR review fix`. Commit and push this
+  Control-only manifest-evidence correction, then freeze the resulting exact PR
+  head for a fresh peer-isolated A/B PR re-review. Both reviewers must verify
+  only the complete `PRB58-01` closure, no product/test/PR-body drift, preserved
+  R1-R14/AGG-B-01 ownership and final PR metadata/CI observability; no new
+  material issue may remain. Each writes exactly one new
+  `docs/reviews/pr-58-rereview-{a,b}-YYYYMMDD-HHMMSS.md`. No merge, approval,
+  mark-ready, reviewer request, external comment or issue mutation is
+  authorized.
 
 ## Previous work unit - PA45A
 
