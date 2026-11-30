@@ -4,13 +4,68 @@
 >
 > Design source: `docs/12-technology-stack-and-system-architecture.md`
 >
-> Branch: `codex/pa45a-audit-read-identity-prerequisite`
+> Branch: `codex/pa45-operations-audit-read-foundation`
 >
 > Dispatch protocol: `sub-agents` via one-shot runner processes
 >
 > Dispatch providers: by user decision on 2026-11-27, ONECALL planning, implementation, fixes and the **Code Primary Judge** role are routed to Qwen4 Max `qwen4max` through `codex-agent-run`. Independent Reviewer A's primary is `ds` / DeepSeek. Reviewer B's current route is Qwen3.8 Flash `qwen38flash`. A/B use fresh isolated inputs, submit before the Controller reads either conclusion, and never mutate source or remote state. All artifacts and adjudications follow the current confirmed goal and accepted plan.
 
-## Active resume checkpoint - PA45A
+## Active resume checkpoint - PA45
+
+### PA45 operations audit read foundation - merge intake complete, goal confirmation pending
+
+- Merge intake verified on 2026-11-30: PR #57 is `MERGED` at
+  `2026-11-30T01:09:46Z` with merge commit
+  `723ed5549446bb450244a45c7f98dc20db7692fd`; its parents are PA45A base
+  `f6284d4b19c68f8b3e8335dc0bbc6782a4565371` and final reviewed head
+  `9a77ee041b3e92c7208b8d4312d0201b9dce8635`.
+  `origin/main`, the new worktree HEAD and the GitHub merge commit resolve the
+  exact merge commit. Final-head hosted CI run `46279441781` passed both
+  `java-runtime` and `contract-regressions`.
+- New managed worktree:
+  `C:\Users\Administrator\.codex\worktrees\pa45-operations-audit-read-foundation\codex-call`;
+  branch `codex/pa45-operations-audit-read-foundation`; clean and based exactly
+  on merged `main`, with no copied `.codex`, private helpers or uncommitted
+  PA45 planning state. The prior PA44, PA45 planning and PA45A worktrees and
+  their artifacts remain preserved.
+- Proposed, not yet confirmed, next work unit:
+  `PA45-operations-audit-read-foundation`; type: employee-facing read-only API
+  feature. The user's `已合并` message authorizes merge intake and preparation of
+  goal confirmation, not plan or implementation.
+- Proposed binding capability: implement only
+  `GET /api/v1/operations/audit` / `listOperationsAuditFacts`, preserving the
+  frozen OpenAPI contract (`cursor + limit`, no filters, stable
+  `occurredAt desc, auditId desc`, `AuditFactPage`, redacted snapshots).
+- Proposed binding authority: trusted employee session with current database
+  authority for ACTIVE `ADMIN` or `OPS`, using the existing employee-session
+  audience and the current database role read path.
+- Proposed database boundary: reuse the existing Operations read-only
+  transaction, pool and `OperationsReadContext`; add the audit read role to that
+  context and use the PA45A-provisioned SET-only
+  `pa36_operations -> audit_reader_role` edge. Read only `audit.audit_fact`;
+  preserve V001-V020, the PA25 graph, OpenAPI and all application write paths.
+- Proposed non-goals: no filters/search/export/live-tail, no raw snapshots,
+  request IDs or credentials, no audit mutation, schema/migration/grant/ACL
+  change, OpenAPI change, UI/cache/read model, unrelated refactor or production
+  readiness claim. `AUDIT_READ` / `AUDIT_READ_DENIED` access events are not
+  silently implied: their write/audit relationship is a blocking scope question
+  for confirmation because frozen security design requires access events while
+  the prior PA45 zero-write goal excluded them.
+- The prior PA45 planning branch and artifacts remain evidence only. They are
+  not an accepted plan for this fresh work unit and cannot be reused without
+  re-planning against the merged 8-SET/12-membership graph.
+- Current gate / next entry point: `goal confirmation`; the first uncompleted
+  Gate Order entry is `plan`, but no plan may be dispatched until the user
+  confirms or corrects the proposed contract, especially the access-event
+  boundary. Dispatch protocol will remain one-shot `sub-agents`; planning will
+  be routed to `qwen4max`, independent Reviewer A to DeepSeek `ds`, and Reviewer
+  B to `qwen38flash`. Design/Control and direct code evidence will adjudicate
+  subsequent artifacts.
+- No plan, source, test, migration, OpenAPI, CI, ACL, commit beyond merge-intake
+  bookkeeping, push, PR, merge, approval, ready action, reviewer request or
+  external comment is authorized by this checkpoint.
+
+## Previous work unit - PA45A
 
 ### PA45A operations audit read identity prerequisite - goal confirmation accepted
 
