@@ -12,7 +12,7 @@
 
 ## Active resume checkpoint - PA45
 
-### PA45 operations audit read foundation - accepted slice committed, aggregate deepreview pending
+### PA45 operations audit read foundation - aggregate deepreview complete, accepted deepreview checkpoint pending
 
 - Merge intake verified on 2026-11-30: PR #57 is `MERGED` at
   `2026-11-30T01:09:46Z` with merge commit
@@ -494,21 +494,49 @@
   `.review-inputs`, snapshots, generated output and frozen/unrelated paths were
   excluded. The worktree is clean apart from the pre-existing zero-byte
   `.codex`.
-- Current gate / next entry point: `aggregate deepreview`. Fresh Reviewer A
-  DeepSeek `ds` and Reviewer B `qwen38flash` must inspect the identical frozen
-  range from merged `main`
-  `723ed5549446bb450244a45c7f98dc20db7692fd` through the current controller
-  bookkeeping HEAD immediately above accepted slice `364236c5…` in separate
-  peer-free snapshots using `deepreview`. Both must cover the whole
-  endpoint, tests, contract/security/transaction/keyset behavior, all accepted
-  artifacts and R1-R14, and independently decide whether the docs-only fix
-  preserved every implementation byte and whether any aggregate blocker,
-  cross-slice interaction, evidence mismatch or unowned residual remains. Each
-  writes exactly one new timestamped `docs/reviews/aggregate-deepreview-
-  YYYYMMDD-HHMMSS.md` in its own snapshot and submits before the Controller
-  reads either conclusion. No product/test/docs mutation by reviewers, commit,
-  push, PR, merge, approval, ready action, reviewer request, external comment or
-  other gate is authorized.
+- Aggregate deepreview ran against identical nine-commit range
+  `723ed5549446bb450244a45c7f98dc20db7692fd..14bcd175da8c079a005cb153f4ccf3d57c76129a`
+  in fresh peer-isolated snapshots. Reviewer A DeepSeek
+  `pa45-aggregate-deepreview-a-ds-20261130-01` exited valid JSON success,
+  `is_error=false`, `end_turn`, nonempty result and empty stderr. Artifact
+  `docs/reviews/aggregate-deepreview-a-20261130-144000.md` is 21,376 bytes with
+  raw SHA256
+  `faab48f8760d36490d3c7379413da746f47b2baa8acd507a9bd0dc314f7b0ad8`;
+  conclusion `pass-with-risks`, no new blocker/high/medium/low finding.
+- Reviewer B `qwen38flash`
+  `pa45-aggregate-deepreview-b-qwen38flash-20261130-01` produced 644/644 valid
+  JSONL events, exactly one `turn.completed`, zero failed event types, recovered
+  tool diagnostics only, and a nonempty final message. Artifact
+  `docs/reviews/aggregate-deepreview-b-20261130-144001.md` is 28,299 bytes with
+  raw SHA256
+  `742c4c41ea06b5b7bb4baf00f7cf97d680f968e92056d8957f67ffd4ca83ee60`;
+  conclusion `pass-with-risks`, 0 blocker / 0 medium / 1 new low.
+- Both aggregate reviewers independently verified the accepted slice's exact
+  46 paths and 3,517/75 inventory, the post-slice HEAD delta as Control-only,
+  all implementation/test/CI/POM/README bytes, frozen inputs and green
+  focus/full/OpenAPI logs. No cross-slice behavior defect, secret leak,
+  transaction/cleanup defect, contract regression or unowned residual remains.
+- Aggregate finding adjudication:
+  - `AGG-B-01` (R11 says cross-endpoint AAD isolation is proven by codec tests,
+    but the suite exercises same-codec round trips and rejects the trial cursor
+    by payload width/key id before AEAD; the real same-width order cursor has no
+    negative assertion): `deferred-with-owner` to PA45/Backend in a later
+    Operations read-hardening unit. The behavior is correct by construction
+    because purpose/endpoint/sort constants differ and are included in AAD; no
+    cross-endpoint acceptance or runtime defect is claimed. The later test must
+    use the same key/frame width and prove AEAD rejection, or R11 wording must
+    explicitly state construction rather than test proof.
+  - A's post-commit deadline observation and B's R9/R11 restatements remain
+    under existing R1/R9/R11 owners; no new product fix is authorized.
+- Current gate / next entry point: `accepted deepreview commit`. Copy the two
+  aggregate artifacts into `docs/reviews`, stage exactly those two artifacts and
+  this Control (3 paths), verify cached membership/whitespace, and commit
+  `gateflow: accept aggregate deepreview for PA45 operations audit read
+  foundation`. Preserve the implementation/test bytes from accepted slice
+  `364236c5…` and exclude `.codex`, `.review-inputs`, prompts, snapshots,
+  generated output and all unrelated paths. After commit proceed to
+  `ready-to-open-draft-PR`, push and create the draft PR; merge, approval,
+  mark-ready, reviewer requests and external comments remain prohibited.
 
 ## Previous work unit - PA45A
 
