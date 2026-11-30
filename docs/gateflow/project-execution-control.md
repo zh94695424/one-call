@@ -337,6 +337,85 @@
   or source mutation, commit beyond checkpoint bookkeeping, push, PR, merge,
   approval, ready action, reviewer request, external comment or implementation
   is authorized during re-review.
+- Plan Re-reviewer A / DeepSeek task
+  `pa46-plan-rereview-a-ds-20261130-01` exited `0` with valid JSON
+  `subtype=success`, `is_error=false`, `stop_reason=end_turn`, nonempty result
+  and empty stderr. Artifact
+  `docs/reviews/plan-review-20261130-185054.md` is 22,716 bytes / 100 lines,
+  SHA256
+  `5f9086ab845fa615a68e85fde8f0fd036891629a47227ddadb2056964ed2d313`;
+  conclusion `fail`.
+- Plan Re-reviewer B / `qwen38flash` task
+  `pa46-plan-rereview-b-qwen38flash-20261130-01` produced 630 valid JSONL
+  events with exactly one `turn.completed`, zero `turn.failed`/error event
+  types and a nonempty final message. stderr contains only the known recovered
+  WSL worktree-pointer diagnostics. Artifact
+  `docs/reviews/plan-review-20261130-191254.md` is 49,932 bytes / 259 lines,
+  SHA256
+  `bddf3ffc9dd9f50da8aa9724939affdf8a823b05dd5aa8d938635ee88cc8e731`;
+  conclusion `fail`.
+- Both re-reviewers used the identical checkpoint `65ea124b…` in fresh
+  peer-isolated worktrees, read both initial review artifacts as frozen inputs,
+  and did not read each other's new re-review prompt/output/artifact.
+- Controller re-review adjudication:
+  - `accepted`: the claimed exact write inventory is still incomplete.
+    `OperationsAuditReadConfigurationTests` has two now-incompatible
+    `service.list(caller, raw)` call sites and no access-event port stub.
+  - `accepted`: `CustomerOrderReadPrivilegesIT.v020ReplaysOldAndCompleteStates`
+    is misclassified as historical/no-latest-migrate. It calls `upgrade()`,
+    which executes V020+V021 from 019, then asserts 449; both the migration
+    delta and ACL assertion need current-state treatment.
+  - `accepted`: the filter constructor and service signature changes affect
+    additional unlisted call sites. At minimum, 12 test files directly
+    construct `OperationsBoundaryFilter`, plus the configuration test's
+    `list()` calls; the fix must mechanically enumerate every constructor and
+    `list` call site.
+  - `accepted`: the current-state inventory omits absolute Flyway history
+    `"20"` assertions in additional container ITs, unqualified incremental
+    migration counts (`6`/`1`), and several line-level guards in already named
+    files. The discovery sweeps must explicitly cover constructor calls,
+    `.list(` calls, `flyway_schema_history` string assertions and all
+    `migrationsExecuted` deltas.
+  - `accepted`: docs/14 §13.8 scans §4.39 through `## 5` and its three frozen
+    coverage checks are currently 8/8/8. Inserting §4A before `## 5` would make
+    them 9/9/9 despite the plan's claim that frozen checks remain unchanged.
+    Move the incremental section outside the scanned range or explicitly amend
+    the coverage check; all docs/14 deterministic checks must run.
+  - `accepted`: the proposed event transaction bean names violate existing
+    `operationsSubjectRead*` qualifier-prefix guards in two configuration
+    tests. Rename the manager/template or enumerate and justify the guard
+    changes.
+  - `accepted`: 1A introduces unauthenticated write amplification and
+    read-pool starvation risk. It must be classified as a residual with owner/
+    destination and receive a bounded probe/concurrency test or an explicit
+    accepted ceiling; it may not be omitted from capacity analysis.
+  - `accepted`: the aggregate manifest target for
+    `EvidenceRoleIvrAssociationAclBoundaryTests` is 379, not 380, because V021
+    joins its four-migration exclusion set.
+  - `accepted`: direct page calls in `OperationsAuditFactsReadIT:252,254`
+    require distinct trace UUIDs. Reusing one fixed trace with changed
+    `occurred_at` is a conflict by the plan's own fingerprint contract.
+  - `accepted`: README/runbook current-vs-historical wording is ambiguous.
+    Preserve historical bodies/PA42 markers and add explicit PA46 current
+    markers; name the exact guard expectations.
+  - `accepted`: define the concrete per-table digest API and the transient
+    mutation-test procedure/restoration proof used for catalog-wide
+    unexpected-write non-vacuity.
+  - `accepted`: correct residual citation drift: the
+    `5_000_000_000L` guard is one occurrence/two splits, CI line anchors, and
+    renamed/missing section references. Unify the filter/service clock decision
+    and prove whether the flag-off filter path is reachable.
+- No new user scope decision is required. These are plan correctness and
+  code-generation-readiness fixes inside the already confirmed 1A/2A scope.
+- Current gate / next entry point: `plan fix 2`. Dispatch one `qwen4max`
+  docs-only task to amend the cumulative plan and create
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-plan-fix-2.md`.
+  It must read both re-review artifacts in full, close every accepted finding
+  above with exact current-state facts, retain one behavior-based slice, and
+  remove the remaining contradictions/open questions. It may not modify
+  source, tests, migrations, OpenAPI, CI, POM, README, docs/14, Control or
+  review artifacts; no commit, push, PR, merge, approval, ready action,
+  reviewer request, external comment or implementation is authorized.
 - Gate order remains:
   `plan -> plan review -> fix -> re-review -> accepted plan commit ->
   implementation -> code review -> fix/re-review -> accepted slice commit ->
