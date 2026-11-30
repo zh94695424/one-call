@@ -226,20 +226,117 @@
   - `accepted`: the plan misclassifies wrong-audience filter rejection as a
     reachable service-level denial. `OperationsBoundaryFilter` rejects it
     before the service, so the proposed integration test is infeasible.
-- Blocking user scope decisions:
-  - Should filter-level authentication rejection on the exact audit-read route
-    (missing/invalid/foreign-audience bearer) write `AUDIT_READ_DENIED` with a
-    `SERVICE` actor, or remain excluded from PA46 and be assigned to a
-    separately authorized security-auth event unit?
-  - Should PA46 amend `docs/14` in-band to add the new table, access-event
-    lifecycle/dictionary and revised frozen counts, or explicitly supersede
-    those docs/14 clauses for PA46 and assign the amendment to a named later
-    work unit before implementation?
-- Current gate / next entry point: `plan fix`, blocked on those two explicit
-  user scope decisions. No source/test/migration/OpenAPI/CI/POM/README change,
-  implementation, commit beyond this review-evidence checkpoint, push, PR,
-  merge, approval, ready action, reviewer request or external comment is
-  authorized until the decisions are recorded and the plan fix is completed.
+- User scope decision **1A** on 2026-11-30: filter-level authentication
+  rejection on the exact audit-read route is in PA46. Missing, invalid or
+  foreign-audience bearer rejection before the controller must produce exactly
+  one `AUDIT_READ_DENIED` access event with `actor_type=SERVICE` and a null
+  actor id, preserve the existing 401/error wire contract, and fail closed if
+  the event cannot be committed. Wrong-path and wrong-method requests are not
+  audit reads and remain outside this event path. No `SECURITY_AUTH_DENIED` or
+  `SECURITY_AUDIENCE_MISMATCH` append-fact work is authorized.
+- User scope decision **2A** on 2026-11-30: PA46 may amend `docs/14` in-band to
+  document `audit.audit_access_event`, its dictionary/lifecycle/ownership/ACL
+  and the necessary revised closure/count assertions. The amendment must be
+  limited to what this schema addition necessarily changes; unrelated schema
+  history and accepted decisions remain intact. The cumulative plan must name
+  the exact docs/14 sections, tables, count changes and current-state pins.
+- The two decisions resolve the prior blocking questions but expand the
+  confirmed scope only in those two exact directions. No other finding may be
+  silently promoted to work; accepted corrections remain necessary plan
+  correctness work.
+- Accepted plan-fix findings:
+  - Add `backend/pom.xml` to the exact file inventory and include both new
+    PostgreSQL IT classes in the closed `container-smoke` Failsafe allowlist.
+  - Specify the complete current-state migration/table/manifest/ACL/doc-pin
+    inventory, including all current `applied().hasSize(20)` sites, the
+    44-table closure, manifest hashes, PA25 literal guards and migration cut
+    ladders.
+  - Specify the two-level PA25 historical reconstruction changes in
+    `CustomerCatalogOfferReadPrivilegesIT`: exact cut points, tokens, target
+    counts and immutable historical digests for reconstructed V019/V018 forms.
+  - Make event assertions trace-scoped or fresh-database isolated;
+    distinguish runtime privilege denial `42501` from owner-trigger denial
+    `P0001`.
+  - Preserve the whole-database unexpected-write inventory for every table
+    other than `audit.audit_access_event`; prove the before/after table-set
+    delta is exactly the new access-event table.
+  - Define the explicit service/filter `Code -> event` mapping, actor/reason
+    lifecycle, filter-level 401 ordering, deliberate reason/actor narrowing,
+    extension path and unreachable/defensive conflict semantics.
+  - Resolve event-transaction pool/feature-flag ownership and capacity,
+    deadline behavior, role/session restoration, latency bounds and
+    operator-visible failure behavior without weakening the 5-second budget or
+    existing guards.
+  - Amend docs/14 in-band for the new table/dictionary and exact frozen counts;
+    include its current-state hash/count/test synchronization.
+  - Correct evidence citations and classify every residual risk with an owner
+    and destination. `docs/14` reconciliation and filter-level authentication
+    coverage are no longer residual work.
+- Current gate / next entry point: `plan fix`. Dispatch one `qwen4max` plan-fix
+  task through the one-shot `sub-agents` runner. It may modify only the
+  cumulative PA46 plan and create
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-plan-fix-1.md`.
+  It must use both independent review artifacts, the user's 1A/2A decisions,
+  current source/tests/specs and current measured facts to close every
+  Controller-accepted finding, produce a still-single behavior-based slice or
+  justify any necessary split, and stop before re-review. It may not edit
+  source, tests, migrations, OpenAPI, CI, POM, README, docs/14, Control or
+  review artifacts; no commit, push, PR, merge, approval, ready action,
+  reviewer request, external comment or implementation is authorized.
+- Plan-fix task `pa46-plan-fix1-qwen4max-20261130-01` exited `0` after 226 valid
+  JSONL events, exactly one `turn.completed`, zero `turn.failed`/error event
+  types and a nonempty final message. stderr contains only the known recovered
+  WSL worktree-pointer diagnostics. It changed exactly the cumulative plan and
+  created the fix artifact; no source/test/migration/OpenAPI/CI/POM/README/
+  docs/14/review/Control change was made by the task.
+- Amended cumulative plan
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-plan.md` is
+  833 lines / 118,573 bytes with raw=LF SHA256
+  `a07a32dc360968226e620b364395d4be5444f6ea16266da7b56337a3be9a0d60`.
+  Fix artifact
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-plan-fix-1.md`
+  is 215 lines / 31,494 bytes with raw=LF SHA256
+  `01c02ca28236d1c97c2c791b27b64dffde977211b25f1a826526b673ba8e31a8`.
+- Controller plan-fix intake confirms the amended plan closes all
+  Controller-accepted A1-A5/B1-B8 findings at plan level:
+  - 1A filter-level authentication denial is now an exact same-trace
+    SERVICE/null `AUDIT_READ_DENIED` write before the existing 401, with
+    503 fail-closed behavior when persistence is unavailable.
+  - `backend/pom.xml` and both new ITs are in the write/Failsafe allowlist
+    inventory; the complete current-state migration/table/hash/doc/PA25 guard
+    inventory and discovery sweeps are enumerated.
+  - PA25 historical V019/V018 reconstruction now specifies exact tokens, cuts,
+    `432/19` and deeper historical targets, immutable digests and consumers.
+  - event counts are trace-scoped or fresh-DB isolated; privilege `42501` and
+    owner-trigger `P0001` are separated; the catalog-wide unexpected-write
+    digest excludes only the new table and asserts an exact changed-table set.
+  - the service/filter code-to-event mapping, actor/reason lifecycle,
+    deliberate narrowing, extension migration rule and defensive conflict
+    branch are explicit.
+  - the guarded read pool/feature flag is deliberately retained with a new
+    dedicated write transaction, pre-append budget checkpoint, capacity/latency
+    evidence, fail-closed behavior and PII-free WARN marker; the capacity,
+    metric and retention risks have owners/destinations.
+  - 2A is implemented at plan level: the exact docs/14 incremental table,
+    dictionary, function, ownership/grant, migration, lifecycle and current
+    45/532/17 closure plus docs/14 hash/check updates are enumerated.
+  - the plan remains one end-to-end PA46-S1 behavior slice; no source or
+    design document has yet been changed. The remaining open-question list is
+    empty, subject to independent re-review.
+- Current gate / next entry point: `plan re-review`. Commit this amended plan,
+  fix artifact and Control as an intermediate checkpoint, then freeze that
+  exact commit plus both initial review artifacts into two fresh peer-isolated
+  worktrees. Dispatch fresh Reviewer A (`ds`) and Reviewer B
+  (`qwen38flash`) using `planreview`. Both must verify complete closure of
+  A1-A5 and B1-B8, 1A/2A scope, single-slice consistency, exact file/build/
+  current-state inventories, historical PA25 preservation, catalog-wide
+  write-delta proof, filter/service event ordering, pool/deadline/failure
+  semantics, docs/14 counts, test non-vacuity and all residual owners. Each
+  writes exactly one timestamped `docs/reviews/plan-review-YYYYMMDD-HHMMSS.md`
+  artifact and submits before the Controller reads either conclusion. No plan
+  or source mutation, commit beyond checkpoint bookkeeping, push, PR, merge,
+  approval, ready action, reviewer request, external comment or implementation
+  is authorized during re-review.
 - Gate order remains:
   `plan -> plan review -> fix -> re-review -> accepted plan commit ->
   implementation -> code review -> fix/re-review -> accepted slice commit ->
