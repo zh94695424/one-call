@@ -245,6 +245,59 @@
   Controller reads either conclusion. No plan/source mutation, commit beyond
   checkpoint bookkeeping, push, PR, merge, approval, ready action, reviewer
   request, external comment or implementation is authorized during re-review.
+- Final Plan Re-reviewer A / DeepSeek task
+  `pa45-plan-rereview-a-ds-20261130-01` exited `0` with valid JSON
+  `subtype=success`, `is_error=false`, `stop_reason=end_turn`, nonempty result
+  and empty stderr. Artifact
+  `docs/reviews/plan-review-20261130-102325.md` is 19,990 bytes with raw SHA256
+  `4fc5757f62d613c94a9937b15da69a34cadabee03203dec6cb6216ad2c17eb42`;
+  conclusion `pass-with-risks`, all prior findings `已修复`, no blocker.
+- Final Plan Re-reviewer B / `qwen38flash` task
+  `pa45-plan-rereview-b-qwen38flash-20261130-01` produced 415 valid JSONL
+  events with exactly one `turn.completed`, zero `turn.failed`, one recovered
+  repository-pointer command failure and path/tool stderr diagnostics. Artifact
+  `docs/reviews/plan-review-20261130-103118.md` is 40,863 bytes with raw SHA256
+  `bc121e62a76a5dac377164fea5f86f2f20b8628ed97f322a487a112db42db47f`;
+  conclusion `pass-with-risks`, no blocker.
+- Final finding adjudication:
+  - A-01, A-02/B-F1, B-F2, B-F3 and B-F4: `已修复`, independently confirmed.
+  - Evidence citation drift: `部分修复`; all decision-bearing citations are
+    corrected, with six low ±1/±2 source-line imprecisions remaining. These are
+    `deferred-with-owner` to Implementation S1, which must use current measured
+    lines in its evidence artifact.
+  - Reviewer A N-O1 (explicit jsonb `::text` casts): `deferred-with-owner` to
+    Implementation S1; use `before_snapshot::text AS before_snapshot` and
+    `after_snapshot::text AS after_snapshot` or prove the jOOQ converter.
+  - Reviewer A N-O2 / Reviewer B finding 1 (`canConvertToInt`, out-of-API-range
+    `occurred_at` wording): `deferred-with-owner` to Implementation S1; make
+    `canConvertToInt()` mandatory for integer revisions, narrow the storage-
+    impossible prose, and add an out-of-range occurred_at IT only if it can be
+    seeded without widening scope.
+  - Reviewer B finding 3 (routine sharing revoke with JSON-null `reasonCode`
+    absent from the N-series): `deferred-with-owner` to Implementation S1; add
+    the real revoke/null-reason seed inside an already allowlisted fixture path
+    and assert A2 null/no leak.
+  - Reviewer B finding 4 (CI route-smoke family parity): `deferred-with-owner`
+    to Implementation S1/CI; add the audit route family inside the already
+    allowlisted CI file or explicitly document that the two IT method families
+    provide the equivalent evidence.
+- Both re-reviewers independently verify one end-to-end slice, exactly 40
+  paths, 7 logins / 8 SET / 12 memberships, unchanged OpenAPI/V001-V020/PA25,
+  A2/R4, all inventory arithmetic and R1-R11 owners. The plan is accepted as
+  code-generation-ready; no blocking open question remains.
+- Accepted Plan contract is the 481-line / 92,718-byte LF-SHA256
+  `ec0f61e7d2fd39bc79af57330a08923da0089f92f8e10f6305ae4dfd2c891daf`
+  with fix artifact LF-SHA256
+  `9d7419f2e32c7f55dfc55ca08fb58aab5115d69d59e8bfc2d6253e45b640c8e6`.
+- Current gate / next entry point: `accepted plan commit`. The amended plan,
+  plan-fix artifact and both initial reviews are already preserved in parent
+  checkpoints `96e00640` / `31c7c4ce`; stage the two final plan re-reviews and
+  this Control (3 changed paths), verify the cumulative accepted-plan chain
+  contains all seven plan-gate paths, and exclude `.codex`, prompts and all
+  unrelated state. Verify staged membership and whitespace, commit
+  `gateflow: accept plan for PA45 operations audit read foundation`, then
+  dispatch implementation S1 to `qwen4max`. No push, PR, merge, approval, ready
+  action, reviewer request, external comment or later gate is authorized yet.
 
 ## Previous work unit - PA45A
 
