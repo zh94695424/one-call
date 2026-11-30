@@ -617,6 +617,46 @@
   migrations, OpenAPI, CI, POM, README, docs/14, Control or review artifact may
   change. No commit, push, PR, merge, approval, ready action, reviewer request,
   external comment or implementation is authorized.
+- Plan-fix-4 task `pa46-plan-fix4-gpt-20261130-01` exited `0` after 70 valid
+  JSONL events, exactly one `turn.completed`, zero `turn.failed`/error event
+  types and a nonempty final message. Recovered diagnostics were bounded and
+  followed by successful validation; no provider/task failure remained.
+- Final cumulative plan
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-plan.md` is
+  1,073 lines / 185,451 bytes with raw=LF SHA256
+  `f5aacc45b030dc1a1816203b9baf22b87abdb10bad7f53e70306fca371d39cb0`.
+  Fix-4 artifact
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-plan-fix-4.md`
+  is 90 lines / 15,468 bytes with raw=LF SHA256
+  `4184f137c7c3b39d485d40ec066219e26baaaab8fdf96e87a04904d7a45eeaf1`.
+- Controller fix-4 intake confirms:
+  - `ck_audit_access_event_lifecycle` wraps the unchanged allowed-shape OR
+    expression in `IS TRUE`, making both NULL-reason denial counterexamples
+    FALSE rather than SQL UNKNOWN; valid success with NULL reason and all five
+    valid denial classes remain admitted.
+  - the table and function admit exactly the same six lifecycle classes over
+    their common task domain; function denial+NULL remains `P0001`
+    `AUDIT_ACCESS_ARGUMENT_INVALID`.
+  - fresh-DB PostgreSQL 16 direct-owner INSERT negatives cover both
+    SERVICE/null-actor and EMPLOYEE/non-null-actor denial+NULL, require SQLSTATE
+    `23514` on the named lifecycle constraint and verify savepoint recovery/no
+    row or content delta; valid direct/function controls and owner
+    UPDATE/DELETE/TRUNCATE immutability remain.
+  - exact DDL, lifecycle narrative, docs/14 dictionary/check and closure
+    tables are synchronized.
+  - all fix-3 corrections, the 96-path inventory, 11/16 CI method sets,
+    52→54 POM includes, OpenAPI command, docs/14 isolation, single PA46-S1
+    slice and all residual owners remain intact. No source/test/migration/
+    OpenAPI/CI/POM/README/docs14/review/Control change was made by the task.
+- Current gate / next entry point: `plan re-review 4`. Commit this amended plan,
+  fix-4 and Control as an intermediate checkpoint, then freeze that exact commit
+  into two fresh peer-isolated worktrees. Dispatch independent Reviewer A
+  (`ds`) and Reviewer B (`gpt`) to verify the NULL-reason total CHECK,
+  direct-owner PG16 negatives, table/function six-class parity, docs/14
+  synchronization and all prior closures. Each writes one timestamped artifact
+  and submits before the Controller reads either conclusion. No plan/source
+  mutation, commit beyond checkpoint, push, PR, merge, approval, ready action,
+  reviewer request, external comment or implementation is authorized.
 - Gate order remains:
   `plan -> plan review -> fix -> re-review -> accepted plan commit ->
   implementation -> code review -> fix/re-review -> accepted slice commit ->
