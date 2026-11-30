@@ -416,6 +416,66 @@
   source, tests, migrations, OpenAPI, CI, POM, README, docs/14, Control or
   review artifacts; no commit, push, PR, merge, approval, ready action,
   reviewer request, external comment or implementation is authorized.
+- Plan-fix-2 first attempt `pa46-plan-fix2-qwen4max-20261130-01` partially
+  amended the plan but ended by provider `429 Too Many Requests` without a
+  `turn.completed` or fix-2 artifact. The one permitted same-provider fresh
+  retry `pa46-plan-fix2-qwen4max-retry1-20261130-01` failed immediately with
+  the same 429 at turn start and made no repository change. These are provider
+  limit failures, not plan conclusions; neither partial result was accepted.
+- Per sub-agents retry/provider-switch rules, one fresh GPT fallback
+  `pa46-plan-fix2-gpt-fallback-20261130-01` was dispatched after the qwen
+  failures. It exited `0` after 174 valid JSONL events with exactly one
+  `turn.completed`, zero `turn.failed`/error events and a nonempty final
+  message. stderr contains the known recovered WSL worktree-pointer diagnostics
+  and one recovered patch-context miss followed by successful work; no provider
+  failure remained.
+- Final cumulative plan
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-plan.md` is
+  1,009 lines / 163,989 bytes with raw=LF SHA256
+  `743591171d6fce9d1b26ba08875ba133a849db8efa2dd8a359ba5fe2289be3bf`.
+  Fix-2 artifact
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-plan-fix-2.md`
+  is 341 lines / 41,786 bytes with raw=LF SHA256
+  `7c4f0fb58583b92082759295d9c503b931e983c2040bdf4b8b31b940d425889d`.
+- Controller fix-2 intake confirms all accepted re-review findings are closed
+  at plan level:
+  - exact current implementation inventory is expanded to 95 paths and
+    mechanically reconciles 17 filter constructions, three direct service
+    constructors, 40 audit `list` calls, 54 migration-result sites and the
+    absolute history/applied/ACL/manifest guards;
+  - `CustomerOrderReadPrivilegesIT` current versus historical behavior is
+    separated, including the 019→021 upgrade and post-upgrade 450 ACL state;
+  - docs/14 incremental dictionary is moved outside frozen S3 scan ranges,
+    docs/14 §13.1-§13.13 execution/inspection is required, and 45/532/17 is
+    synchronized without changing target 8/8/8 coverage;
+  - qualifier-compatible event bean names preserve the two existing prefix
+    guards;
+  - 1A amplification/starvation has R-PA46-14 plus bounded healthy and forced-
+    saturation evidence, without adding a limiter or new denial code;
+  - evidence manifests are corrected to 379/380 per their distinct exclusion
+    sets; direct page calls use distinct traces; replay/conflict uses fresh DB
+    with pinned clock;
+  - README/runbook historical bytes are preserved while explicit PA46 current
+    markers are appended;
+  - concrete table-digest APIs and a reviewable mutation red/green/restoration
+    procedure replace the underspecified proof;
+  - timeout occurrences, CI anchors and section references are corrected, and
+    all re-review open questions have explicit decisions.
+- The plan remains one end-to-end PA46-S1 behavior slice. No source, test,
+  migration, OpenAPI, CI, POM, README, docs/14, review or Control file was
+  changed by the agents. Controller fix-2 intake accepts the plan for another
+  independent review, not as final approval.
+- Current gate / next entry point: `plan re-review 2`. Commit the amended plan,
+  fix-2 and Control as an intermediate checkpoint, then freeze that exact commit
+  into two fresh peer-isolated worktrees. Dispatch fresh Reviewer A (`ds`) and
+  Reviewer B (`qwen38flash`) using `planreview`. Both must verify complete
+  closure of A-F1/A-F2 and B-F1-B-F9, all initial findings, the 95-path
+  inventory, migration/ACL/doc/README guards, 1A amplification evidence,
+  digest/mutation proof, single-slice consistency and residual ownership; each
+  writes one timestamped artifact and submits before the Controller reads either
+  conclusion. No plan/source mutation, commit beyond this checkpoint, push, PR,
+  merge, approval, ready action, reviewer request, external comment or
+  implementation is authorized.
 - Gate order remains:
   `plan -> plan review -> fix -> re-review -> accepted plan commit ->
   implementation -> code review -> fix/re-review -> accepted slice commit ->
