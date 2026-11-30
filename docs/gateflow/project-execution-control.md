@@ -12,7 +12,7 @@
 
 ## Active resume checkpoint - PA45
 
-### PA45 operations audit read foundation - PR review complete, evidence fix pending
+### PA45 operations audit read foundation - PR re-review passed, accepted PR checkpoint pending
 
 - Merge intake verified on 2026-11-30: PR #57 is `MERGED` at
   `2026-11-30T01:09:46Z` with merge commit
@@ -589,13 +589,44 @@
     hashes.
   - `AGG-B-01`, R1-R14 and all previously adjudicated low/naming items retain
     their existing owners/destinations.
-- Current gate / next entry point: `PR review fix`. Commit and push this
-  Control-only manifest-evidence correction, then freeze the resulting exact PR
-  head for a fresh peer-isolated A/B PR re-review. Both reviewers must verify
-  only the complete `PRB58-01` closure, no product/test/PR-body drift, preserved
-  R1-R14/AGG-B-01 ownership and final PR metadata/CI observability; no new
-  material issue may remain. Each writes exactly one new
-  `docs/reviews/pr-58-rereview-{a,b}-YYYYMMDD-HHMMSS.md`. No merge, approval,
+- PR review fix commit
+  `aba2b169dbc5663c8ef16d4fb04c5ae59d904bfb` changed only Control; local/remote
+  branch and PR #58 head resolved this exact commit. PR remained OPEN/Draft
+  against unchanged `main`.
+- PR re-review A `pa45-pr58-rereview-a-ds-20261130-01` completed with valid
+  Claude JSON success, empty stderr and artifact
+  `docs/reviews/pr-58-rereview-a-20261130-155500.md` (9,410 bytes, SHA256
+  `3ebfa5720e4de4f7be9e3dda65c7351201109222ce6374aa8bd09bc034875ee9`).
+  Conclusion `pass-with-risks`; it independently reproduced both committed-blob
+  digests, verified the one-file Control-only delta and no implementation/
+  test/CI/POM/README drift, and reported no new material finding. Its live
+  GitHub metadata access was sandbox-limited and explicitly not inferred.
+- PR re-review B `pa45-pr58-rereview-b-qwen38flash-20261130-01` completed with
+  valid JSONL, exactly one `turn.completed`, recovered tool diagnostics only,
+  and artifact `docs/reviews/pr-58-rereview-b-20261130-155501.md` (11,300 bytes,
+  SHA256
+  `1b586de26dcfb718d59ce277b8b1c02afbee4351d618802b4e4e50e9f4fe333e`).
+  Conclusion `pass-with-risks`, zero findings. B observed live PR OPEN/Draft,
+  exact base/head, body byte equality and final-head checks at that moment:
+  `contract-regressions` success, `java-runtime` in progress.
+- Initial PR-review artifacts are preserved with exact hashes:
+  A `docs/reviews/pr-58-review-a-20261130-151500.md` = 16,460 bytes / SHA256
+  `9e9306a2e30c93f386382eeab24b4be5d26f83c82f990f08693b398f5e190faa`;
+  B `docs/reviews/pr-58-review-b-20261130-151501.md` = 25,622 bytes / SHA256
+  `75b224f0b6b80a98f799d112900a86d805790d7439fc19400df9df9e571317ab`.
+- Controller adjudication: `PRB58-01` is `已修复` by the committed-blob
+  recipe/digests above and both independent re-reviews. No other accepted
+  finding is open. R1-R14, `AGG-B-01`, and all prior low/naming items retain
+  owners/destinations. No hosted-green or production-readiness claim is made
+  while `java-runtime` is nonterminal.
+- Current gate / next entry point: `accepted PR review commit`. Stage exactly
+  the four PR review/re-review artifacts and this Control (5 paths), verify
+  cached membership/whitespace, and commit
+  `gateflow: accept PR review for PA45 operations audit read foundation`.
+  Product/test/CI/POM/README bytes remain those of accepted slice `364236c5…`.
+  After this checkpoint, record its commit/final closeout in a controller-only
+  bookkeeping commit, push, wait for both hosted checks on the true final PR
+  head, then enter `draft-PR-pass` only if both succeed. No merge, approval,
   mark-ready, reviewer request, external comment or issue mutation is
   authorized.
 
