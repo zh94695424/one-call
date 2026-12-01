@@ -1048,14 +1048,34 @@
   slices have accepted commits. V001-V020/OpenAPI/docs17 remain frozen; V021
   is the only migration addition. No residual remains without an owner and
   destination.
-- Current gate / next entry point: `ready-to-open-draft-PR`, then `push` and
-  `create draft PR`. Record this readiness in a Controller-only bookkeeping
-  commit, push branch `codex/pa46-operations-audit-access-event-foundation`,
-  verify local/remote equality, create a draft PR against `main` with an
-  evidence-based body, and verify its head/base/draft metadata. Do not merge,
-  approve, mark ready for review, request reviewers, send PR comments or
-  alter issues. After draft PR creation, set the next entry point to
-  `PR review`.
+- Ready bookkeeping commit `03a9b13c3ef6ce6adcfd83398b133eb78949e535`
+  (`gateflow: record PA46 ready for draft PR`) was pushed successfully.
+  `git ls-remote` verifies that both the remote branch and
+  `refs/pull/59/head` resolve to this exact head; local/upstream compare shows
+  no divergence.
+- Draft PR #59 is `OPEN` / Draft at
+  `https://github.com/zh94695424/one-call/pull/59`, base `main`, head
+  `codex/pa46-operations-audit-access-event-foundation`, title
+  `[PA46] Persist operations audit read access events`. PR metadata reports
+  `mergeStateStatus=UNSTABLE` while hosted checks are still running; this is
+  not a green-CI claim.
+- Hosted workflow run `46655409497` started at `2026-12-01T13:21:11Z`; both
+  `java-runtime` and `contract-regressions` were initially `IN_PROGRESS`.
+  The PR body records scope, validation, review, bounded JAR evidence,
+  explicitly classified residual risks and the absence of a production/CI
+  readiness claim. No reviewer was requested, no approve/ready/comment action
+  occurred, and no issue was changed.
+- Current gate / next entry point: `PR review`. First verify the exact-head
+  hosted checks and record their real result or in-progress blocker. Then
+  freeze the complete PR range and dispatch fresh independent Reviewer A
+  (`claude-agent-run --provider ds`) and Reviewer B
+  (`codex-agent-run --provider gpt56terra`) under the `deepreview` PR-review
+  contract. Both must inspect the same base/head diff, CI status, accepted
+  implementation and aggregate evidence, residual ownership and PR-body
+  accuracy. Each writes one new timestamped PR-review artifact and submits
+  before either conclusion is read. Do not merge, approve, mark ready,
+  request reviewers, send review/PR comments or alter issues during this
+  gate.
 - Gate order remains:
   `plan -> plan review -> fix -> re-review -> accepted plan commit ->
   implementation -> code review -> fix/re-review -> accepted slice commit ->
