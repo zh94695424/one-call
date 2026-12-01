@@ -1,6 +1,8 @@
 package com.onecall.core.operations_iam.internal.web;
 
 import com.onecall.core.operations_iam.internal.security.EmployeeBearerAuthenticator;
+import com.onecall.core.operations_iam.subjectread.OperationsAuditAccessEventPort;
+import com.onecall.core.operations_iam.subjectread.OperationsAuditAccessEventPort.AccessEvent;
 import com.onecall.core.operations_iam.subjectlifecycle.OperationsSubjectLifecycleService.Code;
 import com.onecall.core.operations_iam.subjectlifecycle.OperationsSubjectLifecycleService.Failure;
 import jakarta.servlet.*;
@@ -8,16 +10,23 @@ import jakarta.servlet.http.*;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.security.Principal;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Collections;
 import java.util.UUID;
 import org.springframework.http.MediaType;
+import org.springframework.beans.factory.ObjectProvider;
 
 public final class OperationsBoundaryFilter implements Filter {
     private static final String TRACE = OperationsBoundaryFilter.class.getName() + ".trace";
     private static final String ACTION = OperationsBoundaryFilter.class.getName() + ".action";
     private final EmployeeBearerAuthenticator authenticator;
     private final OperationsProblemWriter problems;
-    public OperationsBoundaryFilter(EmployeeBearerAuthenticator authenticator, OperationsProblemWriter problems) { this.authenticator = authenticator; this.problems = problems; }
+    private final ObjectProvider<OperationsAuditAccessEventPort> accessEvents;
+    public OperationsBoundaryFilter(EmployeeBearerAuthenticator authenticator, OperationsProblemWriter problems,
+            ObjectProvider<OperationsAuditAccessEventPort> accessEvents) {
+        this.authenticator = authenticator; this.problems = problems; this.accessEvents = accessEvents;
+    }
     static UUID trace(HttpServletRequest request) { return request.getAttribute(TRACE) instanceof UUID trace ? trace : UUID.randomUUID(); }
     static String idempotencyKey(HttpServletRequest request) { return (String) request.getAttribute(ACTION); }
     @Override public void doFilter(ServletRequest incoming, ServletResponse outgoing, FilterChain chain) throws IOException, ServletException {
@@ -62,12 +71,28 @@ public final class OperationsBoundaryFilter implements Filter {
         boolean draft = path != null && ("POST".equals(request.getMethod()) && "/api/v1/operations/catalog/versions".equals(path)
                 || "PUT".equals(request.getMethod()) && path.matches("/api/v1/operations/catalog/versions/[^/;%]+/draft"))
                 && (request.getContextPath() + path).equals(request.getRequestURI());
+        boolean auditRead = read && "/api/v1/operations/audit".equals(path);
         if (!(read || subject || catalog || draft)
                 || !(request.getContextPath() + path).equals(request.getRequestURI())) {
             problems.write(response, Code.NOT_FOUND, trace); return;
         }
         try {
-            var principal = new OperationsRequestPrincipal(authenticator.authenticate(request.getHeaders("Authorization")));
+            OperationsRequestPrincipal principal;
+            try {
+                principal = new OperationsRequestPrincipal(authenticator.authenticate(request.getHeaders("Authorization")));
+            } catch (Failure authenticationFailure) {
+                if (auditRead && authenticationFailure.code() == Code.UNAUTHENTICATED) {
+                    try {
+                        UUID eventId = accessEvents.getObject().append(new AccessEvent(trace, Instant.now().truncatedTo(ChronoUnit.MICROS),
+                                "AUDIT_READ_DENIED", "SERVICE", null, "UNAUTHENTICATED"));
+                        if (eventId == null) throw new Failure(Code.SERVICE_UNAVAILABLE);
+                    } catch (RuntimeException appendFailure) {
+                        problems.write(response, Code.SERVICE_UNAVAILABLE, trace);
+                        return;
+                    }
+                }
+                throw authenticationFailure;
+            }
             if (subject) {
             var keys = Collections.list(request.getHeaders("Idempotency-Key"));
             if (keys.size() != 1 || !OperationsSubjectLifecycleJsonBinder.validText(keys.getFirst(), 128)) throw new Failure(Code.VALIDATION_FAILED);

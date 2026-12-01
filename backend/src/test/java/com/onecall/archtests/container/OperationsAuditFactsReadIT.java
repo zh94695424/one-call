@@ -20,12 +20,39 @@ class OperationsAuditFactsReadIT {
     @AfterEach void clean() throws Exception { fixture.dsl.configuration().set(new org.jooq.ExecuteListenerProvider[0]); fixture.clean(); }
 
     private JsonNode success(String path, String token) throws Exception {
-        String before = fixture.inventory();
+        var before = fixture.tableDigests();
+        var traceBefore = fixture.accessEventTraces();
         var response = fixture.request("GET", path, token);
         assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
         assertThat(response.headers().firstValue("Cache-Control")).contains("no-store");
-        assertThat(fixture.inventory()).isEqualTo(before);
+        assertThat(OperationsAuditReadFixture.changedTables(before, fixture.tableDigests())).isEqualTo(Set.of("audit.audit_access_event"));
+        assertSuccessEvents(traceBefore, 1);
         return fixture.mapper.readTree(response.body());
+    }
+    private void assertSuccessEvents(Set<UUID> before, int count) throws Exception {
+        var traces = new TreeSet<>(fixture.accessEventTraces()); traces.removeAll(before); assertThat(traces).hasSize(count);
+        for (UUID trace : traces) {
+            var events = fixture.accessEvents(trace); assertThat(events).hasSize(1);
+            assertThat(events.getFirst().get("action_code")).isEqualTo("AUDIT_READ");
+            assertThat(events.getFirst().get("actor_type")).isEqualTo("EMPLOYEE");
+            assertThat(events.getFirst().get("reason_code")).isNull();
+            assertThat(events.getFirst().toString()).doesNotContain(fixture.canary, "PA45-REQ-CANARY");
+        }
+    }
+    private void denial(java.net.http.HttpResponse<String> response, int status, String code) throws Exception {
+        problem(response, status, code);
+        UUID trace = UUID.fromString(fixture.mapper.readTree(response.body()).get("traceId").asString());
+        var events = fixture.accessEvents(trace); assertThat(events).hasSize(1);
+        var event = events.getFirst();
+        assertThat(event.get("action_code")).isEqualTo("AUDIT_READ_DENIED");
+        assertThat(event.get("reason_code")).isEqualTo(code);
+        assertThat(event.get("actor_type")).isEqualTo(code.equals("UNAUTHENTICATED") ? "SERVICE" : "EMPLOYEE");
+        assertThat(event.get("actor_id")).isEqualTo(code.equals("UNAUTHENTICATED") ? null : code.equals("FORBIDDEN") ? fixture.disabled.toString() : fixture.employee.toString());
+    }
+    private void denialRequest(String path, String token, int status, String code) throws Exception {
+        var before = fixture.tableDigests();
+        denial(fixture.request("GET", path, token), status, code);
+        assertThat(OperationsAuditReadFixture.changedTables(before, fixture.tableDigests())).isEqualTo(Set.of("audit.audit_access_event"));
     }
     private static void assertFactKeys(JsonNode fact) {
         assertThat(fact.propertyNames()).containsExactlyInAnyOrder("auditId", "occurredAt", "actorType", "actorId",
@@ -111,10 +138,10 @@ class OperationsAuditFactsReadIT {
                 previous = current;
             }
         }
-        problem(fixture.request("GET", BASE, "disabled"), 403, "FORBIDDEN");
-        problem(fixture.request("GET", BASE, "missing"), 401, "UNAUTHENTICATED");
-        problem(fixture.request("GET", BASE, "wrong"), 401, "UNAUTHENTICATED");
-        problem(fixture.request("GET", BASE, null), 401, "UNAUTHENTICATED");
+        denialRequest(BASE, "disabled", 403, "FORBIDDEN");
+        denialRequest(BASE, "missing", 401, "UNAUTHENTICATED");
+        denialRequest(BASE, "wrong", 401, "UNAUTHENTICATED");
+        denialRequest(BASE, null, 401, "UNAUTHENTICATED");
     }
     @Test void tailMatrixAndProjectionClassesAreExactOnPostgres16() throws Exception {
         var empty = success(BASE + "?limit=3", "admin");
@@ -182,39 +209,42 @@ class OperationsAuditFactsReadIT {
         String tampered = cursorOf(BASE + "?limit=5");
         byte[] bytes = Base64.getUrlDecoder().decode(tampered);
         bytes[bytes.length - 1] ^= 1;
-        problem(fixture.request("GET", BASE + "?cursor=" + Base64.getUrlEncoder().withoutPadding().encodeToString(bytes), "admin"), 400, "CURSOR_INVALID");
-        problem(fixture.request("GET", BASE + "?cursor=offset=10", "admin"), 400, "CURSOR_INVALID");
-        problem(fixture.request("GET", BASE + "?cursor=12345", "admin"), 400, "CURSOR_INVALID");
+        denialRequest(BASE + "?cursor=" + Base64.getUrlEncoder().withoutPadding().encodeToString(bytes), "admin", 400, "CURSOR_INVALID");
+        denialRequest(BASE + "?cursor=offset=10", "admin", 400, "CURSOR_INVALID");
+        denialRequest(BASE + "?cursor=12345", "admin", 400, "CURSOR_INVALID");
         var trialProperties = com.onecall.archtests.operations.OperationsTrialPolicyReadTestProviders.properties();
         var trialCodec = new com.onecall.core.operations_iam.internal.trialpolicyread.OperationsTrialPolicyCursorCodec(trialProperties);
         String crossEndpoint = trialCodec.encode(new com.onecall.core.operations_iam.subjectread.OperationsTrialPolicyReadPorts.Anchor(3, new UUID(1, 1)),
                 com.onecall.core.operations_iam.internal.trialpolicyread.OperationsTrialPolicyReadRequest.emptyFilterDigest());
-        problem(fixture.request("GET", BASE + "?cursor=" + crossEndpoint, "admin"), 400, "CURSOR_INVALID");
+        denialRequest(BASE + "?cursor=" + crossEndpoint, "admin", 400, "CURSOR_INVALID");
     }
     private String cursorOf(String path) throws Exception {
         var json = success(path, "admin");
         assertThat(json.get("nextCursor").isTextual()).isTrue();
         return json.get("nextCursor").asString();
     }
-    @Test void authorityValidationAndDependencyFailuresAreSanitizedAndWriteNothing() throws Exception {
+    @Test void authorityValidationAndDependencyFailuresWriteOnlyFrozenDenialEvents() throws Exception {
         fixture.seedValid();
-        String before = fixture.inventory();
-        problem(fixture.request("GET", BASE + "?role=ADMIN", "admin"), 422, "VALIDATION_FAILED");
-        problem(fixture.request("GET", BASE + "?actionCode=ORDER_CREATED", "admin"), 422, "VALIDATION_FAILED");
-        problem(fixture.request("GET", BASE + "?employeeId=" + fixture.employee, "admin"), 422, "VALIDATION_FAILED");
-        problem(fixture.request("GET", BASE + "?limit=0", "admin"), 422, "VALIDATION_FAILED");
-        problem(fixture.request("GET", BASE + "?limit=5&limit=6", "admin"), 422, "VALIDATION_FAILED");
-        assertThat(fixture.inventory()).isEqualTo(before);
+        var before = fixture.tableDigests();
+        var traceBefore = fixture.accessEventTraces();
+        denial(fixture.request("GET", BASE + "?role=ADMIN", "admin"), 422, "VALIDATION_FAILED");
+        denial(fixture.request("GET", BASE + "?actionCode=ORDER_CREATED", "admin"), 422, "VALIDATION_FAILED");
+        denial(fixture.request("GET", BASE + "?employeeId=" + fixture.employee, "admin"), 422, "VALIDATION_FAILED");
+        denial(fixture.request("GET", BASE + "?limit=0", "admin"), 422, "VALIDATION_FAILED");
+        denial(fixture.request("GET", BASE + "?limit=5&limit=6", "admin"), 422, "VALIDATION_FAILED");
+        assertThat(OperationsAuditReadFixture.changedTables(before, fixture.tableDigests())).isEqualTo(Set.of("audit.audit_access_event"));
+        var newTraces = new TreeSet<>(fixture.accessEventTraces()); newTraces.removeAll(traceBefore); assertThat(newTraces).hasSize(5);
         fixture.dsl.configuration().set(new DefaultExecuteListener() {
             @Override public void executeStart(org.jooq.ExecuteContext context) {
                 if (context.sql().contains("FROM audit.audit_fact"))
                     throw new org.jooq.exception.DataAccessException("PRIVATE SQLSTATE");
             }
         });
+        String failedBefore = fixture.inventory();
         var response = fixture.request("GET", BASE, "admin");
         assertThat(response.statusCode()).isEqualTo(503);
         assertThat(response.body()).doesNotContain("PRIVATE", "SQLSTATE").contains("SERVICE_UNAVAILABLE");
-        assertThat(fixture.inventory()).isEqualTo(before);
+        assertThat(fixture.inventory()).isEqualTo(failedBefore);
     }
     @Test void rejectedRoutesAndMethodsReturnGeneric404WithoutBusinessPorts() throws Exception {
         fixture.witness.drain();
@@ -249,9 +279,16 @@ class OperationsAuditFactsReadIT {
             }
         });
         var caller = new Caller(fixture.employee, EmployeeBearerAuthenticator.AUDIENCE);
-        var page = fixture.auditService.list(caller, new RawListRequest(Map.of("limit", List.of("100")), List.of()));
+        UUID pageOneTrace = new UUID(46, 101), pageTwoTrace = new UUID(46, 102);
+        var pageBefore = fixture.tableDigests();
+        var tracesBefore = fixture.accessEventTraces();
+        var page = fixture.auditService.list(caller, new RawListRequest(Map.of("limit", List.of("100")), List.of()), pageOneTrace);
         assertThat(page.items()).hasSize(100);
-        fixture.auditService.list(caller, new RawListRequest(Map.of("limit", List.of("100"), "cursor", List.of(page.nextCursor())), List.of()));
+        fixture.auditService.list(caller, new RawListRequest(Map.of("limit", List.of("100"), "cursor", List.of(page.nextCursor())), List.of()), pageTwoTrace);
+        assertThat(fixture.accessEvents(pageOneTrace)).hasSize(1);
+        assertThat(fixture.accessEvents(pageTwoTrace)).hasSize(1);
+        assertSuccessEvents(tracesBefore, 2);
+        assertThat(OperationsAuditReadFixture.changedTables(pageBefore, fixture.tableDigests())).isEqualTo(Set.of("audit.audit_access_event"));
         fixture.dsl.configuration().set(new org.jooq.ExecuteListenerProvider[0]);
         assertThat(queries).isNotEmpty();
         String before = fixture.inventory();
@@ -293,7 +330,8 @@ class OperationsAuditFactsReadIT {
     }
     @Test void requestIdCanaryNeverAppearsAndRawSnapshotsAreNeverReturned() throws Exception {
         fixture.seedValid();
-        String before = fixture.inventory();
+        var before = fixture.tableDigests();
+        var traceBefore = fixture.accessEventTraces();
         var response = fixture.request("GET", BASE + "?limit=100", "admin");
         assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
         assertThat(response.body()).doesNotContain(fixture.canary, "PA45-REQ-CANARY", "request_id",
@@ -301,7 +339,8 @@ class OperationsAuditFactsReadIT {
                 "\"versionToken\"", "\"snapshotSha256\"", "\"createdAt\"", "\"acceptedAt\"", "\"policyCode\"", "\"outcome\"");
         var json = fixture.mapper.readTree(response.body());
         for (var fact : json.get("items")) assertFactKeys(fact);
-        assertThat(fixture.inventory()).isEqualTo(before);
+        assertThat(OperationsAuditReadFixture.changedTables(before, fixture.tableDigests())).isEqualTo(Set.of("audit.audit_access_event"));
+        assertSuccessEvents(traceBefore, 1);
         try (var connection = fixture.admin()) {
             assertThat(OperationsIvrSessionReadFixture.one(connection, "SELECT count(*) FROM audit.audit_fact WHERE request_id IS NOT NULL")).isEqualTo("1");
             assertThat(OperationsIvrSessionReadFixture.one(connection, "SELECT request_id FROM audit.audit_fact WHERE request_id IS NOT NULL")).isEqualTo(fixture.canary);
@@ -309,7 +348,8 @@ class OperationsAuditFactsReadIT {
     }
     @Test void productionShapedNonProjectableSnapshotsProjectNullWithNoLeakOrWrite() throws Exception {
         fixture.seedNonProjectable();
-        String before = fixture.inventory();
+        var before = fixture.tableDigests();
+        var traceBefore = fixture.accessEventTraces();
         var seen = new ArrayList<String>();
         var bodies = new StringBuilder();
         String cursor = null;
@@ -350,11 +390,13 @@ class OperationsAuditFactsReadIT {
         assertThat(lastCursor).isNotBlank();
         assertThat(bodies.toString()).doesNotContain("PA45-REQ-CANARY", "request_id", "\"orderId\"", "\"orderNo\"",
                 "\"riskEvaluation\"", "\"consentId\"", "\"enc\"", "v1.aaa.bbb", "\"outcome\"", "REVOKED", "5000000000", "705032704");
-        assertThat(fixture.inventory()).isEqualTo(before);
+        assertThat(OperationsAuditReadFixture.changedTables(before, fixture.tableDigests())).isEqualTo(Set.of("audit.audit_access_event"));
+        assertSuccessEvents(traceBefore, 2);
+        String scalarBefore = fixture.inventory();
         var scalar = fixture.request("GET", BASE + "?limit=6&cursor=" + lastCursor, "admin");
         assertThat(scalar.statusCode()).as("storage-legal out-of-API-range occurred_at is the scalar 500 class, never A2").isEqualTo(500);
         assertThat(scalar.body()).contains("INTERNAL").doesNotContain("PRIVATE", "SQLSTATE", "0001-01-01");
-        assertThat(fixture.inventory()).isEqualTo(before);
+        assertThat(fixture.inventory()).isEqualTo(scalarBefore);
         fixture.assertCount(13);
     }
 }

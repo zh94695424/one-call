@@ -112,7 +112,7 @@ class OperationsOrderReadWebTests {
         var verifier = mock(EmployeeSessionVerifier.class);
         beans.registerSingleton("verifier", verifier);
         var problems = new OperationsProblemWriter();
-        var filter = new OperationsBoundaryFilter(new EmployeeBearerAuthenticator(beans.getBeanProvider(EmployeeSessionVerifier.class)), problems);
+        var filter = new OperationsBoundaryFilter(new EmployeeBearerAuthenticator(beans.getBeanProvider(EmployeeSessionVerifier.class)), problems, new org.springframework.beans.factory.support.DefaultListableBeanFactory().getBeanProvider(com.onecall.core.operations_iam.subjectread.OperationsAuditAccessEventPort.class));
         var mapper = JsonMapper.builder().build();
         for (String context : List.of("", "/mounted")) {
             for (String uri : List.of(BASE, BASE + "/" + ORDER, BASE + "/", BASE + "//x", BASE + "/x;y", BASE + "/%2fx", BASE + "/a/b")) {

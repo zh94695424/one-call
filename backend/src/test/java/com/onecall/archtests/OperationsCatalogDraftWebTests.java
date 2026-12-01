@@ -58,7 +58,7 @@ class OperationsCatalogDraftWebTests {
                         @Override public boolean isReady() { return true; }
                         @Override public void setReadListener(ReadListener listener) { throw new UnsupportedOperationException(); }
                     }; }
-                }, response), new OperationsBoundaryFilter(new EmployeeBearerAuthenticator(beans.getBeanProvider(EmployeeSessionVerifier.class)), problems), new CustomerBoundaryFilter(new CustomerBearerAuthenticator(beans.getBeanProvider(CustomerSessionVerifier.class)), new CustomerProblemWriter())).build();
+                }, response), new OperationsBoundaryFilter(new EmployeeBearerAuthenticator(beans.getBeanProvider(EmployeeSessionVerifier.class)), problems, new org.springframework.beans.factory.support.DefaultListableBeanFactory().getBeanProvider(com.onecall.core.operations_iam.subjectread.OperationsAuditAccessEventPort.class)), new CustomerBoundaryFilter(new CustomerBearerAuthenticator(beans.getBeanProvider(CustomerSessionVerifier.class)), new CustomerProblemWriter())).build();
     }
     String path(boolean replace) { return replace ? BASE + "/" + VERSION + "/draft" : BASE; }
     MockHttpServletRequestBuilder request(org.springframework.http.HttpMethod method, String path) { return org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request(method, path); }

@@ -83,30 +83,44 @@ public class CustomerCatalogOfferReadPrivilegesIT {
         int frozenEnd = current.indexOf("$frozen$", frozenStart);
         String frozen = current.substring(frozenStart, frozenEnd);
         var rows = mapper.readTree(frozen);
-        assertThat(rows.size()).isEqualTo(449);
+        assertThat(rows.size()).isEqualTo(450);
         Set<String> appended = new TreeSet<>();
         for (int index = 432; index < 449; index++) {
             var row = rows.get(index);
             appended.add(row.get(0).asString()+"|"+row.get(1).asString()+"|"+row.get(2).asString()+"|"+row.get(3).asString()+"|"+row.get(4).asString()+"|"+row.get(5).asString()+"|"+row.get(6).asBoolean());
         }
         assertThat(appended).isEqualTo(CustomerOrderReadPrivilegesIT.orderReadDeltaOracle());
-        int deltaStart = frozen.indexOf(",\n  [\"customer_iam_role\",\"column\",\"catalog_order.customer_order\"");
+        var access = rows.get(449);
+        assertThat(access.get(0).asString()+"|"+access.get(1).asString()+"|"+access.get(2).asString()+"|"+access.get(3).asString()+"|"+access.get(4).asString()+"|"+access.get(5).asString()+"|"+access.get(6).asBoolean())
+                .isEqualTo(OperationsAuditAccessEventRoleLeastPrivilegeIT.TUPLE);
+        String accessToken = ",\n  [\"operations_iam_role\",\"routine\",\"audit.append_access_event";
+        assertThat(frozen.indexOf(accessToken)).isEqualTo(frozen.lastIndexOf(accessToken)).isPositive();
+        frozen = frozen.substring(0, frozen.indexOf(accessToken)) + "\n]";
+        String orderToken = ",\n  [\"customer_iam_role\",\"column\",\"catalog_order.customer_order\",\"id\",";
+        assertThat(frozen.indexOf(orderToken)).isEqualTo(frozen.lastIndexOf(orderToken)).isPositive();
+        int deltaStart = frozen.indexOf(orderToken);
         assertThat(deltaStart).isPositive();
         String historical = current.substring(0, frozenStart) + frozen.substring(0, deltaStart) + "\n]" + current.substring(frozenEnd);
         int historyStart = historical.indexOf("$history$") + "$history$".length();
         int historyEnd = historical.indexOf("$history$", historyStart);
         String history = historical.substring(historyStart, historyEnd);
         var historyRows = mapper.readTree(history);
-        assertThat(historyRows.size()).isEqualTo(20);
-        assertThat(historyRows.get(19).get(0).asString()).isEqualTo("020");
-        assertThat(historyRows.get(19).get(1).asString()).isEqualTo("V020__customer_order_read_privileges.sql");
+        assertThat(historyRows.size()).isEqualTo(21);
+        assertThat(historyRows.get(20).get(0).asString()).isEqualTo("021");
+        assertThat(historyRows.get(20).get(1).asString()).isEqualTo("V021__audit_access_event.sql");
+        String accessHistoryToken = ",\n  [\"021\",";
+        assertThat(history.indexOf(accessHistoryToken)).isEqualTo(history.lastIndexOf(accessHistoryToken)).isPositive();
+        history = history.substring(0, history.indexOf(accessHistoryToken)) + "\n]";
         int selfStart = history.indexOf(",\n  [\"020\",");
         assertThat(selfStart).isPositive();
         historical = historical.substring(0, historyStart) + history.substring(0, selfStart) + "\n]" + historical.substring(historyEnd);
-        for (String token : List.of("jsonb_array_length(expected_resolved) <> 449", "count(DISTINCT value) FROM jsonb_array_elements(expected_resolved)) <> 449", "jsonb_array_length(coalesce(actual_acls, '[]'::jsonb)) <> 449", "count(*) FROM public.flyway_schema_history) <> 20")) {
+        for (String token : List.of("jsonb_array_length(expected_resolved) <> 450", "count(DISTINCT value) FROM jsonb_array_elements(expected_resolved)) <> 450", "jsonb_array_length(coalesce(actual_acls, '[]'::jsonb)) <> 450", "count(*) FROM public.flyway_schema_history) <> 21")) {
             assertThat(historical.indexOf(token)).isEqualTo(historical.lastIndexOf(token)).isNotNegative();
-            historical = historical.replace(token, token.endsWith("449") ? token.substring(0, token.length()-3)+"432" : token.substring(0, token.length()-2)+"19");
+            historical = historical.replace(token, token.endsWith("450") ? token.substring(0, token.length()-3)+"432" : token.substring(0, token.length()-2)+"19");
         }
+        String routineToken = "  \"audit.append_access_event\": {\n    \"security\": true,\n    \"config\": [\n      \"search_path=audit, pg_temp\"\n    ]\n  },\n";
+        assertThat(historical.indexOf(routineToken)).isEqualTo(historical.lastIndexOf(routineToken)).isPositive();
+        historical = historical.replace(routineToken, "");
         for (String[] delta : List.of(
                 new String[]{"    shared_context_targets text[] := ARRAY['subject_number_role', 'activation_consent_role', 'entitlement_metering_role', 'catalog_order_role', 'audit_reader_role'];", "    shared_context_targets text[] := ARRAY['subject_number_role', 'activation_consent_role', 'entitlement_metering_role', 'catalog_order_role'];"},
                 new String[]{"                  OR (target.rolname = ANY(ARRAY['operations_iam_role', 'subject_number_role', 'activation_consent_role', 'entitlement_metering_role', 'evidence_role', 'catalog_order_role', 'ivr_role', 'audit_reader_role']) AND member_role.rolname = external_names[4]))", "                  OR (target.rolname = ANY(ARRAY['operations_iam_role', 'subject_number_role', 'activation_consent_role', 'entitlement_metering_role', 'evidence_role', 'catalog_order_role', 'ivr_role']) AND member_role.rolname = external_names[4]))"},
@@ -459,16 +473,16 @@ public class CustomerCatalogOfferReadPrivilegesIT {
     @Test void pa25ApplyAndCheckRequireNineteenHistoryAndExact432Oracle() throws Exception {
         for (String mode : List.of("apply", "check")) assertThat(fixture.psql(mode).getExitCode()).isNotZero();
         upgrade();
-        assertThat(Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password).locations("classpath:db/migration").load().migrate().migrationsExecuted).isEqualTo(1);
+        assertThat(Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password).locations("classpath:db/migration").load().migrate().migrationsExecuted).isEqualTo(2);
         fixture.provision();
-        for (String tuple : CustomerOrderReadPrivilegesIT.current449Oracle()) {
+        for (String tuple : OperationsAuditAccessEventRoleLeastPrivilegeIT.current450Oracle()) {
             String[] fields = tuple.split("\\|", -1);
             String target = switch (fields[1]) { case "schema" -> "USAGE ON SCHEMA "+fields[2]; case "column" -> fields[4]+" ("+fields[3]+") ON "+fields[2]; case "routine" -> "EXECUTE ON FUNCTION "+fields[2]; default -> fields[4]+" ON "+fields[2]; };
             try (var connection = fixture.admin()) { execute(connection, "SET ROLE "+fields[5]); execute(connection, "REVOKE "+target+" FROM "+fields[0]); }
             try { for (String mode : List.of("apply", "check")) { String before; try (var connection = fixture.admin()) { before = snapshot(connection); } assertThat(fixture.psql(mode).getExitCode()).isNotZero(); try (var connection = fixture.admin()) { assertThat(snapshot(connection).equals(before)).isTrue(); } } }
             finally { try (var connection = fixture.admin()) { execute(connection, "SET ROLE "+fields[5]); execute(connection, "GRANT "+target+" TO "+fields[0]); } }
         }
-        assertThat(acls()).isEqualTo(CustomerOrderReadPrivilegesIT.current449Oracle());
+        assertThat(acls()).isEqualTo(OperationsAuditAccessEventRoleLeastPrivilegeIT.current450Oracle());
     }
     @Test void allSevenLoginsTwelveMembershipEdgesAndCredentialsRemainUnchanged() throws Exception {
         provisionHistorical();
@@ -477,7 +491,7 @@ public class CustomerCatalogOfferReadPrivilegesIT {
         try (var connection = fixture.admin()) { authidBefore = one(connection, "SELECT jsonb_agg(to_jsonb(role) ORDER BY oid)::text FROM pg_authid role"); edgesBefore = strings(connection, edgeQuery); }
         assertThat(edgesBefore).hasSize(11);
         upgrade();
-        assertThat(Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password).locations("classpath:db/migration").load().migrate().migrationsExecuted).isEqualTo(1);
+        assertThat(Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password).locations("classpath:db/migration").load().migrate().migrationsExecuted).isEqualTo(2);
         for (String mode : List.of("apply", "check", "apply", "check")) { var result = fixture.psql(mode); assertThat(result.getExitCode()).isZero(); assertThat(result.getStdout().strip()).isEqualTo("PA25_"+mode.toUpperCase(Locale.ROOT)+"_OK logins=7 effective_roles=9 memberships=12"); }
         try (var connection = fixture.admin()) {
             assertThat(one(connection, "SELECT jsonb_agg(to_jsonb(role) ORDER BY oid)::text FROM pg_authid role")).isEqualTo(authidBefore);

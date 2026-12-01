@@ -20,6 +20,35 @@ import org.springframework.mock.web.*;
 import tools.jackson.databind.json.JsonMapper;
 
 class OperationsAuditReadWebTests {
+    @Test void credentialDenialsUseOneServiceEventWithProblemTrace() throws Exception {
+        var graph = new OperationsAuditReadTestProviders();
+        for (String token : java.util.Arrays.asList(null, "unknown", "wrong")) {
+            clearInvocations(graph.accessEvents);
+            var request = get(BASE).servletPath(BASE);
+            if (token != null) request.header("Authorization", "Bearer " + token);
+            var response = graph.mvc.perform(request).andExpect(status().isUnauthorized()).andReturn().getResponse();
+            var trace = java.util.UUID.fromString(JsonMapper.builder().build().readTree(response.getContentAsString()).get("traceId").asString());
+            verify(graph.accessEvents).append(argThat(event -> event.traceId().equals(trace)
+                    && event.actionCode().equals("AUDIT_READ_DENIED") && event.actorType().equals("SERVICE")
+                    && event.actorId() == null && event.reasonCode().equals("UNAUTHENTICATED")));
+            verifyNoMoreInteractions(graph.accessEvents); verifyNoInteractions(graph.facts, graph.dsl);
+        }
+    }
+    @Test void missingOrFailingAppenderSuppressesCredential401() throws Exception {
+        var graph = new OperationsAuditReadTestProviders();
+        when(graph.accessEvents.append(any())).thenThrow(new IllegalStateException("PRIVATE"));
+        graph.mvc.perform(get(BASE).servletPath(BASE)).andExpect(status().isServiceUnavailable());
+        graph.beans.destroySingleton("accessEvents");
+        graph.mvc.perform(get(BASE).servletPath(BASE)).andExpect(status().isServiceUnavailable());
+        verifyNoInteractions(graph.facts, graph.dsl);
+    }
+    @Test void wrongRouteAndMethodNeverAppendCredentialEvents() throws Exception {
+        var graph = new OperationsAuditReadTestProviders();
+        graph.mvc.perform(get(BASE + "/wrong").servletPath(BASE + "/wrong")).andExpect(status().isNotFound());
+        graph.mvc.perform(request(org.springframework.http.HttpMethod.POST, BASE).servletPath(BASE)).andExpect(status().isNotFound());
+        verifyNoInteractions(graph.accessEvents, graph.facts, graph.dsl);
+    }
+
     @Test void exactFrozenPageAndFactKeysPassThroughRealFilterChain() throws Exception {
         var graph = new OperationsAuditReadTestProviders();
         for (String role : List.of("ADMIN", "OPS")) {
@@ -123,7 +152,7 @@ class OperationsAuditReadWebTests {
         var verifier = mock(EmployeeSessionVerifier.class);
         beans.registerSingleton("verifier", verifier);
         var problems = new OperationsProblemWriter();
-        var filter = new OperationsBoundaryFilter(new EmployeeBearerAuthenticator(beans.getBeanProvider(EmployeeSessionVerifier.class)), problems);
+        var filter = new OperationsBoundaryFilter(new EmployeeBearerAuthenticator(beans.getBeanProvider(EmployeeSessionVerifier.class)), problems, new org.springframework.beans.factory.support.DefaultListableBeanFactory().getBeanProvider(com.onecall.core.operations_iam.subjectread.OperationsAuditAccessEventPort.class));
         var mapper = JsonMapper.builder().build();
         for (String context : List.of("", "/mounted")) {
             for (Integer status : List.of(500, 503)) {

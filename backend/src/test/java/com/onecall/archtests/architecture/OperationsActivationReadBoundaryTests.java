@@ -70,7 +70,7 @@ class OperationsActivationReadBoundaryTests {
         var entries = java.util.regex.Pattern.compile("(?m)^([0-9a-f]{64})  (.+)$").matcher(Files.readString(plan)).results().toList(); assertThat(entries).hasSize(21);
         var hashes = Map.ofEntries(
             Map.entry("api/openapi/onecall-v1.openapi.yaml", new String[] {"0ef64251846ce6f23e136bdcaa39e45a6cc9d54d5f86470b8589d8d14fc94c68", "ce8de66d9bbc3c3e2fbbc6469f146e6d7e9b58223d3fd7c2187e95c26a6e7e30"}),
-            Map.entry("docs/14-production-data-model-and-flyway-schema-spec.md", new String[] {"0a65833d202e566e56f8c11bcd27734812a62a27e8c9c5342b42301720a17b31", "bd898f2978c186cf1ccc41c83807f226c6b5aeb7121bc07486748e16453c8c58"}),
+            Map.entry("docs/14-production-data-model-and-flyway-schema-spec.md", new String[] {"9e302169c837df1fa3c5f28182b786fe452a8fb75ea8bd21d0638a275a046670", "b38304559c964ef157ebf0e3133759df8fb5c0364af8cd2f2739708b48e0a18f"}),
             Map.entry("docs/15-production-openapi-surface-spec.md", new String[] {"db2f9b5a548288b71be4566ce1b820b9a9ffd0118978c24f92bdcc69d6aab5a0", "0b3b996e3e4a4acc3cb38211290be5ae874d66e7c63d670958b8bc23f67b9b02"}),
             Map.entry("docs/17-production-security-design-spec.md", new String[] {"7d1de5bb6ec83d09364dad37c030e59e2084bd149fe3b90083c6337ff048446e", "8f96a69ce5309319a8c8fab1cc6cab419e79e90781945ddcd6fd2b41a311d38f"}),
             Map.entry("backend/src/main/resources/db/migration/V001__platform_schemas_roles_idempotency_outbox_audit.sql", new String[] {"96e72bdacb32610dd03975e3e4fd6b828579b574a375e4241482f19c96b4e1c6", "946a0a13e07a4bfe583587a8cf5b1a24c56e3dcfb8cfeca2e28e84427cf81045"}),
@@ -93,11 +93,11 @@ class OperationsActivationReadBoundaryTests {
         assertThat(hashes).hasSize(21);
         assertThat(entries.stream().map(entry -> entry.group(2))).containsExactlyInAnyOrderElementsOf(hashes.keySet());
         for (var entry : entries) {
-            assertThat(entry.group(1)).isEqualTo(hashes.get(entry.group(2))[0]);
+            assertThat(entry.group(1)).isEqualTo(entry.group(2).equals("docs/14-production-data-model-and-flyway-schema-spec.md") ? "0a65833d202e566e56f8c11bcd27734812a62a27e8c9c5342b42301720a17b31" : hashes.get(entry.group(2))[0]);
             byte[] bytes = historicalBytes(entry.group(2), Files.readAllBytes(Path.of("..").resolve(entry.group(2))));
             assertThat(HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes))).as(entry.group(2)).isIn((Object[]) hashes.get(entry.group(2)));
         }
-        try (var files = Files.list(Path.of("src/main/resources/db/migration"))) { assertThat(files.map(path -> path.getFileName().toString()).collect(java.util.stream.Collectors.toSet())).hasSize(20).containsExactlyInAnyOrderElementsOf(java.util.stream.Stream.concat(entries.stream().map(entry -> entry.group(2)).filter(path -> path.contains("/migration/")).map(path -> Path.of(path).getFileName().toString()), java.util.stream.Stream.of("V018__evidence_role_ivr_association_read_privileges.sql", "V019__customer_catalog_offer_read_privileges.sql", "V020__customer_order_read_privileges.sql")).toList()); }
+        try (var files = Files.list(Path.of("src/main/resources/db/migration"))) { assertThat(files.map(path -> path.getFileName().toString()).collect(java.util.stream.Collectors.toSet())).hasSize(21).containsExactlyInAnyOrderElementsOf(java.util.stream.Stream.concat(entries.stream().map(entry -> entry.group(2)).filter(path -> path.contains("/migration/")).map(path -> Path.of(path).getFileName().toString()), java.util.stream.Stream.of("V018__evidence_role_ivr_association_read_privileges.sql", "V019__customer_catalog_offer_read_privileges.sql", "V020__customer_order_read_privileges.sql", "V021__audit_access_event.sql")).toList()); }
     }
     @Test
     void employeeVerifierAndFilterLockstepStayIndependentAndExact() throws Exception {

@@ -96,7 +96,7 @@ class OperationsSubjectReadBoundaryTests {
             assertCurrentMigrationNames(paths.map(path -> path.getFileName().toString()).toList());
         }
         var expected = new java.util.ArrayList<>(CustomerCatalogOfferReadAclBoundaryTests.MIGRATIONS);
-        for (String name : java.util.List.of("V020__unexpected.sql", "V019__unexpected.sql")) {
+        for (String name : java.util.List.of("V021__unexpected.sql", "V020__unexpected.sql", "V019__unexpected.sql")) {
             var extra = new java.util.ArrayList<>(expected); extra.add(name);
             assertThatThrownBy(() -> assertCurrentMigrationNames(extra)).isInstanceOf(AssertionError.class);
         }

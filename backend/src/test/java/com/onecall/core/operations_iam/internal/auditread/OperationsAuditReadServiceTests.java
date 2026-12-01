@@ -20,12 +20,85 @@ import tools.jackson.databind.cfg.DateTimeFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 class OperationsAuditReadServiceTests {
+    private static final java.util.concurrent.atomic.AtomicLong TRACE_SEQUENCE = new java.util.concurrent.atomic.AtomicLong();
+    private static UUID nextTrace() { return new UUID(46, TRACE_SEQUENCE.incrementAndGet()); }
     private void fails(Runnable action, Code code) {
         assertThatThrownBy(action::run).isInstanceOfSatisfying(Failure.class, failure -> assertThat(failure.code()).isEqualTo(code));
     }
     private DefaultOperationsAuditReadService timed(OperationsAuditReadTestProviders graph, LongSupplier clock) {
         return new DefaultOperationsAuditReadService(graph.transaction, graph.dsl, graph.scope,
-                graph.beans.getBeanProvider(OperationsSubjectReadProperties.class), graph.beans.getBeanProvider(AuditReader.class), clock);
+                graph.beans.getBeanProvider(OperationsSubjectReadProperties.class), graph.beans.getBeanProvider(AuditReader.class), graph.beans.getBeanProvider(com.onecall.core.operations_iam.subjectread.OperationsAuditAccessEventPort.class), clock, () -> TIME);
+    }
+    @Test void successCommitsReadBeforeAppendingOneTraceBoundEvent() throws Exception {
+        var graph = new OperationsAuditReadTestProviders(); UUID trace = new UUID(46, 1);
+        var service = timed(graph, () -> 0L);
+        assertThat(service.list(graph.caller, raw(Map.of()), trace).items()).hasSize(1);
+        var order = inOrder(graph.connection, graph.accessEvents);
+        order.verify(graph.connection).commit();
+        order.verify(graph.accessEvents).append(new com.onecall.core.operations_iam.subjectread.OperationsAuditAccessEventPort.AccessEvent(
+                trace, TIME, "AUDIT_READ", "EMPLOYEE", EMPLOYEE, null));
+        verifyNoMoreInteractions(graph.accessEvents);
+    }
+    @Test void frozenDenialsAppendOnlyAfterReadRollback() throws Exception {
+        for (Code code : List.of(Code.UNAUTHENTICATED, Code.FORBIDDEN, Code.VALIDATION_FAILED, Code.CURSOR_INVALID, Code.CURSOR_FILTER_MISMATCH)) {
+            var graph = new OperationsAuditReadTestProviders(); UUID trace = nextTrace();
+            doThrow(new Failure(code)).when(graph.facts).fetchFacts(any(), anyInt());
+            fails(() -> timed(graph, () -> 0L).list(graph.caller, raw(Map.of()), trace), code);
+            var order = inOrder(graph.connection, graph.accessEvents);
+            order.verify(graph.connection).rollback();
+            order.verify(graph.accessEvents).append(new com.onecall.core.operations_iam.subjectread.OperationsAuditAccessEventPort.AccessEvent(
+                    trace, TIME, "AUDIT_READ_DENIED", code == Code.UNAUTHENTICATED ? "SERVICE" : "EMPLOYEE",
+                    code == Code.UNAUTHENTICATED ? null : EMPLOYEE, code.name()));
+            verifyNoMoreInteractions(graph.accessEvents);
+        }
+    }
+    @Test void unmappedDomainCodesFailClosedWithoutDenialEvents() throws Exception {
+        for (Code code : Code.values()) {
+            if (List.of(Code.UNAUTHENTICATED, Code.FORBIDDEN, Code.VALIDATION_FAILED, Code.CURSOR_INVALID,
+                    Code.CURSOR_FILTER_MISMATCH, Code.INTERNAL, Code.SERVICE_UNAVAILABLE).contains(code)) continue;
+            var graph = new OperationsAuditReadTestProviders();
+            doThrow(new Failure(code)).when(graph.facts).fetchFacts(any(), anyInt());
+            fails(() -> graph.service.list(graph.caller, raw(Map.of()), nextTrace()), code);
+            verifyNoInteractions(graph.accessEvents);
+        }
+    }
+    @Test void internalAndInfrastructureFailuresNeverAppend() throws Exception {
+        for (Code code : List.of(Code.INTERNAL, Code.SERVICE_UNAVAILABLE)) {
+            var graph = new OperationsAuditReadTestProviders();
+            doThrow(new Failure(code)).when(graph.facts).fetchFacts(any(), anyInt());
+            fails(() -> graph.service.list(graph.caller, raw(Map.of()), nextTrace()), code);
+            verifyNoInteractions(graph.accessEvents);
+        }
+    }
+    @Test void failedAppendOverridesBothPageAndMappedDenial() throws Exception {
+        for (boolean denial : List.of(false, true)) {
+            var graph = new OperationsAuditReadTestProviders();
+            if (denial) when(graph.employee.get("status", String.class)).thenReturn("DISABLED");
+            when(graph.accessEvents.append(any())).thenThrow(new IllegalStateException("PRIVATE"));
+            fails(() -> graph.service.list(graph.caller, raw(Map.of()), nextTrace()), Code.SERVICE_UNAVAILABLE);
+            verify(graph.accessEvents).append(any());
+        }
+    }
+    @Test void nullAppendResultAndMissingOrAmbiguousPortFailClosed() throws Exception {
+        var graph = new OperationsAuditReadTestProviders();
+        when(graph.accessEvents.append(any())).thenReturn(null);
+        fails(() -> graph.service.list(graph.caller, raw(Map.of()), nextTrace()), Code.SERVICE_UNAVAILABLE);
+        graph.beans.destroySingleton("accessEvents");
+        fails(() -> graph.service.list(graph.caller, raw(Map.of()), nextTrace()), Code.SERVICE_UNAVAILABLE);
+        graph.beans.registerSingleton("firstAccess", graph.accessEvents);
+        graph.beans.registerSingleton("secondAccess", mock(com.onecall.core.operations_iam.subjectread.OperationsAuditAccessEventPort.class));
+        clearInvocations(graph.accessEvents);
+        fails(() -> graph.service.list(graph.caller, raw(Map.of()), nextTrace()), Code.SERVICE_UNAVAILABLE);
+        verifyNoInteractions(graph.accessEvents);
+    }
+    @Test void readCommitOrCleanupFailureSuppressesAllEvents() throws Exception {
+        for (boolean cleanup : List.of(false, true)) {
+            var graph = new OperationsAuditReadTestProviders();
+            if (cleanup) doThrow(new Failure(Code.SERVICE_UNAVAILABLE)).when(graph.scope).exit();
+            else doThrow(new java.sql.SQLException("PRIVATE")).when(graph.connection).commit();
+            fails(() -> graph.service.list(graph.caller, raw(Map.of()), nextTrace()), Code.SERVICE_UNAVAILABLE);
+            verifyNoInteractions(graph.accessEvents);
+        }
     }
     private void keyset(OperationsAuditReadTestProviders graph, List<AuditFacts> rows) {
         when(graph.facts.fetchFacts(any(), anyInt())).thenAnswer(invocation -> {
@@ -42,20 +115,20 @@ class OperationsAuditReadServiceTests {
     @Test void authorityPrecedesParsingPropertiesAndOwners() throws Exception {
         var graph = new OperationsAuditReadTestProviders();
         when(graph.employee.get("status", String.class)).thenReturn("DISABLED");
-        fails(() -> graph.service.list(graph.caller, raw(Map.of("invalid", List.of("!")))), Code.FORBIDDEN);
+        fails(() -> graph.service.list(graph.caller, raw(Map.of("invalid", List.of("!"))), nextTrace()), Code.FORBIDDEN);
         verifyNoInteractions(graph.facts);
         when(graph.employee.get("role", String.class)).thenReturn("SUPPORT");
-        fails(() -> graph.service.list(graph.caller, raw(Map.of())), Code.SERVICE_UNAVAILABLE);
+        fails(() -> graph.service.list(graph.caller, raw(Map.of()), nextTrace()), Code.SERVICE_UNAVAILABLE);
         when(graph.employee.get("role", String.class)).thenReturn(null);
-        fails(() -> graph.service.list(graph.caller, raw(Map.of())), Code.SERVICE_UNAVAILABLE);
+        fails(() -> graph.service.list(graph.caller, raw(Map.of()), nextTrace()), Code.SERVICE_UNAVAILABLE);
         when(graph.dsl.fetchOne(anyString(), any(Object[].class))).thenReturn(null);
-        fails(() -> graph.service.list(graph.caller, raw(Map.of())), Code.UNAUTHENTICATED);
+        fails(() -> graph.service.list(graph.caller, raw(Map.of()), nextTrace()), Code.UNAUTHENTICATED);
     }
     @Test void activeAdminAndOpsUseCurrentRowAndExactProjection() throws Exception {
         var graph = new OperationsAuditReadTestProviders();
         for (String role : List.of("ADMIN", "OPS")) {
             when(graph.employee.get("role", String.class)).thenReturn(role);
-            var page = graph.service.list(graph.caller, raw(Map.of()));
+            var page = graph.service.list(graph.caller, raw(Map.of()), nextTrace());
             assertThat(page.items()).hasSize(1);
             var item = page.items().getFirst();
             assertThat(item.auditId()).isEqualTo(AUDIT);
@@ -78,12 +151,12 @@ class OperationsAuditReadServiceTests {
     @Test void emptyPageNeverResolvesOwnerAndMissingPropertiesUnavailable() throws Exception {
         var graph = new OperationsAuditReadTestProviders();
         when(graph.facts.fetchFacts(any(), anyInt())).thenReturn(List.of());
-        var page = graph.service.list(graph.caller, raw(Map.of()));
+        var page = graph.service.list(graph.caller, raw(Map.of()), nextTrace());
         assertThat(page.items()).isEmpty();
         assertThat(page.nextCursor()).isNull();
         assertThat(page.hasMore()).isFalse();
         graph.beans.destroySingleton("properties");
-        fails(() -> graph.service.list(graph.caller, raw(Map.of())), Code.SERVICE_UNAVAILABLE);
+        fails(() -> graph.service.list(graph.caller, raw(Map.of()), nextTrace()), Code.SERVICE_UNAVAILABLE);
     }
     @Test void projectionClassesProjectAsStoredIncludingSystemWithNonNullId() throws Exception {
         var graph = new OperationsAuditReadTestProviders();
@@ -94,7 +167,7 @@ class OperationsAuditReadServiceTests {
                 "SHARE_GRANT_CREATE", "EVIDENCE_SHARE_GRANT", new UUID(5, 6), null, null,
                 "{\"status\":\"ACTIVE\",\"revision\":1}", null);
         keyset(graph, List.of(fact(), row(new UUID(2, 4), TIME.minusSeconds(10), null, null), systemIdentified, accountNullExtras));
-        var page = graph.service.list(graph.caller, raw(Map.of()));
+        var page = graph.service.list(graph.caller, raw(Map.of()), nextTrace());
         assertThat(page.items()).hasSize(4);
         var absent = page.items().get(1);
         assertThat(absent.actorType()).isEqualTo("SYSTEM");
@@ -131,21 +204,21 @@ class OperationsAuditReadServiceTests {
                 new AuditFacts(AUDIT, Instant.parse("+10000-01-01T00:00:00Z"), "SYSTEM", null, "SEED_FACT", "SYSTEM", null, null, null, null, null),
                 new AuditFacts(AUDIT, Instant.parse("0000-01-01T00:00:00Z"), "SYSTEM", null, "SEED_FACT", "SYSTEM", null, null, null, null, null))) {
             when(graph.facts.fetchFacts(any(), anyInt())).thenReturn(List.of(bad));
-            fails(() -> graph.service.list(graph.caller, raw(Map.of())), Code.INTERNAL);
+            fails(() -> graph.service.list(graph.caller, raw(Map.of()), nextTrace()), Code.INTERNAL);
         }
         when(graph.facts.fetchFacts(any(), anyInt())).thenThrow(new org.jooq.exception.DataAccessException("PRIVATE"));
-        fails(() -> graph.service.list(graph.caller, raw(Map.of())), Code.SERVICE_UNAVAILABLE);
+        fails(() -> graph.service.list(graph.caller, raw(Map.of()), nextTrace()), Code.SERVICE_UNAVAILABLE);
     }
     @Test void sentinelOnlyDeterminesOrderingAndHasMore() throws Exception {
         var graph = new OperationsAuditReadTestProviders();
         var sentinel = row(new UUID(0, 1), TIME.minusSeconds(60), null, null);
         when(graph.facts.fetchFacts(any(), eq(2))).thenReturn(List.of(fact(), sentinel));
-        var page = graph.service.list(graph.caller, raw(Map.of("limit", List.of("1"))));
+        var page = graph.service.list(graph.caller, raw(Map.of("limit", List.of("1"))), nextTrace());
         assertThat(page.hasMore()).isTrue();
         assertThat(page.nextCursor()).isNotBlank();
         assertThat(page.items()).hasSize(1);
         when(graph.facts.fetchFacts(any(), eq(2))).thenReturn(List.of(sentinel, fact()));
-        fails(() -> graph.service.list(graph.caller, raw(Map.of("limit", List.of("1")))), Code.INTERNAL);
+        fails(() -> graph.service.list(graph.caller, raw(Map.of("limit", List.of("1"))), nextTrace()), Code.INTERNAL);
         for (AuditFacts malformed : List.of(
                 new AuditFacts(new UUID(0, 2), TIME.minusSeconds(60), "ROBOT", null, "SEED_FACT", "SYSTEM", null, null, null, null, null),
                 new AuditFacts(new UUID(0, 2), TIME.minusSeconds(60), "ACCOUNT", null, "SEED_FACT", "SYSTEM", null, null, null, null, null),
@@ -153,12 +226,12 @@ class OperationsAuditReadServiceTests {
                 new AuditFacts(new UUID(0, 2), TIME.minusSeconds(60).plusNanos(1), "SYSTEM", null, "SEED_FACT", "SYSTEM", null, null, null, null, null),
                 new AuditFacts(new UUID(0, 2), Instant.parse("0000-01-01T00:00:00Z"), "SYSTEM", null, "SEED_FACT", "SYSTEM", null, null, null, null, null))) {
             keyset(graph, List.of(fact(), malformed));
-            var tolerant = graph.service.list(graph.caller, raw(Map.of("limit", List.of("1"))));
+            var tolerant = graph.service.list(graph.caller, raw(Map.of("limit", List.of("1"))), nextTrace());
             assertThat(tolerant.items()).hasSize(1);
             assertThat(tolerant.items().getFirst().auditId()).isEqualTo(AUDIT);
             assertThat(tolerant.hasMore()).isTrue();
             assertThat(tolerant.nextCursor()).isNotBlank();
-            fails(() -> graph.service.list(graph.caller, raw(Map.of("limit", List.of("1"), "cursor", List.of(tolerant.nextCursor())))), Code.INTERNAL);
+            fails(() -> graph.service.list(graph.caller, raw(Map.of("limit", List.of("1"), "cursor", List.of(tolerant.nextCursor()))), nextTrace()), Code.INTERNAL);
         }
     }
     @Test void sameOccurredAtUuidTieBreakAndStrictOrderUseUnsignedFakeFacts() throws Exception {
@@ -166,14 +239,14 @@ class OperationsAuditReadServiceTests {
         var high = row(new UUID(-1L, -1L), TIME, null, null);
         var low = row(new UUID(0L, 1L), TIME, null, null);
         when(graph.facts.fetchFacts(any(), anyInt())).thenReturn(List.of(high, low));
-        assertThat(graph.service.list(graph.caller, raw(Map.of())).items()).hasSize(2);
+        assertThat(graph.service.list(graph.caller, raw(Map.of()), nextTrace()).items()).hasSize(2);
         when(graph.facts.fetchFacts(any(), anyInt())).thenReturn(List.of(low, high));
-        fails(() -> graph.service.list(graph.caller, raw(Map.of())), Code.INTERNAL);
+        fails(() -> graph.service.list(graph.caller, raw(Map.of()), nextTrace()), Code.INTERNAL);
         when(graph.facts.fetchFacts(any(), anyInt())).thenReturn(List.of(high, high));
-        fails(() -> graph.service.list(graph.caller, raw(Map.of())), Code.INTERNAL);
+        fails(() -> graph.service.list(graph.caller, raw(Map.of()), nextTrace()), Code.INTERNAL);
         var older = row(new UUID(-1L, -1L), TIME.minusSeconds(1), null, null);
         when(graph.facts.fetchFacts(any(), anyInt())).thenReturn(List.of(older, high));
-        fails(() -> graph.service.list(graph.caller, raw(Map.of())), Code.INTERNAL);
+        fails(() -> graph.service.list(graph.caller, raw(Map.of()), nextTrace()), Code.INTERNAL);
     }
     @Test void tailMatrixPinsNextCursorAndHasMoreForEmptyBelowEqualAndAboveLimit() throws Exception {
         var graph = new OperationsAuditReadTestProviders();
@@ -182,42 +255,42 @@ class OperationsAuditReadServiceTests {
         keyset(graph, rows);
         var empty = new OperationsAuditReadTestProviders();
         when(empty.facts.fetchFacts(any(), anyInt())).thenReturn(List.of());
-        var emptyPage = empty.service.list(empty.caller, raw(Map.of("limit", List.of("3"))));
+        var emptyPage = empty.service.list(empty.caller, raw(Map.of("limit", List.of("3"))), nextTrace());
         assertThat(emptyPage.items()).isEmpty(); assertThat(emptyPage.nextCursor()).isNull(); assertThat(emptyPage.hasMore()).isFalse();
-        var below = graph.service.list(graph.caller, raw(Map.of("limit", List.of("5"))));
+        var below = graph.service.list(graph.caller, raw(Map.of("limit", List.of("5"))), nextTrace());
         assertThat(below.items()).hasSize(4); assertThat(below.nextCursor()).isNull(); assertThat(below.hasMore()).isFalse();
-        var equal = graph.service.list(graph.caller, raw(Map.of("limit", List.of("4"))));
+        var equal = graph.service.list(graph.caller, raw(Map.of("limit", List.of("4"))), nextTrace());
         assertThat(equal.items()).hasSize(4); assertThat(equal.nextCursor()).isNull(); assertThat(equal.hasMore()).isFalse();
-        var above = graph.service.list(graph.caller, raw(Map.of("limit", List.of("3"))));
+        var above = graph.service.list(graph.caller, raw(Map.of("limit", List.of("3"))), nextTrace());
         assertThat(above.items()).hasSize(3); assertThat(above.nextCursor()).isNotNull(); assertThat(above.hasMore()).isTrue();
-        var tail = graph.service.list(graph.caller, raw(Map.of("limit", List.of("3"), "cursor", List.of(above.nextCursor()))));
+        var tail = graph.service.list(graph.caller, raw(Map.of("limit", List.of("3"), "cursor", List.of(above.nextCursor()))), nextTrace());
         assertThat(tail.items()).hasSize(1); assertThat(tail.nextCursor()).isNull(); assertThat(tail.hasMore()).isFalse();
         assertThat(tail.items().getFirst().auditId()).isEqualTo(new UUID(9, 1));
     }
     @Test void transactionCompletionAndRoleCleanupOverrideDomainOrSuccess() throws Exception {
         var graph = new OperationsAuditReadTestProviders();
         doThrow(new Failure(Code.SERVICE_UNAVAILABLE)).when(graph.scope).exit();
-        fails(() -> graph.service.list(graph.caller, raw(Map.of())), Code.SERVICE_UNAVAILABLE);
+        fails(() -> graph.service.list(graph.caller, raw(Map.of()), nextTrace()), Code.SERVICE_UNAVAILABLE);
         doNothing().when(graph.scope).exit();
         doThrow(new java.sql.SQLException("PRIVATE")).when(graph.connection).commit();
-        fails(() -> graph.service.list(graph.caller, raw(Map.of())), Code.SERVICE_UNAVAILABLE);
+        fails(() -> graph.service.list(graph.caller, raw(Map.of()), nextTrace()), Code.SERVICE_UNAVAILABLE);
     }
     @Test void ownerPortContractRejectionIsServiceUnavailableNotInternal() throws Exception {
         var graph = new OperationsAuditReadTestProviders();
         doThrow(new ContractRejectionException("Invalid audit query")).when(graph.facts).fetchFacts(any(), anyInt());
-        fails(() -> graph.service.list(graph.caller, raw(Map.of())), Code.SERVICE_UNAVAILABLE);
+        fails(() -> graph.service.list(graph.caller, raw(Map.of()), nextTrace()), Code.SERVICE_UNAVAILABLE);
         doThrow(new IllegalStateException(new ContractRejectionException("wrapped"))).when(graph.facts).fetchFacts(any(), anyInt());
-        fails(() -> graph.service.list(graph.caller, raw(Map.of())), Code.SERVICE_UNAVAILABLE);
+        fails(() -> graph.service.list(graph.caller, raw(Map.of()), nextTrace()), Code.SERVICE_UNAVAILABLE);
         doThrow(new com.onecall.core.operations_iam.subjectread.OperationsTrialPolicyReadPorts.ContractRejectionException("foreign port"))
                 .when(graph.facts).fetchFacts(any(), anyInt());
-        fails(() -> graph.service.list(graph.caller, raw(Map.of())), Code.INTERNAL);
+        fails(() -> graph.service.list(graph.caller, raw(Map.of()), nextTrace()), Code.INTERNAL);
     }
     @Test void nonPortIllegalArgumentFailuresRemainInternalNotServiceUnavailable() throws Exception {
         var graph = new OperationsAuditReadTestProviders();
         doThrow(new IllegalArgumentException("plain IllegalArgumentException")).when(graph.facts).fetchFacts(any(), anyInt());
-        fails(() -> graph.service.list(graph.caller, raw(Map.of())), Code.INTERNAL);
+        fails(() -> graph.service.list(graph.caller, raw(Map.of()), nextTrace()), Code.INTERNAL);
         doThrow(new IllegalStateException(new IllegalArgumentException("library defect"))).when(graph.facts).fetchFacts(any(), anyInt());
-        fails(() -> graph.service.list(graph.caller, raw(Map.of())), Code.INTERNAL);
+        fails(() -> graph.service.list(graph.caller, raw(Map.of()), nextTrace()), Code.INTERNAL);
     }
     @Test void budgetExhaustionAtEntryAuthorityFetchAndCompletionNeverEmitsPartialPage() throws Exception {
         for (String stage : List.of("entry", "authority", "parse", "preFetch", "fetch", "preReturn", "exit", "commit")) {
@@ -255,7 +328,7 @@ class OperationsAuditReadServiceTests {
                 case "authority" -> Map.of("limit", List.of("0"));
                 default -> Map.of();
             };
-            fails(() -> service.list(graph.caller, raw(query)), Code.SERVICE_UNAVAILABLE);
+            fails(() -> service.list(graph.caller, raw(query), nextTrace()), Code.SERVICE_UNAVAILABLE);
             verify(graph.scope).exit();
             if ("entry".equals(stage)) verify(graph.dsl, never()).fetchOne(anyString(), any(Object[].class));
             if (Set.of("entry", "authority", "parse", "preFetch").contains(stage)) verifyNoInteractions(graph.facts);
@@ -272,7 +345,7 @@ class OperationsAuditReadServiceTests {
         when(withinGraph.facts.fetchFacts(any(), anyInt())).thenAnswer(invocation -> {
             withinElapsed.set(4_999_999_999L); return List.of(fact());
         });
-        var page = within.list(withinGraph.caller, raw(Map.of()));
+        var page = within.list(withinGraph.caller, raw(Map.of()), nextTrace());
         assertThat(page.items()).hasSize(1);
         assertThat(page.hasMore()).isFalse();
         assertThat(page.nextCursor()).isNull();
@@ -283,7 +356,7 @@ class OperationsAuditReadServiceTests {
         when(exhaustedGraph.facts.fetchFacts(any(), anyInt())).thenAnswer(invocation -> {
             exhaustedElapsed.set(5_000_000_000L); return List.of(fact());
         });
-        fails(() -> exhausted.list(exhaustedGraph.caller, raw(Map.of())), Code.SERVICE_UNAVAILABLE);
+        fails(() -> exhausted.list(exhaustedGraph.caller, raw(Map.of()), nextTrace()), Code.SERVICE_UNAVAILABLE);
         verify(exhaustedGraph.connection).rollback();
         verify(exhaustedGraph.connection, never()).commit();
     }
@@ -309,7 +382,7 @@ class OperationsAuditReadServiceTests {
                 snapshotRow(9, null, null),
                 snapshotRow(10, "{\"status\":\"ACTIVE\",\"revision\":2,\"reasonCode\":\"X\"}", "{}"));
         keyset(graph, rows);
-        var page = graph.service.list(graph.caller, raw(Map.of("limit", List.of("10"))));
+        var page = graph.service.list(graph.caller, raw(Map.of("limit", List.of("10"))), nextTrace());
         assertThat(page.items()).hasSize(10);
         for (int index : List.of(0, 1, 2, 3, 4, 5, 6, 8)) {
             var item = page.items().get(index);
@@ -339,7 +412,7 @@ class OperationsAuditReadServiceTests {
                 snapshotRow(3, "{\"revision\":18446744073709551616}", "{\"revision\":2147483647}"),
                 snapshotRow(4, "{\"revision\":0}", null));
         keyset(graph, rows);
-        var page = graph.service.list(graph.caller, raw(Map.of("limit", List.of("4"))));
+        var page = graph.service.list(graph.caller, raw(Map.of("limit", List.of("4"))), nextTrace());
         assertThat(page.items()).hasSize(4);
         assertThat(page.items().get(0).beforeSnapshot()).isNull();
         assertThat(page.items().get(0).afterSnapshot()).isNull();

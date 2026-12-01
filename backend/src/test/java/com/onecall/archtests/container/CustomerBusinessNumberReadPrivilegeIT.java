@@ -44,7 +44,7 @@ class CustomerBusinessNumberReadPrivilegeIT {
     private void upgrade() { assertThat(current().migrate().migrationsExecuted).isEqualTo(1); current().validate(); }
     private void latest() {
         var latest = Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password).locations("classpath:db/migration").load();
-        assertThat(latest.migrate().migrationsExecuted).isEqualTo(5); latest.validate(); assertThat(latest.info().applied()).hasSize(20);
+        assertThat(latest.migrate().migrationsExecuted).isEqualTo(6); latest.validate(); assertThat(latest.info().applied()).hasSize(21);
     }
     private List<String> strings(Connection connection, String sql) throws SQLException {
         List<String> values = new ArrayList<>(); try (var statement = connection.createStatement(); var rows = statement.executeQuery(sql)) { while (rows.next()) values.add(rows.getString(1)); } return values;
@@ -156,7 +156,7 @@ class CustomerBusinessNumberReadPrivilegeIT {
             if (!currentPhase) approved.keySet().removeAll(Set.of("catalog_order.catalog_product", "catalog_order.catalog_version", "catalog_order.catalog_offer", "catalog_order.catalog_benefit_line"));
             else {
                 latest(); fixture.provision();
-                for (String tuple : CustomerOrderReadPrivilegesIT.current449Oracle()) {
+                for (String tuple : OperationsAuditAccessEventRoleLeastPrivilegeIT.current450Oracle()) {
                     String[] fields = tuple.split("\\|", -1);
                     if (fields[0].equals("customer_iam_role") && fields[1].equals("column")) {
                         var projected = new ArrayList<>(approved.getOrDefault(fields[2], List.of()));

@@ -29,7 +29,7 @@ class CustomerSubjectActivationsIT {
     }
     @Test
     void existingInactiveHeadAdvancesExactlyOneRevision() throws Exception {
-        fixture.sql("INSERT INTO activation_consent.service_activation(id,subject_id,status,revision) VALUES (?,?,'INACTIVE',7)", UUID.randomUUID(), fixture.subject); assertThat(fixture.accept("event").activationRevision()).isEqualTo(8); exact(List.of(1L, 1L, 1L, 1L, 1L, 1L, 2L, 0L));
+        fixture.sql("INSERT INTO activation_consent.service_activation(id,subject_id,status,revision,created_at,updated_at) VALUES (?,?,'INACTIVE',7,clock_timestamp() - interval '1 minute',clock_timestamp() - interval '1 minute')", UUID.randomUUID(), fixture.subject); assertThat(fixture.accept("event").activationRevision()).isEqualTo(8); exact(List.of(1L, 1L, 1L, 1L, 1L, 1L, 2L, 0L));
         fixture.reset(); fixture.sql("SELECT entitlement_metering.issue_first_trial(?,'FIRST-TRIAL',?,'IVR_CONFIRM','previous',?)", fixture.subject, fixture.policy, "c".repeat(64)); long outbox = fixture.count("platform.outbox_event");
         assertThat(fixture.accept("later").trialOutcome()).isEqualTo("ALREADY_GRANTED"); assertThat(fixture.count("platform.outbox_event") - outbox).isEqualTo(1); exact(List.of(1L, 1L, 1L, 1L, 1L, 1L, 2L, 0L));
     }

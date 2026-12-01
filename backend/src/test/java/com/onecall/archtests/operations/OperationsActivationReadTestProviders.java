@@ -78,7 +78,7 @@ public final class OperationsActivationReadTestProviders {
         controllers.add(new OperationsActivationReadController(beans.getBeanProvider(OperationsActivationReadService.class), problems));
         controllers.addAll(List.of(additionalControllers));
         return MockMvcBuilders.standaloneSetup(controllers.toArray())
-                .addFilters(new OperationsBoundaryFilter(new EmployeeBearerAuthenticator(beans.getBeanProvider(EmployeeSessionVerifier.class)), problems),
+                .addFilters(new OperationsBoundaryFilter(new EmployeeBearerAuthenticator(beans.getBeanProvider(EmployeeSessionVerifier.class)), problems, new org.springframework.beans.factory.support.DefaultListableBeanFactory().getBeanProvider(com.onecall.core.operations_iam.subjectread.OperationsAuditAccessEventPort.class)),
                         new CustomerBoundaryFilter(new CustomerBearerAuthenticator(beans.getBeanProvider(CustomerSessionVerifier.class)), new CustomerProblemWriter()))
                 .build();
     }

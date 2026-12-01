@@ -15,7 +15,8 @@ class CustomerOrderCreationBoundaryTests {
     static final List<String> PRODUCTION = List.of("customer_iam/internal/application/CustomerOrderCommandService.java", "customer_iam/internal/web/CustomerOrdersController.java", "customer_iam/internal/web/CustomerOrderJsonBinder.java", "customer_iam/internal/web/CustomerOrderDtos.java", "catalog_order/customerorder/package-info.java", "catalog_order/customerorder/CustomerOrderCreationService.java", "catalog_order/customerorder/OrderCreationException.java", "catalog_order/internal/customerorder/CustomerOrderConfiguration.java", "catalog_order/internal/customerorder/DefaultCustomerOrderCreationService.java", "catalog_order/internal/customerorder/CustomerOrderRepository.java", "catalog_order/internal/customerorder/JooqCustomerOrderRepository.java", "catalog_order/internal/customerorder/CustomerOrderSemantics.java", "activation_consent/purchaseconsent/package-info.java", "activation_consent/purchaseconsent/PurchaseConsentService.java", "activation_consent/internal/purchase/PurchaseConsentConfiguration.java", "activation_consent/internal/purchase/DefaultPurchaseConsentService.java", "activation_consent/internal/purchase/JooqPurchaseConsentRepository.java", "activation_consent/internal/purchase/PurchaseConsentSemantics.java");
     static final List<String> CURRENT_PRODUCTION = java.util.stream.Stream.concat(PRODUCTION.stream(), java.util.stream.Stream.of(
             "catalog_order/customerorder/CustomerOrderSnapshotReader.java",
-            "catalog_order/internal/customerorder/DefaultCustomerOrderSnapshotReader.java")).toList();
+            "catalog_order/internal/customerorder/DefaultCustomerOrderSnapshotReader.java",
+            "operations_audit/internal/operationsread/JooqOperationsAuditAccessEventAppender.java")).toList();
     static final Map<String, Set<String>> CUSTOMER_ADAPTER_FOREIGN_EXCEPTIONS = Map.of(
             "customer_iam/internal/web/CustomerBoundaryFilter.java", Set.of(),
             "customer_iam/internal/web/CustomerProblemWriter.java", Set.of(
@@ -85,7 +86,7 @@ class CustomerOrderCreationBoundaryTests {
     }
     @Test void frozenContractsMigrationsAndPa25RemainByteIdentical() throws Exception {
         new CustomerCatalogOfferReadAclBoundaryTests().frozenContractsAndV001ThroughV018RemainByteIdentical();
-        try (var migrations = Files.list(Path.of("src/main/resources/db/migration"))) { assertThat(migrations.count()).isEqualTo(20); }
+        try (var migrations = Files.list(Path.of("src/main/resources/db/migration"))) { assertThat(migrations.count()).isEqualTo(21); }
         var historical = Class.forName("com.onecall.archtests.container.CustomerCatalogOfferReadPrivilegesIT").getDeclaredMethod("historicalV019Pa25Script");
         historical.setAccessible(true);
         String pa25 = ((String) historical.invoke(null)).replace("\r\n", "\n");
@@ -95,9 +96,9 @@ class CustomerOrderCreationBoundaryTests {
         assertThat(graph()).doesNotContain("payment_order", "payment_event", "entitlement_grant", "entitlement_issuance", "trial_grant", "HttpClient", "RestClient", "WebClient", "@Scheduled", "java.net");
     }
     @Test void productionAndTestAllowlistIsExact() throws Exception {
-        assertThat(PRODUCTION).hasSize(18).doesNotHaveDuplicates(); assertThat(CURRENT_PRODUCTION).hasSize(20).doesNotHaveDuplicates(); for (String path : CURRENT_PRODUCTION) assertThat(MAIN.resolve(path)).isRegularFile();
+        assertThat(PRODUCTION).hasSize(18).doesNotHaveDuplicates(); assertThat(CURRENT_PRODUCTION).hasSize(21).doesNotHaveDuplicates(); for (String path : CURRENT_PRODUCTION) assertThat(MAIN.resolve(path)).isRegularFile();
         try (var production = Files.walk(Path.of("src/main/java")); var tests = Files.walk(Path.of("src/test/java"))) {
-            assertThat(production.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(357); assertThat(tests.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(250);
+            assertThat(production.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(359); assertThat(tests.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(253);
         }
         for (String directory : List.of("catalog_order/internal/customerorder", "activation_consent/internal/purchase", "catalog_order/customerorder", "activation_consent/purchaseconsent")) {
             try (var files = Files.list(MAIN.resolve(directory))) { assertThat(files.filter(Files::isRegularFile).map(path -> MAIN.relativize(path).toString().replace('\\', '/')).toList()).containsExactlyInAnyOrderElementsOf(CURRENT_PRODUCTION.stream().filter(path -> path.startsWith(directory + "/")).toList()); }
@@ -105,7 +106,7 @@ class CustomerOrderCreationBoundaryTests {
     }
     @Test void sourceCiPomAndXmlInventoryIsExact() throws Exception {
         new CustomerCatalogOfferReadAclBoundaryTests().sourceCiPomAndXmlIdentitiesMatchExactly();
-        String pom = Files.readString(Path.of("pom.xml")); assertThat(Pattern.compile("<include>\\*\\*/[^<]+IT.java</include>").matcher(pom).results().count()).isEqualTo(52);
+        String pom = Files.readString(Path.of("pom.xml")); assertThat(Pattern.compile("<include>\\*\\*/[^<]+IT.java</include>").matcher(pom).results().count()).isEqualTo(54);
         String ci = Files.readString(Path.of("../.github/workflows/ci.yml")); assertThat(ci).contains("pa41_start_totals == [1071, 701]", "pa41_start_line_scan_total == 1773", "method_totals == [1127, 738]", "line_scan_total == 1866");
     }
 }

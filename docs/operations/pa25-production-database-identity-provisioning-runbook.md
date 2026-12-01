@@ -135,6 +135,16 @@ pg_hba, credential custody, pool-drain and deployment prerequisites retain their
 Platform/Security/Operations owners.
 
 
+## PA46 Current Provisioning Boundary — 2026-11-30
+
+This section supersedes the PA42/PA45A numeric provisioning counts without rewriting their historical-in-place statements. Current provisioning requires exactly **21** successful migrations through V021 and **450** effective ACL tuples. Customer privileges remain **92**: seven schema USAGE plus 85 column SELECT grants.
+
+V021 adds exactly **+1** `operations_iam_role` routine EXECUTE versus PA42: `audit.append_access_event(uuid,timestamp with time zone,text,text,uuid,text,text)`. This is not a customer grant. The seven logins, 12 membership edges and eight Operations SET edges are unchanged; `audit_reader_role` remains SELECT-only on `audit.audit_fact` with no access-event table privilege. PUBLIC and runtime direct table access are revoked; default ACL safety remains empty.
+
+`JooqOperationsAuditAccessEventAppender` uses a dedicated guarded read-write transaction after the unchanged read-only audit transaction, on the same four-connection read pool and read feature flag. Successful pages (including empty pages) and the five frozen denials append one trace-identified, fingerprint-bound event; exact replay returns the same id and changed content conflicts. Exact-route authentication denials commit a SERVICE/null-actor event before the original 401. Any append failure suppresses the page/original denial and returns sanitized 503; flag-off credential probes also fail closed 503. Wrong routes/methods and infrastructure faults create no event. Access events never recursively append audit facts.
+
+Operator signal: `OPERATIONS_AUDIT_ACCESS_APPEND_FAILED` WARN contains only a fixed failure classification, never tokens, actor ids, trace content or SQL. Sequential pool borrowals can increase latency and fail closed under saturation; this is not a hard five-second HTTP SLA. Retention/purge belongs to Q13 Operations/Backend; capacity belongs to the growth/capacity unit; sustained unauthenticated probe amplification and starvation belong to Security + Operations; metric/alert integration belongs to observability/security-operations. No limiter, queue, second pool, retention implementation or production-readiness claim is added here.
+
 <!-- PA36 HISTORICAL BODY -->
 
 # PA25 PostgreSQL 16 runtime identity provisioning

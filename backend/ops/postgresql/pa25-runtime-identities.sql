@@ -3560,7 +3560,8 @@ DECLARE
   ["customer_iam_role","column","catalog_order.customer_order","closed_at","SELECT","catalog_order_owner",false],
   ["customer_iam_role","column","entitlement_metering.entitlement_issuance","order_id","SELECT","entitlement_metering_owner",false],
   ["customer_iam_role","column","entitlement_metering.entitlement_issuance","status","SELECT","entitlement_metering_owner",false],
-  ["customer_iam_role","schema","entitlement_metering","","USAGE","entitlement_metering_owner",false]
+  ["customer_iam_role","schema","entitlement_metering","","USAGE","entitlement_metering_owner",false],
+  ["operations_iam_role","routine","audit.append_access_event(uuid,timestamp with time zone,text,text,uuid,text,text)","","EXECUTE","audit_owner",false]
 ]$frozen$::jsonb;
     expected_owners jsonb := $owners${
   "platform": "platform_reliability_owner",
@@ -3691,7 +3692,8 @@ DECLARE
     -1794072022,
     "customer catalog offer read privileges"
   ],
-  ["020","V020__customer_order_read_privileges.sql",207560051,"customer order read privileges"]
+  ["020","V020__customer_order_read_privileges.sql",207560051,"customer order read privileges"],
+  ["021","V021__audit_access_event.sql",134234351,"audit access event"]
 ]$history$::jsonb;
     expected_routines jsonb := $routines${
   "platform.idempotency_begin": {
@@ -3719,6 +3721,12 @@ DECLARE
     ]
   },
   "audit.append_fact": {
+    "security": true,
+    "config": [
+      "search_path=audit, pg_temp"
+    ]
+  },
+  "audit.append_access_event": {
     "security": true,
     "config": [
       "search_path=audit, pg_temp"
@@ -4037,7 +4045,7 @@ BEGIN
             )
             SELECT 1 FROM ((SELECT * FROM expected EXCEPT SELECT * FROM actual)
                 UNION ALL (SELECT * FROM actual EXCEPT SELECT * FROM expected)) difference
-        ) OR (SELECT count(*) FROM public.flyway_schema_history) <> 20 THEN
+        ) OR (SELECT count(*) FROM public.flyway_schema_history) <> 21 THEN
             RAISE EXCEPTION 'rejected';
         END IF;
         failure_category := 'PA25_SETTINGS_REJECTED';
@@ -4132,8 +4140,8 @@ BEGIN
                 WHERE attrelid = to_regclass(item->>2) AND attname = item->>3 AND NOT attisdropped) ELSE 0 END,
             item->>4, to_regrole(item->>5)::oid, false)) INTO expected_resolved
         FROM jsonb_array_elements(expected_acls) item;
-        IF jsonb_array_length(expected_resolved) <> 449
-            OR (SELECT count(DISTINCT value) FROM jsonb_array_elements(expected_resolved)) <> 449 OR EXISTS (
+        IF jsonb_array_length(expected_resolved) <> 450
+            OR (SELECT count(DISTINCT value) FROM jsonb_array_elements(expected_resolved)) <> 450 OR EXISTS (
             SELECT 1 FROM jsonb_array_elements(expected_resolved) item WHERE item->>2 IS NULL OR item->>3 IS NULL OR item->>5 IS NULL
         ) THEN
             RAISE EXCEPTION 'rejected';
@@ -4163,7 +4171,7 @@ BEGIN
         SELECT jsonb_agg(jsonb_build_array(coalesce(grantee::regrole::text, 'public'), kind, oid, subid,
             privilege_type, grantor, is_grantable)) INTO actual_acls
         FROM expanded WHERE grantee = ANY(managed_oids) OR grantee = 0 OR grantor = ANY(boundary_oids);
-        IF jsonb_array_length(coalesce(actual_acls, '[]'::jsonb)) <> 449 OR EXISTS (
+        IF jsonb_array_length(coalesce(actual_acls, '[]'::jsonb)) <> 450 OR EXISTS (
             SELECT 1 FROM ((SELECT value FROM jsonb_array_elements(expected_resolved)
                     EXCEPT SELECT value FROM jsonb_array_elements(coalesce(actual_acls, '[]'::jsonb)))
                 UNION ALL (SELECT value FROM jsonb_array_elements(coalesce(actual_acls, '[]'::jsonb))

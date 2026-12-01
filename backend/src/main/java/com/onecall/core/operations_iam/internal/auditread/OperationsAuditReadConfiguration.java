@@ -3,6 +3,7 @@ package com.onecall.core.operations_iam.internal.auditread;
 import com.onecall.core.operations_iam.internal.subjectread.OperationsSubjectReadProperties;
 import com.onecall.core.operations_iam.subjectread.OperationsAuditReadPorts.AuditReader;
 import com.onecall.core.operations_iam.subjectread.OperationsAuditReadService;
+import com.onecall.core.operations_iam.subjectread.OperationsAuditAccessEventPort;
 import com.onecall.core.operations_iam.subjectread.OperationsReadContext;
 import org.jooq.DSLContext;
 import org.springframework.beans.factory.ObjectProvider;
@@ -25,7 +26,8 @@ public class OperationsAuditReadConfiguration {
             @Qualifier("operationsSubjectReadTransactionTemplate") TransactionTemplate transaction,
             @Qualifier("operationsSubjectReadDsl") DSLContext dsl,
             @Qualifier("operationsSubjectReadContext") OperationsReadContext context,
-            ObjectProvider<OperationsSubjectReadProperties> properties, ObjectProvider<AuditReader> facts) {
-        return new DefaultOperationsAuditReadService(transaction, dsl, context, properties, facts);
+            ObjectProvider<OperationsSubjectReadProperties> properties, ObjectProvider<AuditReader> facts,
+            ObjectProvider<OperationsAuditAccessEventPort> accessEvents) {
+        return new DefaultOperationsAuditReadService(transaction, dsl, context, properties, facts, accessEvents);
     }
 }

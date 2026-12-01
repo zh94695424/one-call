@@ -70,7 +70,7 @@ class CustomerSubjectClaimBoundaryTests {
         assertThat(paths).hasSize(20); assertThat(paths.stream().filter(path -> path.contains("/migration/"))).hasSize(17);
         try (var migrations = Files.list(Path.of("src/main/resources/db/migration"))) {
             assertThat(migrations.filter(Files::isRegularFile).map(path -> "backend/" + path.toString().replace('\\','/')))
-                    .containsExactlyInAnyOrderElementsOf(java.util.stream.Stream.concat(paths.stream().filter(path -> path.contains("/migration/")), java.util.stream.Stream.of("backend/src/main/resources/db/migration/V018__evidence_role_ivr_association_read_privileges.sql", "backend/src/main/resources/db/migration/V019__customer_catalog_offer_read_privileges.sql", "backend/src/main/resources/db/migration/V020__customer_order_read_privileges.sql")).toList());
+                    .containsExactlyInAnyOrderElementsOf(java.util.stream.Stream.concat(paths.stream().filter(path -> path.contains("/migration/")), java.util.stream.Stream.of("backend/src/main/resources/db/migration/V018__evidence_role_ivr_association_read_privileges.sql", "backend/src/main/resources/db/migration/V019__customer_catalog_offer_read_privileges.sql", "backend/src/main/resources/db/migration/V020__customer_order_read_privileges.sql", "backend/src/main/resources/db/migration/V021__audit_access_event.sql")).toList());
         }
         try (var files = Files.walk(OWNER.resolve("internal/claim"))) {
             for (var path : files.filter(Files::isRegularFile).toList()) assertThat(source(path)).doesNotContain("javax.crypto", "KmsClient", "SmsClient", "HttpClient", "@Profile(\"test\")");
@@ -78,7 +78,7 @@ class CustomerSubjectClaimBoundaryTests {
     }
     private static final String FROZEN = """
 api/openapi/onecall-v1.openapi.yaml 0ef64251846ce6f23e136bdcaa39e45a6cc9d54d5f86470b8589d8d14fc94c68 ce8de66d9bbc3c3e2fbbc6469f146e6d7e9b58223d3fd7c2187e95c26a6e7e30
-docs/14-production-data-model-and-flyway-schema-spec.md 0a65833d202e566e56f8c11bcd27734812a62a27e8c9c5342b42301720a17b31 bd898f2978c186cf1ccc41c83807f226c6b5aeb7121bc07486748e16453c8c58
+docs/14-production-data-model-and-flyway-schema-spec.md 9e302169c837df1fa3c5f28182b786fe452a8fb75ea8bd21d0638a275a046670 b38304559c964ef157ebf0e3133759df8fb5c0364af8cd2f2739708b48e0a18f
 docs/15-production-openapi-surface-spec.md db2f9b5a548288b71be4566ce1b820b9a9ffd0118978c24f92bdcc69d6aab5a0 0b3b996e3e4a4acc3cb38211290be5ae874d66e7c63d670958b8bc23f67b9b02
 backend/src/main/resources/db/migration/V001__platform_schemas_roles_idempotency_outbox_audit.sql 96e72bdacb32610dd03975e3e4fd6b828579b574a375e4241482f19c96b4e1c6 946a0a13e07a4bfe583587a8cf5b1a24c56e3dcfb8cfeca2e28e84427cf81045
 backend/src/main/resources/db/migration/V002__identity_organization_and_employee.sql 4cf2b66d5ad7870272102c90868a0d9ecbcf9e620ec1bd7ea26dec9541f66505 534a0a06c9520856ef555275100e8b8a194de80556b336f6ed4c984c3d9795d5

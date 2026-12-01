@@ -133,7 +133,7 @@ final class CustomerSubjectActivationFixture implements AutoCloseable {
                 statement.setObject(1, subject); try (var row = statement.executeQuery()) { assertThat(row.next()).isTrue(); activation = row.getObject(1, UUID.class); revision = row.getInt(2); status = row.getString(3); }
             }
             int next = revision + 1;
-            execute(connection, "UPDATE activation_consent.service_activation SET status=?,revision=?,updated_at=clock_timestamp() WHERE id=?", destination, next, activation);
+            execute(connection, "UPDATE activation_consent.service_activation SET status=?,revision=?,updated_at=greatest(clock_timestamp(), updated_at + interval '1 microsecond') WHERE id=?", destination, next, activation);
             execute(connection, "INSERT INTO activation_consent.service_activation_transition(id,activation_id,subject_id,from_status,to_status,from_revision,to_revision,source_channel,source_action_domain,source_action_event_id,status_event_domain,status_event_id,request_fingerprint,actor_employee_id,reason_code) VALUES (?,?,?,?,?,?,?,'OPERATIONS','OPERATIONS',?,'ACTIVATION_STATUS',?,?,?,'FIXTURE_OPERATION')", UUID.randomUUID(), activation, subject, status, destination, revision, next, UUID.randomUUID().toString(), ActivationSemantics.statusEvent(activation, next), "d".repeat(64), employee);
             connection.commit();
         }

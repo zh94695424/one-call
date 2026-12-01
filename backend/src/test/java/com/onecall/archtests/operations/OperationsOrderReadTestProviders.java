@@ -73,7 +73,7 @@ public final class OperationsOrderReadTestProviders {
         beans.registerSingleton("verifier", sessions);
         var problems = new OperationsProblemWriter();
         mvc = MockMvcBuilders.standaloneSetup(new OperationsOrderReadController(beans.getBeanProvider(OperationsOrderReadService.class), problems))
-                .addFilters(new OperationsBoundaryFilter(new EmployeeBearerAuthenticator(beans.getBeanProvider(EmployeeSessionVerifier.class)), problems),
+                .addFilters(new OperationsBoundaryFilter(new EmployeeBearerAuthenticator(beans.getBeanProvider(EmployeeSessionVerifier.class)), problems, new org.springframework.beans.factory.support.DefaultListableBeanFactory().getBeanProvider(com.onecall.core.operations_iam.subjectread.OperationsAuditAccessEventPort.class)),
                         new CustomerBoundaryFilter(new CustomerBearerAuthenticator(beans.getBeanProvider(CustomerSessionVerifier.class)), new CustomerProblemWriter())).build();
     }
     public static OperationsSubjectReadProperties properties() {

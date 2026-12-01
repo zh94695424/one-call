@@ -36,6 +36,7 @@ public final class OperationsAuditReadTestProviders {
     public static final String VALID_BEFORE = "{\"status\":\"ACTIVE\",\"revision\":3,\"reasonCode\":\"ABUSE_REPORT\"}";
     public static final String VALID_AFTER = "{\"status\":\"SUSPENDED\",\"revision\":4,\"reasonCode\":\"ABUSE_REPORT\"}";
     public final DefaultListableBeanFactory beans = new DefaultListableBeanFactory();
+    public final com.onecall.core.operations_iam.subjectread.OperationsAuditAccessEventPort accessEvents = mock(com.onecall.core.operations_iam.subjectread.OperationsAuditAccessEventPort.class);
     public final AuditReader facts = mock(AuditReader.class);
     public final DSLContext dsl = mock(DSLContext.class);
     public final Record employee = mock(Record.class);
@@ -63,16 +64,18 @@ public final class OperationsAuditReadTestProviders {
         when(dsl.fetchOne(anyString(), any(Object[].class))).thenReturn(employee);
         when(facts.fetchFacts(any(), anyInt())).thenReturn(List.of(fact()));
         beans.registerSingleton("facts", facts);
+        when(accessEvents.append(any())).thenReturn(UUID.randomUUID());
+        beans.registerSingleton("accessEvents", accessEvents);
         beans.registerSingleton("properties", properties());
         service = new DefaultOperationsAuditReadService(transaction, dsl, scope,
-                beans.getBeanProvider(OperationsSubjectReadProperties.class), beans.getBeanProvider(AuditReader.class));
+                beans.getBeanProvider(OperationsSubjectReadProperties.class), beans.getBeanProvider(AuditReader.class), beans.getBeanProvider(com.onecall.core.operations_iam.subjectread.OperationsAuditAccessEventPort.class));
         beans.registerSingleton("service", service);
         sessions.sessions.put("valid", new VerifiedEmployeeSession(EMPLOYEE, EmployeeBearerAuthenticator.AUDIENCE));
         sessions.sessions.put("wrong", new VerifiedEmployeeSession(EMPLOYEE, "customer"));
         beans.registerSingleton("verifier", sessions);
         var problems = new OperationsProblemWriter();
         mvc = MockMvcBuilders.standaloneSetup(new OperationsAuditReadController(beans.getBeanProvider(OperationsAuditReadService.class), problems))
-                .addFilters(new OperationsBoundaryFilter(new EmployeeBearerAuthenticator(beans.getBeanProvider(EmployeeSessionVerifier.class)), problems),
+                .addFilters(new OperationsBoundaryFilter(new EmployeeBearerAuthenticator(beans.getBeanProvider(EmployeeSessionVerifier.class)), problems, beans.getBeanProvider(com.onecall.core.operations_iam.subjectread.OperationsAuditAccessEventPort.class)),
                         new CustomerBoundaryFilter(new CustomerBearerAuthenticator(beans.getBeanProvider(CustomerSessionVerifier.class)), new CustomerProblemWriter())).build();
     }
     public static OperationsSubjectReadProperties properties() {

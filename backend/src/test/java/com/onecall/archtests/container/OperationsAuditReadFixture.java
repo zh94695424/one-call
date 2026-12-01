@@ -95,7 +95,8 @@ final class OperationsAuditReadFixture implements AutoCloseable {
             }
         }
     }
-    void start() throws Exception {
+    void start() throws Exception { start(true); }
+    void start(boolean enabled) throws Exception {
         try {
             base.start(null);
             try (var connection = admin()) {
@@ -104,7 +105,7 @@ final class OperationsAuditReadFixture implements AutoCloseable {
             }
             var settings = new HashMap<String, Object>();
             String prefix = "onecall.operations-subject-read.";
-            settings.put(prefix + "enabled", "true");
+            settings.put(prefix + "enabled", Boolean.toString(enabled));
             settings.put(prefix + "datasource.url", base.url);
             settings.put(prefix + "datasource.username", login);
             settings.put(prefix + "datasource.password", base.password);
@@ -126,6 +127,9 @@ final class OperationsAuditReadFixture implements AutoCloseable {
                     .initializers(application -> application.getEnvironment().getPropertySources().addFirst(new MapPropertySource("pa45-fixture", settings)))
                     .run("--server.port=0", "--spring.main.banner-mode=off");
             port = ((ServletWebServerApplicationContext) context).getWebServer().getPort();
+            sessions = context.getBean(SyntheticEmployeeSessions.class);
+            witness = context.getBean(ErrorWitness.class);
+            if (!enabled) return;
             auditService = context.getBean(OperationsAuditReadService.class);
             dsl = context.getBean("operationsSubjectReadDsl", DSLContext.class);
             scope = context.getBean("operationsSubjectReadContext", OperationsReadContext.class);
@@ -258,17 +262,52 @@ final class OperationsAuditReadFixture implements AutoCloseable {
             assertThat(Integer.parseInt(OperationsIvrSessionReadFixture.one(connection, "SELECT count(*) FROM audit.audit_fact"))).isEqualTo(expected);
         }
     }
-    String inventory() throws Exception {
+    Map<String, String> tableDigests() throws Exception {
         try (var connection = admin()) {
             var names = new ArrayList<String>();
             try (var statement = connection.createStatement(); var rows = statement.executeQuery(
                     "SELECT quote_ident(n.nspname)||'.'||quote_ident(c.relname) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE c.relkind='r' AND n.nspname NOT IN ('pg_catalog','information_schema') AND n.nspname !~ '^pg_toast' ORDER BY 1")) {
                 while (rows.next()) names.add(rows.getString(1));
             }
-            var result = new StringBuilder();
-            for (String table : names) result.append(table).append(':').append(OperationsIvrSessionReadFixture.one(connection,
-                    "SELECT coalesce(md5(string_agg(row_to_json(facts)::text,E'\\n' ORDER BY row_to_json(facts)::text)),'EMPTY') FROM " + table + " facts")).append('\n');
-            return result.toString();
+            var result = new TreeMap<String, String>();
+            for (String table : names) result.put(table, OperationsIvrSessionReadFixture.one(connection,
+                    "SELECT coalesce(md5(string_agg(row_to_json(facts)::text,E'\\n' ORDER BY row_to_json(facts)::text)),'EMPTY') FROM " + table + " facts"));
+            return Collections.unmodifiableMap(result);
+        }
+    }
+    static Set<String> changedTables(Map<String, String> before, Map<String, String> after) {
+        var names = new TreeSet<>(before.keySet()); names.addAll(after.keySet());
+        names.removeIf(name -> before.containsKey(name) == after.containsKey(name) && Objects.equals(before.get(name), after.get(name)));
+        return names;
+    }
+    String inventory() throws Exception { return inventory(Set.of()); }
+    String inventory(Set<String> excluded) throws Exception {
+        var result = new StringBuilder();
+        tableDigests().forEach((table, digest) -> {
+            if (!excluded.contains(table)) result.append(table).append(':').append(digest).append('\n');
+        });
+        return result.toString();
+    }
+    Set<UUID> accessEventTraces() throws Exception {
+        try (var connection = admin(); var statement = connection.createStatement(); var rows = statement.executeQuery("SELECT trace_id FROM audit.audit_access_event")) {
+            var result = new TreeSet<UUID>(); while (rows.next()) assertThat(result.add(rows.getObject(1, UUID.class))).isTrue();
+            return result;
+        }
+    }
+    List<Map<String, String>> accessEvents(UUID trace) throws Exception {
+        try (var connection = admin(); var statement = connection.prepareStatement(
+                "SELECT * FROM audit.audit_access_event WHERE trace_id=? ORDER BY id")) {
+            statement.setObject(1, trace);
+            try (var rows = statement.executeQuery()) {
+                var events = new ArrayList<Map<String, String>>();
+                while (rows.next()) {
+                    var event = new TreeMap<String, String>();
+                    for (int index = 1; index <= rows.getMetaData().getColumnCount(); index++)
+                        event.put(rows.getMetaData().getColumnName(index), rows.getString(index));
+                    events.add(Collections.unmodifiableMap(event));
+                }
+                return List.copyOf(events);
+            }
         }
     }
     String securityInventory() throws Exception {

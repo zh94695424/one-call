@@ -20,7 +20,9 @@ class OperationsAuditReadBoundaryTests {
             "operations_iam/internal/auditread/DefaultOperationsAuditReadService.java",
             "operations_iam/internal/auditread/OperationsAuditReadConfiguration.java",
             "operations_iam/internal/web/OperationsAuditReadController.java",
-            "operations_audit/internal/operationsread/JooqOperationsAuditReader.java");
+            "operations_audit/internal/operationsread/JooqOperationsAuditReader.java",
+            "operations_audit/internal/operationsread/JooqOperationsAuditAccessEventAppender.java",
+            "operations_iam/subjectread/OperationsAuditAccessEventPort.java");
 
     private static Path backendRoot() {
         for (Path current = Path.of("").toAbsolutePath(); current != null; current = current.getParent()) {
@@ -62,7 +64,7 @@ class OperationsAuditReadBoundaryTests {
                 .doesNotContain("@Bean", "JOIN", "COUNT(");
         String service = source("operations_iam/internal/auditread/DefaultOperationsAuditReadService.java");
         assertThat(service).contains("EMPLOYEE_ROLES = Set.of(\"ADMIN\", \"OPS\")", "canConvertToInt()");
-        assertThat(service.split(Pattern.quote("budget(deadline)"), -1)).as("seven 5-second budget checkpoints").hasSize(8);
+        assertThat(service.split(Pattern.quote("budget(deadline)"), -1)).as("eight 5-second budget checkpoints").hasSize(9);
         assertThat(service.split(Pattern.quote("5_000_000_000L"), -1)).hasSize(2);
         assertThat(service.split(Pattern.quote("OperationsAuditReadRequest.emptyFilterDigest()"), -1)).hasSize(3);
         assertThat(service).doesNotContain("EMPTY_FILTER_DIGEST");
@@ -165,7 +167,7 @@ class OperationsAuditReadBoundaryTests {
         assertThat(source("operations_audit/package-info.java")).contains("operations_iam::operations-subject-read");
         assertThat(source("operations_iam/subjectread/package-info.java")).contains("operations-subject-read");
         try (var resources = Files.walk(BACKEND.resolve("src/main/resources"))) {
-            assertThat(resources.filter(Files::isRegularFile).count()).isEqualTo(23);
+            assertThat(resources.filter(Files::isRegularFile).count()).isEqualTo(24);
         }
         String configuration = source("operations_iam/internal/auditread/OperationsAuditReadConfiguration.java");
         assertThat(configuration).contains("operationsSubjectReadTransactionTemplate", "operationsSubjectReadDsl", "operationsSubjectReadContext",

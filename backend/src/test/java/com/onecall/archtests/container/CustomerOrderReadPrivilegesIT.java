@@ -68,9 +68,56 @@ public class CustomerOrderReadPrivilegesIT {
     void upgrade() {
         var flyway = Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password)
                 .locations("classpath:db/migration").load();
-        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(1);
+        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(2);
         flyway.validate();
         assertThat(flyway.migrate().migrationsExecuted).isZero();
+    }
+    void upgradeToV020() throws Exception {
+        var flyway = Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password)
+                .locations("classpath:db/migration").target("020").load();
+        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(1);
+        flyway.validate(); assertThat(flyway.migrate().migrationsExecuted).isZero();
+        try (var connection = fixture.admin()) {
+            assertV020History(connection); assertThat(acls(connection)).isEqualTo(current449Oracle());
+        }
+    }
+    void assertV020History(Connection connection) throws Exception {
+        assertThat(one(connection, "SELECT count(*) FROM flyway_schema_history WHERE success")).isEqualTo("20");
+        assertThat(one(connection, "SELECT string_agg(version,',' ORDER BY installed_rank) FROM flyway_schema_history WHERE success"))
+                .isEqualTo(java.util.stream.IntStream.rangeClosed(1, 20).mapToObj(version -> "%03d".formatted(version)).collect(java.util.stream.Collectors.joining(",")));
+        assertThat(one(connection, "SELECT count(*) FROM flyway_schema_history WHERE version='021'")).isEqualTo("0");
+    }
+    void assertV020CompleteReplayIsNoOp() throws Exception {
+        try (var connection = fixture.admin()) {
+            assertV020History(connection); assertThat(acls(connection)).isEqualTo(current449Oracle());
+            String before = snapshot(connection);
+            connection.setAutoCommit(false);
+            try { execute(connection, Files.readString(SCRIPT)); connection.commit(); }
+            finally { connection.rollback(); }
+            assertThat(snapshot(connection)).isEqualTo(before);
+            assertThat(one(connection, "SELECT current_user||'|'||session_user")).isEqualTo("fixture_admin|fixture_admin");
+        }
+    }
+    void rejectsAtV020(String mutation, String category) throws Exception {
+        assertV020CompleteReplayIsNoOp(); rejects(mutation, category); assertV020CompleteReplayIsNoOp();
+    }
+    @Test void v021HasOnlyExactOneTupleDelta() throws Exception {
+        fixture.close(); fixture = new CustomerBusinessNumbersFixture(); fixture.start("020");
+        try (var connection = fixture.admin()) { assertV020History(connection); assertThat(acls(connection)).isEqualTo(current449Oracle()); }
+        var flyway = Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password).locations("classpath:db/migration").load();
+        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(1); flyway.validate(); assertThat(flyway.migrate().migrationsExecuted).isZero();
+        try (var connection = fixture.admin()) {
+            var current = acls(connection); assertThat(current).isEqualTo(OperationsAuditAccessEventRoleLeastPrivilegeIT.current450Oracle());
+            var delta = new TreeSet<>(current); delta.removeAll(current449Oracle()); assertThat(delta).containsExactly(OperationsAuditAccessEventRoleLeastPrivilegeIT.TUPLE);
+            var reverse = new TreeSet<>(current449Oracle()); reverse.removeAll(current); assertThat(reverse).isEmpty();
+            assertThat(one(connection, "SELECT count(*) FROM flyway_schema_history WHERE success")).isEqualTo("21");
+            assertThat(one(connection, "SELECT string_agg(version,',' ORDER BY installed_rank) FROM flyway_schema_history WHERE success"))
+                    .isEqualTo(java.util.stream.IntStream.rangeClosed(1, 21).mapToObj(version -> "%03d".formatted(version)).collect(java.util.stream.Collectors.joining(",")));
+            for (String version : List.of("020", "021")) assertThat(one(connection, "SELECT count(*) FROM flyway_schema_history WHERE version='" + version + "'")).isEqualTo("1");
+            assertThat(one(connection, "SELECT count(*) FROM audit.audit_access_event")).isEqualTo("0");
+        }
+        String before = fixture.businessSnapshot(); fixture.provision(); assertThat(fixture.businessSnapshot()).isEqualTo(before);
+        try (var connection = fixture.admin()) { assertThat(acls(connection)).isEqualTo(OperationsAuditAccessEventRoleLeastPrivilegeIT.current450Oracle()); }
     }
     void historicalProvision() throws Exception {
         fixture.postgres.copyFileToContainer(Transferable.of(CustomerCatalogOfferReadPrivilegesIT.historicalV019Pa25Script()
@@ -87,23 +134,24 @@ public class CustomerOrderReadPrivilegesIT {
                     failure -> assertThat(failure.getSQLState()).isEqualTo("42501"));
         } finally { connection.rollback(savepoint); }
     }
-    @Test void freshAndV019UpgradeReachTwentyMigrationsAnd449Tuples() throws Exception {
+    @Test void freshAndV019UpgradeReachTwentyOneMigrationsAnd450Tuples() throws Exception {
         try (var connection = fixture.admin()) { assertThat(acls(connection)).isEqualTo(CustomerCatalogOfferReadPrivilegesIT.current432Oracle()); }
         upgrade();
         try (var connection = fixture.admin()) {
             Set<String> complete = acls(connection);
-            assertThat(complete).isEqualTo(current449Oracle());
+            assertThat(complete).isEqualTo(OperationsAuditAccessEventRoleLeastPrivilegeIT.current450Oracle());
             complete.removeAll(CustomerCatalogOfferReadPrivilegesIT.current432Oracle());
-            assertThat(complete).isEqualTo(orderReadDeltaOracle());
-            assertThat(one(connection, "SELECT count(*) FROM flyway_schema_history WHERE success")).isEqualTo("20");
+            var expectedDelta = new TreeSet<>(orderReadDeltaOracle()); expectedDelta.add(OperationsAuditAccessEventRoleLeastPrivilegeIT.TUPLE);
+            assertThat(complete).isEqualTo(expectedDelta);
+            assertThat(one(connection, "SELECT count(*) FROM flyway_schema_history WHERE success")).isEqualTo("21");
             assertThat(one(connection, "SELECT count(*) FROM flyway_schema_history WHERE version='020'")).isEqualTo("1");
         }
         fixture.close(); fixture = new CustomerBusinessNumbersFixture(); fixture.start(null);
-        try (var connection = fixture.admin()) { assertThat(acls(connection)).isEqualTo(current449Oracle()); }
+        try (var connection = fixture.admin()) { assertThat(acls(connection)).isEqualTo(OperationsAuditAccessEventRoleLeastPrivilegeIT.current450Oracle()); }
     }
     @Test void v020HasOnlyExactSeventeenTupleDelta() throws Exception {
         historicalProvision(); upgrade(); fixture.provision();
-        try (var connection = fixture.admin()) { assertThat(acls(connection)).isEqualTo(current449Oracle()); }
+        try (var connection = fixture.admin()) { assertThat(acls(connection)).isEqualTo(OperationsAuditAccessEventRoleLeastPrivilegeIT.current450Oracle()); }
         CustomerCatalogOfferReadPrivilegesIT.historicalV018Pa25Script();
         String current = Files.readString(Path.of("ops/postgresql/pa25-runtime-identities.sql"));
         String historical = CustomerCatalogOfferReadPrivilegesIT.historicalV019Pa25Script();
@@ -115,7 +163,7 @@ public class CustomerOrderReadPrivilegesIT {
         var oldTuples = new java.util.ArrayList<tools.jackson.databind.JsonNode>();
         mapper.readTree(current.substring(currentStart, current.indexOf(marker, currentStart))).forEach(currentTuples::add);
         mapper.readTree(historical.substring(historicalStart, historical.indexOf(marker, historicalStart))).forEach(oldTuples::add);
-        assertThat(currentTuples).hasSize(449);
+        assertThat(currentTuples).hasSize(450);
         assertThat(oldTuples).hasSize(432);
         assertThat(currentTuples.subList(0, 432)).isEqualTo(oldTuples);
     }
@@ -131,9 +179,12 @@ public class CustomerOrderReadPrivilegesIT {
             assertThat(one(connection, "SELECT current_user||'|'||session_user")).isEqualTo("fixture_admin|fixture_admin");
             assertThat(one(connection, "SELECT count(*) FROM flyway_schema_history")).isEqualTo("19");
         }
-        upgrade();
+        upgradeToV020();
         try (var connection = fixture.admin()) {
+            String before = snapshot(connection);
             connection.setAutoCommit(false); execute(connection, Files.readString(SCRIPT)); connection.commit();
+            assertThat(snapshot(connection)).isEqualTo(before);
+            assertV020History(connection);
             assertThat(acls(connection)).isEqualTo(current449Oracle());
         }
         assertThat(fixture.businessSnapshot()).isEqualTo(business);
@@ -176,7 +227,7 @@ public class CustomerOrderReadPrivilegesIT {
                               AND acl.grantee = 0
                               AND acl.privilege_type = 'SELECT'
                         )""")).isEqualTo("f");
-                assertThat(acls(admin)).isEqualTo(current449Oracle());
+                assertThat(acls(admin)).isEqualTo(OperationsAuditAccessEventRoleLeastPrivilegeIT.current450Oracle());
             }
             connection.commit();
             assertThat(one(connection, "SELECT current_user||'|'||session_user")).isEqualTo("pa27_customer|pa27_customer");
@@ -239,13 +290,13 @@ public class CustomerOrderReadPrivilegesIT {
         rejects("INSERT INTO pg_shdepend(dbid,classid,objid,objsubid,refclassid,refobjid,deptype) SELECT oid,'pg_class'::regclass,'catalog_order.customer_order'::regclass,0,'pg_authid'::regclass,'customer_iam_role'::regrole,'o' FROM pg_database WHERE datname=current_database()", "DEPENDENCY");
     }
     @Test void completedHistoryCannotRepairMissingGrantsOrAcceptInvalidSelfRows() throws Exception {
-        upgrade();
-        rejects("REVOKE SELECT(id,order_no,channel,catalog_version_id,catalog_offer_id,purchase_consent_id,amount_cents,currency,payment_status,snapshot,snapshot_sha256,created_at,paid_at,closed_at) ON catalog_order.customer_order FROM customer_iam_role; REVOKE SELECT(order_id,status) ON entitlement_metering.entitlement_issuance FROM customer_iam_role; REVOKE USAGE ON SCHEMA entitlement_metering FROM customer_iam_role", "ACL");
-        rejects("UPDATE flyway_schema_history SET checksum=NULL WHERE installed_rank=20", "HISTORY");
-        rejects("UPDATE flyway_schema_history SET description='forged' WHERE installed_rank=20", "HISTORY");
-        rejects("UPDATE flyway_schema_history SET script='V020__wrong.sql' WHERE installed_rank=20", "HISTORY");
-        rejects("UPDATE flyway_schema_history SET success=false WHERE installed_rank=20", "HISTORY");
-        rejects("UPDATE flyway_schema_history SET installed_rank=21 WHERE installed_rank=20", "HISTORY");
+        upgradeToV020();
+        rejectsAtV020("REVOKE SELECT(id,order_no,channel,catalog_version_id,catalog_offer_id,purchase_consent_id,amount_cents,currency,payment_status,snapshot,snapshot_sha256,created_at,paid_at,closed_at) ON catalog_order.customer_order FROM customer_iam_role; REVOKE SELECT(order_id,status) ON entitlement_metering.entitlement_issuance FROM customer_iam_role; REVOKE USAGE ON SCHEMA entitlement_metering FROM customer_iam_role", "ACL");
+        rejectsAtV020("UPDATE flyway_schema_history SET checksum=NULL WHERE installed_rank=20", "HISTORY");
+        rejectsAtV020("UPDATE flyway_schema_history SET description='forged' WHERE installed_rank=20", "HISTORY");
+        rejectsAtV020("UPDATE flyway_schema_history SET script='V020__wrong.sql' WHERE installed_rank=20", "HISTORY");
+        rejectsAtV020("UPDATE flyway_schema_history SET success=false WHERE installed_rank=20", "HISTORY");
+        rejectsAtV020("UPDATE flyway_schema_history SET installed_rank=21 WHERE installed_rank=20", "HISTORY");
     }
     @Test void localRoleIsVerifiedAndRestoredAfterCommitRollbackAndReuse() throws Exception {
         upgrade(); fixture.provision();
@@ -285,7 +336,7 @@ public class CustomerOrderReadPrivilegesIT {
         injectedFailure(source.replace("EXECUTE format('SET LOCAL ROLE %I', session_user);",
                 "EXECUTE format('SET LOCAL ROLE %I', session_user); RAISE EXCEPTION 'PRIVATE_CANARY';"), "RECONCILIATION");
         String business = fixture.businessSnapshot();
-        upgrade();
+        upgradeToV020();
         assertThat(fixture.businessSnapshot()).isEqualTo(business);
         try (var connection = fixture.admin()) {
             String before = snapshot(connection);
