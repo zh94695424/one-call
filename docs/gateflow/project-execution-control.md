@@ -962,19 +962,88 @@
   `git diff --cached --check` passed before commit. Post-commit status retains
   only untracked private `.codex` and the abnormal `backend/D:/` directory;
   neither is staged or committed.
-- Current gate / next entry point: `aggregate deepreview`. Record this accepted
-  slice checkpoint in a Controller-only bookkeeping commit, then freeze the
-  complete work-unit range against merged base
-  `9c9da8ce3f381c3d0182d9c56898e90a6a334b17`. Dispatch fresh independent
-  Reviewer A (`claude-agent-run --provider ds`) and Reviewer B
-  (`codex-agent-run --provider gpt56terra`) under the `deepreview` contract,
-  each with the same frozen tree and a separate unique review artifact.
-  Reviewers must inspect the cumulative implementation, migrations, tests,
-  docs, accepted plan/reviews, residual classifications and final commit
-  integrity, with peer conclusions isolated until both submit. A/B may not
-  modify source or existing artifacts and no commit, push, PR, merge,
-  approval, mark-ready action, reviewer request or external comment is
-  authorized during this gate.
+- Aggregate review freeze/head:
+  `9c9da8ce3f381c3d0182d9c56898e90a6a334b17..00cb0ef401af894ed8a051b1663aba692b51e8d3`,
+  127 paths; clean peer-isolated A/B worktrees; identical binary diff SHA256
+  `300caf305fc1dc629fb10bd98dc1b3f8061d6a3af39ab2ed6f27f97c4258683e`.
+- Aggregate Reviewer A / DeepSeek completed with exit `0`, valid JSON
+  success/end_turn, nonempty result and empty stderr. Artifact
+  `docs/reviews/code-review-20261201-203600.md`, 19,946 bytes / SHA256
+  `5c4de5c5b606b3bcc5e783b9a2bd605d32c9a859796f02e591fdafba3fac0a85`;
+  conclusion `pass-with-risks`, no product defect.
+- Aggregate Reviewer B / `gpt56terra` completed with exit `0`, 66 valid JSONL
+  events, exactly one `turn.completed`, zero `turn.failed`/error events and a
+  nonempty final message. Artifact
+  `docs/reviews/code-review-20261201-203601.md`, 4,165 bytes / SHA256
+  `43ab8bb8e8bb6c6d2183446e36778151a1b43e78be6927967427520008d468ce`;
+  conclusion `BLOCKED` on one CI/test-validity finding.
+- `F-PA46-AGG-01` **accepted**: `.github/workflows/ci.yml:3818-3828` requires
+  V021 to exist exactly once and requires the packaged migration set to equal
+  every source `V*.sql`, but line 3824 still asserts
+  `len(packaged_migrations) == 20`. Direct Controller inspection confirms 21
+  source migrations. Any correctly packaged candidate must therefore fail the
+  required `java-runtime` JAR-smoke assertion. The prior Maven full verify is
+  valid for Java/PostgreSQL tests, but it does not validate this CI-only
+  assertion and cannot be cited as a green required workflow.
+- Aggregate gate decision: **failed with one bounded CI finding; next gate is
+  `aggregate deepreview fix`**. A's disclosed nonblocking items remain
+  classified: historical docs/14 §13.4 incompatibility and the unexecuted
+  standalone mutation experiment are deferred to their existing PA46/docs
+  owners; A-O3 remains PA46 Backend test hardening.
+- Aggregate fix task `pa46-aggregate-fix1-gpt-20261201-01` completed with exit
+  `0`, 49 valid JSONL events, exactly one `turn.completed`, zero
+  `turn.failed`/error events and a nonempty final message. It changed only the
+  cardinality assertion at `.github/workflows/ci.yml:3824` from 20 to 21 and
+  created
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-aggregate-fix-1.md`
+  (11,420 bytes / SHA256
+  `37ca337141e3fa7f0ef28e2255cc0631438e874d366ba3ed43b6b1822f9a0179`).
+  Current CI file is 282,306 bytes / SHA256
+  `0f0ce55fee85a78484525d8c65ff850d5a2600d8ac1abab7cb8d1d4dfe4a101c`.
+- The bounded JAR proof executed the corrected workflow's actual extracted
+  JAR-smoke fragment against
+  `backend/target/onecall-runtime-0.0.1-SNAPSHOT.jar`: V021 appears once,
+  packaged and source migration sets are equal at 21/21, every source
+  migration appears exactly once with byte-equal packaged content, all 872
+  compiled files match packaged set/bytes, ZIP CRC passes, and all preserved
+  firewall assertions pass. This is a bounded JAR-assertion pass, not an
+  independently rerun 1.5-hour suite or hosted workflow.
+- Controller verification confirms `F-PA46-AGG-01` is corrected without
+  weakening adjacent checks. V001-V020, OpenAPI and docs/17 have zero diff
+  against merged base; only the accepted CI assertion and aggregate-fix
+  artifact changed relative to the previous aggregate head.
+- Re-review freeze: base `9c9da8ce...`, previous aggregate
+  `00cb0ef401af894ed8a051b1663aba692b51e8d3`, corrected aggregate
+  `c8fbc41f2e84bbd64af4db7611f97174eef61881`, five-path correction delta,
+  identical A/B full-range diff SHA256
+  `f562f2f1b36951a5521d9e015d67e4fcf13334b25409b1e24b1ea7f7d279f6d6`.
+- Aggregate re-review A / DeepSeek completed with exit `0`, valid JSON
+  success/end_turn, nonempty result and empty stderr. Artifact
+  `docs/reviews/code-review-20261201-210000.md`, 14,160 bytes / SHA256
+  `6cc8fc66345b75937e7ddfe4e15193d7437681fd7a75718d5ff21aed110baaab`;
+  conclusion `pass-with-risks`, `F-PA46-AGG-01` fixed, no new material defect.
+- Aggregate re-review B / `gpt56terra` completed with exit `0`, 39 valid JSONL
+  events, exactly one `turn.completed`, zero `turn.failed`/error events and a
+  nonempty final message. Artifact
+  `docs/reviews/code-review-20261201-210001.md`, 5,652 bytes / SHA256
+  `7d9c608ce04d8fe1f1e8da841ac2ac65bf81261e73e46c7ec44a6bfda5073498`;
+  conclusion `PASS-WITH-RISKS`, no new material finding. Both artifacts were
+  submitted before either conclusion was read.
+- Aggregate review decision: **accepted**. The corrected CI cardinality is 21,
+  all adjacent JAR and contract checks are preserved, the bounded JAR proof is
+  deterministic/non-vacuous, and the correction changes no product, test,
+  migration or frozen contract. The only remaining exceptions are the already
+  classified residuals and proof limits; no accepted finding remains
+  unfixed.
+- Current gate / next entry point: `accepted deepreview commit`. Stage only the
+  corrected CI file, aggregate-fix artifact, updated Control and the four
+  aggregate review evidence artifacts; exclude `.codex`, `backend/D:/`, target
+  output and private files. Run `git diff --cached --check`, create the
+  protected local commit
+  `gateflow: accept deepreview for PA46 operations audit access event foundation`,
+  and record its hash. Do not push, create/update a PR, merge, approve, mark
+  ready, request reviewers or send external comments in this gate. After the
+  accepted commit, the next gate is `ready-to-open-draft-PR`.
 - Gate order remains:
   `plan -> plan review -> fix -> re-review -> accepted plan commit ->
   implementation -> code review -> fix/re-review -> accepted slice commit ->

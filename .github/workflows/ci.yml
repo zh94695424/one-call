@@ -3821,7 +3821,7 @@ jobs:
               assert entries.count('BOOT-INF/classes/db/migration/V021__audit_access_event.sql') == 1
               packaged_migrations = {entry for entry in entries if entry.startswith('BOOT-INF/classes/db/migration/') and entry.endswith('.sql')}
               assert packaged_migrations == {'BOOT-INF/classes/db/migration/' + path.name for path in Path('src/main/resources/db/migration').glob('V*.sql')}
-              assert len(packaged_migrations) == 20
+              assert len(packaged_migrations) == 21
               for migration in Path('src/main/resources/db/migration').glob('V*.sql'):
                   entry = 'BOOT-INF/classes/db/migration/' + migration.name
                   assert entries.count(entry) == 1
