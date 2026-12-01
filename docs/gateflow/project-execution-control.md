@@ -954,15 +954,27 @@
   residuals retain their existing owners/destinations. Neither re-review
   independently reran the full PostgreSQL suite, so the verified controller
   full-run evidence remains the runtime proof.
-- Current gate / next entry point: `accepted slice commit`. Stage exactly the
-  intended PA46 candidate and its accepted review/evidence artifacts, verify
-  the staged path set excludes `.codex`, `backend/D:/`, target output, test
-  reports and private files, run `git diff --cached --check`, and create the
-  protected local commit
-  `gateflow: accept PA46 operations audit access event foundation`.
-  Do not push, create/update a draft PR, merge, approve, mark ready, request
-  reviewers or send external comments. After the accepted commit, the next
-  gate is `aggregate deepreview`.
+- Accepted slice commit
+  `6e88c3d7f27b1af1aa0e39f7ad8996da0cb3fec5`
+  (`gateflow: accept PA46 operations audit access event foundation`) contains
+  exactly 112 intended paths: the 107-path candidate plus two original review
+  artifacts, fix-5 and two re-review artifacts. The index and
+  `git diff --cached --check` passed before commit. Post-commit status retains
+  only untracked private `.codex` and the abnormal `backend/D:/` directory;
+  neither is staged or committed.
+- Current gate / next entry point: `aggregate deepreview`. Record this accepted
+  slice checkpoint in a Controller-only bookkeeping commit, then freeze the
+  complete work-unit range against merged base
+  `9c9da8ce3f381c3d0182d9c56898e90a6a334b17`. Dispatch fresh independent
+  Reviewer A (`claude-agent-run --provider ds`) and Reviewer B
+  (`codex-agent-run --provider gpt56terra`) under the `deepreview` contract,
+  each with the same frozen tree and a separate unique review artifact.
+  Reviewers must inspect the cumulative implementation, migrations, tests,
+  docs, accepted plan/reviews, residual classifications and final commit
+  integrity, with peer conclusions isolated until both submit. A/B may not
+  modify source or existing artifacts and no commit, push, PR, merge,
+  approval, mark-ready action, reviewer request or external comment is
+  authorized during this gate.
 - Gate order remains:
   `plan -> plan review -> fix -> re-review -> accepted plan commit ->
   implementation -> code review -> fix/re-review -> accepted slice commit ->
