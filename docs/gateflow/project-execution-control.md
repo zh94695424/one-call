@@ -1035,15 +1035,27 @@
   migration or frozen contract. The only remaining exceptions are the already
   classified residuals and proof limits; no accepted finding remains
   unfixed.
-- Current gate / next entry point: `accepted deepreview commit`. Stage only the
-  corrected CI file, aggregate-fix artifact, updated Control and the four
-  aggregate review evidence artifacts; exclude `.codex`, `backend/D:/`, target
-  output and private files. Run `git diff --cached --check`, create the
-  protected local commit
-  `gateflow: accept deepreview for PA46 operations audit access event foundation`,
-  and record its hash. Do not push, create/update a PR, merge, approve, mark
-  ready, request reviewers or send external comments in this gate. After the
-  accepted commit, the next gate is `ready-to-open-draft-PR`.
+- Accepted deepreview commit
+  `9c6747f64fceb9de65ab7d56c976f533d0f2bf05`
+  (`gateflow: accept deepreview for PA46 operations audit access event foundation`)
+  contains exactly seven intended paths: corrected CI, aggregate-fix-1,
+  updated Control, both original aggregate reviews and both aggregate
+  re-reviews. `git diff --cached --check` passed; private `.codex` and
+  `backend/D:/` remain untracked and excluded.
+- Ready-to-open-draft-PR preparation is complete: the branch is based exactly
+  on merged `origin/main` `9c9da8ce...`, contains only the PA46 plan,
+  implementation, review and controller bookkeeping commits, and all approved
+  slices have accepted commits. V001-V020/OpenAPI/docs17 remain frozen; V021
+  is the only migration addition. No residual remains without an owner and
+  destination.
+- Current gate / next entry point: `ready-to-open-draft-PR`, then `push` and
+  `create draft PR`. Record this readiness in a Controller-only bookkeeping
+  commit, push branch `codex/pa46-operations-audit-access-event-foundation`,
+  verify local/remote equality, create a draft PR against `main` with an
+  evidence-based body, and verify its head/base/draft metadata. Do not merge,
+  approve, mark ready for review, request reviewers, send PR comments or
+  alter issues. After draft PR creation, set the next entry point to
+  `PR review`.
 - Gate order remains:
   `plan -> plan review -> fix -> re-review -> accepted plan commit ->
   implementation -> code review -> fix/re-review -> accepted slice commit ->
