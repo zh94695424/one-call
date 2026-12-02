@@ -68,13 +68,33 @@
   change, no test-suite expectation weakening, no audit event, migration,
   OpenAPI, docs/12/14/17, POM, README or security-contract change, and no broad
   CI cleanup. A missing event adapter must continue to fail closed.
-- Current gate / next entry point: `plan`. Dispatch one fresh GPT/high task
-  through the one-shot `sub-agents` runner. It may read the merged Control,
-  PA46 plan/implementation/reviews, current CI JAR-smoke block, filter code and
-  related tests, and may write only
-  `docs/gateflow/pa47-jar-smoke-contract-alignment-plan.md`. It must specify
-  the exact assertion delta, all retained checks, validation commands, docs
-  decision and classified residual risks, then stop before plan review.
+- Plan task `pa47-jar-smoke-contract-alignment-plan-gpt-20261202-01`
+  completed with exit `0`, 52 valid JSONL events, exactly one
+  `turn.completed`, zero `turn.failed`/error events and a nonempty final
+  message. It wrote only
+  `docs/gateflow/pa47-jar-smoke-contract-alignment-plan.md`, 17,773 bytes /
+  SHA256 `38677b3e7161df498441c64b75bac527440364b16953f61915bc457f16c447f5`;
+  whitespace check passes.
+- Controller intake accepts the plan for adversarial review. It specifies one
+  bounded CI-only slice: exactly three audit authentication-rejection probes
+  change from `401 UNAUTHENTICATED` to sanitized
+  `503 SERVICE_UNAVAILABLE`; the existing opaque-bearer 503 is unchanged.
+  It preserves all audit wrong-path/wrong-method 404 assertions, problem
+  shape/headers/trace/no-leak checks, non-audit probes, HikariPool absence and
+  JVM cleanup. It requires a fresh JAR package plus execution of the complete
+  corrected smoke for both configured error paths, while explicitly declining
+  another 1.5-hour suite rerun for this CI-only text delta.
+- Current gate / next entry point: `plan review`. Commit this Control and plan
+  as a protected checkpoint, then freeze that exact commit into two
+  peer-isolated worktrees. Dispatch fresh Reviewer A `ds` and Reviewer B
+  `gpt56terra` using `planreview`. Both must challenge the goal boundary,
+  three-observation classification, fail-closed product evidence, exact probe
+  arithmetic, preservation of non-audit assertions, validation feasibility and
+  residual classification. Each writes exactly one new timestamped
+  `docs/reviews/plan-review-YYYYMMDD-HHMMSS.md`; neither may read the peer
+  prompt/output/artifact before submitting. No source/test/CI/plan edit,
+  commit, push, PR merge/approval, ready action, reviewer request or external
+  comment is authorized in the reviewer tasks.
 - Route and write controls: planning and later fixes use GPT/high; Reviewer A
   uses `ds`; Reviewer B's primary is `gpt56terra`. A/B must review the same
   frozen diff and cannot read each other's conclusion before both submit. No
