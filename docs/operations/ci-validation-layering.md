@@ -1,35 +1,46 @@
-# CI validation layering — S1
+# CI validation layering — S2
 
 ## Current contract
 
-S1 separates feedback, not coverage. The `ci` workflow has exactly three
-independently schedulable jobs. Full validation is unconditional for every
-delivered event, including documentation-only and draft PR updates. S2 evidence
-reuse is **not implemented**: there is no classifier, attestation, resolver,
-cross-run lookup or artifact transfer.
+The `ci` workflow separates feedback, not coverage. It has five jobs:
+`classify`, `fast-java`, and `fast-contracts` are independently schedulable;
+`full-runtime` needs only `classify`; `full-evidence` waits for all four and
+resolves under `always()`. Only verified same-repository PR `synchronize`
+evidence-document descendants can reuse full evidence. Every other delivered
+event or uncertain classification requires full, including main/manual,
+opened/reopened/ready/draft transitions, forks, changed bases and runtime edits.
 
 | Job | Timeout | Responsibility |
 | --- | --- | --- |
+| `classify` | 5 minutes | Conservative classification, current synthetic-merge identity, read-only bounded provenance lookup. |
 | `fast-java` | 25 minutes | Exact toolchains, offline Python helper tests, Maven unit/module checks, exact same-job Surefire inventory. |
 | `fast-contracts` | 25 minutes | Existing Node pin and locked A1 toolchain, A1 s3, A2 s3, A3 s3, A4 s2, A5 s1 then A5 s2. |
 | `full-runtime` | 90 minutes | Docker, full Maven verify, complete report/security inventories, executable JAR, both JAR smokes and dependency firewall. |
+| `full-evidence` | 5 minutes | Require successful classification/fast checks and independently verify current-attempt full execution or the saved full origin. |
 
 Events are manual `workflow_dispatch` (no fast-only input), pushes to `main`,
 and `pull_request` activities `opened`, `reopened`, `synchronize`,
 `ready_for_review`, `converted_to_draft` on any base branch. Neither push nor PR
 has a path filter. GitHub's normal fork/contributor event authorization still
-applies; S1 does not add privileged events or repository writes.
+applies; there are no privileged events or repository writes. `edited`/retarget
+is deliberately not a trigger in the accepted list: recover a retargeted final
+candidate with an authorized manual full dispatch, never infer evidence.
 
 Every checkout uses `actions/checkout@v4`, `${{ github.sha }}` and
 `persist-credentials: false`. For PRs this tests the event's synthetic merge,
-not a later floating head. Permissions remain `contents: read`.
+not a later floating head. Classify/resolution additionally fetch complete
+history (`fetch-depth: 0`) for origin-head ancestry, without fetching a historical
+synthetic merge. Workflow permission is `contents: read`; only classify and
+resolution add `actions: read`, with `GH_TOKEN` only on their API steps.
+Upload uses Actions' normal artifact runtime authorization, not a PAT or write token.
 
 ## Independence and cancellation
 
-No job has `needs`; fast failure cannot suppress full, and full success cannot
-mask a fast failure. There is no fast-before-full finish-order or absolute
-latency guarantee. Interpret all three conclusions separately; a fast green is
-not full evidence and full green does not override a red fast check.
+Fast failure cannot suppress a required full run, and full success cannot mask
+a fast failure. Failed/missing classifier outputs still schedule full unless
+cancelled, but resolution cannot become green from a failed classifier. There
+is no fast-before-full finish-order or absolute latency guarantee. A fast green
+is not full evidence and full green does not override a red fast check.
 
 There is no workflow concurrency. Only `full-runtime` has:
 
@@ -113,14 +124,93 @@ A1's generated bundle job-local; all existing A1–A5 commands, working
 directories and pins are preserved, including both A5 stages in their original
 order. See `.github/workflows/ci.yml` for their complete arguments.
 
+## Evidence-only reuse
+
+The only excludable paths are regular `100644 blob` files matching these exact
+Python `re.fullmatch` expressions:
+
+```text
+docs/gateflow/project-execution-control\.md
+docs/reviews/[A-Za-z0-9_.-]+\.md
+docs/gateflow/pa[0-9]+-[a-z0-9-]+-final-closeout\.md
+```
+
+No broad docs exemption exists. Plans, implementation artifacts, operations,
+architecture, A4 closeout, consumed PA34/PA35 plans, workflow/helper/test files
+and all unknown files remain runtime-sensitive. Malformed UTF-8, control bytes,
+traversal, backslashes, nested allowlist names, deletions, renames and mode/type
+changes require full. Future consumers of an excluded document must update the
+policy in the same owning change; do not weaken that consumer's tests.
+
+Discovery first binds the current workflow ID from current run metadata, then
+examines at most the latest 20 successful completed PR runs in one bounded page.
+This is an intentional search window (older runs are not followed); incomplete
+pages within that window, jobs/artifact pagination or ambiguity require full.
+The entire lookup is bounded to 45 seconds, including a CLI wall-clock alarm.
+All requests are GETs through Python's standard library. Artifact redirects
+must be HTTPS; repository authorization is never forwarded to artifact storage.
+
+An origin must belong to the same repository/workflow/path/PR and exact base,
+be an older completed-success run with the exact successful attempt and exactly
+one successful `full-runtime` job, and have one live attempt-qualified artifact.
+Discovery, latest run, attempt, job, artifact association, strict JSON record,
+workflow blob and inventory must agree. API head is the PR head, not the tested
+synthetic merge. A reused/skipped full job cannot create a new full origin.
+
+The recorded origin PR head must exist as an ancestor of the current event head.
+Only a nonempty `git diff --raw -z --no-renames origin_head..current_head --`
+of allowlisted additions/modifications qualifies; Git uses full-length object
+IDs through `core.abbrev=40`. There is no PR `before` dependency and no base-to-head
+substitute. Current synthetic merge parents must exactly match event base/head.
+
+Runtime identity is SHA256 of `pa48-runtime-v1\0` followed by the raw NUL-ended
+`git ls-tree -r -z --full-tree` records in Git order, omitting only the exact
+allowlisted regular docs. Compare the current event merge's identity to the
+authenticated origin's digest only after all provenance/base/head/diff checks.
+The historical merge is an audit SHA: it is not fetched, projected or required
+to remain available. Equal projection does not freeze the hosted environment.
+
+## Publication, resolution and recovery
+
+After the unchanged firewall, `attest` independently checks actual HEAD against
+`GITHUB_SHA`, reads PR merge parents from the commit object (also safe for a
+depth-one full checkout), recomputes identity, and writes only
+`${RUNNER_TEMP}/pa48-full-evidence/evidence.json`. `pa48-full-v1` records numeric
+repository/run/attempt, `full-runtime`, workflow path/blob, event/action/PR,
+tested/head/base identities, runtime-tree digest and 145/1304/54/826 inventory.
+There is no self-invented artifact ID. Upload v4 publishes exactly that JSON as
+`pa48-full-evidence-${{ github.run_id }}-${{ github.run_attempt }}` with 30-day
+retention, missing-file error and no overwrite. Upload failure fails full.
+No JAR, classes, report, generated bundle or cache crosses jobs.
+
+Downloads are limited to 64 KiB. ZIP parsing is in memory, accepts only one
+regular `evidence.json` up to 16 KiB, and rejects extra/duplicate/path/symlink
+entries, corrupt data, duplicate JSON keys, unexpected fields and wrong types.
+
+| State | Meaning / recovery |
+| --- | --- |
+| Fast success | Independently useful feedback, not full proof. |
+| `FULL EXECUTED` | Classifier and both fast jobs succeeded; this attempt's successful full job and uploaded record were verified while the resolver's run may still be in progress. |
+| `FULL REUSED` | Both fast jobs/classifier succeeded, full was skipped, and saved origin run/attempt/job/artifact, base/ancestry/docs diff and current digest were independently reverified. Summary discloses original and current tested SHAs. |
+| Full unavailable at classification | No usable origin, API/ZIP/Git mismatch, timeout, missing/expired evidence or uncertainty: run full, with no reuse IDs. |
+| Proof lost after classification / failed needs | Resolution fails, never manufactures late green. Obtain authorized full recovery and reconcile the final candidate. |
+
+Use an authorized manual dispatch on the intended ref for deterministic full
+recovery, expired/deleted evidence, retargeting or environment revalidation.
+Rerunning a synchronize event may legitimately reuse again, so is not a force-full
+switch. Reused runs never publish a replacement origin. Do not infer green from
+overall current-run success: the resolver itself is still running. Inspect the
+reported current tested SHA as well as the chosen ref if it can move.
+
 ## Gateflow intake
 
-S1 implementation validation is not hosted-green evidence or slice acceptance.
-Next comes Controller intake and independent code review. Under a later
-authorized PR gate, record separately observable fast results, the exact
-candidate SHA and actual complete hosted full success, inventories, both smokes
-and firewall. Do not run the hour-long full suite locally merely to document
-this layering change. S2 requires a separate approved gate; documentation-only
-reuse and final closeout are not delivered by S1. Architecture/README/product
-contracts remain unchanged; this operational document describes only the
-current implemented intermediate behavior.
+Local S2 validation is not hosted-green evidence or slice acceptance. Next comes
+Controller intake and independent S2 code review. Later authorized hosted B→A→C
+must observe runtime-sensitive full execution, eligible docs reuse, and runtime
+change returning to full, plus independently visible fast checks, actual timings,
+inventories, smokes, firewall, publication and proof-loss recovery. Scheduling,
+API envelopes, artifact delivery and cancellations remain unrun locally. Do not
+run the hour-long full suite merely to document this policy. Controller owns
+final-candidate reconciliation; repository administration and inherited product
+limits retain their existing owners. Architecture/README/product contracts are
+unchanged. No commit/push/PR/merge/approval/ready/reviewer/comment is authorized.
