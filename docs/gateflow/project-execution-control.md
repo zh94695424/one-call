@@ -538,6 +538,29 @@
   `classify`, both fast jobs, full-runtime and full-evidence outcomes. Do not
   represent a pending or partially green run as passing. No merge, approval,
   mark-ready action, reviewer request, external comment or branch deletion.
+- Hosted run `46974187743` on final head `050c771e...` completed
+  `classify` (10s), `fast-java` (1m16s), `fast-contracts` (34s) and
+  `full-runtime` (1h09m57s) successfully, including attest/upload. The
+  `full-evidence` resolver then failed with generic `ValidationError`; an
+  identical rerun failed again, so the gate is not green.
+- Direct failure isolation: local reproduction with the real artifact and API
+  successfully resolved `FULL EXECUTED`, so provenance/download is sound.
+  The hosted `NEEDS_JSON` shows that GitHub omitted the three empty
+  `origin_run`/`origin_attempt`/`origin_artifact` output keys, while `resolve`
+  incorrectly required exact key equality with the full output set and failed
+  before using them. This is a deterministic integration defect, not a hosted
+  data mismatch.
+- Finding `PA48-PR-FIX-1` is **accepted, high**: normalize omitted optional
+  origin outputs to empty strings for executed-full paths, reject unexpected
+  output keys/types, require nonempty origin IDs only for reuse, and add a test
+  using a realistic `toJSON(needs)` payload with absent empty job outputs.
+- Current gate / next entry point: PR `fix`. Dispatch a fresh GPT fix on only
+  `.github/scripts/ci_validation.py`,
+  `.github/scripts/test_ci_validation.py` and a new
+  `docs/gateflow/pa48-ci-validation-pr-fix-1.md`; run the full offline suite,
+  actionlint, exact scope/whitespace checks, and stop before PR re-review. No
+  workflow/full-runtime body change is expected. No merge, approval,
+  mark-ready action, reviewer request or external comment is authorized.
 
 ## Active resume checkpoint - PA47
 
