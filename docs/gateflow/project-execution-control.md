@@ -373,6 +373,46 @@
   Reviewers may not modify code/workflow/tests/docs/Control or peer output; no
   commit, push, PR, merge, approval, ready action, reviewer request or external
   comment.
+- S1 code-review checkpoint
+  `66f2e6842d72aa003ca0646a78a4a76ad71ef188` was frozen into two detached
+  worktrees at base `39f8fdf9...`. Reviewer A / Claude Code / DeepSeek completed
+  with exit `0`, valid JSON `subtype=success`, `is_error=false` and a nonempty
+  result; its artifact is `docs/reviews/code-review-20261202-155544.md`,
+  12,478 bytes / SHA256
+  `8b842bae4666e20758d8c68a0158d0bc843762be2edfa1caee0b6e7a958b626c`;
+  conclusion `pass-with-risks`. Its harness reported 33 permission-denied
+  probes and therefore could not independently run Git/actionlint/Maven; it
+  checked current files, relevant hashes/source counts and Controller evidence.
+- Reviewer B / `gpt56terra` completed with exit `0`, 68 valid JSONL events,
+  exactly one `turn.completed`, zero failed/error events and a nonempty final
+  message. Its artifact is `docs/reviews/code-review-20261202-155229.md`, 3,762
+  bytes / SHA256
+  `3f7c1c24c8acac618145277b13a3a5bc1c8424be1850d2bb4a042234097faacb`;
+  conclusion `pass-with-risks`, no material finding. Both submitted before the
+  Controller read either conclusion.
+- `PA48-S1-CR-01` is `deferred-with-owner`: the permanent workflow tests do not
+  yet assert the exact trigger block, permissions/timeouts, six full-body
+  fingerprints and complete fast-contract command/working-directory list; V1
+  currently covers these through temporary Controller validation. This is a
+  low, non-material regression-test gap, not a current S1 behavior defect.
+  Owner: CI implementer/Controller; destination: PA48-S2 test extension while
+  that approved slice edits the workflow. S2 must add these permanent
+  assertions or explicitly retain equivalent V1 evidence.
+- S1 decision: **accepted**. Both reviews independently confirm exactly three
+  jobs, independent fast feedback, unconditional full runtime, preserved six
+  full bodies / inventories / JAR / smokes / firewall, event-SHA checkouts,
+  full-only PR/ref concurrency, safe S1/S2 boundary and locally green fast
+  evidence. No blocking open question remains.
+- Current gate / next entry point: accepted S1 slice commit, then S2
+  implementation. Stage the two S1 code-review artifacts and this Control,
+  verify membership/whitespace, create
+  `gateflow: accept PA48-ci-validation-layering S1`, then dispatch fresh GPT
+  `gpt-6.1-sol` / high for PA48-S2 only. S2 may modify the same four
+  implementation paths plus a new S2 artifact, but must preserve S1 behavior
+  and add only the approved classifier, exact runtime projection, bounded
+  provenance lookup, evidence JSON, resolver and tests. It may not commit,
+  push, create/update PR, merge, approve, mark ready, request reviewers or
+  comment externally, and must stop before S2 code review.
 
 ## Active resume checkpoint - PA47
 
