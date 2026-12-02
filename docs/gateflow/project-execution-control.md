@@ -4,7 +4,7 @@
 >
 > Design source: `docs/12-technology-stack-and-system-architecture.md`
 >
-> Branch: `codex/pa47-jar-smoke-contract-alignment`
+> Branch: `codex/pa48-ci-validation-layering`
 >
 > Dispatch protocol: `sub-agents` via one-shot runner processes
 >
@@ -31,6 +31,78 @@
 > four valid JSONL events, exactly one `turn.completed`, zero `error` /
 > `turn.failed` events, empty stderr, and final message `ROUTE_OK`. It is
 > runtime-ready as Reviewer B's current primary.
+
+## Active resume checkpoint - PA48
+
+### PA48 CI validation layering - goal confirmation accepted
+
+- Merge intake verified on 2026-12-02: PR #60 is `MERGED` with merge commit
+  `39f8fdf9fcf29cfcb73c9faa2a4f025fd3b5dee9`; its parents are prior `main`
+  `aa293d68d84cc45a78fb8fd4abe7db7e31a89c49` and closeout head
+  `af5edbab928de926ae0d1112a3c408ebde69cf95`. Fetched `origin/main` resolves
+  the exact merge commit.
+- New managed worktree:
+  `C:\Users\Administrator\.codex\worktrees\pa48-ci-validation-layering\codex-call`;
+  branch `codex/pa48-ci-validation-layering`; clean and based exactly on the
+  merged `main`. The old PA47 worktree and private files remain preserved.
+  Nothing was copied from `.codex` or `.pa8-*`.
+- Work unit type: bounded GitHub Actions validation-policy refactor. The user
+  confirmed the goal and boundary on 2026-12-02.
+- Binding goal: split the current monolithic validation feedback into explicit
+  fast and full layers. Fast validation must run affected static, contract and
+  unit checks for ordinary iteration. Full validation must continue to cover
+  the complete Maven/Testcontainers PostgreSQL suite, executable-JAR smoke,
+  dependency firewall and existing inventory/security assertions, and remain
+  bound to the final runtime-sensitive candidate.
+- Binding success signals:
+  - ordinary small changes receive a fast hosted result without waiting for
+    the approximately one-hour full runtime suite;
+  - runtime, test, migration, dependency, packaging or CI-behavior changes
+    cannot bypass full validation;
+  - a documentation-only follow-up head after already-green full evidence does
+    not automatically repeat the complete runtime suite when the
+    runtime-relevant tree is unchanged;
+  - full evidence is tied to an exact candidate or runtime-relevant tree and
+    is never fabricated by a broad skip;
+  - fast and full jobs are separately observable and actionable;
+  - all existing test counts, Testcontainers coverage, JAR smokes and dependency
+    firewall checks remain intact.
+- Binding non-goals: no product Java, migration, OpenAPI, security behavior or
+  test-expectation weakening; no CI-platform migration, self-hosted runner,
+  merge queue, external cache service or broad test-suite redesign; no removal
+  of full validation from the final runtime-sensitive Gateflow candidate; no
+  merge, approval, mark-ready action, reviewer request or external comment
+  without separate user authorization.
+- Direct evidence: `.github/workflows/ci.yml` currently places
+  `./mvnw -B -ntp -Pcontainer-smoke verify`, container-result assertions, both
+  JAR smokes and the dependency firewall serially in one `java-runtime` job
+  with a 90-minute timeout. That job took 1 hour 1 minute 19 seconds on PA47's
+  reviewed head and 58 minutes 37 seconds again on a documentation-only
+  closeout head. `contract-regressions` took only 26-34 seconds. The
+  architecture test strategy distinguishes unit/module checks from
+  Testcontainers migration/integration checks and its section 14.2 defines
+  separate CI/CD gates.
+- Repository state: `main` currently has no branch-protection rule and no
+  repository ruleset, so there is no existing required-check-name constraint
+  to preserve. This fact does not authorize weakening Gateflow's exact
+  candidate full-validation requirement.
+- Blocking open questions: none. The accepted goal resolves the user-visible
+  fast/full semantics; concrete triggers, change classification, job
+  dependency graph, evidence reuse and test commands remain plan decisions
+  constrained by the success signals and non-goals above.
+- Route: `plan` uses GPT through the one-shot `sub-agents` runner;
+  implementation/fix uses GPT `gpt-6.1-sol` / high; independent Reviewer A uses
+  Claude Code `ds`; independent Reviewer B uses `gpt56terra`. The two reviewers
+  must inspect the same frozen input and submit their own artifacts before the
+  Controller reads either conclusion.
+- Current gate / next entry point: `plan`. Dispatch one fresh GPT planning task
+  that reads Gateflow, this Control, `docs/12` section 14, the complete current
+  CI workflow, backend POM/test layout and PA47 duration evidence. It may write
+  only
+  `docs/gateflow/pa48-ci-validation-layering-plan.md` and must stop before plan
+  review. It may not change workflow, source, tests, POM, API, migrations,
+  README, Control or reviews; no commit, push, PR, merge, approval, ready
+  action, reviewer request or external comment.
 
 ## Active resume checkpoint - PA47
 
