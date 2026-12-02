@@ -261,6 +261,25 @@
   concurrency and independent fast jobs, validate locally, and stop before code
   review. No commit, push, PR, merge, approval, ready action, reviewer request
   or external comment is authorized in the S1 dispatch.
+- Accepted plan commit
+  `98edf18fb87d9438ba5019e066d5f2c83a67b260`
+  (`gateflow: accept plan for PA48-ci-validation-layering`) contains exactly
+  the two final re-review artifacts and Control. It includes the amended plan
+  checkpoint `981aa353...` and fix-1 evidence in its ancestry. All plan review
+  findings are closed and no blocking open question remains.
+- Current gate / next entry point: S1 `implementation`. Dispatch task
+  `pa48-ci-validation-layering-s1-implementation-gpt-20261202-01` through
+  `codex-agent-run --provider gpt` (configured `gpt-6.1-sol`, reasoning effort
+  `high`) in the current worktree. The task must implement only PA48-S1:
+  independently observable `fast-java` and renamed `fast-contracts` jobs;
+  unconditional complete `full-runtime`; exactly the full-job PR/ref
+  concurrency bound; no S2 classifier/reuse logic yet; workflow unit-report
+  helper/tests sufficient for S1; and the operational documentation. It must
+  preserve the six existing full-step run bodies, inventory/pins/JAR/report
+  ownership/smokes/firewall and read-only permissions, validate workflow/YAML,
+  helper tests, exact scopes and whatever local fast/full commands are feasible,
+  and stop before code review. No commit, push, PR, merge, approval, ready
+  action, reviewer request or external comment is authorized in this dispatch.
 
 ## Active resume checkpoint - PA47
 
