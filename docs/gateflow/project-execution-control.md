@@ -436,6 +436,26 @@
   with actionlint 1.7.12, offline tests and all feasible bounded checks, and
   stop before S2 code review. No commit, push, PR, merge, approval, ready
   action, reviewer request or external comment is authorized.
+- S2 implementation task completed with exit `0`, 84 valid JSONL events,
+  exactly one `turn.completed`, zero failed/error events and a nonempty final
+  message. It changed exactly five allowed paths and created implementation
+  artifact `docs/gateflow/pa48-ci-validation-layering-s2-implementation.md`
+  (17,801 bytes / SHA256
+  `72ca009adccc52789b96b5a41e4acfba39a0035cd694b4a199c40399ae0209dc`).
+- S2 checkpoint
+  `8736e5cdd757de7df4947acff49d57a8380ec1c8`
+  (`gateflow: checkpoint PA48 S2 implementation for review`) implements the
+  five-job graph, fail-closed classifier/resolver, exact runtime projection,
+  bounded API/artifact provenance, one full-attempt JSON and permanent S1
+  contract tests. Controller independently reran actionlint 1.7.12 (exit 0,
+  empty output) and 86 offline tests (all pass in 1.467s).
+- S2 implementation decision: accepted for independent code review, with
+  hosted API/artifact/scheduling and full runtime still explicitly unrun.
+  Current gate / next entry point: `code review`. Commit this Control as a
+  review checkpoint, then freeze the result into fresh peer-isolated worktrees.
+  Reviewer A uses Claude Code `ds`; Reviewer B uses `gpt56terra`; both use
+  `deepreview` against base `39f8fdf9...`, submit one timestamped artifact
+  before the Controller reads either, and do not modify repository code/docs.
 
 ## Active resume checkpoint - PA47
 
