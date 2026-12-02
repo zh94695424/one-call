@@ -139,14 +139,27 @@
   `66bec38a...`; a later accepted-plan controller commit may be explicitly
   authorized at implementation dispatch only if it descends from that
   checkpoint and has the identical workflow blob, as the plan requires.
-- Current gate / next entry point: `accepted plan commit`, then
-  `implementation`. Stage the two final re-review artifacts and this Control,
-  verify their exact membership/whitespace, and create
-  `gateflow: accept plan for PA47 jar smoke contract alignment`. Record the
-  resulting commit as `PA47_APPROVED_IMPLEMENTATION_BASE`, then dispatch one
-  fresh GPT/high implementation task for the sole CI-only slice. No push, PR,
-  merge, approval, mark-ready action, reviewer request or external comment is
-  authorized before its formal return.
+- Accepted plan commit
+  `522f854b916382aca64a5ee2ab055b73af52d464`
+  (`gateflow: accept plan for PA47 jar smoke contract alignment`) contains
+  exactly the two final plan re-reviews and Control. The accepted-plan slice,
+  plan-fix and first-round review evidence remain in prior commits. The
+  accepted plan is binding: exactly three audit 401→503 substitutions in one
+  CI block, all other smoke behavior preserved, current-JAR dual-error-path
+  validation required and no product/test/contract change.
+- Current gate / next entry point: `implementation`, then `code review`.
+  Create one Controller-only bookkeeping commit recording implementation
+  dispatch. The resulting commit is
+  `PA47_APPROVED_IMPLEMENTATION_BASE`; it descends from the plan-review
+  checkpoint and has the identical workflow blob. Dispatch one fresh GPT/high
+  task through `sub-agents` with that exact base. The author may change only
+  `.github/workflows/ci.yml` and create
+  `docs/gateflow/pa47-jar-smoke-contract-alignment-implementation.md`. It must
+  apply only the three authorized substitutions, run the plan's portable
+  pre-edit/exact-delta checks, build a fresh JAR, execute the complete
+  extracted smoke for both error paths, and stop before code review. No
+  commit, push, PR, merge, approval, mark-ready action, reviewer request or
+  external comment is authorized.
 - Route and write controls: planning and later fixes use GPT/high; Reviewer A
   uses `ds`; Reviewer B's primary is `gpt56terra`. A/B must review the same
   frozen diff and cannot read each other's conclusion before both submit. No
