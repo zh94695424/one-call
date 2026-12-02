@@ -285,20 +285,64 @@
   material finding. Product/CI bytes and all prior smoke evidence remain
   unchanged. Residuals R-1 through R-5 remain disclosed environment/provenance/
   coverage limitations.
-- Current gate / next entry point: `accepted PR review commit`, then `push`,
-  exact-head hosted checks, `draft-PR-pass` and `final closeout`. Stage the
-  two re-review artifacts and this Control, verify membership/whitespace,
-  create `gateflow: accept PR review for PA47 jar smoke contract alignment`,
-  push, and verify local/remote/PR head equality. Wait for the resulting
-  exact-head `java-runtime` and `contract-regressions` outcomes; hosted CI
-  must not be represented green until both actually pass. No merge, approval,
-  mark-ready action, reviewer request, PR comment or issue mutation is
-  authorized.
+- Accepted PR review checkpoint
+  `d8faa53b953c2e0a717f248dd76b19786ae5f28b`
+  (`gateflow: accept PR review for PA47 jar smoke contract alignment`) was
+  pushed to both the branch and PR #60 head. The cumulative reviewed range
+  contains 18 paths, 1,748 insertions / 4 deletions; its 200,965-byte normal
+  binary diff has SHA256
+  `ac78a9cce3cf28eda25c6c0fa7c4337e642b6ffe77ef9b6d6f777aaa253c8ffb`.
+- Exact-head hosted run `46801019949` completed for `d8faa53b...`:
+  `contract-regressions` succeeded in 26 seconds and `java-runtime` succeeded
+  in 1 hour 1 minute 19 seconds. Both required jobs are green for that exact
+  reviewed head; no broader or production-readiness claim is made.
+- PR #60 is OPEN, Draft, base `main`, head
+  `codex/pa47-jar-smoke-contract-alignment`, mergeable/clean, title
+  `[PA47] Align audit JAR smoke with fail-closed behavior`. The Controller
+  separately read the live public PR body and confirmed it matches the frozen
+  CI-only delta, bounded native evidence, review status and
+  no-hosted-green/no-production-readiness claim at dispatch time.
+- Decision: `draft-PR-pass` is accepted and PA47 enters Controller-owned
+  `final closeout`. No merge, approval, mark-ready action, reviewer request,
+  external comment, issue mutation or branch deletion is authorized.
 - Route and write controls: planning and later fixes use GPT/high; Reviewer A
   uses `ds`; Reviewer B's primary is `gpt56terra`. A/B must review the same
   frozen diff and cannot read each other's conclusion before both submit. No
   merge, approval, mark-ready action, reviewer request or external comment is
   authorized.
+
+### PA47 final closeout
+
+- Final closeout summary:
+  `docs/gateflow/pa47-jar-smoke-contract-alignment-final-closeout.md`. It
+  records the exact three-row CI correction, fresh-JAR/native and hosted-CI
+  evidence, documentation and finding status, residual owners/destinations,
+  Draft PR URL, absence of an associated issue, completion status and next
+  entry point.
+- Final closeout artifact identity: 6,980 bytes / SHA256
+  `204f0d0aa54b4b535722587db760e350ebd97771ffacb8239c82f46bd44b5c28`.
+- Residual-risk reconciliation is complete. Historical review-environment and
+  evidence-custody limits remain with Controller/CI for future reproducible
+  inputs; smoke coverage remains with Backend/Security/Operations and existing
+  PA46 evidence; inherited anonymous-denial amplification/fairness/capacity,
+  retention/Q13, observability and later hardening remain with the existing
+  Security/Operations/Backend owners and assigned later work units. The
+  monolithic CI feedback cost is explicitly deferred to the follow-up
+  fast/full-validation work unit requested by the user.
+- PR #60 has no associated issue, so no closing keyword, issue closeout
+  comment or issue mutation is required. It remains OPEN/Draft and mergeable;
+  no reviewer was requested and no GitHub review approval, merge, mark-ready
+  action, external comment or branch deletion occurred.
+- PA47 is complete at `final closeout pass`. The documentation-only closeout
+  commit may advance the PR head without changing the reviewed product/CI
+  bytes; hosted green is claimed only for reviewed head `d8faa53b...` unless
+  a later exact-head result is separately observed.
+- Next entry point: after the user merges PR #60, fetch the updated `main`,
+  confirm the merge commit, create a fresh managed worktree and `codex/` work
+  branch from latest `main`, preserve existing worktrees/private helper files,
+  reread this Control, and perform a new Phaseflow goal confirmation for the
+  user-requested CI fast/full validation-layering work unit. Do not reuse the
+  PA47 branch or goal authorization.
 
 ## Active resume checkpoint - PA46
 
