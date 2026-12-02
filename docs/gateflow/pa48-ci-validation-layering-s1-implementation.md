@@ -4,12 +4,16 @@
 - Runtime/provider: Codex Runner / `gpt` / `gpt-6.1-sol` / high, as dispatched.
 - Date: 2026-12-02; work unit/gate: `PA48-ci-validation-layering` / implementation / `PA48-S1`.
 - Starting HEAD: `5456017489397b31caae737a8fc858a8be4997ca`.
-- Result: **S1 changes implemented; required green local validation BLOCKED**.
-  Structural/preservation/actionlint/helper checks pass. Actual Maven and A1–A5
-  commands were executed, but Maven, A2 and both A5 stages did not pass. This is
+- Result: **S1 implemented; required local fast validation passed; full hosted validation pending**.
+  Controller evidence supersedes the restricted-runner failures retained below
+  as historical environment diagnostics, not current local blockers. This is
   not slice acceptance, hosted-green evidence, PR readiness or closeout.
-- Next gate: Controller intake of this implementation and its validation
-  blockers, followed by independently dispatched code review when appropriate.
+- Evidence sync: `pa48-ci-validation-layering-s1-evidence-sync-gpt-20261202-01`,
+  2026-12-02; implemented checkpoint
+  `49a5982c922e612e8da331877912282501a0e08c`.
+- Next gate: Controller intake of the synchronized evidence, followed by
+  independently dispatched code review when appropriate; this sync stops
+  before code review.
   No S2, PR creation or final closeout is performed.
 
 ## 1. Binding inputs and exact changes
@@ -21,7 +25,8 @@ blocker; current workflow, POM and architecture §§14.1/14.2. Inspected the
 complete workflow, parsed all three embedded Python bodies (3,147/176/449
 lines), and scanned current Java test sources using the accepted convention.
 
-Exactly these five repository paths are changed/created:
+The original S1 implementation changed/created exactly these five repository
+paths at the implemented checkpoint (not the write scope of this evidence sync):
 
 1. `.github/workflows/ci.yml` — three-job S1 graph, triggers, exact event-SHA
    checkouts without persisted credentials, independent fast Java and full-only
@@ -32,6 +37,10 @@ Exactly these five repository paths are changed/created:
    and S1 graph/order/lock contracts.
 4. `docs/operations/ci-validation-layering.md` — S1 operational contract only.
 5. `docs/gateflow/pa48-ci-validation-layering-s1-implementation.md` — this record.
+
+This evidence sync changes only this implementation artifact. No product,
+workflow, helper, helper-test, operational docs, Control or review files changed
+in this sync; all code, scope, fingerprints and design contracts are preserved.
 
 No classifier, evidence job, attest/resolve/reuse logic, GitHub API lookup,
 artifact upload/download, report/JAR handoff or dormant skip mode is present.
@@ -156,7 +165,31 @@ source-asset checksum is
 `8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8`;
 Controller's verified provenance is recorded in Control, not re-fetched here.
 
-## 5. Actual fast Java execution — not green
+## 5. Authoritative fast Java execution — passed
+
+Controller ran the public commands in direct WSL using `/opt/jdk21`, Java
+`21.0.13`, Maven wrapper `3.9.9` and Node `v22.23.4`. From `backend`,
+`./mvnw -B -ntp clean` exited **0**, followed by the exact
+`./mvnw -B -ntp test`, exit **0** in **06:16**: **1,304 tests, zero
+failures/errors/skips**. This clean-equivalent run, not a stale target, supplies
+the required local fast Java evidence. From the repository root:
+
+```sh
+CI_UNIT_STARTED_NS=$(cat /tmp/pa48-controller-unit-started-ns) python3 -B .github/scripts/ci_validation.py unit-reports
+```
+
+The report helper exited **0** with
+`145 classes / 1304 methods; failures=0 errors=0 skipped=0`.
+The recorded current-run marker was used; report assertions were not relaxed.
+Durable logs and hashes are recorded in §6's Controller evidence section.
+The required local fast Java validation passed; this does not execute or
+replace hosted full runtime, Testcontainers, JAR smokes or firewall checks.
+
+### Historical restricted-runner environment diagnostic — superseded
+
+The following original execution record is retained as history. Its failures
+were real in the restricted agent runner, but are superseded by the Controller
+run above and are not current local validation blockers.
 
 Local Linux environment: `JAVA_HOME=/opt/jdk21`, Java on `PATH` before the
 unusable Windows launcher; Temurin `21.0.13+9-LTS`, Maven wrapper `3.9.9`, Node
@@ -188,12 +221,61 @@ python3 -B .github/scripts/ci_validation.py unit-reports
   `unit-reports: non-green/incorrect errors: com.onecall.archtests.CustomerBusinessNumbersWebTests`.
   In the hosted workflow normal fail-fast step behavior prevents a failed
   Maven run from appearing as successful report validation.
-- Thus **145/1,304 with zero failures/errors/skips was NOT demonstrated**.
+- Thus that restricted run **did not demonstrate 145/1,304 with zero
+  failures/errors/skips**; the Controller run above subsequently did.
   No skip flag, mock-maker substitution, agent/security workaround, POM/source
   modification or relaxed report acceptance was used. No packaging, Docker,
   Failsafe or hour-long full verify was invoked by the fast command.
 
-## 6. Actual fast-contract execution — not green
+## 6. Authoritative fast-contract execution — passed
+
+Controller executed every fast-contract step from the actual workflow, with
+its complete unchanged arguments and working directory, in original order in
+the clean LF-only checkpoint worktree `/tmp/pa48-s1-lf-parent.LqJaBp/repo`,
+commit `49a5982c922e612e8da331877912282501a0e08c`. The A0 input has **0 CR
+bytes / 5,123 LF**. All eight steps exited **0**:
+
+| Order / workflow command | Working directory | Controller exit/result |
+| --- | --- | --- |
+| `node --version \| grep -Fx v22.23.4` | root | 0; exact Node version |
+| `npm ci` | `api/openapi` | 0 |
+| `npm run check:s3` (A1 s3) | `api/openapi` | 0 |
+| `node protocol/ivr/validate.mjs --stage s3` with all workflow arguments (A2) | root | 0; `a0_status_drift=0/registry_drift=0/column_drift=0`, PASS |
+| `node security/validate.mjs --stage s3` with all workflow arguments (A3) | root | 0 |
+| `node deployment/capacity/validate.mjs --stage s2` with all workflow arguments (A4) | root | 0 |
+| `node acceptance/validate.mjs --stage s1` with all workflow arguments (A5) | root | 0; `deterministic=true/failed=0`, negative counts as expected, `runtime_evidence=NOT_RUN` |
+| `node acceptance/validate.mjs --stage s2` with all workflow arguments including `--check-doc-links` (A5) | root | 0; `deterministic=true/failed=0`, negative counts as expected, `runtime_evidence=NOT_RUN` |
+
+Required local fast-contract validation passed without parser/input changes or
+determinism bypass. Neither A5 result claims production acceptance. These are
+local Controller results, not hosted-green evidence.
+
+### Controller evidence — authoritative validation and durable records
+
+The supplied Controller evidence is incorporated here; this artifact-only sync
+does not rerun Maven/contracts or launch hosted validation.
+
+| Check / exact command | Controller exit/result |
+| --- | --- |
+| `/mnt/c/Temp/actionlint-1.7.12/actionlint -version` | 0; `1.7.12`, linux/amd64, Go `1.26.1` |
+| `/mnt/c/Temp/actionlint-1.7.12/actionlint .github/workflows/ci.yml` | 0; actual amended workflow, empty output |
+| `python3 -B -m unittest discover -s .github/scripts -p test_ci_validation.py` | 0; 40 tests, 0.107s, `OK` |
+| `./mvnw -B -ntp clean`, then `./mvnw -B -ntp test` in `backend` | 0 / 0; 06:16 test run, 1,304 tests, zero failures/errors/skips |
+| `CI_UNIT_STARTED_NS=$(cat /tmp/pa48-controller-unit-started-ns) python3 -B .github/scripts/ci_validation.py unit-reports` | 0; 145 classes / 1,304 methods, zero failures/errors/skips |
+| All eight actual workflow fast-contract steps above, in order | Each 0; clean LF-only checkpoint worktree |
+
+| Durable Controller record | Bytes | SHA256 |
+| --- | --- | --- |
+| `/tmp/pa48-controller-maven-clean.log` | 793 | `2681cad15568a1899c065cd7a17ebe45fced0abd04e5b3b173adc1ba082107ff` |
+| `/tmp/pa48-controller-maven-test.log` | 462,159 | `a9b2523f01650ec39507720b03a4473a6c3ceb0dfea8a814f135a8feb8d69f5a` |
+| `/tmp/pa48-s1/contracts-results.json` | 3,197 | `7b4b9fd9f2258fa2c8c031c5746e06bbe54c6eea0728c60e5d729607f871da79` |
+
+### Historical restricted-runner environment diagnostic — superseded
+
+The following original contract failures are historical, not current blockers.
+The Controller results above supersede them. The durable result JSON path now
+identifies the Controller's successful LF-worktree run and hash, not the
+original failing diagnostic run described below.
 
 `python3 /tmp/pa48-s1/run-contracts.py` read the actual amended workflow with
 `BaseLoader` and executed each decoded command using
@@ -229,9 +311,14 @@ A5 diagnosis: a separate minimal Node `spawnSync` probe returned error
 `EPERM`, `spawnSync /opt/node-v22.23.4-linux-x64/bin/node EPERM`; A5's two-probe
 gate rejects any child error. No determinism bypass or process-policy workaround
 was used. Controller must obtain real execution evidence in a suitable authorized
-environment; static scans are not a substitute.
+environment; static scans are not a substitute. The Controller has now obtained
+that actual passing unchanged-command evidence as recorded above; hosted
+validation remains pending.
 
 ## 7. Serialization, scope and documentation decision
+
+The implementation scope and serialization evidence below describe the original
+S1 checkpoint. This sync changes only this artifact, not those five paths again.
 
 Before/after workflow is strict UTF-8 and CRLF-only; unchanged full raw bytes
 were directly compared. Local patch tooling initially serialized newly edited
@@ -261,16 +348,18 @@ reuse remains explicitly undelivered until independently authorized S2.
 
 | Residual / blocker | Owner / required destination |
 | --- | --- |
-| Maven non-green due at least to restricted JVM attachment and loopback sockets; no clean 145/1,304 result | Controller / CI implementer: rerun exact fast commands in an authorized suitable environment, then require helper success; do not weaken source/report assertions |
-| A2 CRLF-sensitive parsing of unchanged protected A0 input | Controller / contract owner: reconcile checkout behavior and obtain actual passing unchanged command; any protected-input/parser fix needs separately authorized scope |
-| Both A5 stages fail when Node child spawning returns EPERM | Controller / CI implementer: actual unchanged A5 execution in a permitted environment; no determinism bypass |
+| Historical Maven restricted JVM attachment/loopback failures — superseded, not a current local blocker | Controller / CI implementer: clean + exact test + helper passed with 145/1,304 and zero failures/errors/skips; retain diagnostic, never weaken source/report assertions |
+| Historical A2 CRLF-sensitive parsing of unchanged protected A0 input — superseded for required local validation | Controller / contract owner: actual unchanged command passed in clean LF-only checkpoint worktree with all three drift counts zero; retain checkout diagnostic; any protected-input/parser fix still needs separately authorized scope |
+| Historical A5 Node child-spawn EPERM failures — superseded, not a current local blocker | Controller / CI implementer: both unchanged stages passed with determinism and expected negative counts; no bypass; runtime evidence remains NOT_RUN |
 | Hosted fast visibility, shared capacity and full cancellation/order unproven locally | Controller: later PR gate, independently observable fast results without finish-order guarantee and final-candidate reconciliation |
-| Complete 145/1,304 + 54/826 full inventories, smokes and firewall not executed here | Controller: mandatory later exact-candidate hosted `full-runtime` success; historical PA47 green is not this workflow's evidence |
+| Hosted fast/full and complete 145/1,304 + 54/826 full-runtime inventories, Testcontainers, JAR smokes and firewall not executed in this implementation gate | Controller: mandatory later exact-candidate hosted fast results and complete `full-runtime` success, including 54/826 runtime, both JAR smokes and firewall; local fast green and historical PA47 green are not this workflow's hosted evidence |
 | Timestamp guard depends on same-runner clock/filesystem; not artifact provenance | CI owner: fresh target plus current-run marker, reject ambiguity; no reuse or cross-job report transfer |
 | No existing branch protection/ruleset, shared hosted environment freshness | Repository owner / Controller: existing administration boundary and final-candidate Gateflow proof, not changed by this slice |
+| S2 classifier/provenance/evidence reuse not implemented; G3 documentation-only reuse undelivered | Controller / CI implementer: separate independently authorized S2 gate; no automatic S2, PR or final closeout |
 
 No commit, push, branch creation, PR creation/update, merge, approval, ready
 action, reviewer request, external comment, GitHub API mutation or other remote
 mutation occurred. No full suite was run locally. Stop at this implementation
-artifact and validations; Controller intake owns blocker disposition and the
-next independent code-review dispatch, not automatic S2/PR/final closeout.
+artifact and validations, before code review; Controller intake owns residual
+disposition and the next independent code-review dispatch, not automatic
+S2/PR/final closeout. No hosted run occurred and no hosted-green claim is made.

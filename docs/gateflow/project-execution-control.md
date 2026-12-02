@@ -305,6 +305,56 @@
   `fast-contracts`, `full-runtime`; no `classify`/`full-evidence` until S2) and
   require the verified actionlint path above. All other S1 scope, validations,
   stop conditions and no-commit/no-external-mutation controls remain binding.
+- S1 implementation attempt 2 completed with exit `0`, 86 valid JSONL events,
+  exactly one `turn.completed`, zero failed/error events and a nonempty final
+  message. It changed exactly five paths: workflow, helper, helper tests,
+  operational document and S1 implementation artifact. Initial restricted-runner
+  Maven/A2/A5 attempts were correctly reported as environment-blocked rather
+  than passed.
+- Implementation checkpoint
+  `49a5982c922e612e8da331877912282501a0e08c`
+  (`gateflow: checkpoint PA48 S1 implementation for review`) contains exactly
+  those five paths. The workflow parses as exactly `fast-java`,
+  `fast-contracts` and `full-runtime`; there are no S2 jobs or reuse logic.
+  Full is unconditional and owns the original build/JAR/reports/smokes/firewall
+  bodies; only full has PR/ref job concurrency. Fast jobs are independent.
+- Controller revalidation resolved the restricted-runner diagnostics without
+  changing code or tests. In direct WSL with `/opt/jdk21`, Maven `clean` exited
+  0, then exact `./mvnw -B -ntp test` exited 0 in 06:16 with 1,304 tests and
+  zero failures/errors/skips. `unit-reports` then exited 0 with
+  `145 classes / 1304 methods; failures=0 errors=0 skipped=0`. Durable log:
+  `/tmp/pa48-controller-maven-test.log`, 462,159 bytes / SHA256
+  `a9b2523f01650ec39507720b03a4473a6c3ceb0dfea8a814f135a8feb8d69f5a`.
+- All eight fast-contract commands from the actual amended workflow ran in
+  original order in clean LF-only checkpoint worktree
+  `/tmp/pa48-s1-lf-parent.LqJaBp/repo` and exited 0: Node pin, `npm ci`, A1 s3,
+  A2 s3, A3 s3, A4 s2, A5 s1 and A5 s2. A2 reports all A0 drift counts zero;
+  both A5 stages report deterministic true, zero failures and
+  `runtime_evidence=NOT_RUN`. Durable result:
+  `/tmp/pa48-s1/contracts-results.json`, 3,197 bytes / SHA256
+  `7b4b9fd9f2258fa2c8c031c5746e06bbe54c6eea0728c60e5d729607f871da79`.
+- Independent Controller checks also pass: 40 helper tests, actionlint `1.7.12`
+  on the actual workflow with exit 0/empty output, all six full body
+  fingerprints unchanged, CRLF integrity, exact five-path implementation scope
+  and protected hashes. Hosted fast visibility, full 145/1,304 + 54/826,
+  Testcontainers, JAR smokes and firewall remain mandatory later and are not
+  claimed green.
+- Evidence-sync task
+  `pa48-ci-validation-layering-s1-evidence-sync-gpt-20261202-01` updated only
+  `docs/gateflow/pa48-ci-validation-layering-s1-implementation.md`; it now
+  records the authoritative Controller results while retaining the restricted
+  runner failures as superseded diagnostics. The updated artifact is 24,405
+  bytes / SHA256
+  `6a41c57db8577aad55a221ec080ba463bc130c258fef2a6d0880443198e3a837`.
+- S1 implementation decision: accepted for independent code review. Current
+  gate / next entry point: `code review`. Commit this evidence-sync artifact and
+  Control as an intermediate review checkpoint, then freeze the exact commit
+  into two fresh peer-isolated worktrees. Reviewer A uses Claude Code `ds`;
+  Reviewer B uses `gpt56terra`; both must use `deepreview` on the complete
+  checkpoint/base diff and current code, report material findings, and submit
+  before the Controller reads either conclusion. They may not edit
+  implementation/workflow/tests/docs/Control or peer output; no commit, push,
+  PR, merge, approval, ready action, reviewer request or external comment.
 
 ## Active resume checkpoint - PA47
 
