@@ -147,19 +147,48 @@
   accepted plan is binding: exactly three audit 401→503 substitutions in one
   CI block, all other smoke behavior preserved, current-JAR dual-error-path
   validation required and no product/test/contract change.
-- Current gate / next entry point: `implementation`, then `code review`.
-  Create one Controller-only bookkeeping commit recording implementation
-  dispatch. The resulting commit is
-  `PA47_APPROVED_IMPLEMENTATION_BASE`; it descends from the plan-review
-  checkpoint and has the identical workflow blob. Dispatch one fresh GPT/high
-  task through `sub-agents` with that exact base. The author may change only
-  `.github/workflows/ci.yml` and create
-  `docs/gateflow/pa47-jar-smoke-contract-alignment-implementation.md`. It must
-  apply only the three authorized substitutions, run the plan's portable
-  pre-edit/exact-delta checks, build a fresh JAR, execute the complete
-  extracted smoke for both error paths, and stop before code review. No
-  commit, push, PR, merge, approval, mark-ready action, reviewer request or
-  external comment is authorized.
+- Implementation base/checkpoint
+  `d888af91924d0af69b1937d9df9890d4ae4acc34` is the explicitly authorized
+  parent; task `pa47-jar-smoke-contract-alignment-implementation-gpt-20261202-01`
+  completed with exit `0`, 62 valid JSONL events, exactly one
+  `turn.completed`, zero `turn.failed`/error events and a nonempty final
+  message. It changed only `.github/workflows/ci.yml` and created
+  `docs/gateflow/pa47-jar-smoke-contract-alignment-implementation.md`.
+- Implementation authoring applied exactly three audit 401→503 substitutions;
+  raw-byte scope/CRLF preservation checks pass, all protected paths remain
+  unchanged, and the final workflow is 282,307 bytes / SHA256
+  `b818216aa1659c25f67646a186d86584429b4531e38a775c0a0a7ac588446d8e`.
+  It built a fresh 40,335,151-byte JAR (SHA256 `9bb9a174...`) with JDK
+  21.0.13+9/Maven wrapper 3.9.9. Its WSL smoke was socket-blocked before any
+  HTTP probe; that is retained as historical evidence, not passed.
+- Controller then executed the same extracted smoke script (SHA256
+  `ee2581d6...`) against the same JAR natively in Windows Git Bash with
+  Python 3.12.3 and Temurin JDK 21.0.12.1. Exit `0`; both `/error` and
+  `/internal/pa34-error` completed; each path produced four canonical audit
+  GET 503s, all six method and eight alias 404s, and all shared problem/header/
+  trace/no-leak assertions passed. Final message:
+  `PA11 bounded default/web JAR smokes passed; no DB/verifier adapter; JVM
+  cleaned up` (line-wrapped in display only). Durable log:
+  `C:\Temp\pa47-windows-native-jar-smoke-20261202.log`, 29,303 bytes /
+  SHA256 `b3b8318e...`.
+- Evidence-sync task updated only the implementation artifact, now 14,995
+  bytes / SHA256
+  `848073098e6d451cf81b0e1b30b95663efd2c8774b2d59eb83de1bcd4ec12e58`,
+  replacing the stale blocker with the Controller-accepted runtime result.
+  `git diff --check` exits `0`.
+- Implementation decision: **accepted by Controller validation**. The
+  candidate is exactly the CI assertion delta plus its implementation
+  evidence; no product/test/contract behavior changed.
+- Current gate / next entry point: `code review`. Commit the CI delta,
+  implementation artifact and this Control as a frozen review checkpoint.
+  Dispatch fresh Reviewer A `ds` and Reviewer B `gpt56terra` using
+  `deepreview` against the identical commit/diff. Both must verify exact
+  scope/CRLF preservation, the three-status classification, intact non-audit
+  assertions, fresh JAR/smoke evidence and no hidden contract regression.
+  Each writes exactly one new timestamped `docs/reviews/code-review-*.md`
+  artifact and submits before either conclusion is read. No source/CI edit,
+  commit, push, PR merge/approval, ready action, reviewer request or external
+  comment is authorized in reviewer tasks.
 - Route and write controls: planning and later fixes use GPT/high; Reviewer A
   uses `ds`; Reviewer B's primary is `gpt56terra`. A/B must review the same
   frozen diff and cannot read each other's conclusion before both submit. No
