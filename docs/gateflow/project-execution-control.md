@@ -477,6 +477,28 @@
   `gateflow: accept PA48-ci-validation-layering S2`; then freeze the resulting
   commit for fresh aggregate deepreview A/B. No merge, approval, ready action,
   reviewer request or external comment is authorized.
+- Aggregate-review checkpoint `5646a031e30ef7f148fb68bb8c187e9c7ad8dfe8`
+  was reviewed by fresh A/B worktrees. A (`ds`) artifact
+  `docs/reviews/pa48-ci-validation-layering-aggregate-deepreview-a-20261203-045442.md`,
+  17,001 bytes / SHA256
+  `1fcc2ce99df32d98b42339db98ea255c58f1f2a145d8d0d50d0f626d24221d3a`,
+  conclusion `pass-with-risks`; B (`gpt56terra`) artifact
+  `docs/reviews/code-review-20261203-045651.md`, 5,392 bytes / SHA256
+  `900092d1aa8632f116af94fd3836975df5775fccbf9d52b98db84b01b196421d`,
+  conclusion `pass-with-risks`. Both submitted before Controller intake.
+- Aggregate decision: **accepted**. No false-green, provenance bypass,
+  coverage weakening or source-level defect was found. A's workflow-runs list
+  metadata concern is fail-closed: missing/odd list metadata forces a full run,
+  never reuse. It is `deferred-with-owner` to Controller's authorized hosted
+  B→A→C intake; archive-root and conflicted-merge behavior are likewise
+  fail-closed hosted residuals. No fix is required before draft-PR review.
+- Current gate / next entry point: accepted aggregate deepreview commit, then
+  `ready-to-open-draft-PR` -> push -> create draft PR. Stage the two aggregate
+  artifacts and this Control and create
+  `gateflow: accept deepreview for PA48-ci-validation-layering`; then push the
+  branch and create a Draft PR against `main` with honest S1/S2 scope, local
+  validation, hosted evidence still pending and no production-readiness claim.
+  No merge, approval, mark-ready action, reviewer request or external comment.
 
 ## Active resume checkpoint - PA47
 
