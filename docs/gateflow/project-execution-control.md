@@ -4,7 +4,7 @@
 >
 > Design source: `docs/12-technology-stack-and-system-architecture.md`
 >
-> Branch: `codex/pa46-operations-audit-access-event-foundation`
+> Branch: `codex/pa47-jar-smoke-contract-alignment`
 >
 > Dispatch protocol: `sub-agents` via one-shot runner processes
 >
@@ -31,6 +31,55 @@
 > four valid JSONL events, exactly one `turn.completed`, zero `error` /
 > `turn.failed` events, empty stderr, and final message `ROUTE_OK`. It is
 > runtime-ready as Reviewer B's current primary.
+
+## Active resume checkpoint - PA47
+
+### PA47 JAR-smoke contract alignment - goal confirmation accepted
+
+- Merge intake verified on 2026-12-02: PR #59 is `MERGED` at
+  `2026-12-02T01:08:11Z` with merge commit
+  `aa293d68d84cc45a78fb8fd4abe7db7e31a89c49`; `origin/main` and the new
+  managed worktree HEAD both resolve to that commit. The old PA46 worktree and
+  private files remain preserved.
+- New managed worktree:
+  `C:\Users\Administrator\.codex\worktrees\pa47-jar-smoke-contract-alignment\codex-call`;
+  branch `codex/pa47-jar-smoke-contract-alignment`; clean and based exactly on
+  merged `main`.
+- Work unit type: bounded CI/test-contract bug fix. The user confirmed the goal
+  and boundary on 2026-12-02.
+- Binding goal: align the JAR-smoke expectations on the exact
+  `GET /api/v1/operations/audit` route with PA46's accepted fail-closed
+  behavior. In the web-only JAR environment with no access-event persistence
+  adapter, authentication rejection must expect sanitized
+  `503 SERVICE_UNAVAILABLE`, not stale `401 UNAUTHENTICATED` responses.
+- Direct evidence: PR #59's exact-head `java-runtime` run failed after the full
+  build/PostgreSQL suite because `.github/workflows/ci.yml:3317-3321` still
+  expected `401` for the audit route's missing/invalid credentials.
+  `OperationsBoundaryFilter.java:84-91` instead records
+  `AUDIT_READ_DENIED`; when the access-event port is absent or append fails it
+  writes `503`. The JAR smoke intentionally starts with only the `web` profile
+  and no persistence adapter (`ci.yml:3239-3241`).
+- Binding success signals: each covered audit authentication-failure probe in
+  the no-adapter JAR smoke expects exactly `503 SERVICE_UNAVAILABLE`; wrong
+  paths and methods remain `404 NOT_FOUND`; all existing problem-shape,
+  no-secret/no-leak, trace and `HikariPool` assertions remain unchanged; the
+  full application behavior and all tests remain untouched.
+- Binding non-goals: no product Java change, no filter or service behavior
+  change, no test-suite expectation weakening, no audit event, migration,
+  OpenAPI, docs/12/14/17, POM, README or security-contract change, and no broad
+  CI cleanup. A missing event adapter must continue to fail closed.
+- Current gate / next entry point: `plan`. Dispatch one fresh GPT/high task
+  through the one-shot `sub-agents` runner. It may read the merged Control,
+  PA46 plan/implementation/reviews, current CI JAR-smoke block, filter code and
+  related tests, and may write only
+  `docs/gateflow/pa47-jar-smoke-contract-alignment-plan.md`. It must specify
+  the exact assertion delta, all retained checks, validation commands, docs
+  decision and classified residual risks, then stop before plan review.
+- Route and write controls: planning and later fixes use GPT/high; Reviewer A
+  uses `ds`; Reviewer B's primary is `gpt56terra`. A/B must review the same
+  frozen diff and cannot read each other's conclusion before both submit. No
+  merge, approval, mark-ready action, reviewer request or external comment is
+  authorized.
 
 ## Active resume checkpoint - PA46
 
