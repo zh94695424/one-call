@@ -515,6 +515,29 @@
   artifact before the Controller reads either. They may not modify repository
   code/docs or peer output; no merge, approval, ready action, reviewer request,
   external comment or branch deletion.
+- PR-review head `b6470df90516310e2da9925963c200d260306e71` was frozen for
+  independent A/B review. A (`ds`) artifact
+  `docs/reviews/pr-61-review-20261203-052130.md`, 21,927 bytes / SHA256
+  `46df90a8824a08b92b47c5e82575ebb6ddad05fd46323b7dbc135b2cdf5aa304`,
+  conclusion `pass-with-risks`; B (`gpt56terra`) artifact
+  `docs/reviews/pr-61-review-20261203-052319.md`, 4,244 bytes / SHA256
+  `08e61524a32c538ee51e0d9078de56972f73aa5a660c6e79bf6a7e6964d52e76`,
+  conclusion `pass-with-risks`. Both exited successfully and submitted before
+  Controller intake.
+- Review decision: no source-level material finding or false-green path.
+  Runs-list metadata shape, real artifact-ZIP root and conflicted-merge
+  behavior are `deferred-with-owner` to hosted B→A→C/Controller evidence; all
+  currently fail closed. No fix is required for acceptance. The hosted run on
+  `b6470df9...` showed `classify`, `fast-java`, `fast-contracts` green while
+  `full-runtime` was in progress; no green claim was made before completion.
+- Current gate / next entry point: accepted PR review commit, then push and
+  exact-head hosted completion, `draft-PR-pass` and final closeout. Stage the
+  two PR review artifacts and this Control, create
+  `gateflow: accept PR review for PA48-ci-validation-layering`, push, verify
+  local/remote/PR head equality, and observe the resulting exact-head
+  `classify`, both fast jobs, full-runtime and full-evidence outcomes. Do not
+  represent a pending or partially green run as passing. No merge, approval,
+  mark-ready action, reviewer request, external comment or branch deletion.
 
 ## Active resume checkpoint - PA47
 
