@@ -179,16 +179,36 @@
 - Implementation decision: **accepted by Controller validation**. The
   candidate is exactly the CI assertion delta plus its implementation
   evidence; no product/test/contract behavior changed.
-- Current gate / next entry point: `code review`. Commit the CI delta,
-  implementation artifact and this Control as a frozen review checkpoint.
-  Dispatch fresh Reviewer A `ds` and Reviewer B `gpt56terra` using
-  `deepreview` against the identical commit/diff. Both must verify exact
-  scope/CRLF preservation, the three-status classification, intact non-audit
-  assertions, fresh JAR/smoke evidence and no hidden contract regression.
-  Each writes exactly one new timestamped `docs/reviews/code-review-*.md`
-  artifact and submits before either conclusion is read. No source/CI edit,
-  commit, push, PR merge/approval, ready action, reviewer request or external
-  comment is authorized in reviewer tasks.
+- Code-review checkpoint
+  `d986a54574c060c613519b5d6896a522bb686af5` contains exactly CI,
+  implementation evidence and Control; binary diff SHA256
+  `4e3c711289ae7de6ff877c4b3a2fc20d5b771714e8c986170bafb13381263a4b`.
+  Reviewer A / DeepSeek completed with exit `0`, valid JSON
+  success/end_turn, nonempty result and empty stderr. Artifact
+  `docs/reviews/code-review-20261202-101300.md`, 14,994 bytes / SHA256
+  `c56e4c82b6ddf9d739770dbfb6eb8355f1c3c3543b21421c31b7e2d9f17d78f7`;
+  conclusion `pass-with-risks`, zero material findings.
+- Reviewer B / `gpt56terra` completed with exit `0`, 62 valid JSONL events,
+  exactly one `turn.completed`, zero `turn.failed` and one recovered
+  stream-reconnect `error` followed by successful completion. Artifact
+  `docs/reviews/code-review-20261202-101301.md`, 5,766 bytes / SHA256
+  `8871a5a1e6fbc8ff3e163e3fed7f8f664266acc04f7bedf202a7dbf7ffd0b429`;
+  conclusion `pass`, no finding requiring follow-up. Both artifacts were
+  submitted before either conclusion was read.
+- Code-review decision: **accepted**. Both reviewers confirm the exact
+  three-line workflow delta, unchanged opaque-bearer 503, all six/eight
+  404 probes, all shared problem/header/trace/no-leak/HikariPool/JVM
+  assertions, CRLF preservation and bounded native runtime proof. A's low
+  evidence-provenance/coverage notes are disclosed residual limitations, not
+  defects.
+- Current gate / next entry point: `accepted slice commit`, then
+  `aggregate deepreview`. Stage the two code-review artifacts and this
+  Control, verify exact membership/whitespace, and create
+  `gateflow: accept PA47 jar smoke contract alignment`. Then freeze the
+  complete PA47 range from merged base `aa293d68...` through that accepted
+  commit for fresh independent A/B aggregate review. No push, PR, merge,
+  approval, mark-ready action, reviewer request or external comment is
+  authorized before aggregate acceptance.
 - Route and write controls: planning and later fixes use GPT/high; Reviewer A
   uses `ds`; Reviewer B's primary is `gpt56terra`. A/B must review the same
   frozen diff and cannot read each other's conclusion before both submit. No
