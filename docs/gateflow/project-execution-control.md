@@ -355,6 +355,24 @@
   before the Controller reads either conclusion. They may not edit
   implementation/workflow/tests/docs/Control or peer output; no commit, push,
   PR, merge, approval, ready action, reviewer request or external comment.
+- S1 review checkpoint
+  `1695e56f545f589af4340a3df38b603960b9992c`
+  (`gateflow: checkpoint PA48 S1 implementation evidence`) contains the
+  implementation checkpoint plus this synchronized evidence and Control.
+- Current gate / next entry point: S1 `code review`. Commit this checkpoint
+  record as a controller-only bookkeeping commit, then freeze the resulting
+  exact commit into two fresh peer-isolated worktrees at base
+  `39f8fdf9fcf29cfcb73c9faa2a4f025fd3b5dee9`. Reviewer A uses Claude Code
+  `ds`; Reviewer B uses `gpt56terra`; both use the `deepreview` skill in Current
+  Changes Mode, inspect the complete PA48 branch diff plus current key code and
+  the S1 plan/contracts, and submit one unique timestamped
+  `docs/reviews/code-review-YYYYMMDD-HHMMSS.md` each before the Controller
+  reads either conclusion. Review scope must prioritize workflow trigger/job/
+  concurrency semantics, helper parsing/freshness/security, S1/S2 boundary,
+  full-step preservation, fast-contract execution, tests and residual risks.
+  Reviewers may not modify code/workflow/tests/docs/Control or peer output; no
+  commit, push, PR, merge, approval, ready action, reviewer request or external
+  comment.
 
 ## Active resume checkpoint - PA47
 
