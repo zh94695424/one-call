@@ -4,7 +4,7 @@
 >
 > Design source: `docs/12-technology-stack-and-system-architecture.md`
 >
-> Branch: `codex/pa46-operations-audit-access-event-foundation`
+> Branch: `codex/pa47-jar-smoke-contract-alignment`
 >
 > Dispatch protocol: `sub-agents` via one-shot runner processes
 >
@@ -31,6 +31,318 @@
 > four valid JSONL events, exactly one `turn.completed`, zero `error` /
 > `turn.failed` events, empty stderr, and final message `ROUTE_OK`. It is
 > runtime-ready as Reviewer B's current primary.
+
+## Active resume checkpoint - PA47
+
+### PA47 JAR-smoke contract alignment - goal confirmation accepted
+
+- Merge intake verified on 2026-12-02: PR #59 is `MERGED` at
+  `2026-12-02T01:08:11Z` with merge commit
+  `aa293d68d84cc45a78fb8fd4abe7db7e31a89c49`; `origin/main` and the new
+  managed worktree HEAD both resolve to that commit. The old PA46 worktree and
+  private files remain preserved.
+- New managed worktree:
+  `C:\Users\Administrator\.codex\worktrees\pa47-jar-smoke-contract-alignment\codex-call`;
+  branch `codex/pa47-jar-smoke-contract-alignment`; clean and based exactly on
+  merged `main`.
+- Work unit type: bounded CI/test-contract bug fix. The user confirmed the goal
+  and boundary on 2026-12-02.
+- Binding goal: align the JAR-smoke expectations on the exact
+  `GET /api/v1/operations/audit` route with PA46's accepted fail-closed
+  behavior. In the web-only JAR environment with no access-event persistence
+  adapter, authentication rejection must expect sanitized
+  `503 SERVICE_UNAVAILABLE`, not stale `401 UNAUTHENTICATED` responses.
+- Direct evidence: PR #59's exact-head `java-runtime` run failed after the full
+  build/PostgreSQL suite because `.github/workflows/ci.yml:3317-3321` still
+  expected `401` for the audit route's missing/invalid credentials.
+  `OperationsBoundaryFilter.java:84-91` instead records
+  `AUDIT_READ_DENIED`; when the access-event port is absent or append fails it
+  writes `503`. The JAR smoke intentionally starts with only the `web` profile
+  and no persistence adapter (`ci.yml:3239-3241`).
+- Binding success signals: each covered audit authentication-failure probe in
+  the no-adapter JAR smoke expects exactly `503 SERVICE_UNAVAILABLE`; wrong
+  paths and methods remain `404 NOT_FOUND`; all existing problem-shape,
+  no-secret/no-leak, trace and `HikariPool` assertions remain unchanged; the
+  full application behavior and all tests remain untouched.
+- Binding non-goals: no product Java change, no filter or service behavior
+  change, no test-suite expectation weakening, no audit event, migration,
+  OpenAPI, docs/12/14/17, POM, README or security-contract change, and no broad
+  CI cleanup. A missing event adapter must continue to fail closed.
+- Plan task `pa47-jar-smoke-contract-alignment-plan-gpt-20261202-01`
+  completed with exit `0`, 52 valid JSONL events, exactly one
+  `turn.completed`, zero `turn.failed`/error events and a nonempty final
+  message. It wrote only
+  `docs/gateflow/pa47-jar-smoke-contract-alignment-plan.md`, 17,773 bytes /
+  SHA256 `38677b3e7161df498441c64b75bac527440364b16953f61915bc457f16c447f5`;
+  whitespace check passes.
+- Controller intake accepts the plan for adversarial review. It specifies one
+  bounded CI-only slice: exactly three audit authentication-rejection probes
+  change from `401 UNAUTHENTICATED` to sanitized
+  `503 SERVICE_UNAVAILABLE`; the existing opaque-bearer 503 is unchanged.
+  It preserves all audit wrong-path/wrong-method 404 assertions, problem
+  shape/headers/trace/no-leak checks, non-audit probes, HikariPool absence and
+  JVM cleanup. It requires a fresh JAR package plus execution of the complete
+  corrected smoke for both configured error paths, while explicitly declining
+  another 1.5-hour suite rerun for this CI-only text delta.
+- Plan-review checkpoint `66bec38a6fbc03c6e01095f15d684e1394b9af0d`
+  contains exactly the plan and Control. Reviewer A / DeepSeek completed with
+  exit `0`, valid JSON success/end_turn, nonempty result and empty stderr.
+  Artifact `docs/reviews/plan-review-20261202-092100.md`, 13,101 bytes /
+  SHA256
+  `f49779905fab44408c8426cdc839db296db8ace6980bd109b5c26566de2229ec`;
+  conclusion `pass-with-risks`. Reviewer B / `gpt56terra` completed with exit
+  `0`, 50 valid JSONL events, exactly one `turn.completed`, zero
+  `turn.failed`/error events and a nonempty final message. Artifact
+  `docs/reviews/plan-review-20261202-092101.md`, 6,803 bytes / SHA256
+  `a7ba6e0aef4c218a2fd2103c6b7268bad0b478e01533a9b16e837af22eddd2f0`;
+  conclusion `pass`. Both submitted before either conclusion was read.
+- `PA47-PLAN-A-01` **accepted**: the plan's validation recipe hardcodes
+  pre-checkpoint HEAD `e2f0e7f7...` and `codex-call16` rather than deriving
+  the implementation base/gitdir. This can make the exact-delta guard fail
+  spuriously or be skipped. It does not challenge the three-probe contract;
+  both reviewers confirm the core status classification and retained
+  assertions are correct.
+- Plan decision: implementation design accepted in substance, pending
+  `PA47-PLAN-A-01` documentation-only correction and fresh re-review.
+- Plan-fix task `pa47-jar-smoke-contract-alignment-plan-fix1-gpt-20261202-01`
+  completed with exit `0`, 58 valid JSONL events, exactly one
+  `turn.completed`, zero `turn.failed`/error events and a nonempty final
+  message. It updated only the cumulative plan, now 23,272 bytes / SHA256
+  `b7ee088c148de0256c404084a8cb6cf602dfef52fdec2a6370ee88607b6b5168`,
+  and created
+  `docs/gateflow/pa47-jar-smoke-contract-alignment-plan-fix-1.md`, 7,498
+  bytes / SHA256
+  `fe4487f8052886d957eabb3dfc0193284d8a9d47a46379a7c425db0b00661748`.
+- `PA47-PLAN-A-01` is corrected: the plan distinguishes merged base
+  `aa293d68...` from plan-review checkpoint `66bec38a...`, discovers the
+  actual implementation gitdir without metadata edits, uses
+  checkout-materialized base bytes, captures pre-edit workflow bytes, and
+  rejects base/HEAD/newline drift. No CI/source/test/contract bytes changed.
+- Final plan-re-review checkpoint
+  `5b81d1d13824485c9c4d34ee45b0ddfd815f3e82` contains the amended plan,
+  fix-1, original reviews and Control. Re-reviewer A / DeepSeek completed with
+  exit `0`, valid JSON success/end_turn, nonempty result and empty stderr.
+  Artifact `docs/reviews/plan-review-20261202-094100.md`, 12,872 bytes /
+  SHA256
+  `7b0a4b6ce2b528f7fde034f73c46ee761bb30927943be469d12bbe64e037b8ec`;
+  conclusion `pass`. Reviewer B / `gpt56terra` completed with exit `0`, 59
+  valid JSONL events, exactly one `turn.completed`, zero
+  `turn.failed`/error events and a nonempty final message. Artifact
+  `docs/reviews/plan-review-20261202-094101.md`, 5,267 bytes / SHA256
+  `2cfbd4baf85b81ec2749bd8706efd4c2fc56332f878a957215e669d07c456606`;
+  conclusion `pass`. Both submitted before either conclusion was read.
+- `PA47-PLAN-A-01` is closed. Both independent reviewers confirm the
+  three audit substitutions, fail-closed rationale, preserved 404/shared
+  security assertions and current-JAR dual-error-path validation plan remain
+  correct; no new goal drift or validation hole is present.
+- Plan decision: **accepted**. The plan's default base is checkpoint
+  `66bec38a...`; a later accepted-plan controller commit may be explicitly
+  authorized at implementation dispatch only if it descends from that
+  checkpoint and has the identical workflow blob, as the plan requires.
+- Accepted plan commit
+  `522f854b916382aca64a5ee2ab055b73af52d464`
+  (`gateflow: accept plan for PA47 jar smoke contract alignment`) contains
+  exactly the two final plan re-reviews and Control. The accepted-plan slice,
+  plan-fix and first-round review evidence remain in prior commits. The
+  accepted plan is binding: exactly three audit 401→503 substitutions in one
+  CI block, all other smoke behavior preserved, current-JAR dual-error-path
+  validation required and no product/test/contract change.
+- Implementation base/checkpoint
+  `d888af91924d0af69b1937d9df9890d4ae4acc34` is the explicitly authorized
+  parent; task `pa47-jar-smoke-contract-alignment-implementation-gpt-20261202-01`
+  completed with exit `0`, 62 valid JSONL events, exactly one
+  `turn.completed`, zero `turn.failed`/error events and a nonempty final
+  message. It changed only `.github/workflows/ci.yml` and created
+  `docs/gateflow/pa47-jar-smoke-contract-alignment-implementation.md`.
+- Implementation authoring applied exactly three audit 401→503 substitutions;
+  raw-byte scope/CRLF preservation checks pass, all protected paths remain
+  unchanged, and the final workflow is 282,307 bytes / SHA256
+  `b818216aa1659c25f67646a186d86584429b4531e38a775c0a0a7ac588446d8e`.
+  It built a fresh 40,335,151-byte JAR (SHA256 `9bb9a174...`) with JDK
+  21.0.13+9/Maven wrapper 3.9.9. Its WSL smoke was socket-blocked before any
+  HTTP probe; that is retained as historical evidence, not passed.
+- Controller then executed the same extracted smoke script (SHA256
+  `ee2581d6...`) against the same JAR natively in Windows Git Bash with
+  Python 3.12.3 and Temurin JDK 21.0.12.1. Exit `0`; both `/error` and
+  `/internal/pa34-error` completed; each path produced four canonical audit
+  GET 503s, all six method and eight alias 404s, and all shared problem/header/
+  trace/no-leak assertions passed. Final message:
+  `PA11 bounded default/web JAR smokes passed; no DB/verifier adapter; JVM
+  cleaned up` (line-wrapped in display only). Durable log:
+  `C:\Temp\pa47-windows-native-jar-smoke-20261202.log`, 29,303 bytes /
+  SHA256 `b3b8318e...`.
+- Evidence-sync task updated only the implementation artifact, now 14,995
+  bytes / SHA256
+  `848073098e6d451cf81b0e1b30b95663efd2c8774b2d59eb83de1bcd4ec12e58`,
+  replacing the stale blocker with the Controller-accepted runtime result.
+  `git diff --check` exits `0`.
+- Implementation decision: **accepted by Controller validation**. The
+  candidate is exactly the CI assertion delta plus its implementation
+  evidence; no product/test/contract behavior changed.
+- Code-review checkpoint
+  `d986a54574c060c613519b5d6896a522bb686af5` contains exactly CI,
+  implementation evidence and Control; binary diff SHA256
+  `4e3c711289ae7de6ff877c4b3a2fc20d5b771714e8c986170bafb13381263a4b`.
+  Reviewer A / DeepSeek completed with exit `0`, valid JSON
+  success/end_turn, nonempty result and empty stderr. Artifact
+  `docs/reviews/code-review-20261202-101300.md`, 14,994 bytes / SHA256
+  `c56e4c82b6ddf9d739770dbfb6eb8355f1c3c3543b21421c31b7e2d9f17d78f7`;
+  conclusion `pass-with-risks`, zero material findings.
+- Reviewer B / `gpt56terra` completed with exit `0`, 62 valid JSONL events,
+  exactly one `turn.completed`, zero `turn.failed` and one recovered
+  stream-reconnect `error` followed by successful completion. Artifact
+  `docs/reviews/code-review-20261202-101301.md`, 5,766 bytes / SHA256
+  `8871a5a1e6fbc8ff3e163e3fed7f8f664266acc04f7bedf202a7dbf7ffd0b429`;
+  conclusion `pass`, no finding requiring follow-up. Both artifacts were
+  submitted before either conclusion was read.
+- Code-review decision: **accepted**. Both reviewers confirm the exact
+  three-line workflow delta, unchanged opaque-bearer 503, all six/eight
+  404 probes, all shared problem/header/trace/no-leak/HikariPool/JVM
+  assertions, CRLF preservation and bounded native runtime proof. A's low
+  evidence-provenance/coverage notes are disclosed residual limitations, not
+  defects.
+- Accepted slice commit
+  `8b40783cedb49a4cb0adc789151fca4082e7384d`
+  (`gateflow: accept PA47 jar smoke contract alignment`) contains exactly the
+  two accepted code-review artifacts and Control; product/implementation
+  bytes are in its accepted implementation checkpoint parent. The full PA47
+  range from merged base `aa293d68...` is 11 paths and has binary diff SHA256
+  `bf2e97cbc83b4895ae38e25038b983aaecb44ecaa1ed4fde0c9160d75c152479`.
+- Aggregate Reviewer A / DeepSeek completed with exit `0`, valid JSON
+  success/end_turn, nonempty result and empty stderr. Artifact
+  `docs/reviews/code-review-20261202-103100.md`, 17,682 bytes / SHA256
+  `af30605cfdb2485e6f9d6900cc4f1e8ccd58cb72df9369977c73f283b188b0cf`;
+  conclusion `pass-with-risks`, no material defect.
+- Aggregate Reviewer B / `gpt56terra` completed with exit `0`, 52 valid JSONL
+  events, exactly one `turn.completed`, zero `turn.failed`/error events and a
+  nonempty final message. Artifact
+  `docs/reviews/code-review-20261202-103101.md`, 4,974 bytes / SHA256
+  `09bf08d15a5b5f1ffdcf309760625294f52cf31a1124e8c2b01810f73ad9f7fa`;
+  conclusion `pass`, no follow-up implementation finding. Both submitted
+  before either conclusion was read.
+- Aggregate decision: **accepted**. Eleven paths contain only the CI three-row
+  correction plus plan/implementation/review/Control evidence; no product,
+  test, migration, OpenAPI or security-contract path changed. All 36 audit
+  probes and shared assertions passed in the bounded native smoke, accepted
+  plan finding is closed, and residuals remain owned.
+- Accepted deepreview commit
+  `59a032f6480d94fe7d0477daf08ad218246ce0df`
+  (`gateflow: accept deepreview for PA47 jar smoke contract alignment`)
+  contains exactly the two aggregate review artifacts and Control. All planned
+  gates are complete, no accepted finding remains open, and residual risks are
+  classified with owners/destinations.
+- Ready checkpoint `335a2c7ae5ae947da120401e3f072369772788a7` was pushed to
+  `origin/codex/pa47-jar-smoke-contract-alignment`. Draft PR #60 is OPEN/Draft
+  at `https://github.com/zh94695424/one-call/pull/60`, base `main`, title
+  `[PA47] Align audit JAR smoke with fail-closed behavior`. Its body records
+  the exact CI-only delta, bounded fresh-JAR native smoke, accepted reviews,
+  residual ownership, and no hosted-CI-green/production-readiness claim.
+- Hosted run `46796972348` started at `2026-12-02T02:41:40Z`; both required
+  jobs were initially in progress. No reviewer was requested, no
+  approve/ready/comment action occurred, and no issue changed.
+- PR-review checkpoint head
+  `2f575ab99da6a0c7092a93e2007a9987bf1ef050`; 13 paths, normal binary
+  diff SHA256
+  `f0917646d7e56d81ad26a773334f172dc1935f0a395e92b25d4a6c6e28aa0da3`.
+  Reviewer A / DeepSeek completed with exit `0`, valid JSON
+  success/end_turn, nonempty result and empty stderr. Artifact
+  `docs/reviews/pr-60-review-a-20261202-104300.md`, 18,624 bytes / SHA256
+  `ca938ac9405fb8719b90c9cdc3441e2a5bd9997270f51bcec34a67266687acc1`;
+  conclusion `pass-with-risks`, no code/contract defect. Reviewer B /
+  `gpt56terra` completed with exit `0`, 48 valid JSONL events, exactly one
+  `turn.completed`, zero failed/error events and a nonempty final message.
+  Artifact `docs/reviews/pr-60-review-b-20261202-104301.md`, 4,136 bytes /
+  SHA256
+  `3c855c94eeb3600e574efb725d2e13fb598ecce22f4c21c2830094f7388af2b1`;
+  conclusion `pass`. Both submitted before either conclusion was read.
+- `F-PA47-PR-01` **accepted and corrected**: the Controller-supplied
+  11-path aggregate stat `1,014/4` was stale for the 13-path PR review.
+  Exact recalculation gives **1,200 insertions / 4 deletions**. The artifact
+  `docs/gateflow/pa47-pr60-review-fix-1.md` (7,845 bytes / SHA256
+  `980eab41a1badac0292d68d92bb8eac76a1faddd94011780f24ed89507e59760`)
+  records the correction, per-path arithmetic and remaining evidence limits.
+  No product/CI byte changed. A's other F2-F5 items remain disclosed
+  evidence/environment/coverage limitations, not code defects.
+- PR re-review checkpoint head
+  `8329b124636a1ac40ee55d4305b97ce4b677b32d`; 16 paths, 1,534 insertions /
+  4 deletions, binary diff SHA256
+  `ceac8f6388e7fa6ae1a49c011ff15bf4d35c516f0a5a1446e141e83dedc707ea`.
+  Re-reviewer A / DeepSeek completed with exit `0`, valid JSON
+  success/end_turn, nonempty result and empty stderr. Artifact
+  `docs/reviews/pr-60-rereview-a-20261202-110200.md`, 13,573 bytes /
+  SHA256
+  `add2de52c1145c6f0fc396fd11ae20d462094f7b900e65f721bffb2fc6ffab95`;
+  conclusion `pass-with-risks`, F-PA47-PR-01 fixed. Re-reviewer B /
+  `gpt56terra` completed with exit `0`, 41 valid JSONL events, exactly one
+  `turn.completed`, zero failed/error events and nonempty final message.
+  Artifact `docs/reviews/pr-60-rereview-b-20261202-110201.md`, 4,402 bytes /
+  SHA256
+  `57e1d767b8e7a29ddf1b250f0fa2593955fa939518f2e1099786258f074f8ee6`;
+  conclusion `pass`. Both submitted before either conclusion was read.
+- PR review decision: **accepted**. Both re-reviewers independently verify
+  the corrected 1,200/4 prior head and 1,534/4 current range, confirm only
+  review/evidence/Control changed from the prior head, and find no remaining
+  material finding. Product/CI bytes and all prior smoke evidence remain
+  unchanged. Residuals R-1 through R-5 remain disclosed environment/provenance/
+  coverage limitations.
+- Accepted PR review checkpoint
+  `d8faa53b953c2e0a717f248dd76b19786ae5f28b`
+  (`gateflow: accept PR review for PA47 jar smoke contract alignment`) was
+  pushed to both the branch and PR #60 head. The cumulative reviewed range
+  contains 18 paths, 1,748 insertions / 4 deletions; its 200,965-byte normal
+  binary diff has SHA256
+  `ac78a9cce3cf28eda25c6c0fa7c4337e642b6ffe77ef9b6d6f777aaa253c8ffb`.
+- Exact-head hosted run `46801019949` completed for `d8faa53b...`:
+  `contract-regressions` succeeded in 26 seconds and `java-runtime` succeeded
+  in 1 hour 1 minute 19 seconds. Both required jobs are green for that exact
+  reviewed head; no broader or production-readiness claim is made.
+- PR #60 is OPEN, Draft, base `main`, head
+  `codex/pa47-jar-smoke-contract-alignment`, mergeable/clean, title
+  `[PA47] Align audit JAR smoke with fail-closed behavior`. The Controller
+  separately read the live public PR body and confirmed it matches the frozen
+  CI-only delta, bounded native evidence, review status and
+  no-hosted-green/no-production-readiness claim at dispatch time.
+- Decision: `draft-PR-pass` is accepted and PA47 enters Controller-owned
+  `final closeout`. No merge, approval, mark-ready action, reviewer request,
+  external comment, issue mutation or branch deletion is authorized.
+- Route and write controls: planning and later fixes use GPT/high; Reviewer A
+  uses `ds`; Reviewer B's primary is `gpt56terra`. A/B must review the same
+  frozen diff and cannot read each other's conclusion before both submit. No
+  merge, approval, mark-ready action, reviewer request or external comment is
+  authorized.
+
+### PA47 final closeout
+
+- Final closeout summary:
+  `docs/gateflow/pa47-jar-smoke-contract-alignment-final-closeout.md`. It
+  records the exact three-row CI correction, fresh-JAR/native and hosted-CI
+  evidence, documentation and finding status, residual owners/destinations,
+  Draft PR URL, absence of an associated issue, completion status and next
+  entry point.
+- Final closeout artifact identity: 6,980 bytes / SHA256
+  `204f0d0aa54b4b535722587db760e350ebd97771ffacb8239c82f46bd44b5c28`.
+- Residual-risk reconciliation is complete. Historical review-environment and
+  evidence-custody limits remain with Controller/CI for future reproducible
+  inputs; smoke coverage remains with Backend/Security/Operations and existing
+  PA46 evidence; inherited anonymous-denial amplification/fairness/capacity,
+  retention/Q13, observability and later hardening remain with the existing
+  Security/Operations/Backend owners and assigned later work units. The
+  monolithic CI feedback cost is explicitly deferred to the follow-up
+  fast/full-validation work unit requested by the user.
+- PR #60 has no associated issue, so no closing keyword, issue closeout
+  comment or issue mutation is required. It remains OPEN/Draft and mergeable;
+  no reviewer was requested and no GitHub review approval, merge, mark-ready
+  action, external comment or branch deletion occurred.
+- PA47 is complete at `final closeout pass`. The documentation-only closeout
+  commit may advance the PR head without changing the reviewed product/CI
+  bytes; hosted green is claimed only for reviewed head `d8faa53b...` unless
+  a later exact-head result is separately observed.
+- Next entry point: after the user merges PR #60, fetch the updated `main`,
+  confirm the merge commit, create a fresh managed worktree and `codex/` work
+  branch from latest `main`, preserve existing worktrees/private helper files,
+  reread this Control, and perform a new Phaseflow goal confirmation for the
+  user-requested CI fast/full validation-layering work unit. Do not reuse the
+  PA47 branch or goal authorization.
 
 ## Active resume checkpoint - PA46
 
