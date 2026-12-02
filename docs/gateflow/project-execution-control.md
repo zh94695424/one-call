@@ -456,6 +456,27 @@
   Reviewer A uses Claude Code `ds`; Reviewer B uses `gpt56terra`; both use
   `deepreview` against base `39f8fdf9...`, submit one timestamped artifact
   before the Controller reads either, and do not modify repository code/docs.
+- S2 code-review checkpoint `6fdbb9a5...` was reviewed independently. A
+  (`ds`) artifact `docs/reviews/code-review-20261202-163539.md`, 19,112 bytes /
+  SHA256
+  `d2caf8f83d281122636877f5ed1b30ba626e333dca2295f2f2cdf4245438ab71`,
+  conclusion `pass-with-risks`; B (`gpt56terra`) artifact
+  `docs/reviews/code-review-20261202-163652.md`, 4,930 bytes / SHA256
+  `06006b0e388859b359d50de0861eea34e1ac186d5c2cfdae8db7f344fec9aa0e`,
+  conclusion `pass-with-risks`. Both exited successfully, submitted before peer
+  intake, and found no source-level false-green/security defect.
+- Adjudication: A's `GITHUB_REPOSITORY_ID` concern is
+  `rejected-with-reason`; it is a documented GitHub Actions default environment
+  variable. The missing-negative-test concern remains low and does not alter
+  behavior. Hosted REST/artifact envelope assumptions and B→A→C scheduling are
+  `deferred-with-owner` to Controller V4; fast-java/full non-run step freeze is
+  `deferred-with-owner` CI test-hardening. No fix is required before S2
+  acceptance. S2 decision: **accepted** at the code-review checkpoint.
+- Current gate / next entry point: accepted S2 slice commit, then aggregate
+  deepreview. Stage the two S2 review artifacts and this Control and create
+  `gateflow: accept PA48-ci-validation-layering S2`; then freeze the resulting
+  commit for fresh aggregate deepreview A/B. No merge, approval, ready action,
+  reviewer request or external comment is authorized.
 
 ## Active resume checkpoint - PA47
 
