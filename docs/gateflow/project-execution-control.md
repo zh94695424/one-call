@@ -499,6 +499,22 @@
   branch and create a Draft PR against `main` with honest S1/S2 scope, local
   validation, hosted evidence still pending and no production-readiness claim.
   No merge, approval, mark-ready action, reviewer request or external comment.
+- Ready/push gate completed. Global base is
+  `39f8fdf9fcf29cfcb73c9faa2a4f025fd3b5dee9`; accepted deepreview checkpoint is
+  `c02b62f4372eed31f95883ffef961eeda7fa15c3`. Branch
+  `codex/pa48-ci-validation-layering` was pushed and Draft PR #61 created:
+  `https://github.com/zh94695424/one-call/pull/61`, title
+  `[PA48] Layer fast validation and verified full-evidence reuse`. The body
+  records local fast/actionlint/offline evidence, review history, hosted limits
+  and no production-readiness/hosted-green claim.
+- Current gate / next entry point: PR review. Commit this Controller record and
+  freeze the resulting exact PR head into two fresh peer-isolated worktrees.
+  Reviewer A uses Claude Code `ds`; Reviewer B uses `gpt56terra`; both use
+  `deepreview` PR/current-range mode against `main`, inspect the complete PR
+  diff and current hosted check state, and submit one unique timestamped review
+  artifact before the Controller reads either. They may not modify repository
+  code/docs or peer output; no merge, approval, ready action, reviewer request,
+  external comment or branch deletion.
 
 ## Active resume checkpoint - PA47
 
