@@ -413,6 +413,29 @@
   provenance lookup, evidence JSON, resolver and tests. It may not commit,
   push, create/update PR, merge, approve, mark ready, request reviewers or
   comment externally, and must stop before S2 code review.
+- Accepted S1 slice commit
+  `e7f1f3a92448ea07d32871301c8999be4c66830b`
+  (`gateflow: accept PA48-ci-validation-layering S1`) contains exactly the two
+  code-review artifacts and Control. The implementation and synchronized
+  evidence remain in its ancestry, S1 is independently accepted, and the only
+  residual is the S2-owned permanent workflow-contract-test extension.
+- Current gate / next entry point: S2 `implementation`. Dispatch task
+  `pa48-ci-validation-layering-s2-implementation-gpt-20261202-01` through
+  `codex-agent-run --provider gpt` (`gpt-6.1-sol`, high). It must implement only
+  accepted PA48-S2: the five-job final graph; PR synchronize-only, same-repo
+  evidence classification; verified origin-head ancestry and `origin_head..`
+  docs diff with no `pull_request.before`; current synthetic-merge projection
+  versus authenticated origin digest without historical merge
+  re-materialization; bounded latest-20/45-second API/artifact provenance;
+  one current-attempt evidence JSON; fail-closed resolver; hosted B→A→C support;
+  and permanent S1 workflow-contract assertions including triggers,
+  permissions/timeouts, six full-body fingerprints and fast-contract command/
+  working-directory preservation. Preserve all S1 fast/full behavior and use
+  exactly the approved write scope plus
+  `docs/gateflow/pa48-ci-validation-layering-s2-implementation.md`; validate
+  with actionlint 1.7.12, offline tests and all feasible bounded checks, and
+  stop before S2 code review. No commit, push, PR, merge, approval, ready
+  action, reviewer request or external comment is authorized.
 
 ## Active resume checkpoint - PA47
 
