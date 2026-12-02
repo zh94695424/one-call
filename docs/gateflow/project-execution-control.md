@@ -201,14 +201,38 @@
   assertions, CRLF preservation and bounded native runtime proof. A's low
   evidence-provenance/coverage notes are disclosed residual limitations, not
   defects.
-- Current gate / next entry point: `accepted slice commit`, then
-  `aggregate deepreview`. Stage the two code-review artifacts and this
+- Accepted slice commit
+  `8b40783cedb49a4cb0adc789151fca4082e7384d`
+  (`gateflow: accept PA47 jar smoke contract alignment`) contains exactly the
+  two accepted code-review artifacts and Control; product/implementation
+  bytes are in its accepted implementation checkpoint parent. The full PA47
+  range from merged base `aa293d68...` is 11 paths and has binary diff SHA256
+  `bf2e97cbc83b4895ae38e25038b983aaecb44ecaa1ed4fde0c9160d75c152479`.
+- Aggregate Reviewer A / DeepSeek completed with exit `0`, valid JSON
+  success/end_turn, nonempty result and empty stderr. Artifact
+  `docs/reviews/code-review-20261202-103100.md`, 17,682 bytes / SHA256
+  `af30605cfdb2485e6f9d6900cc4f1e8ccd58cb72df9369977c73f283b188b0cf`;
+  conclusion `pass-with-risks`, no material defect.
+- Aggregate Reviewer B / `gpt56terra` completed with exit `0`, 52 valid JSONL
+  events, exactly one `turn.completed`, zero `turn.failed`/error events and a
+  nonempty final message. Artifact
+  `docs/reviews/code-review-20261202-103101.md`, 4,974 bytes / SHA256
+  `09bf08d15a5b5f1ffdcf309760625294f52cf31a1124e8c2b01810f73ad9f7fa`;
+  conclusion `pass`, no follow-up implementation finding. Both submitted
+  before either conclusion was read.
+- Aggregate decision: **accepted**. Eleven paths contain only the CI three-row
+  correction plus plan/implementation/review/Control evidence; no product,
+  test, migration, OpenAPI or security-contract path changed. All 36 audit
+  probes and shared assertions passed in the bounded native smoke, accepted
+  plan finding is closed, and residuals remain owned.
+- Current gate / next entry point: `accepted deepreview commit`, then
+  `ready-to-open-draft-PR`. Stage the two aggregate review artifacts and this
   Control, verify exact membership/whitespace, and create
-  `gateflow: accept PA47 jar smoke contract alignment`. Then freeze the
-  complete PA47 range from merged base `aa293d68...` through that accepted
-  commit for fresh independent A/B aggregate review. No push, PR, merge,
-  approval, mark-ready action, reviewer request or external comment is
-  authorized before aggregate acceptance.
+  `gateflow: accept deepreview for PA47 jar smoke contract alignment`.
+  Then record draft-PR readiness, push
+  `codex/pa47-jar-smoke-contract-alignment`, create a draft PR and proceed to
+  independent PR review. No merge, approval, mark-ready action, reviewer
+  request or external comment is authorized.
 - Route and write controls: planning and later fixes use GPT/high; Reviewer A
   uses `ds`; Reviewer B's primary is `gpt56terra`. A/B must review the same
   frozen diff and cannot read each other's conclusion before both submit. No
