@@ -178,6 +178,38 @@
   source, scripts, tests, POM, API, migrations, README, Control, reviews or peer
   artifacts; no commit, push, PR, merge, approval, ready action, reviewer
   request or external comment.
+- Plan-fix task `pa48-ci-validation-layering-plan-fix1-gpt-20261202-01`
+  completed with exit `0`, 61 valid JSONL events, exactly one
+  `turn.completed`, zero `turn.failed`/error events and a nonempty final
+  message. stderr contains Windows gitdir diagnostics and one recovered
+  `apply_patch` context mismatch; the subsequent patch succeeded, the JSONL
+  stream records no failed turn, and the Controller verifies the final files.
+- Cumulative plan is now 57,450 bytes / 348 lines / SHA256
+  `a6ca2ac42be2b32ea8644c5590a3ba5395594733d578e3335a3636397ad71758`.
+  New correction artifact
+  `docs/gateflow/pa48-ci-validation-layering-plan-fix-1.md` is 9,783 bytes /
+  56 lines / SHA256
+  `4c68928b7847e0e1e7f590d728b209257d469b6c406b82f00b8a908da182333d`.
+  Only these two repository paths changed.
+- The amended plan addresses all accepted findings: reuse now derives
+  `origin_head` from a verified full-origin attestation instead of
+  `pull_request.before`; the current synthetic-merge runtime digest is compared
+  to the authenticated origin digest without re-materializing the historical
+  merge; full candidates use a PR/ref-scoped job concurrency group with
+  cancellation while fast jobs remain independent; the V4 Scenario B
+  finish-order claim is removed; and both allowlist suffix dots are escaped
+  with negative fixtures.
+- Re-review remains required. Current gate / next entry point: `plan re-review`.
+  Commit the amended plan, fix-1 artifact and this Control as an intermediate
+  checkpoint, then freeze that exact commit into two fresh peer-isolated
+  worktrees. Fresh Reviewer A uses Claude Code `ds`; fresh Reviewer B uses
+  `gpt56terra`. Both must use `planreview`, inspect the same amended checkpoint,
+  verify closure of `PA48-PLAN-A-01`..`A-04` and `PA48-PLAN-B-01` plus
+  `B-02`, write one unique timestamped review artifact each, and submit before
+  the Controller reads either conclusion. They may not modify the plan,
+  workflow, source, scripts, tests, POM, API, migrations, README, Control,
+  fix artifact or peer output; no commit, push, PR, merge, approval, ready
+  action, reviewer request or external comment.
 
 ## Active resume checkpoint - PA47
 
