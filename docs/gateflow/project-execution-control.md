@@ -210,6 +210,57 @@
   workflow, source, scripts, tests, POM, API, migrations, README, Control,
   fix artifact or peer output; no commit, push, PR, merge, approval, ready
   action, reviewer request or external comment.
+- Plan re-review checkpoint
+  `981aa353aff88661906194f70cc2d9b689a6448f` was frozen into two new detached
+  worktrees. Fresh Reviewer A / Claude Code / DeepSeek completed with exit `0`,
+  valid JSON `subtype=success`, `is_error=false`, a nonempty result and empty
+  stderr. Its artifact is
+  `docs/reviews/plan-review-20261202-145316.md`, 20,033 bytes / SHA256
+  `11a8985633c742e32ce52fe7eeab03ce9d81063afe6df65e638ea14ea97b3221`;
+  conclusion `pass-with-risks`. It reported eight permission-denied read-only
+  probes and therefore could not independently use Git/PyYAML/Python in its
+  harness; the Controller and Reviewer B separately verify the executable plan
+  contracts, and the limitation remains disclosed.
+- Fresh Reviewer B / `gpt56terra` completed with exit `0`, 57 valid JSONL
+  events, exactly one `turn.completed`, zero `turn.failed`/error events and a
+  nonempty final message. Its artifact is
+  `docs/reviews/plan-review-20261202-145724.md`, 8,690 bytes / SHA256
+  `7a61d65ac7da8c3fa302ea31655c7a2c0c09d9f3cd0c263ae17700b1060c96fd`;
+  conclusion `pass-with-risks`. Both reviewers submitted before the Controller
+  read either conclusion and reported no new material finding.
+- Finding final status: `PA48-PLAN-A-01`, `PA48-PLAN-A-02`,
+  `PA48-PLAN-A-03` / `PA48-PLAN-B-02`, `PA48-PLAN-B-01` and
+  `PA48-PLAN-A-04` are all `已修复` and independently closed. The amended plan
+  uses verified origin-head ancestry rather than `pull_request.before`, avoids
+  historical synthetic-merge re-materialization, bounds only full candidates
+  with PR/ref job concurrency, removes the unsupported fast-before-full
+  assertion, and escapes both allowlist suffix dots with negative fixtures.
+- Minor review observations are resolved as follows. Mutable Control line
+  citations in plan section 2 are `deferred-with-owner`: Controller, destination
+  later Control/plan citation maintenance; they do not affect any executable
+  contract. The fingerprint wording for plain-scalar steps is
+  `rejected-with-reason`: before/after equality on the same decoded `run`
+  string remains a valid byte-preservation proof, and all six absolute hashes
+  remain a V1 implementation check.
+- Plan decision: **accepted**. All accepted plan findings are closed,
+  re-reviewed and residual risks have owners/destinations. The accepted plan
+  retains two behavior-based slices: S1 adds independent fast Java/contract
+  feedback with unconditional complete full validation and bounded full
+  concurrency; S2 adds narrow verified evidence reuse for eligible
+  documentation-only descendants. No implementation has begun.
+- Current gate / next entry point: `accepted plan commit`, then S1
+  implementation. Commit the two re-review artifacts and this Control as
+  `gateflow: accept plan for PA48-ci-validation-layering`; then dispatch one
+  fresh GPT `gpt-6.1-sol` / high implementation task for S1 only. The S1 task
+  may change only `.github/workflows/ci.yml`,
+  `.github/scripts/ci_validation.py`,
+  `.github/scripts/test_ci_validation.py`,
+  `docs/operations/ci-validation-layering.md` and a new S1 implementation
+  artifact; it must preserve every full runtime step/inventory/JAR/firewall
+  contract, keep full unconditional in S1, implement the bounded full-job
+  concurrency and independent fast jobs, validate locally, and stop before code
+  review. No commit, push, PR, merge, approval, ready action, reviewer request
+  or external comment is authorized in the S1 dispatch.
 
 ## Active resume checkpoint - PA47
 
