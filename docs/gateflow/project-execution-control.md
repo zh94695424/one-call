@@ -95,14 +95,41 @@
   Claude Code `ds`; independent Reviewer B uses `gpt56terra`. The two reviewers
   must inspect the same frozen input and submit their own artifacts before the
   Controller reads either conclusion.
-- Current gate / next entry point: `plan`. Dispatch one fresh GPT planning task
-  that reads Gateflow, this Control, `docs/12` section 14, the complete current
-  CI workflow, backend POM/test layout and PA47 duration evidence. It may write
-  only
-  `docs/gateflow/pa48-ci-validation-layering-plan.md` and must stop before plan
-  review. It may not change workflow, source, tests, POM, API, migrations,
-  README, Control or reviews; no commit, push, PR, merge, approval, ready
-  action, reviewer request or external comment.
+- Plan task `pa48-ci-validation-layering-plan-gpt-20261202-01` completed with
+  exit `0`, 58 valid JSONL events, exactly one `turn.completed`, zero
+  `turn.failed`/error events and a nonempty final message. It created only
+  `docs/gateflow/pa48-ci-validation-layering-plan.md`, 48,034 bytes / 335
+  lines / SHA256
+  `9782cdbde09a518ac8473cbb8a67d7cc89af62b6a8b5714b1f170d430088ac3e`.
+  The Agent's WSL stderr contains repeated Windows gitdir-pointer resolution
+  diagnostics, but the runner exited successfully, produced a valid transcript
+  and artifact, and the Controller verifies the tracked write scope directly.
+  This warning is an execution-environment limitation, not a plan result or an
+  accepted pass.
+- Controller intake reads the complete plan. It proposes two behavioral slices:
+  S1 adds independently observable fast Java/contract checks while the complete
+  runtime suite remains unconditional; S2 adds a narrow evidence-only
+  documentation allowlist, exact immutable runtime-tree projection and
+  fail-closed provenance resolution that skips only a redundant full rerun.
+  Current gates/review documentation is not blanket-excluded: consumed plans
+  and A4 closeout remain full-sensitive. The plan keeps all six original
+  runtime step bodies, current 145/1,304 unit plus 54/826 integration
+  inventories, JAR smokes and dependency firewall, and names a bounded
+  API/artifact evidence path rather than a broad cache.
+- This intake is not plan acceptance. The current checkpoint for plan review
+  freezes the goal-confirmation Control plus the plan; plan-slice feasibility,
+  job/condition correctness, evidence-reuse security, concurrency cost,
+  fail-closed behavior, goal alignment and over-design remain questions for
+  independent adversarial review.
+- Current gate / next entry point: `plan review`. Commit the plan and this
+  Control as an intermediate checkpoint, then freeze that exact commit into two
+  peer-isolated review workspaces. Reviewer A uses Claude Code `ds`; Reviewer B
+  uses `gpt56terra`. Both must use the `planreview` skill against identical
+  inputs, write one unique `docs/reviews/plan-review-YYYYMMDD-HHMMSS.md`
+  artifact each, and submit before the Controller reads either conclusion.
+  Neither may modify workflow, source, scripts, tests, POM, API, migrations,
+  README, the plan, Control or the peer's output; no commit, push, PR, merge,
+  approval, ready action, reviewer request or external comment.
 
 ## Active resume checkpoint - PA47
 
