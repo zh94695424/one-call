@@ -576,6 +576,24 @@
   exact-head run must complete all five jobs, including `full-evidence`
   `FULL EXECUTED`, before `draft-PR-pass`. No merge, approval, mark-ready action,
   reviewer request or external comment.
+- Fix/re-review checkpoint `c876cf2b5b9fb18d3bc5b09a761e27e98cc4c234` was
+  reviewed by fresh A/B worktrees. A (`ds`) artifact
+  `docs/reviews/pr-61-rereview-a-20261203-064902.md`, 14,391 bytes / SHA256
+  `50b42ec24b782a59af2a64488c4e105124db8cda47224bd8d9737e1d02ef8564`,
+  conclusion `pass-with-risks`; B (`gpt56terra`) artifact
+  `docs/reviews/pr-61-review-20261203-065008.md`, 3,488 bytes / SHA256
+  `eb7e0427a1eb4d1dde8ee6b781e45bf970a50e978e2dea4482b6535d9cf35112`,
+  conclusion `pass-with-risks`. Both confirm the omitted-empty-output defect is
+  fixed, executed/reuse states remain strict and no new material finding is
+  present. Carried hosted metadata/artifact and merge-fallback risks remain
+  fail-closed Controller gates.
+- Finding `PA48-PR-FIX-1` is `已修复`. Current gate / next entry point:
+  accepted PR re-review commit, then final push and exact-head all-five-job
+  hosted completion. Stage the two re-review artifacts and this Control,
+  create `gateflow: accept PR re-review for PA48-ci-validation-layering`, push,
+  verify local/remote/PR head equality, and wait for `classify`, both fast jobs,
+  `full-runtime` and `full-evidence` (`FULL EXECUTED`) to succeed. No merge,
+  approval, ready action, reviewer request or external comment.
 
 ## Active resume checkpoint - PA47
 
