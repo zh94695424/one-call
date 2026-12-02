@@ -280,6 +280,31 @@
   helper tests, exact scopes and whatever local fast/full commands are feasible,
   and stop before code review. No commit, push, PR, merge, approval, ready
   action, reviewer request or external comment is authorized in this dispatch.
+- S1 implementation attempt 1 completed with exit `0`, 38 valid JSONL events,
+  exactly one `turn.completed`, zero failed/error events and an explicit
+  `BLOCKED before implementation` result. No workflow/helper/test/document code
+  changed. Its blocker artifact is
+  `docs/gateflow/pa48-ci-validation-layering-s1-implementation-blocker-1.md`,
+  8,674 bytes / 72 lines / SHA256
+  `11c4953c6f35731bc447cd43f66e966ac1edd4c20542eeccf36b93e3dd965f7a`.
+  The blocker was environmental: WSL had no `actionlint`, and the nested
+  runner could not resolve `github.com`.
+- Controller resolved the blocker without weakening validation. GitHub's
+  official release API identified `actionlint v1.7.12`; its linux-amd64 asset
+  `actionlint_1.7.12_linux_amd64.tar.gz` (2,353,908 bytes) has SHA256
+  `8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8`,
+  exactly matching GitHub's release-asset digest. It is extracted outside the
+  repository at `C:\Temp\actionlint-1.7.12\actionlint`; WSL execution reports
+  version `1.7.12`, built with Go 1.26.1 for linux/amd64. No tool binary is
+  committed or copied into the worktree.
+- S1 blocker classification: `fixed in current slice` by temporary trusted
+  tooling provisioning. Current gate / next entry point: S1 `implementation`,
+  fresh one-shot re-dispatch `pa48-ci-validation-layering-s1-implementation-gpt-20261202-02`
+  from the same accepted plan and unchanged branch. The prompt must correct the
+  earlier count wording to exactly three S1 jobs (`fast-java`,
+  `fast-contracts`, `full-runtime`; no `classify`/`full-evidence` until S2) and
+  require the verified actionlint path above. All other S1 scope, validations,
+  stop conditions and no-commit/no-external-mutation controls remain binding.
 
 ## Active resume checkpoint - PA47
 
