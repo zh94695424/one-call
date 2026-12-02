@@ -263,16 +263,37 @@
   records the correction, per-path arithmetic and remaining evidence limits.
   No product/CI byte changed. A's other F2-F5 items remain disclosed
   evidence/environment/coverage limitations, not code defects.
-- Current gate / next entry point: `PR re-review`. Commit the corrected-stat
-  artifact, both original PR reviews and this Control, push the new exact
-  head, and freeze the complete PR range into two peer-isolated worktrees.
-  Dispatch fresh Reviewer A `ds` and Reviewer B `gpt56terra` using
-  `deepreview` PR mode. Both must verify F-PA47-PR-01 is fixed at the exact
-  new head, the product/CI candidate remains unchanged, PR-body claims and
-  exact-head CI status are accurate, and no new finding remains. Each writes
-  one new `pr-60-rereview-*` artifact and submits before either conclusion is
-  read. No source/CI edit, merge, approval, mark-ready action, reviewer
-  request, PR comment or issue mutation is authorized.
+- PR re-review checkpoint head
+  `8329b124636a1ac40ee55d4305b97ce4b677b32d`; 16 paths, 1,534 insertions /
+  4 deletions, binary diff SHA256
+  `ceac8f6388e7fa6ae1a49c011ff15bf4d35c516f0a5a1446e141e83dedc707ea`.
+  Re-reviewer A / DeepSeek completed with exit `0`, valid JSON
+  success/end_turn, nonempty result and empty stderr. Artifact
+  `docs/reviews/pr-60-rereview-a-20261202-110200.md`, 13,573 bytes /
+  SHA256
+  `add2de52c1145c6f0fc396fd11ae20d462094f7b900e65f721bffb2fc6ffab95`;
+  conclusion `pass-with-risks`, F-PA47-PR-01 fixed. Re-reviewer B /
+  `gpt56terra` completed with exit `0`, 41 valid JSONL events, exactly one
+  `turn.completed`, zero failed/error events and nonempty final message.
+  Artifact `docs/reviews/pr-60-rereview-b-20261202-110201.md`, 4,402 bytes /
+  SHA256
+  `57e1d767b8e7a29ddf1b250f0fa2593955fa939518f2e1099786258f074f8ee6`;
+  conclusion `pass`. Both submitted before either conclusion was read.
+- PR review decision: **accepted**. Both re-reviewers independently verify
+  the corrected 1,200/4 prior head and 1,534/4 current range, confirm only
+  review/evidence/Control changed from the prior head, and find no remaining
+  material finding. Product/CI bytes and all prior smoke evidence remain
+  unchanged. Residuals R-1 through R-5 remain disclosed environment/provenance/
+  coverage limitations.
+- Current gate / next entry point: `accepted PR review commit`, then `push`,
+  exact-head hosted checks, `draft-PR-pass` and `final closeout`. Stage the
+  two re-review artifacts and this Control, verify membership/whitespace,
+  create `gateflow: accept PR review for PA47 jar smoke contract alignment`,
+  push, and verify local/remote/PR head equality. Wait for the resulting
+  exact-head `java-runtime` and `contract-regressions` outcomes; hosted CI
+  must not be represented green until both actually pass. No merge, approval,
+  mark-ready action, reviewer request, PR comment or issue mutation is
+  authorized.
 - Route and write controls: planning and later fixes use GPT/high; Reviewer A
   uses `ds`; Reviewer B's primary is `gpt56terra`. A/B must review the same
   frozen diff and cannot read each other's conclusion before both submit. No
