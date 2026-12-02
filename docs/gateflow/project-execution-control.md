@@ -118,16 +118,35 @@
   actual implementation gitdir without metadata edits, uses
   checkout-materialized base bytes, captures pre-edit workflow bytes, and
   rejects base/HEAD/newline drift. No CI/source/test/contract bytes changed.
-- Current gate / next entry point: final `plan re-review`. Commit the amended
-  plan, fix-1, both original plan reviews and this Control as a protected
-  checkpoint, then freeze it into two peer-isolated worktrees. Dispatch fresh
-  Reviewer A `ds` and Reviewer B `gpt56terra` using `planreview`. Both must
-  verify `PA47-PLAN-A-01` is fixed, all original three-probe/fail-closed/
-  retained-assertion conclusions remain intact, the exact-delta guard is
-  portable and non-vacuous, and no new goal drift or validation gap exists.
-  They write separate new timestamped plan-review artifacts and submit before
-  either conclusion is read. No source/CI/plan edit, commit, push, PR merge/
-  approval, ready action, reviewer request or external comment is authorized.
+- Final plan-re-review checkpoint
+  `5b81d1d13824485c9c4d34ee45b0ddfd815f3e82` contains the amended plan,
+  fix-1, original reviews and Control. Re-reviewer A / DeepSeek completed with
+  exit `0`, valid JSON success/end_turn, nonempty result and empty stderr.
+  Artifact `docs/reviews/plan-review-20261202-094100.md`, 12,872 bytes /
+  SHA256
+  `7b0a4b6ce2b528f7fde034f73c46ee761bb30927943be469d12bbe64e037b8ec`;
+  conclusion `pass`. Reviewer B / `gpt56terra` completed with exit `0`, 59
+  valid JSONL events, exactly one `turn.completed`, zero
+  `turn.failed`/error events and a nonempty final message. Artifact
+  `docs/reviews/plan-review-20261202-094101.md`, 5,267 bytes / SHA256
+  `2cfbd4baf85b81ec2749bd8706efd4c2fc56332f878a957215e669d07c456606`;
+  conclusion `pass`. Both submitted before either conclusion was read.
+- `PA47-PLAN-A-01` is closed. Both independent reviewers confirm the
+  three audit substitutions, fail-closed rationale, preserved 404/shared
+  security assertions and current-JAR dual-error-path validation plan remain
+  correct; no new goal drift or validation hole is present.
+- Plan decision: **accepted**. The plan's default base is checkpoint
+  `66bec38a...`; a later accepted-plan controller commit may be explicitly
+  authorized at implementation dispatch only if it descends from that
+  checkpoint and has the identical workflow blob, as the plan requires.
+- Current gate / next entry point: `accepted plan commit`, then
+  `implementation`. Stage the two final re-review artifacts and this Control,
+  verify their exact membership/whitespace, and create
+  `gateflow: accept plan for PA47 jar smoke contract alignment`. Record the
+  resulting commit as `PA47_APPROVED_IMPLEMENTATION_BASE`, then dispatch one
+  fresh GPT/high implementation task for the sole CI-only slice. No push, PR,
+  merge, approval, mark-ready action, reviewer request or external comment is
+  authorized before its formal return.
 - Route and write controls: planning and later fixes use GPT/high; Reviewer A
   uses `ds`; Reviewer B's primary is `gpt56terra`. A/B must review the same
   frozen diff and cannot read each other's conclusion before both submit. No
