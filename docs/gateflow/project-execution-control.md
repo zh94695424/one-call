@@ -130,6 +130,54 @@
   Neither may modify workflow, source, scripts, tests, POM, API, migrations,
   README, the plan, Control or the peer's output; no commit, push, PR, merge,
   approval, ready action, reviewer request or external comment.
+- Plan-review checkpoint
+  `86ffcc6f5b071c5f3ff5172f58ddcbb651ef63cb` was frozen into two detached
+  worktrees. Reviewer A / Claude Code / DeepSeek completed with exit `0`, valid
+  JSON `subtype=success`, `is_error=false`, a nonempty result and empty stderr.
+  Its artifact is `docs/reviews/plan-review-20261202-142032.md`, 25,658 bytes /
+  SHA256
+  `4f197cc21d6aa01bebc93090066c5592c961c07c1afd0a91454869c0f55ced2e`;
+  conclusion `fail`. Its runtime reported 11 permission-denied probe entries
+  and therefore could not independently resolve the worktree's Windows gitdir
+  or execute some shell/read-only probes. The Controller independently verifies
+  the findings below against current code, Git refs and the LF-normalized plan;
+  the denial is retained as an evidence limitation, not hidden or treated as a
+  pass.
+- Reviewer B / `gpt56terra` completed with exit `0`, 54 valid JSONL events,
+  exactly one `turn.completed`, zero `turn.failed`/error events and a nonempty
+  final message. stderr contains only repeated Windows gitdir-pointer
+  diagnostics. Its artifact is
+  `docs/reviews/plan-review-20261202-142450.md`, 13,460 bytes / SHA256
+  `7f610f4161ec98fdfc4c7fc5154c7f0b2f37e2f09f209c3b3f7bc47d83f50bb8`;
+  conclusion `fail`. Both reviewers submitted before the Controller read
+  either conclusion.
+- Finding adjudications:
+
+| Finding | Decision | Required bounded correction |
+| --- | --- | --- |
+| `PA48-PLAN-A-01` | **accepted, high** | `pull_request` events do not provide push-style `before`; the planned reuse path would always fall back to full. Derive the previous candidate from the provenance-verified full-origin artifact and require its recorded head to be an ancestor of current `pull_request.head.sha`; compare `origin_head..current_head` only for the narrow docs-only guard. Do not read `event.before`. |
+| `PA48-PLAN-A-02` | **accepted, high** | A historical synthetic PR merge commit is not an ancestor of the newer synthetic merge and is not reliably recoverable after the floating PR merge ref moves. Compare the current synthetic-merge runtime identity to the provenance-verified successful full artifact's attested digest, after checking exact base, ancestor head, job/run/artifact identity and workflow-inclusive projection. Do not require re-materializing the historical merge. |
+| `PA48-PLAN-A-03` / `PA48-PLAN-B-02` | **accepted, medium** | Per-SHA non-cancelling workflow concurrency creates no bound and can let obsolete 90-minute full candidates consume runner slots, delaying fast jobs. Preserve independently schedulable fast jobs but apply cancellation/bounding to full candidates by PR/ref, such as job-level `full-runtime` concurrency with `cancel-in-progress: true`; completed origin artifacts remain usable and incomplete/cancelled candidates are never evidence. |
+| `PA48-PLAN-B-01` | **accepted, high** | Scenario B claims both fast jobs finish before full, while the graph intentionally makes full depend only on `classify`. Remove the unsupported completion-order assertion and define acceptance as independent, separately observable fast results plus complete full evidence; do not add a fast-to-full dependency that lets a fast failure or queue preserve or delay the wrong gate. |
+| `PA48-PLAN-A-04` | **accepted, low** | Escape both allowlist dots (`\.md`) so the exact regular-file patterns cannot admit non-`.md` paths; add rejection fixtures for `.tmd`, `-final-closeoutXmd` and malformed paths. |
+
+- Both reviews independently confirm the direction to retain one complete
+  `full-runtime` job, all six original step bodies, JAR ownership, 145/1,304
+  unit plus 54/826 integration coverage, the smokes/firewall, the fail-closed
+  resolver, read-only permissions, narrow current document allowlist and
+  two-slice sequencing. Their open questions about the 20-run lookup bound,
+  runner-image/environment identity, fork artifact access and branch
+  protection either retain safe full fallback or remain classified residuals
+  with CI/Controller/repository-owner destinations.
+- Plan decision: `fail`; fixes are required before plan review can pass. Current
+  gate / next entry point: `plan fix`. Dispatch one fresh GPT task to amend only
+  the cumulative plan and create
+  `docs/gateflow/pa48-ci-validation-layering-plan-fix-1.md`. It must close all
+  five accepted findings above, preserve the confirmed goal/non-goals and the
+  two behavioral slices, and stop before re-review. It may not edit workflow,
+  source, scripts, tests, POM, API, migrations, README, Control, reviews or peer
+  artifacts; no commit, push, PR, merge, approval, ready action, reviewer
+  request or external comment.
 
 ## Active resume checkpoint - PA47
 
