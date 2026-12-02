@@ -225,14 +225,21 @@
   test, migration, OpenAPI or security-contract path changed. All 36 audit
   probes and shared assertions passed in the bounded native smoke, accepted
   plan finding is closed, and residuals remain owned.
-- Current gate / next entry point: `accepted deepreview commit`, then
-  `ready-to-open-draft-PR`. Stage the two aggregate review artifacts and this
-  Control, verify exact membership/whitespace, and create
-  `gateflow: accept deepreview for PA47 jar smoke contract alignment`.
-  Then record draft-PR readiness, push
-  `codex/pa47-jar-smoke-contract-alignment`, create a draft PR and proceed to
-  independent PR review. No merge, approval, mark-ready action, reviewer
-  request or external comment is authorized.
+- Accepted deepreview commit
+  `59a032f6480d94fe7d0477daf08ad218246ce0df`
+  (`gateflow: accept deepreview for PA47 jar smoke contract alignment`)
+  contains exactly the two aggregate review artifacts and Control. All planned
+  gates are complete, no accepted finding remains open, and residual risks are
+  classified with owners/destinations.
+- Current gate / next entry point: `ready-to-open-draft-PR`, `push` and
+  `create draft PR`. Record readiness in a Controller-only bookkeeping commit,
+  verify branch ancestry against merged `origin/main`, push
+  `codex/pa47-jar-smoke-contract-alignment`, create a draft PR against `main`,
+  and verify its head/base/draft metadata. PR body must state the exact CI-only
+  delta, bounded native smoke evidence, no hosted-CI-green/production claim,
+  accepted reviews and residual ownership. Do not merge, approve, mark ready,
+  request reviewers, send PR comments or alter issues. After creation, enter
+  `PR review`.
 - Route and write controls: planning and later fixes use GPT/high; Reviewer A
   uses `ds`; Reviewer B's primary is `gpt56terra`. A/B must review the same
   frozen diff and cannot read each other's conclusion before both submit. No
