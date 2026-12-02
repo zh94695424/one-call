@@ -131,6 +131,8 @@ S3 is authored in this document and is accepted at checkpoint `9ad33e8727596366c
 
 Baseline counts remain: 44 tables; 40 invariants; 9 migration waves; 3 slices with membership 13/23/8; 28 mutable-head and 16 append-only/frozen tables; 81 FK decisions = 74 ordinary `FK` + 3 late-added `ALTER_FK` + 2 truly `DEFERRABLE_FK` + 2 `NO_FK`; 24 key sets; 5 function-wave rows = 4 V001 functions + 1 V006 function.
 
+PA46 adds one post-baseline incremental table (`audit.audit_access_event`, V021, §4A); the current implemented schema is therefore **45 tables / 532 columns / 28 mutable-head + 17 append-only**. The frozen 44-table baseline blocks are preserved verbatim as the accepted-plan structural handoff.
+
 ## 1. Scope, Status and Source Relationship
 
 ### 1.1 Purpose
@@ -355,7 +357,7 @@ V010 is the tenth Flyway history/current-inventory entry, but a privilege-only i
 | Module | Schema | Owning role | S1 runtime/service roles | S1 tables |
 | --- | --- | --- | --- | --- |
 | platform-reliability | platform | platform_reliability_owner | platform_reliability_role, platform_dispatcher_role | platform.idempotency_record, platform.outbox_event |
-| operations-audit | audit | audit_owner | audit_reader_role | audit.audit_fact |
+| operations-audit | audit | audit_owner | audit_reader_role (SELECT on audit.audit_fact only; no runtime access-event read role) | audit.audit_fact, audit.audit_access_event (PA46; §4A.1) |
 | customer-iam | customer_iam | customer_iam_owner | customer_iam_role | customer_iam.customer_account, customer_iam.auth_identity, customer_iam.identity_profile |
 | organization-access | organization_access | organization_access_owner | organization_access_role | organization_access.organization, organization_access.organization_membership |
 | operations-iam | operations_iam | operations_iam_owner | operations_iam_role | operations_iam.employee_account |
@@ -380,6 +382,7 @@ The V001–V009 S3 roles and grants above are the frozen structural history. Cur
 | platform.idempotency_record | platform-reliability | V001 | S1 | all domain owners | platform.idempotency_begin/complete only |
 | platform.outbox_event | platform-reliability | V001 | S1 | all domain owners | platform.outbox_append for append; platform_dispatcher_role for dispatcher columns |
 | audit.audit_fact | operations-audit | V001 | S1 | all domain owners | audit.append_fact only |
+| audit.audit_access_event | operations-audit | V021 | PA46 | none (function-only) | audit.append_access_event only; operations_iam_role EXECUTE |
 | customer_iam.customer_account | customer-iam | V002 | S1 | organization-access, subject-number, ivr, catalog-order, activation-consent (exact §10.12 `SELECT` only) | customer_iam_role |
 | customer_iam.auth_identity | customer-iam | V002 | S1 | none | customer_iam_role |
 | customer_iam.identity_profile | customer-iam | V002 | S1 | none | customer_iam_role |
@@ -3606,9 +3609,23 @@ Signature target:
 | Arguments | `actor_type` in the four actor classes; `actor_id` required except `SYSTEM`; non-empty action/object codes; object ID required unless `SYSTEM`; reason required for high-risk actions; redacted/encrypted snapshots; optional request/trace IDs |
 | Outcomes | New `audit_id` |
 | Errors | `AUDIT_ARGUMENT_INVALID`; `AUDIT_REASON_REQUIRED` for an employee-actor or listed high-risk action without a reason |
-| Semantics | Insert exactly one immutable `audit.audit_fact` row with `id = pg_catalog.gen_random_uuid()` generated in the function body (no table default, no `p_id` argument). No update, delete, truncate or second write function exists. The table trigger rejects mutation even if a future privilege is misconfigured. |
+| Semantics | Insert exactly one immutable `audit.audit_fact` row with `id = pg_catalog.gen_random_uuid()` generated in the function body (no table default, no `p_id` argument). No update, delete, truncate or second write function exists for `audit.audit_fact`; PA46 adds a separate `audit.append_access_event` (§10.6A) writing only `audit.audit_access_event` (§4A.1), never `audit.audit_fact`. The table trigger rejects mutation even if a future privilege is misconfigured. |
 | Atomicity | Runs in the caller's transaction; a rollback removes the audit fact. An audit exception aborts the caller's business transaction. |
 | Redaction | Snapshots are redacted JSON or an encrypted envelope; the denylist applies. No plaintext secret or full protected value. |
+
+### 10.6A audit.append_access_event (PA46)
+
+| Item | Contract |
+| --- | --- |
+| Signature | `audit.append_access_event(p_trace_id uuid, p_occurred_at timestamptz, p_action_code text, p_actor_type text, p_actor_id uuid, p_reason_code text, p_request_fingerprint text) RETURNS uuid` |
+| Owner / mode / wave | `audit_owner`; SECURITY DEFINER; `search_path = audit, pg_temp`; V021 post-baseline increment |
+| Caller | `operations_iam_role` EXECUTE only; PUBLIC revoked; no runtime table SELECT or DML; no default ACL change |
+| Arguments | Non-null trace/time; exact action/actor/reason/lifecycle domains in §4A.1; `object_type` is the literal AUDIT, not an argument; lowercase 64-hex SHA-256 fingerprint |
+| Outcomes | Insert one immutable row with a generated UUID; UNIQUE(trace_id) exact-fingerprint replay returns the original id; changed fingerprint conflicts |
+| Errors | `P0001 AUDIT_ACCESS_ARGUMENT_INVALID` for invalid arguments, including both denial+NULL-reason forms; `P0001 AUDIT_ACCESS_EVENT_CONFLICT` for changed content. The missing-row conflict guard is defensive/unreachable under READ_COMMITTED plus append-only privileges. |
+| Semantics | Writes only `audit.audit_access_event`; never writes `audit.audit_fact` or calls its append function; non-recursive. Table and function admit the same six lifecycle classes. |
+| Atomicity | Caller transaction; rollback removes the event. Dedicated REQUIRES_NEW / READ_COMMITTED read-write transaction follows read completion; append failure suppresses the page/original denial with SERVICE_UNAVAILABLE. |
+| Identity / redaction | Per-request server trace UUID; time captured once, UTC microsecond-truncated; fingerprint binds trace/time/action/actor/constant object/reason. No raw request, bearer, snapshot or PII; port stringification is redacted. |
 
 ### 10.7 Protected-key denylist and encrypted envelope
 
@@ -3633,6 +3650,8 @@ Function, schema and platform/audit table grants:
 | `platform.idempotency_record` | `platform_reliability_owner` | none | No domain table grants; `platform_reliability_role` `SELECT` for operations; functions only for writes. |
 | `platform.outbox_event` | `platform_reliability_owner` | none | `platform_dispatcher_role` `SELECT` and `UPDATE` on `status`, `attempt_count`, `available_at`, `published_at`, `revision` only; no insert/delete; `platform_reliability_role` `SELECT`. |
 | `audit.audit_fact` | `audit_owner` | none | `audit_reader_role` `SELECT` only; no insert/update/delete/truncate; function only for writes. |
+| audit.append_access_event | audit_owner | none | EXECUTE to operations_iam_role only (PA46) |
+| audit.audit_access_event | audit_owner | none | no runtime table grant; function only for writes; audit_reader_role has no privilege |
 
 Cross-module `SELECT` grants (no `INSERT`/`UPDATE`/`DELETE`, no row-lock privilege):
 
@@ -4362,6 +4381,10 @@ V009: sharing authorization, admissions and access events.
 
 No S3 wave contains a forward reference. V008 parent waves are V003/V005/V006 and same-wave V008; V009 parent waves are V002/V008 and same-wave V009. Role order is also forward-safe: V008 creates and grants only `evidence_role`; V009 creates `sharing_role` before any grant to it, including its evidence schema `USAGE`. The V008 cycle is created in the order `media_object → recording → evidence_record → evidence_artifact → evidence_event → both deferred FKs → triggers`; the record/event insert order at runtime may be either way because deferral applies only to row insertion, not to DDL creation. There is no data backfill and no executable migration in this document.
 
+### 11.6 PA46 incremental migration (V021)
+
+V021 adds `audit.audit_access_event` and its sole append function as a post-baseline incremental history entry outside the nine frozen structural waves, like V010. It is additive; V001–V020 remain byte-identical. Current history is 21 successful migrations; the PA25 ACL manifest adds exactly one operations_iam_role EXECUTE tuple (449 → 450), with the role graph unchanged.
+
 ## 12. Deletion, Retention and Retention-Hook Policy
 
 ### 12.1 S1 lifecycle classes
@@ -4436,6 +4459,10 @@ The three mutable and five append-only S3 tables complete the frozen 28 mutable-
 - Revoke/expiry/code rotation invalidates future session issuance/renewal but does not delete or rewrite the original evidence, media object, artifact, admission or prior access events. Already-issued short-lived media credentials are not recalled; their approved TTL defines the bounded stale-access window (Q22).
 - No S3 table stores a retention period, erasure procedure, backup-deletion rule, WORM duration, object-lock retention or legal-hold column. Media/evidence retention, object-lock/WORM capability, legal erasure and backup deletion remain Q3/Q11 and their named security/legal/storage owners. A `worm_status` value records an observed capability, not a retention promise.
 - Quarantined recordings, non-solid evidence, failed validation facts and denial/failure access events are retained for audit/reconciliation and are never deleted to make a retry succeed or converted into positive evidence/share facts.
+
+### 12.9 PA46 access-event lifecycle
+
+`audit.audit_access_event` is append-only/frozen: no ordinary update, delete or truncate. Two triggers and runtime privilege denial enforce this boundary. Retention/purge implementation belongs to Q13 Operations/Backend; no retention period or retention column is invented.
 
 ## 13. Deterministic Validation Commands
 
@@ -4861,16 +4888,17 @@ All S3 assertions are document requirements for a later executable suite. No pro
 
 | Dimension | Final assertion | Evidence and limitation |
 | --- | --- | --- |
-| Tables / columns | 44 tables and 523 accepted columns in accepted order; S1 13/121, S2 23/308, S3 8/94. | §4.3-§4.46 dictionaries; §13.2-§13.2.2 exact comparisons; read-only PowerShell checker expected `Dictionaries=44`, `Columns=523`, `Errors=[]`. |
+| Tables / columns | Frozen baseline 44 tables / 523 accepted columns (S1 13/121, S2 23/308, S3 8/94); **PA46 current increment +1 table / +9 columns → 45 tables / 532 columns** (§4A.1; §13.12). | §4.3-§4.46 dictionaries; §13.2-§13.2.2 exact comparisons; read-only PowerShell checker expected `Dictionaries=44`, `Columns=523`, `Errors=[]`. |
 | Waves / slices | Nine waves with 3/6/4/7/6/7/3/5/3 tables; S1 13, S2 23, S3 8; no later-slice prerequisite. | Frozen catalog/matrix/wave/slice blocks; §11; structural script exit 0. |
 | Ownership | 12 owning schemas/roles (platform-reliability, operations-audit, customer-iam, organization-access, operations-iam, subject-number, catalog-order, ivr, entitlement-metering, activation-consent, evidence, sharing); every table/invariant one owner; no cross-schema table write. | §3; §10.8/§10.12/§10.21; structural owner checks. |
 | Invariants | 40 single-owner invariants; S1 14, S2 22, S3 5 expansion portions; DB/TX/SERVICE named for each. | §6; frozen 40 rows unchanged; §13.8 count checks. |
-| Lifecycle | 28 mutable-head / 16 append-only; S1 11/2, S2 14/9, S3 3/5; no cascade and no ordinary hard delete. | §8.2/§12; matrix lifecycle column; structural script `lifecycle=28/16`. |
+| Lifecycle | Frozen 28 mutable-head / 16 append-only; **PA46 current 28 / 17** (+1 append-only, §4A.1); no cascade and no ordinary hard delete. | §8.2/§12; matrix lifecycle column; structural script `lifecycle=28/16`. |
 | Sensitive | 28 sensitive tables in the frozen matrix; S3 7 flagged tables plus full S3 detail; no plaintext token/code/phone/URL/secrets. | §8.1/§8.6; sensitive coverage check; §10.7 denylist. |
 | FKs / keys | 81 decisions = 74 `FK` + 3 `ALTER_FK` + 2 `DEFERRABLE_FK` + 2 `NO_FK`; 24 candidate key sets; every parent key declared and no parent after its FK wave. | §5; structural script `fk_rows=81 key_sets=24`; §5.5 deferred cycle detail. |
 | Functions / services | Five function-wave rows (four V001 + one V006); S3 adds no SQL function or function-wave row; S1/S2/S3 owner services are same-connection application services. | §10; structural function-wave check; no `SECURITY DEFINER` S3 function. |
 | Migration | V001-V009 remain nine frozen structural waves; V010 is a tenth Flyway history/current-inventory entry but privilege-only outside those waves. | §11; structural script wave membership and V010 implementation evidence. |
 | Tests | S1/S2/S3 document assertion matrices cover normal, replay, conflict, failure, race, recovery, privilege and deferred-cycle witnesses. | §13.5-§13.9; no executable PostgreSQL/COS/Redis test was run. |
+| PA46 increment | +1 table / +9 columns / +1 append-only / +1 sole write function, outside frozen waves. | §4A; §10.6A; §13.12–§13.13; document checks are not runtime acceptance. |
 | Deferred inputs | Every unresolved production input retains a named owner/destination; no retention, KDF parameter, admission limit, expiry, capacity, price, credential or policy is guessed. | §14; frozen 28 Q rows unchanged; S3-specific owners named in §14. |
 
 The matrix closes the specification structure across S1-S3. It is not a claim that the future migrations, privileges, constraints, concurrency paths, COS validation or Redis ticket flow were executed. Aggregate deepreview is accepted at checkpoint `2002cc9c2bff89600588a8d437cd894869f08c61`; PR lifecycle and current gate state are authoritative only in `docs/gateflow/project-execution-control.md`. This matrix is not a claim of production acceptance or a further slice.
@@ -4878,6 +4906,68 @@ The matrix closes the specification structure across S1-S3. It is not a claim th
 ### 13.11 Honest limitations
 
 S1, S2 and S3 ran only document checks and shell/awk/PowerShell validation. No PostgreSQL instance, Flyway migration, constraint, trigger, function, privilege, row-lock/savepoint/concurrency test, COS object/version/WORM validation, Redis ticket/cache test, media-gateway test, IVR line, payment provider or Testcontainers suite was executed. A green structural script, the exact S3 dictionary checker and the S1/S2/S3 test matrices prove document structure, membership and planned assertions only; they do not prove PostgreSQL behavior, executable migrations, privilege feasibility, race outcomes, COS/Redis behavior or production behavior. The S3 creation-cycle, admission-count and ticket-reconstruction contracts must be validated by the later executable migration/integration work unit before any production claim.
+
+### 13.12 PA46 incremental closure
+
+Run from repository root; this checks the incremental dictionary against V021 without adding it to any frozen baseline scan.
+
+```bash
+set -e
+python3 - <<'PY46'
+from pathlib import Path
+import re
+text = Path('docs/14-production-data-model-and-flyway-schema-spec.md').read_text()
+sql = Path('backend/src/main/resources/db/migration/V021__audit_access_event.sql').read_text()
+heading = '### 4A.1 audit.audit_access_event'
+assert len(re.findall('^' + re.escape(heading) + '$', text, re.M)) == 1
+increment = re.split('^' + re.escape(heading) + '$', text, flags=re.M)[1]
+columns = re.findall(r'^\| `([a-z_]+)` \|', increment, re.M)
+assert columns == ['id', 'trace_id', 'occurred_at', 'action_code', 'actor_type', 'actor_id', 'object_type', 'reason_code', 'request_fingerprint']
+assert (44 + 1, 523 + len(columns), 28, 16 + 1) == (45, 532, 28, 17)
+constraint = re.search(r'CONSTRAINT ck_audit_access_event_lifecycle (CHECK \(\(.*?\) IS TRUE\))', sql, re.S).group(0)
+assert constraint in increment
+assert 'reason_code text,' in sql and "reason_code IS NULL" in constraint
+assert all(reason in constraint for reason in ['UNAUTHENTICATED', 'FORBIDDEN', 'VALIDATION_FAILED', 'CURSOR_INVALID', 'CURSOR_FILTER_MISMATCH'])
+assert "p_action_code = 'AUDIT_READ_DENIED' AND p_reason_code IS NULL" in sql
+assert sql.count('CREATE TRIGGER trg_audit_access_event_') == 2
+assert sql.count('CREATE FUNCTION audit.append_access_event(') == 1
+assert 'append-only/frozen' in increment
+assert '23514' in increment and 'AUDIT_ACCESS_ARGUMENT_INVALID' in increment
+print('PA46 current tables=45 columns=532 lifecycle=28/17 increment=1/9; total lifecycle and two triggers/one function match V021')
+PY46
+tr -d '\r' < docs/gateflow/a0-production-data-model-schema-spec-plan.md > /tmp/pa46-schema-plan-lf.md
+awk '/^# structural-script-v2$/{f=1} f{print} /^# end structural-script-v2$/{exit}' /tmp/pa46-schema-plan-lf.md > /tmp/a0-structural-v2.sh
+tr -d '\r' < docs/14-production-data-model-and-flyway-schema-spec.md > /tmp/pa46-data-model-lf.md
+FILE=/tmp/pa46-data-model-lf.md FIX2=docs/gateflow/a0-production-data-model-schema-spec-plan-fix-6.md bash /tmp/a0-structural-v2.sh
+```
+
+### 13.13 PA46 frozen-coverage isolation
+
+These canonical-LF hashes pin the pre-PA46 structural blocks, not a new baseline. Run from repository root.
+
+```bash
+set -e
+tr -d '\r' < docs/14-production-data-model-and-flyway-schema-spec.md > /tmp/pa46-data-model-lf.md
+FILE=/tmp/pa46-data-model-lf.md
+tr -d '\r' < docs/14-production-data-model-and-flyway-schema-spec.md > /tmp/pa46-data-model-lf.md
+FILE=/tmp/pa46-data-model-lf.md
+test "$(sed -n '/^### 4.39 /,/^## 5\./p' "$FILE" | grep -c '^Purpose:.*Lifecycle:')" -eq 8 || { echo "S3 LIFECYCLE COVERAGE FAILED"; exit 1; }
+test "$(sed -n '/^### 4.39 /,/^## 5\./p' "$FILE" | grep -c '^Sensitive representation:')" -eq 8 || { echo "S3 SENSITIVE COVERAGE FAILED"; exit 1; }
+python3 - <<'PY46'
+from pathlib import Path
+import hashlib, re
+text = Path('docs/14-production-data-model-and-flyway-schema-spec.md').read_text()
+assert re.search(r'^## 4A\. Post-baseline incremental schema additions \(PA46\)$', text, re.M).start() > re.search(r'^## 16\. Completion Report Template$', text, re.M).start()
+s3 = text.split('### 4.39 ', 1)[1].split('## 5.', 1)[0]
+assert '### 4A.1 audit.audit_access_event' not in s3
+expected = {'catalog': 'ca8891e94c69079264d97f1c1a266e35cf9b0554d33456960732b30872e1b909', 'baseline-matrix': '059f6e16dfa797ba4c9c93ee5a1d0bd2e6255ba2f674c59bab86e27d3bd26d54', 'fk-matrix': '8a4983f3d943de7edc72e5b54b89585899a6535304ed9c2bd27c7e0ba77ab802', 'key-catalog': '137aeddbc4fa09b95926a474dca361bc4a9f2d5db6d6d5e79c59de19f824db9f', 'sensitive': 'eb487a9eea7dc12e99eeea69b9110841f85b8cfaf8834ab0376cf67a83995042', 'function-wave': '2704e42541645f0567da8aac1a03c27ddd859a95ade688e795b74f5682d7a9e0', 'slice-S1-tables': '7397de36d3f82da71c55fe26975b8215a8791d224ac28e3c8f5c94d78d7b3d16', 'slice-S2-tables': 'aab8bde9b19d841b9d3dd9354d519b8a46412f33fc76b1639c8bf7fecaa2ade7', 'slice-S3-tables': '72cf77c4dac7ed7db5dde36d393465f41f134ac5d9d900b95ba0fb4a4b760ff1'}
+actual = {match.group(1): hashlib.sha256(match.group(0).encode()).hexdigest() for match in re.finditer(r'<!-- ([a-zA-Z0-9-]+):start -->.*?<!-- \1:end -->', text, re.S)}
+assert actual == expected
+wave = text.split('### 11.1 Frozen nine-wave migration baseline', 1)[1].split('### 11.2 Frozen slice membership baseline', 1)[0]
+assert hashlib.sha256(wave.encode()).hexdigest() == 'ad37baf99835201079e131021eb67359d6e5cf3a973d25611df4b88a589b12b7'
+print('PA46 EOF isolation; S3 controls=8/8/8; frozen catalog/matrix/function/FK/key/wave/slice blocks unchanged')
+PY46
+```
 
 ## 14. Open Production Inputs
 
@@ -4993,3 +5083,41 @@ The S1 author used this template in `docs/gateflow/a0-production-data-model-sche
 - Uncovered areas and explicit limitations
 - Completion or blocked statement
 - Explicit statement that no independent S3 review, later slice, Git stage/commit/push/PR/merge or production test was performed
+
+## 4A. Post-baseline incremental schema additions (PA46)
+
+### 4A.1 audit.audit_access_event
+
+Purpose: append-only audit-read access-event ledger, the `access_event` persistence class in docs/17 (line 259, audit map lines 668–669: AUDIT_READ / AUDIT_READ_DENIED). Owner: `operations-audit`, schema owner `audit_owner`. Wave: V021 post-baseline increment, outside the nine frozen waves. Lifecycle: append-only/frozen. Deletion: no update/delete/truncate; retention is Q13 Operations/Backend (§12.9).
+
+| Column | Type | Nullable | Default | Constraint / representation |
+| --- | --- | --- | --- | --- |
+| `id` | uuid | NO | none | `pk_audit_access_event`; function generates UUID |
+| `trace_id` | uuid | NO | none | `uq_audit_access_event_trace`; server request identity |
+| `occurred_at` | timestamptz | NO | none | captured once, UTC microsecond-truncated; no range/precision CHECK (R12 excluded) |
+| `action_code` | text | NO | none | `ck_audit_access_event_action`: AUDIT_READ or AUDIT_READ_DENIED |
+| `actor_type` | text | NO | none | `ck_audit_access_event_actor_type`: EMPLOYEE or SERVICE |
+| `actor_id` | uuid | YES | none | internal employee UUID for EMPLOYEE; null for SERVICE denial |
+| `object_type` | text | NO | none | `ck_audit_access_event_object_type`: single constant AUDIT; function-supplied, no parameter |
+| `reason_code` | text | YES | none | `ck_audit_access_event_reason`: null for success, otherwise UNAUTHENTICATED, FORBIDDEN, VALIDATION_FAILED, CURSOR_INVALID or CURSOR_FILTER_MISMATCH |
+| `request_fingerprint` | text | NO | none | `ck_audit_access_event_fingerprint`: `^[0-9a-f]{64}$`, canonical SHA-256 digest, never raw input |
+
+Exact total lifecycle predicate (table and function domains are synchronized):
+
+```sql
+CONSTRAINT ck_audit_access_event_lifecycle CHECK ((
+        (action_code = 'AUDIT_READ' AND actor_type = 'EMPLOYEE' AND actor_id IS NOT NULL AND reason_code IS NULL)
+        OR (action_code = 'AUDIT_READ_DENIED' AND reason_code = 'UNAUTHENTICATED' AND actor_type = 'SERVICE' AND actor_id IS NULL)
+        OR (action_code = 'AUDIT_READ_DENIED' AND reason_code IN ('FORBIDDEN','VALIDATION_FAILED','CURSOR_INVALID','CURSOR_FILTER_MISMATCH') AND actor_type = 'EMPLOYEE' AND actor_id IS NOT NULL)
+    ) IS TRUE)
+```
+
+Six admitted classes: AUDIT_READ / EMPLOYEE / non-null actor / null reason; AUDIT_READ_DENIED / SERVICE / null actor / UNAUTHENTICATED; and AUDIT_READ_DENIED / EMPLOYEE / non-null actor with each of FORBIDDEN, VALIDATION_FAILED, CURSOR_INVALID, CURSOR_FILTER_MISMATCH. Only SQL TRUE is admitted. Both SERVICE/null-actor and EMPLOYEE/non-null-actor denial+NULL-reason INSERTs fail with SQLSTATE `23514`, constraint `ck_audit_access_event_lifecycle`; the function rejects both with `P0001 AUDIT_ACCESS_ARGUMENT_INVALID` (§10.6A). Nullable success remains valid.
+
+Keys/indexes: PK plus UNIQUE(trace_id), no secondary index. No FK: polymorphic actor_id mirrors audit.audit_fact and must not introduce domain deletion coupling.
+
+Append-only control: `trg_audit_access_event_immutable` BEFORE UPDATE OR DELETE FOR EACH ROW and `trg_audit_access_event_no_truncate` BEFORE TRUNCATE FOR EACH STATEMENT both call `audit.reject_row_mutation()`. Runtime direct SELECT/INSERT/UPDATE/DELETE/TRUNCATE has no grant and fails first with `42501`; a privileged owner reaching mutation triggers receives `P0001 AUDIT_APPEND_ONLY`. SECURITY DEFINER `audit.append_access_event` is the sole runtime write function. Only operations_iam_role receives EXECUTE; audit_reader_role receives no access-event privilege. PUBLIC revokes and empty default ACLs remain required.
+
+Deliberate narrowing: this lifecycle is a strict subset of docs/17's SERVICE/EMPLOYEE denial domain. A new reason, SERVICE denial other than UNAUTHENTICATED or object type requires a new additive migration relaxing the CHECKs plus synchronized mapping/dictionary updates. SECURITY_AUTH_DENIED, SECURITY_AUDIENCE_MISMATCH, SECURITY_SENSITIVE_READ and SECURITY_REDACTION_BLOCKED are not implemented here; future RATE_LIMITED wiring inherits that extension dependency.
+
+Sensitive representation: no plaintext secret/PII, token, raw query or snapshots; actor_id is internal and reason_code is a frozen non-sensitive classification. Canonical UTF-8 fingerprint input is newline-joined version `onecall:operations-audit-access-event:v1`, action, actor_type, actor_id (UUID or `-`), object_type=AUDIT, reason (code or `-`), occurred_at (ISO_INSTANT, UTC microsecond-truncated), trace (UUID), with no trailing newline. Same trace/fingerprint replays the id; changed fingerprint conflicts. No recursive fact append or access-event read endpoint is added.

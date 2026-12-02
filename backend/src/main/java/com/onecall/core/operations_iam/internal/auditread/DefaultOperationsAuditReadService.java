@@ -3,12 +3,15 @@ package com.onecall.core.operations_iam.internal.auditread;
 import com.onecall.core.operations_iam.internal.subjectread.OperationsSubjectReadProperties;
 import com.onecall.core.operations_iam.subjectlifecycle.OperationsSubjectLifecycleService.Caller;
 import com.onecall.core.operations_iam.subjectread.OperationsAuditReadPorts.*;
+import com.onecall.core.operations_iam.subjectread.OperationsAuditAccessEventPort;
+import com.onecall.core.operations_iam.subjectread.OperationsAuditAccessEventPort.AccessEvent;
 import com.onecall.core.operations_iam.subjectread.OperationsAuditReadService;
 import com.onecall.core.operations_iam.subjectread.OperationsAuditReadService.*;
 import com.onecall.core.operations_iam.subjectread.OperationsReadContext;
 import com.onecall.core.operations_iam.subjectread.OperationsSubjectReadService.Code;
 import com.onecall.core.operations_iam.subjectread.OperationsSubjectReadService.Failure;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -18,6 +21,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.LongFunction;
 import java.util.function.LongSupplier;
+import java.util.function.Supplier;
 import org.jooq.DSLContext;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -34,19 +38,23 @@ public final class DefaultOperationsAuditReadService implements OperationsAuditR
     private final OperationsReadContext context;
     private final ObjectProvider<OperationsSubjectReadProperties> properties;
     private final ObjectProvider<AuditReader> facts;
+    private final ObjectProvider<OperationsAuditAccessEventPort> accessEvents;
     private final LongSupplier nanoTime;
+    private final Supplier<Instant> clock;
 
     public DefaultOperationsAuditReadService(TransactionTemplate transaction, DSLContext dsl, OperationsReadContext context,
-            ObjectProvider<OperationsSubjectReadProperties> properties, ObjectProvider<AuditReader> facts) {
-        this(transaction, dsl, context, properties, facts, System::nanoTime);
+            ObjectProvider<OperationsSubjectReadProperties> properties, ObjectProvider<AuditReader> facts,
+            ObjectProvider<OperationsAuditAccessEventPort> accessEvents) {
+        this(transaction, dsl, context, properties, facts, accessEvents, System::nanoTime, Instant::now);
     }
     DefaultOperationsAuditReadService(TransactionTemplate transaction, DSLContext dsl, OperationsReadContext context,
-            ObjectProvider<OperationsSubjectReadProperties> properties, ObjectProvider<AuditReader> facts, LongSupplier nanoTime) {
+            ObjectProvider<OperationsSubjectReadProperties> properties, ObjectProvider<AuditReader> facts,
+            ObjectProvider<OperationsAuditAccessEventPort> accessEvents, LongSupplier nanoTime, Supplier<Instant> clock) {
         this.transaction = transaction; this.dsl = dsl; this.context = context; this.properties = properties;
-        this.facts = facts; this.nanoTime = nanoTime;
+        this.facts = facts; this.accessEvents = accessEvents; this.nanoTime = nanoTime; this.clock = clock;
     }
-    @Override public AuditFactPage list(Caller caller, RawListRequest raw) {
-        return execute(caller, deadline -> {
+    @Override public AuditFactPage list(Caller caller, RawListRequest raw, UUID traceId) {
+        return execute(caller, traceId, deadline -> {
             var request = OperationsAuditReadRequest.parse(raw);
             budget(deadline);
             var codec = new OperationsAuditCursorCodec(one(properties));
@@ -79,10 +87,17 @@ public final class DefaultOperationsAuditReadService implements OperationsAuditR
             return new AuditFactPage(items, next, more);
         });
     }
-    private <Result> Result execute(Caller caller, LongFunction<Result> operation) {
+    private <Result> Result execute(Caller caller, UUID traceId, LongFunction<Result> operation) {
         long deadline = nanoTime.getAsLong() + 5_000_000_000L;
+        Instant occurredAt;
+        Result result;
+        Failure denial = null;
         try {
-            var result = transaction.execute(status -> {
+            require(traceId != null, Code.SERVICE_UNAVAILABLE);
+            occurredAt = clock.get().truncatedTo(ChronoUnit.MICROS);
+        } catch (RuntimeException unavailable) { throw new Failure(Code.SERVICE_UNAVAILABLE); }
+        try {
+            result = transaction.execute(status -> {
                 try {
                     context.enter();
                     budget(deadline);
@@ -93,7 +108,6 @@ public final class DefaultOperationsAuditReadService implements OperationsAuditR
             });
             require(result != null, Code.INTERNAL);
             budget(deadline);
-            return result;
         } catch (RuntimeException failure) {
             Set<Throwable> visited = Collections.newSetFromMap(new IdentityHashMap<>());
             for (Throwable cause = failure; cause != null && visited.add(cause); cause = cause.getCause()) {
@@ -104,9 +118,24 @@ public final class DefaultOperationsAuditReadService implements OperationsAuditR
                         || cause instanceof ContractRejectionException)
                     throw new Failure(Code.SERVICE_UNAVAILABLE);
             }
-            if (failure instanceof Failure known) throw known;
-            throw new Failure(Code.INTERNAL);
+            if (!(failure instanceof Failure known)) throw new Failure(Code.INTERNAL);
+            if (!DenialMapping.CODES.contains(known.code())) throw known;
+            denial = known;
+            result = null;
         }
+        budget(deadline);
+        boolean unauthenticated = denial != null && denial.code() == Code.UNAUTHENTICATED;
+        var event = new AccessEvent(traceId, occurredAt, denial == null ? "AUDIT_READ" : "AUDIT_READ_DENIED",
+                unauthenticated ? "SERVICE" : "EMPLOYEE", unauthenticated ? null : caller.employeeId(),
+                denial == null ? null : denial.code().name());
+        try { require(one(accessEvents).append(event) != null, Code.SERVICE_UNAVAILABLE); }
+        catch (RuntimeException appendFailure) { throw new Failure(Code.SERVICE_UNAVAILABLE); }
+        if (denial != null) throw denial;
+        return result;
+    }
+    private static final class DenialMapping {
+        private static final Set<Code> CODES = Set.of(Code.UNAUTHENTICATED, Code.FORBIDDEN,
+                Code.VALIDATION_FAILED, Code.CURSOR_INVALID, Code.CURSOR_FILTER_MISMATCH);
     }
     private void authority(Caller caller) {
         require(caller != null && caller.employeeId() != null && caller.audience() != null && !caller.audience().isBlank(), Code.SERVICE_UNAVAILABLE);

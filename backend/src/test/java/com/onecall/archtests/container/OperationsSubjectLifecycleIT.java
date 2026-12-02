@@ -50,6 +50,7 @@ class OperationsSubjectLifecycleIT {
     @Test
     void changedActorSubjectAndRouteUnderSameKeyConflict() throws Exception {
         fixture.suspend("same"); UUID other = fixture.customer.subject(fixture.customer.other, null); fixture.customer.service.activate(fixture.customer.command(other, "other-original", com.onecall.core.activation_consent.customeractivation.CustomerSubjectActivationService.Decision.ACCEPT), new com.onecall.core.activation_consent.customeractivation.CustomerSubjectActivationService.ActivationCaller(fixture.customer.other, com.onecall.core.activation_consent.customeractivation.CustomerSubjectActivationService.Channel.WEB, com.onecall.core.activation_consent.customeractivation.CustomerSubjectActivationService.WorkspaceType.PERSONAL, null));
+        fixture.awaitAcceptedHead(other);
         String before = fixture.allFacts();
         fixture.problem(fixture.post("second", fixture.subject, "suspensions", "same", "reason", BigInteger.TWO), 409, "ACTIVATION_STATE_CONFLICT");
         fixture.problem(fixture.post("employee", other, "suspensions", "same", "reason", BigInteger.TWO), 409, "ACTIVATION_STATE_CONFLICT");
@@ -105,6 +106,7 @@ class OperationsSubjectLifecycleIT {
     @Test
     void concurrentCrossSubjectSameKeyHasOneWinnerAndOneConflict() throws Exception {
         UUID other = fixture.customer.subject(fixture.customer.account, null); fixture.customer.service.activate(fixture.customer.command(other, "other-original", com.onecall.core.activation_consent.customeractivation.CustomerSubjectActivationService.Decision.ACCEPT), fixture.customer.caller());
+        fixture.awaitAcceptedHead(other);
         var results = fixture.concurrent(fixture.subject, "suspensions", "collision", 2, other, "suspensions", "collision", 2); assertThat(results).extracting(java.net.http.HttpResponse::statusCode).containsExactlyInAnyOrder(200, 409); oneSet();
     }
     @Test

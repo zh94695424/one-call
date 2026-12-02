@@ -90,6 +90,7 @@ final class OperationsSubjectLifecycleFixture implements AutoCloseable {
     }
     void reset() throws Exception {
         customer.reset(); subject = customer.subject; customer.accept("original-" + UUID.randomUUID());
+        awaitAcceptedHead(subject);
         try (var connection = admin()) {
             int index = 1;
             for (UUID identity : List.of(employee, secondEmployee, disabled)) {
@@ -164,6 +165,18 @@ final class OperationsSubjectLifecycleFixture implements AutoCloseable {
                 assertThat(audit.path("before_snapshot").path("reasonCode").asString()).isEqualTo(body.path("reasonCode").asString()); assertThat(audit.path("after_snapshot").path("reasonCode").asString()).isEqualTo(body.path("reasonCode").asString());
                 assertThat(audit.path("actor_type").asString()).isEqualTo("EMPLOYEE"); assertThat(audit.path("object_type").asString()).isEqualTo("SUBJECT"); assertThat(audit.path("reason_code").asString()).isEqualTo(body.path("reasonCode").asString()); UUID.fromString(audit.path("trace_id").asString());
                 assertThat(scalar("SELECT count(*) FROM audit.audit_fact WHERE actor_id='" + employee + "' AND object_id='" + subject + "' AND action_code='" + (target.equals("SUSPENDED") ? "SUBJECT_SUSPEND" : "SUBJECT_RESUME") + "' AND request_id='" + status + "' AND before_snapshot->>'status'='" + from + "' AND before_snapshot->>'revision'='" + revision + "' AND after_snapshot->>'revision'='" + (revision + 1) + "' AND occurred_at=(SELECT occurred_at FROM activation_consent.service_activation_transition WHERE id='" + transitionId + "')")).isEqualTo("1");
+            }
+        }
+    }
+    void awaitAcceptedHead(UUID target) throws Exception {
+        try (var connection = admin()) {
+            assertThat(one(connection, "SELECT count(*) FROM activation_consent.service_activation a JOIN activation_consent.service_activation_transition t ON t.activation_id=a.id AND t.to_revision=a.revision WHERE a.subject_id='" + target + "' AND a.status='ACTIVE' AND a.revision=2 AND t.to_status=a.status AND t.occurred_at=a.updated_at AND t.source_action_domain='ACTIVATION'"))
+                    .as("accepted fixture head exactly matches its customer transition").isEqualTo("1");
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15);
+            while (!one(connection, "SELECT clock_timestamp() >= updated_at FROM activation_consent.service_activation WHERE subject_id='" + target + "'").equals("t")) {
+                assertThat(System.nanoTime()).as("database clock must reach accepted head within 15 seconds: %s; host=%s",
+                        one(connection, "SELECT 'head=' || updated_at || ', database=' || clock_timestamp() FROM activation_consent.service_activation WHERE subject_id='" + target + "'"), Instant.now()).isLessThan(deadline);
+                TimeUnit.MILLISECONDS.sleep(1);
             }
         }
     }

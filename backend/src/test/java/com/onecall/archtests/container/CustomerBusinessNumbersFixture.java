@@ -6,6 +6,7 @@ import com.onecall.core.OneCallApplication;
 import com.onecall.core.customer_iam.internal.application.*;
 import com.onecall.core.customer_iam.internal.security.*;
 import com.zaxxer.hikari.HikariDataSource;
+import java.net.BindException;
 import java.net.URI;
 import java.net.http.*;
 import java.nio.file.*;
@@ -63,7 +64,7 @@ final class CustomerBusinessNumbersFixture implements AutoCloseable {
         var configuration = Flyway.configure().dataSource(url, "fixture_admin", password).locations("classpath:db/migration");
         if (target != null) configuration.target(target);
         var flyway = configuration.load();
-        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(target == null ? 20 : Integer.parseInt(target));
+        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(target == null ? 21 : Integer.parseInt(target));
         flyway.validate();
         postgres.copyFileToContainer(MountableFile.forHostPath(Path.of("ops/postgresql/pa25-runtime-identities.sql").toAbsolutePath()), "/tmp/pa27-identities.sql");
         if (target == null) provision();
@@ -172,8 +173,31 @@ final class CustomerBusinessNumbersFixture implements AutoCloseable {
         return result;
     }
 
-    Connection admin() throws SQLException { return DriverManager.getConnection(url, "fixture_admin", password); }
-    Connection runtime() throws SQLException { return DriverManager.getConnection(url, "pa27_customer", password); }
+    Connection admin() throws SQLException { return connect("fixture_admin"); }
+    Connection runtime() throws SQLException { return connect("pa27_customer"); }
+    private Connection connect(String username) throws SQLException {
+        for (int attempt = 1; ; attempt++) {
+            try {
+                return DriverManager.getConnection(url, username, password);
+            } catch (SQLException failure) {
+                if (attempt >= 3 || !isAddressAlreadyInUse(failure)) throw failure;
+                try {
+                    Thread.sleep(25L * attempt);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    failure.addSuppressed(interrupted);
+                    throw failure;
+                }
+            }
+        }
+    }
+    private static boolean isAddressAlreadyInUse(SQLException failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof BindException && cause.getMessage() != null
+                    && cause.getMessage().contains("Address already in use")) return true;
+        }
+        return false;
+    }
     static void execute(Connection connection, String sql, Object... parameters) throws SQLException {
         try (var statement = connection.prepareStatement(sql)) {
             for (int index = 0; index < parameters.length; index++) statement.setObject(index + 1, parameters[index]);

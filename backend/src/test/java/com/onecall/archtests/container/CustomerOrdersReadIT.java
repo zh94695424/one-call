@@ -91,7 +91,7 @@ public class CustomerOrdersReadIT {
     @Test void postgres16FullChainAndCustomerRuntimeRoleAreUsed() throws Exception {
         assertThat(fixture.value("SELECT version()")).contains("PostgreSQL 16.");
         assertThat(fixture.value("SELECT string_agg(version,',' ORDER BY installed_rank) FROM flyway_schema_history WHERE success"))
-                .isEqualTo(java.util.stream.IntStream.rangeClosed(1, 20).mapToObj(index -> "%03d".formatted(index))
+                .isEqualTo(java.util.stream.IntStream.rangeClosed(1, 21).mapToObj(index -> "%03d".formatted(index))
                         .collect(java.util.stream.Collectors.joining(",")));
         var before = fixture.databaseInventory();
         var page = success("");

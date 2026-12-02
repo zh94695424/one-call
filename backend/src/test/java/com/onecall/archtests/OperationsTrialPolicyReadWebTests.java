@@ -113,7 +113,7 @@ class OperationsTrialPolicyReadWebTests {
         var verifier = mock(EmployeeSessionVerifier.class);
         beans.registerSingleton("verifier", verifier);
         var problems = new OperationsProblemWriter();
-        var filter = new OperationsBoundaryFilter(new EmployeeBearerAuthenticator(beans.getBeanProvider(EmployeeSessionVerifier.class)), problems);
+        var filter = new OperationsBoundaryFilter(new EmployeeBearerAuthenticator(beans.getBeanProvider(EmployeeSessionVerifier.class)), problems, new org.springframework.beans.factory.support.DefaultListableBeanFactory().getBeanProvider(com.onecall.core.operations_iam.subjectread.OperationsAuditAccessEventPort.class));
         var mapper = JsonMapper.builder().build();
         for (String context : List.of("", "/mounted")) {
             for (Integer status : List.of(500, 503)) {

@@ -60,7 +60,7 @@ class EvidenceRoleIvrAssociationAclBoundaryTests {
             api/openapi/media-gateway-v1.openapi.yaml 26434f8bd231fb9ea45724b5887b653e8dc233c42d8b9319f8257f951c16a789 7f169b083125b890129e5b640d904034d49bd64ad063300c1459cde596213b65
             api/openapi/onecall-v1.openapi.yaml 0ef64251846ce6f23e136bdcaa39e45a6cc9d54d5f86470b8589d8d14fc94c68 ce8de66d9bbc3c3e2fbbc6469f146e6d7e9b58223d3fd7c2187e95c26a6e7e30
             docs/12-technology-stack-and-system-architecture.md 9faadb2fed8dfac33fe52349074852a967ef31ea6f4c1609fc0c4320d8bc40db 772ccaee7b188f68fcc694f3e8c00983ad9de028547f8e0b0c8638a8d8cae435
-            docs/14-production-data-model-and-flyway-schema-spec.md 0a65833d202e566e56f8c11bcd27734812a62a27e8c9c5342b42301720a17b31 bd898f2978c186cf1ccc41c83807f226c6b5aeb7121bc07486748e16453c8c58
+            docs/14-production-data-model-and-flyway-schema-spec.md 9e302169c837df1fa3c5f28182b786fe452a8fb75ea8bd21d0638a275a046670 b38304559c964ef157ebf0e3133759df8fb5c0364af8cd2f2739708b48e0a18f
             """;
     private String migration() throws Exception { return Files.readString(MIGRATIONS.resolve(V018)); }
     private String pa25() throws Exception { return Files.readString(Path.of("ops/postgresql/pa25-runtime-identities.sql")); }
@@ -97,9 +97,16 @@ class EvidenceRoleIvrAssociationAclBoundaryTests {
     @Test
     void v001ThroughV017AndPublicContractsRemainByteFrozen() throws Exception {
         for (String line : FROZEN.strip().split("\n")) { String[] fields = line.split(" "); byte[] bytes = Files.readAllBytes(Path.of("..").resolve(fields[0])); assertThat(hash(bytes)).as(fields[0]).isIn(fields[1], fields[2]); assertThat(hash(lf(bytes))).isEqualTo(fields[2]); }
-        List<Path> files = new ArrayList<>(); for (String root : List.of("src/main/java", "src/main/resources")) try (var paths = Files.walk(Path.of(root))) { files.addAll(paths.filter(Files::isRegularFile).filter(path -> !path.getFileName().toString().equals(V018) && !path.getFileName().toString().equals("V019__customer_catalog_offer_read_privileges.sql") && !path.getFileName().toString().equals("V020__customer_order_read_privileges.sql")).toList()); }
+        List<Path> files = new ArrayList<>(); for (String root : List.of("src/main/java", "src/main/resources")) try (var paths = Files.walk(Path.of(root))) { files.addAll(paths.filter(Files::isRegularFile).filter(path -> !path.getFileName().toString().equals(V018) && !path.getFileName().toString().equals("V019__customer_catalog_offer_read_privileges.sql") && !path.getFileName().toString().equals("V020__customer_order_read_privileges.sql") && !path.getFileName().toString().equals("V021__audit_access_event.sql")).toList()); }
         List<String> manifest = new ArrayList<>(); for (Path file : files) manifest.add(file.toString().replace('\\', '/') + " " + hash(lf(Files.readAllBytes(file)))); Collections.sort(manifest);
-        assertThat(manifest).hasSize(377); assertThat(hash((String.join("\n", manifest) + "\n").getBytes(StandardCharsets.UTF_8))).isEqualTo("d97e5e1bd25dedc353f572df1ae75ad553499d5259eac5bd9f9ded60ffedcb31");
+        assertThat(manifest).hasSize(379); assertThat(hash((String.join("\n", manifest) + "\n").getBytes(StandardCharsets.UTF_8))).isEqualTo("9377b20bfbdefb3be2abff27df4612cb2e8917b48ea3ecaa71c995a23e1971e5");
+    }
+    private static Set<String> accessEventOracle() throws Exception {
+        var method = Class.forName("com.onecall.archtests.container.OperationsAuditAccessEventRoleLeastPrivilegeIT").getDeclaredMethod("current450Oracle");
+        method.setAccessible(true); return (Set<String>) method.invoke(null);
+    }
+    private static Set<String> accessEventDelta() {
+        return Set.of("operations_iam_role|routine|audit.append_access_event(uuid,timestamp with time zone,text,text,uuid,text,text)||EXECUTE|audit_owner|false");
     }
     @Test
     void pa25UsesExactEighteenHistoryAndIndependent410TupleOracle() throws Exception {
@@ -108,10 +115,10 @@ class EvidenceRoleIvrAssociationAclBoundaryTests {
         assertThat(source).contains("expected_resolved) <> 410", "history) <> 18"); var history = tagged(source, "history"); assertThat(history.size()).isEqualTo(18);
         int index = 0; for (String line : HISTORY.strip().split("\n")) { List<String> actual = new ArrayList<>(); for (var value : history.get(index)) actual.add(value.isIntegralNumber() ? Integer.toString(value.asInt()) : value.asString()); assertThat(String.join("|", actual)).isEqualTo(line); index++; }
         assertThat(history.get(17).get(0).asString()).isEqualTo("018"); assertThat(history.get(17).get(1).asString()).isEqualTo(V018); assertThat(history.get(17).get(2).asInt()).isEqualTo(CHECKSUM); assertThat(history.get(17).get(3).asString()).isEqualTo("evidence role ivr association read privileges");
-        Set<String> currentExpected = CustomerOrderReadBoundaryTests.oracle("current449Oracle");
-        assertThat(tuples(current, "frozen")).hasSize(449).isEqualTo(currentExpected);
-        Set<String> recovered = new TreeSet<>(currentExpected); recovered.removeAll(CustomerOrderReadBoundaryTests.oracle("orderReadDeltaOracle")); assertThat(recovered).isEqualTo(CustomerCatalogOfferReadAclBoundaryTests.oracle("current432Oracle")); recovered.removeAll(CustomerCatalogOfferReadAclBoundaryTests.oracle("catalogDeltaOracle")); assertThat(recovered).isEqualTo(expected);
-        assertThat(tagged(current,"history").size()).isEqualTo(20);
+        Set<String> currentExpected = accessEventOracle();
+        assertThat(tuples(current, "frozen")).hasSize(450).isEqualTo(currentExpected);
+        Set<String> recovered = new TreeSet<>(currentExpected); recovered.removeAll(accessEventDelta()); recovered.removeAll(CustomerOrderReadBoundaryTests.oracle("orderReadDeltaOracle")); assertThat(recovered).isEqualTo(CustomerCatalogOfferReadAclBoundaryTests.oracle("current432Oracle")); recovered.removeAll(CustomerCatalogOfferReadAclBoundaryTests.oracle("catalogDeltaOracle")); assertThat(recovered).isEqualTo(expected);
+        assertThat(tagged(current,"history").size()).isEqualTo(21);
     }
     @Test
     void pa25DefinesOnlyTheTwelveApprovedNonInheritingEdges() throws Exception {
@@ -130,7 +137,7 @@ class EvidenceRoleIvrAssociationAclBoundaryTests {
             assertThat(current).contains("signed Flyway checksum **1606293398**", "repository-canonical LF SHA256 **892c607787c7bfeb0e8eed0a6235f14563fab515872ee6558263e2feada84817**", "a standard CRLF-materialized checkout has raw SHA256 **ea2911ea92fa4b3d043f7fe63777d8cf35fb0733202784952886ac7978a4b37c**", "Checkout bytes depend on the line-ending representation.");
             var paths = Pattern.compile("`(backend/src/main/java/[^`]+\\.java)`").matcher(current); int consumers = 0; while (paths.find()) { Path path = Path.of("..").resolve(paths.group(1)); assertThat(path).exists(); assertThat(Files.readString(path)).contains(path.getFileName().toString().replace(".java", "")); consumers++; } assertThat(consumers).isEqualTo(4);
             if (!fields[0].equals("docs/17-production-security-design-spec.md"))
-                assertThat(current).contains("PA42 Current Provisioning Boundary", "**20**", "**449**", "**92**", "seven schema USAGE", "85 column SELECT");
+                assertThat(current).contains("PA42 Current Provisioning Boundary", "PA45A Operations Audit Read Identity Prerequisite", "PA46 Current Provisioning Boundary — 2026-11-30", "**21**", "**450**", "**20**", "**449**", "**92**", "seven schema USAGE", "85 column SELECT");
             assertThat(current).contains("memberships=12", "audit_reader_role", "ADMIN FALSE, INHERIT FALSE, SET TRUE");
             if (fields[0].equals("docs/17-production-security-design-spec.md")) assertThat(current).contains("PA45A Current Audit Read Identity Boundary");
             else assertThat(current).contains("PA45A Operations Audit Read Identity Prerequisite");
@@ -140,13 +147,13 @@ class EvidenceRoleIvrAssociationAclBoundaryTests {
     @Test
     void pa36HasNoApplicationApiPoolOrDependencyExpansion() throws Exception {
         String pom = Files.readString(Path.of("pom.xml")).replace("\r\n", "\n"); var pattern = Pattern.compile("(?s)<dependencies>.*?</dependencies>").matcher(pom); List<String> dependencies = new ArrayList<>(); while (pattern.find()) dependencies.add(pattern.group()); assertThat(hash(String.join("\n", dependencies).getBytes(StandardCharsets.UTF_8))).isEqualTo("e2e2547a79447555b7bf4c42ca4bf3c967a84124987eea62c3435112c3ee4445");
-        try (var paths = Files.list(MIGRATIONS)) { assertThat(paths.map(path -> path.getFileName().toString()).toList()).hasSize(20).containsExactlyInAnyOrderElementsOf(java.util.stream.Stream.concat(FROZEN.lines().filter(line -> line.contains("/migration/")).map(line -> Path.of(line.split(" ")[0]).getFileName().toString()), java.util.stream.Stream.of(V018, "V019__customer_catalog_offer_read_privileges.sql", "V020__customer_order_read_privileges.sql")).toList()); }
+        try (var paths = Files.list(MIGRATIONS)) { assertThat(paths.map(path -> path.getFileName().toString()).toList()).hasSize(21).containsExactlyInAnyOrderElementsOf(java.util.stream.Stream.concat(FROZEN.lines().filter(line -> line.contains("/migration/")).map(line -> Path.of(line.split(" ")[0]).getFileName().toString()), java.util.stream.Stream.of(V018, "V019__customer_catalog_offer_read_privileges.sql", "V020__customer_order_read_privileges.sql", "V021__audit_access_event.sql")).toList()); }
         String ci = Files.readString(Path.of("../.github/workflows/ci.yml")); assertThat(ci).contains("entries.count('BOOT-INF/classes/db/migration/" + V018 + "') == 1", "pa25-runtime-identities", "{probes} adversarial probes");
     }
     @Test
     void ciPomAndOrdinaryMethodInventoryMatchExactly() throws Exception {
         String ci = Files.readString(Path.of("../.github/workflows/ci.yml")); String pom = Files.readString(Path.of("pom.xml"));
-        assertThat(ci).contains("pa36_unit_additions", "pa36_container_additions", "[788, 556]", "pa36_start_totals == [704, 504]", "pa36_start_line_scan_total == 1209", "pa35_start_totals == [712, 520]", "pa35_start_line_scan_total == 1233", "== 1345", "len(unit_expected) == 144", "len(container_expected) == 52", "len(includes) == 52", "pa38_unit_additions", "pa38_container_additions", "pa38_start_totals == [848, 592]", "pa38_start_line_scan_total == 1441", "method_totals == [1127, 738]", "line_scan_total == 1866", "current_method_totals == [1282, 798]", "current_line_scan_total == 2081");
+        assertThat(ci).contains("pa36_unit_additions", "pa36_container_additions", "[788, 556]", "pa36_start_totals == [704, 504]", "pa36_start_line_scan_total == 1209", "pa35_start_totals == [712, 520]", "pa35_start_line_scan_total == 1233", "== 1345", "len(unit_expected) == 145", "len(container_expected) == 54", "len(includes) == 54", "pa38_unit_additions", "pa38_container_additions", "pa38_start_totals == [848, 592]", "pa38_start_line_scan_total == 1441", "method_totals == [1127, 738]", "line_scan_total == 1866", "current_method_totals == [1304, 826]", "current_line_scan_total == 2131");
         String include = "<include>**/EvidenceRoleIvrAssociationAclIT.java</include>"; assertThat(pom.indexOf(include)).isGreaterThan(0); assertThat(pom.indexOf(include, pom.indexOf(include) + 1)).isEqualTo(-1);
         for (var entry : Map.of("architecture/EvidenceRoleIvrAssociationAclBoundaryTests.java", UNIT, "container/EvidenceRoleIvrAssociationAclIT.java", CONTAINER).entrySet()) {
             String source = Files.readString(Path.of("src/test/java/com/onecall/archtests").resolve(entry.getKey())); assertThat(methods(source)).hasSize(entry.getValue().size()).containsExactlyInAnyOrderElementsOf(entry.getValue()); assertThat(source).doesNotContain("@" + "ParameterizedTest", "@" + "TestFactory", "@" + "Disabled", "Assumptions" + ".", "@" + "RepeatedTest"); for (String name : entry.getValue()) assertThat(ci).contains("'" + name + "'");

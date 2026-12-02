@@ -162,8 +162,8 @@ jobs:
           if len(case_names) != 64 or len(cases) != 64 or cases != expected:
               sys.exit(f"container IT methods differ from PA9 V009 S3: {sorted(cases)}")
           unit_suites = suites("target/surefire-reports/TEST-*.xml")
-          if sum(int(unit.get("tests", "0")) for unit in unit_suites) != 1282:
-              sys.exit("expected exactly 1282 Surefire unit/module tests")
+          if sum(int(unit.get("tests", "0")) for unit in unit_suites) != 1304:
+              sys.exit("expected exactly 1304 Surefire unit/module tests")
           for surefire in unit_suites:
               if any(int(surefire.get(result, "0")) != 0 for result in ("skipped", "failures", "errors")):
                   sys.exit("a unit/module test was skipped or failed")
@@ -1965,7 +1965,7 @@ jobs:
           pa36_pa25 = Path("ops/postgresql/pa25-runtime-identities.sql").read_text()
           for token in ("GRANT SELECT (session_id, call_id)", "SET LOCAL ROLE evidence_owner", "NOT IN (16, 18)"):
               assert token in pa36_sql
-          for token in ("pa25.operations_login", "operations_ivr_read", "expected_resolved) <> 449", "history) <> 20", "edge_count <> 12", "'operations_iam_role', 'ivr_role') OR role_name = ANY(shared_context_targets)", "PA25_APPLY_OK logins=7 effective_roles=9 memberships=12", "PA25_CHECK_OK logins=7 effective_roles=9 memberships=12"):
+          for token in ("pa25.operations_login", "operations_ivr_read", "expected_resolved) <> 450", "history) <> 21", "edge_count <> 12", "'operations_iam_role', 'ivr_role') OR role_name = ANY(shared_context_targets)", "PA25_APPLY_OK logins=7 effective_roles=9 memberships=12", "PA25_CHECK_OK logins=7 effective_roles=9 memberships=12"):
               assert token in pa36_pa25
           pa36_it_source = Path("src/test/java/com/onecall/archtests/container/EvidenceRoleIvrAssociationAclIT.java").read_text()
           for token in ("evidence_role|column|evidence.evidence_record|session_id|SELECT|evidence_owner|false", "evidence_role|column|evidence.evidence_record|call_id|SELECT|evidence_owner|false", ".hasSize(16)", ".hasSize(18)", ".hasSize(408)", ".hasSize(410)", "operationsSubjectReadDataSource", "OperationsReadContext.Role.values()", "pg_terminate_backend", "memberships=12"):
@@ -2617,7 +2617,7 @@ jobs:
               },
               'com.onecall.archtests.container.CustomerOrderReadPrivilegesIT': {
                   'v020HasOnlyExactSeventeenTupleDelta',
-                  'freshAndV019UpgradeReachTwentyMigrationsAnd449Tuples',
+                  'freshAndV019UpgradeReachTwentyOneMigrationsAnd450Tuples',
                   'v020ReplaysOldAndCompleteStatesExactly',
                   'v020RejectsPartialExtraWrongGrantorAndGrantOptionStatesAtomically',
                   'v020RejectsAuthorityHistoryTopologyAndProvenanceDrift',
@@ -2775,7 +2775,7 @@ jobs:
           pa45_container_additions = {
               "com.onecall.archtests.container.OperationsAuditFactsReadIT": {
                   "bothEmployeeRolesReadExactProjectionAndCurrentAuthority", "tailMatrixAndProjectionClassesAreExactOnPostgres16",
-                  "cursorPagingRemainsStableAcrossLimitAndEmployeeChanges", "authorityValidationAndDependencyFailuresAreSanitizedAndWriteNothing",
+                  "cursorPagingRemainsStableAcrossLimitAndEmployeeChanges", "authorityValidationAndDependencyFailuresWriteOnlyFrozenDenialEvents",
                   "rejectedRoutesAndMethodsReturnGeneric404WithoutBusinessPorts", "explainsActualPreparedQueryWithAuditScopedReadOnlyTransaction",
                   "equalOccurredAtGroupCrossesPageBoundaryWithUnsignedUuidTieBreak", "requestIdCanaryNeverAppearsAndRawSnapshotsAreNeverReturned",
                   "productionShapedNonProjectableSnapshotsProjectNullWithNoLeakOrWrite",
@@ -2786,6 +2786,78 @@ jobs:
               },
           }
           for target, additions in ((unit_expected, pa45_unit_additions), (container_expected, pa45_container_additions)):
+              for class_name, names in additions.items():
+                  assert not (target.get(class_name, set()) & names)
+                  target.setdefault(class_name, set()).update(names)
+          pa46_unit_additions = {
+              "com.onecall.archtests.OperationsAuditReadConfigurationTests": {
+                  "missingAccessEventPortFailsClosedWithoutPage",
+              },
+              "com.onecall.archtests.OperationsAuditReadWebTests": {
+                  "credentialDenialsUseOneServiceEventWithProblemTrace",
+                  "missingOrFailingAppenderSuppressesCredential401",
+                  "wrongRouteAndMethodNeverAppendCredentialEvents",
+              },
+              "com.onecall.core.operations_audit.internal.operationsread.JooqOperationsAuditAccessEventAppenderTests": {
+                  "canonicalFingerprintPinsExactUtf8BytesAndNoTrailingNewline",
+                  "conflictMapsToSanitizedFailureAndStableLogMarker",
+                  "invalidArgumentMapsToSanitizedFailureAndStableLogMarker",
+                  "microsecondTruncationMatchesBoundTimestampAndFingerprint",
+                  "nullActorAndReasonHaveUnambiguousCanonicalSentinels",
+                  "nullResultAndCommitFailureNeverReturnFalseSuccess",
+                  "replayReturnsSameIdentifierAndRestoresLogin",
+                  "roleWitnessRejectsBackendAndTransactionDrift",
+                  "roleWitnessRejectsWrongLoginWithoutCallingFunction",
+                  "templateRejectsEveryUnsafeSetting",
+                  "timeoutSettingsMustBeObservedBeforeRoleElevation",
+              },
+              "com.onecall.core.operations_iam.internal.auditread.OperationsAuditReadServiceTests": {
+                  "failedAppendOverridesBothPageAndMappedDenial",
+                  "frozenDenialsAppendOnlyAfterReadRollback",
+                  "internalAndInfrastructureFailuresNeverAppend",
+                  "nullAppendResultAndMissingOrAmbiguousPortFailClosed",
+                  "readCommitOrCleanupFailureSuppressesAllEvents",
+                  "successCommitsReadBeforeAppendingOneTraceBoundEvent",
+                  "unmappedDomainCodesFailClosedWithoutDenialEvents",
+              },
+          }
+          pa46_container_additions = {
+              "com.onecall.archtests.container.CustomerOrderReadPrivilegesIT": {
+                  "v021HasOnlyExactOneTupleDelta",
+              },
+              "com.onecall.archtests.container.OperationsAuditAccessEventRoleLeastPrivilegeIT": {
+                  "allSixLifecycleClassesHaveDirectAndFunctionParity",
+                  "appendingAccessEventsNeverRecursesIntoFacts",
+                  "conflictingReplayPreservesOriginalRow",
+                  "directOwnerDomainConstraintsCannotBeBypassed",
+                  "employeeDenialWithNullReasonIsRejectedByTotalOwnerCheck",
+                  "functionRejectsInvalidDomainsAndCrossedLifecycleArguments",
+                  "identicalReplayHasOneRowAndSameIdentifier",
+                  "ownerUpdateDeleteAndTruncateAreAppendOnly",
+                  "runtimeRolesCannotReadOrMutateTableOrLoginExecuteFunction",
+                  "schemaFunctionAndExactAclMatch450TupleBoundary",
+                  "serviceDenialWithNullReasonIsRejectedByTotalOwnerCheck",
+              },
+              "com.onecall.archtests.container.OperationsAuditAccessEventsIT": {
+                  "a2NonProjectableSnapshotsStayNullWithoutRawLeak",
+                  "adminAndOpsReadsPersistExactlyOneSuccessEach",
+                  "appendPoolBorrowTimeoutFailsClosedWithoutAnEvent",
+                  "cursorTraversalUsesDistinctTracesAndNeverReadsAccessEvents",
+                  "disabledEmployeeHasForbiddenDenialBeforeValidation",
+                  "emptyPageStillPersistsOneSuccess",
+                  "exactRouteCredentialProbesPersistServiceDenials",
+                  "failedAppendOverridesDenialWithoutFalse401Or403",
+                  "failedAppendOverridesSuccessWithoutPartialEvent",
+                  "fourConcurrentReadsEachHaveOneSuccessAndCleanPool",
+                  "invalidCursorHasFrozenCursorDenial",
+                  "invalidQueryAndLimitHaveFrozenValidationDenials",
+                  "invalidTokenProbesConcurrentWithAdminAndOpsReadsHaveExactEventsAndBoundedAvailability",
+                  "missingEmployeeHasServiceUnauthenticatedDenial",
+                  "unexpectedWritesAreDetectedAcrossAllTables",
+                  "wrongRouteAndMethodNeverAppendOrExecuteBusinessSql",
+              },
+          }
+          for target, additions in ((unit_expected, pa46_unit_additions), (container_expected, pa46_container_additions)):
               for class_name, names in additions.items():
                   assert not (target.get(class_name, set()) & names)
                   target.setdefault(class_name, set()).update(names)
@@ -2855,6 +2927,11 @@ jobs:
               if names:
                   current_method_totals[0 if class_name in unit_expected else 1] += len(names)
               current_line_scan_total += sum(bool(re.search(r"@Test\b", line)) for line in source.splitlines())
+              pa46_names = pa46_unit_additions.get(class_name, set()) | pa46_container_additions.get(class_name, set())
+              assert pa46_names <= set(names), f"missing PA46 additions: {class_name}"
+              names = [name for name in names if name not in pa46_names]
+              source = method_pattern.sub(lambda match: match.group().replace("@Test", "", 1)
+                  if match.group(1) in pa46_names else match.group(), source)
               pa45_names = pa45_unit_additions.get(class_name, set()) | pa45_container_additions.get(class_name, set())
               assert pa45_names <= set(names), f"missing PA45 additions: {class_name}"
               names = [name for name in names if name not in pa45_names]
@@ -3111,14 +3188,16 @@ jobs:
           assert pa43_start_totals == [1164, 764] and pa43_start_line_scan_total == 1929
           assert [len(names) for names in pa45_unit_additions.values()] == [4, 6, 15, 2, 6, 2, 6]
           assert [len(names) for names in pa45_container_additions.values()] == [9, 4]
-          assert current_method_totals == [1282, 798] and sum(current_method_totals) == 2080
-          assert current_line_scan_total == 2081
-          assert len(unit_expected) == 144
-          assert len(container_expected) == 52
+          assert current_method_totals == [1304, 826] and sum(current_method_totals) == 2130
+          assert current_line_scan_total == 2131
+          assert len(unit_expected) == 145
+          assert len(container_expected) == 54
           pom = ET.parse("pom.xml").getroot()
           ns = {"m": "http://maven.apache.org/POM/4.0.0"}
           includes = pom.findall(".//m:plugin[m:artifactId='maven-failsafe-plugin']/m:configuration/m:includes/m:include", ns)
-          assert len(includes) == 52
+          assert len(container_expected["com.onecall.archtests.container.CustomerOrderReadPrivilegesIT"]) == 11
+          assert len(container_expected["com.onecall.archtests.container.CustomerOrdersReadIT"]) == 16
+          assert len(includes) == 54
           assert {include.text for include in includes} == {"**/" + name.rsplit(".", 1)[1] + ".java" for name in container_expected}
           assert len(container_expected["com.onecall.archtests.container.PublicShareAdmissionIT"]) == 42
           assert len(container_expected["com.onecall.archtests.container.MediaPlaybackIT"]) == 9
@@ -3127,9 +3206,9 @@ jobs:
           assert len(unit_expected["com.onecall.archtests.architecture.SharingQueryBoundaryTests"]) == 8
           assert len(unit_expected["com.onecall.archtests.sharing.MediaPlaybackCredentialAuthorityTests"]) == 24
           assert len(container_expected["com.onecall.archtests.container.SharingAdmissionRoleLeastPrivilegeIT"]) == 9
-          exact_inventory("target/surefire-reports/TEST-*.xml", unit_expected, 1282)
-          exact_inventory("target/failsafe-reports/TEST-*.xml", container_expected, 798)
-          print("PA45 exact source=CI=POM=XML inventory passed: 144/1282 + 52/798 = 196/2080; annotation lines2081; POM52; historical PA44 137/1241 + 50/785 and all older identities retained; zero skips/errors/failures")
+          exact_inventory("target/surefire-reports/TEST-*.xml", unit_expected, 1304)
+          exact_inventory("target/failsafe-reports/TEST-*.xml", container_expected, 826)
+          print("PA46 exact source=CI=POM=XML inventory passed: 145/1304 + 54/826 = 199/2130; annotation lines2131; POM54; historical PA44 137/1241 + 50/785 and all older identities retained; zero skips/errors/failures")
           print("PA41 exact source=CI=POM=XML inventory passed: 116/1127 + 44/738 = 160/1865; historical 112+178=290 -> PA19-start 128+192=320 -> PA20-start 162+198=360 -> PA21-start 196+204=400 -> PA22-start 231+214=445 -> PA23-start 266+214=480 -> PA25-start 309+214=523 -> PA26-start 309+234=543 -> PA27-start 309+246=555 -> PA28-start 341+272=613 -> PA29-start 375+302=677 -> PA30-start 417+336=753 -> PA31-start 468+370=838 -> PA32-start 520+404=924 -> PA33-start 574+440=1014 -> PA34-start 644+476=1120 -> PA36-start 704+504=1208 -> PA35-start 712+520=1232 -> PA37-start 788+556=1344 -> PA38-start 848+592=1440 -> PA39-start 934+630=1564 -> PA40A-start 1018+666=1684 -> PA40B-start 1026+682=1708 -> PA41-start 1071+701=1772 -> current 1127+738=1865; line scans 291 -> 321 -> 361 -> 401 -> 446 -> 481 -> 524 -> 544 -> 556 -> 614 -> 678 -> 754 -> 839 -> 925 -> 1015 -> 1121 -> 1209 -> 1233 -> 1345 -> 1441 -> 1565 -> 1685 -> 1709 -> 1773 -> 1866; POM 44 includes; zero skips/errors/failures")
           PY
       - name: default and opt-in web jar smokes
@@ -3739,9 +3818,10 @@ jobs:
               assert entries.count('BOOT-INF/classes/db/migration/V018__evidence_role_ivr_association_read_privileges.sql') == 1
               assert entries.count('BOOT-INF/classes/db/migration/V019__customer_catalog_offer_read_privileges.sql') == 1
               assert entries.count('BOOT-INF/classes/db/migration/V020__customer_order_read_privileges.sql') == 1
+              assert entries.count('BOOT-INF/classes/db/migration/V021__audit_access_event.sql') == 1
               packaged_migrations = {entry for entry in entries if entry.startswith('BOOT-INF/classes/db/migration/') and entry.endswith('.sql')}
               assert packaged_migrations == {'BOOT-INF/classes/db/migration/' + path.name for path in Path('src/main/resources/db/migration').glob('V*.sql')}
-              assert len(packaged_migrations) == 20
+              assert len(packaged_migrations) == 21
               for migration in Path('src/main/resources/db/migration').glob('V*.sql'):
                   entry = 'BOOT-INF/classes/db/migration/' + migration.name
                   assert entries.count(entry) == 1

@@ -23,7 +23,7 @@ class OperationsIvrSessionReadBoundaryTests {
     private static final String FROZEN = """
             api/openapi/onecall-v1.openapi.yaml 0ef64251846ce6f23e136bdcaa39e45a6cc9d54d5f86470b8589d8d14fc94c68 ce8de66d9bbc3c3e2fbbc6469f146e6d7e9b58223d3fd7c2187e95c26a6e7e30
             docs/12-technology-stack-and-system-architecture.md 9faadb2fed8dfac33fe52349074852a967ef31ea6f4c1609fc0c4320d8bc40db 772ccaee7b188f68fcc694f3e8c00983ad9de028547f8e0b0c8638a8d8cae435
-            docs/14-production-data-model-and-flyway-schema-spec.md 0a65833d202e566e56f8c11bcd27734812a62a27e8c9c5342b42301720a17b31 bd898f2978c186cf1ccc41c83807f226c6b5aeb7121bc07486748e16453c8c58
+            docs/14-production-data-model-and-flyway-schema-spec.md 9e302169c837df1fa3c5f28182b786fe452a8fb75ea8bd21d0638a275a046670 b38304559c964ef157ebf0e3133759df8fb5c0364af8cd2f2739708b48e0a18f
             docs/15-production-openapi-surface-spec.md db2f9b5a548288b71be4566ce1b820b9a9ffd0118978c24f92bdcc69d6aab5a0 0b3b996e3e4a4acc3cb38211290be5ae874d66e7c63d670958b8bc23f67b9b02
             docs/17-production-security-design-spec.md b531046014f80889bba6e83992814c77fd5a51f564d511ad6bfe4fd6b8122205 4e7df589380f70ba7e9e1a5b7e9c1542ca6ed89313a775dacfc91e109852ceb6
             backend/src/main/resources/db/migration/V001__platform_schemas_roles_idempotency_outbox_audit.sql 96e72bdacb32610dd03975e3e4fd6b828579b574a375e4241482f19c96b4e1c6 946a0a13e07a4bfe583587a8cf5b1a24c56e3dcfb8cfeca2e28e84427cf81045
@@ -100,7 +100,7 @@ class OperationsIvrSessionReadBoundaryTests {
         String frozen = FROZEN;
         var charset = java.nio.charset.StandardCharsets.UTF_8;
         String planPath = "docs/gateflow/pa35-operations-ivr-session-read-foundation-plan.md";
-        String expectedDigest = "afda283795031bd226b3d48db7b9384ffacc5592798cd410769c9ec7ff8bc761";
+        String expectedDigest = "82566fe4a7eaf14a203d29ed938957b19d207c43a547b1bc437af64f02eb5d68";
         java.util.function.Function<byte[], String> sha256 = bytes -> {
             try { return HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes)); }
             catch (java.security.NoSuchAlgorithmException failure) { throw new IllegalStateException(failure); }
@@ -135,6 +135,7 @@ class OperationsIvrSessionReadBoundaryTests {
                 }
                 assertThat(map).hasSize(26);
                 var historical = new TreeMap<>(map);
+                historical.put("docs/14-production-data-model-and-flyway-schema-spec.md", List.of("0a65833d202e566e56f8c11bcd27734812a62a27e8c9c5342b42301720a17b31", "bd898f2978c186cf1ccc41c83807f226c6b5aeb7121bc07486748e16453c8c58"));
                 historical.put("backend/README.md", List.of("fdcf813e4886d0fa68f7170207944457d331a51b79a0ae664485240f37ee5d64", "bf152e7284aeeb5bc3cd9457c433607a8b91be848e9946d8549051cff1507177"));
                 String plan = java.nio.file.Files.readString(root.resolve(planPath), charset).replace("\r\n","\n");
                 var table = new TreeMap<String, List<String>>();
@@ -188,7 +189,7 @@ class OperationsIvrSessionReadBoundaryTests {
                 assertThat(migrations).hasSize(18);
                 for (int index = 0; index < 18; index++) assertThat(migrations.get(index)).startsWith("V%03d__".formatted(index + 1));
                 try (var files = java.nio.file.Files.list(root.resolve("backend/src/main/resources/db/migration"))) {
-                    assertThat(files.map(path -> path.getFileName().toString()).filter(name -> !root.equals(java.nio.file.Path.of("..")) || !Set.of("V019__customer_catalog_offer_read_privileges.sql", "V020__customer_order_read_privileges.sql").contains(name)).sorted().toList()).isEqualTo(migrations);
+                    assertThat(files.map(path -> path.getFileName().toString()).filter(name -> !root.equals(java.nio.file.Path.of("..")) || !Set.of("V019__customer_catalog_offer_read_privileges.sql", "V020__customer_order_read_privileges.sql", "V021__audit_access_event.sql").contains(name)).sorted().toList()).isEqualTo(migrations);
                 }
             } catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
         };
@@ -273,13 +274,14 @@ class OperationsIvrSessionReadBoundaryTests {
 
         var currentPins = new TreeMap<String, List<String>>((left,right) -> Arrays.compareUnsigned(left.getBytes(charset),right.getBytes(charset)));
         for (String row : frozen.strip().lines().toList()) { String[] fields = row.split(" "); assertThat(currentPins.put(fields[0],List.of(fields[2],fields[2]))).isNull(); }
-        currentPins.put("backend/ops/postgresql/pa25-runtime-identities.sql", List.of("798c586a5ec325e3194bc89c8309533e1abf229c928af49ecd7efab63d47c8be", "798c586a5ec325e3194bc89c8309533e1abf229c928af49ecd7efab63d47c8be"));
+        currentPins.put("backend/ops/postgresql/pa25-runtime-identities.sql", List.of("cf32e4c3996ec6c9ad02939fc4e5e00c1ef3936a047c9d7da7c5c65a5778e4be", "cf32e4c3996ec6c9ad02939fc4e5e00c1ef3936a047c9d7da7c5c65a5778e4be"));
         currentPins.put("docs/17-production-security-design-spec.md", List.of("9f5590b0c51a96651289e082a239db726160d7bc6111d92a0dbffdeddf7ce60f", "9f5590b0c51a96651289e082a239db726160d7bc6111d92a0dbffdeddf7ce60f"));
-        currentPins.put("docs/operations/pa25-production-database-identity-provisioning-runbook.md", List.of("71e1943ddfe1a643b741e664fd410d658217e62ebb7f57abb55f250d228f9855", "71e1943ddfe1a643b741e664fd410d658217e62ebb7f57abb55f250d228f9855"));
-        currentPins.put("backend/README.md", List.of("7fe99d5f8a605ee75380c91fde1c4bb750a5c1b97c186e5e8cbe8829c85f0239", "7fe99d5f8a605ee75380c91fde1c4bb750a5c1b97c186e5e8cbe8829c85f0239"));
+        currentPins.put("docs/operations/pa25-production-database-identity-provisioning-runbook.md", List.of("35742ad545fd32fbe605b18af5b19cbac56d7950982ac53bafad15c786e7706c", "35742ad545fd32fbe605b18af5b19cbac56d7950982ac53bafad15c786e7706c"));
+        currentPins.put("backend/README.md", List.of("850fa9e7c54c84608351401ea309764d886c3e48e8824c81a418156090642db9", "850fa9e7c54c84608351401ea309764d886c3e48e8824c81a418156090642db9"));
         currentPins.put("backend/src/main/resources/db/migration/V019__customer_catalog_offer_read_privileges.sql", List.of("32fc494347cb88acca8b8f3d882cef5d357d76195e501df45cad056f9b50659e", "32fc494347cb88acca8b8f3d882cef5d357d76195e501df45cad056f9b50659e"));
         currentPins.put("backend/src/main/resources/db/migration/V020__customer_order_read_privileges.sql", List.of("804c46dda94cdfdf609b16057200fe5a9a526f288ef291ad82fc71edeeaf19dd", "804c46dda94cdfdf609b16057200fe5a9a526f288ef291ad82fc71edeeaf19dd"));
-        assertThat(currentPins).hasSize(28);
+        currentPins.put("backend/src/main/resources/db/migration/V021__audit_access_event.sql", List.of("03085c9eb7e1c667fd96237088cdcd4f2c7946024b321425efdb87fa30eadd75", "03085c9eb7e1c667fd96237088cdcd4f2c7946024b321425efdb87fa30eadd75"));
+        assertThat(currentPins).hasSize(29);
         StringBuilder currentTable = new StringBuilder(), currentBare = new StringBuilder();
         for (var entry : currentPins.entrySet()) {
             currentTable.append("| `").append(entry.getKey()).append("` | `").append(entry.getValue().get(0)).append("` | `").append(entry.getValue().get(1)).append("` |\n");
@@ -292,7 +294,7 @@ class OperationsIvrSessionReadBoundaryTests {
             while(tableRows.find()) { currentTableCount++; assertThat(table.put(tableRows.group(1),List.of(tableRows.group(2),tableRows.group(3)))).isNull(); }
             var bareRows = java.util.regex.Pattern.compile("(?m)^([0-9a-f]{64})  (.+)$").matcher(bareText);
             while(bareRows.find()) { currentBareCount++; assertThat(bare.put(bareRows.group(2),bareRows.group(1))).isNull(); }
-            assertThat(currentTableCount).isEqualTo(28); assertThat(currentBareCount).isEqualTo(28);
+            assertThat(currentTableCount).isEqualTo(29); assertThat(currentBareCount).isEqualTo(29);
             assertThat(table.keySet()).isEqualTo(currentPins.keySet()); assertThat(bare.keySet()).isEqualTo(currentPins.keySet()); assertThat(table).isEqualTo(currentPins);
             for(var entry:currentPins.entrySet()) assertThat(bare.get(entry.getKey())).isEqualTo(entry.getValue().get(0));
         };
@@ -301,7 +303,7 @@ class OperationsIvrSessionReadBoundaryTests {
         for(String text:List.of(currentBare+currentBare.toString().lines().findFirst().orElseThrow()+"\n", currentBare.toString().substring(currentBare.indexOf("\n")+1), currentBare+"0".repeat(64)+"  fake-path\n", currentBare.toString().replaceFirst("[0-9a-f]{64}","0".repeat(64)))) assertThatThrownBy(() -> verifyCurrentRepresentations.accept(currentTable.toString(),text)).isInstanceOf(AssertionError.class);
         var currentBinary = new java.io.ByteArrayOutputStream();
         for(var entry:currentPins.entrySet()) { currentBinary.writeBytes(entry.getKey().getBytes(charset)); currentBinary.write(0); currentBinary.writeBytes(HexFormat.of().parseHex(entry.getValue().get(0))); currentBinary.writeBytes(HexFormat.of().parseHex(entry.getValue().get(1))); }
-        assertThat(sha256.apply(currentBinary.toByteArray())).isEqualTo("2525cc6c67c24c5359e754a5d7963a20d154b10d66d858ade1e18d963861aad0");
+        assertThat(sha256.apply(currentBinary.toByteArray())).isEqualTo("e15e332343d9126a5230f482a9116516bae34035eee2a4b0fb38b61d631d7498");
         java.util.function.Consumer<java.nio.file.Path> verifyCurrentBytes = root -> {
             try {
                 for(var entry:currentPins.entrySet()) {
@@ -310,7 +312,7 @@ class OperationsIvrSessionReadBoundaryTests {
                     assertThat(actualLf).as(entry.getKey()).isEqualTo(entry.getValue().get(0)).isEqualTo(entry.getValue().get(1));
                 }
                 var expectedNames=currentPins.keySet().stream().filter(name -> name.startsWith("backend/src/main/resources/db/migration/")).map(name -> java.nio.file.Path.of(name).getFileName().toString()).sorted().toList();
-                assertThat(expectedNames).hasSize(20);
+                assertThat(expectedNames).hasSize(21);
                 try(var paths=java.nio.file.Files.list(root.resolve("backend/src/main/resources/db/migration"))) { assertThat(paths.map(path -> path.getFileName().toString()).sorted().toList()).isEqualTo(expectedNames); }
             } catch(java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
         };
@@ -326,7 +328,7 @@ class OperationsIvrSessionReadBoundaryTests {
             }
             var migration=currentProjection.resolve("backend/src/main/resources/db/migration/V019__customer_catalog_offer_read_privileges.sql"); byte[] original=java.nio.file.Files.readAllBytes(migration);
             java.nio.file.Files.delete(migration); assertThatThrownBy(() -> verifyCurrentBytes.accept(currentProjection)).isInstanceOf(java.io.UncheckedIOException.class); java.nio.file.Files.write(migration,original);
-            for(String name:List.of("V020__unexpected.sql","V019__unexpected.sql")) { var hostile=migration.resolveSibling(name); java.nio.file.Files.writeString(hostile,"unexpected"); assertThatThrownBy(() -> verifyCurrentBytes.accept(currentProjection)).isInstanceOf(AssertionError.class); java.nio.file.Files.delete(hostile); }
+            for(String name:List.of("V021__unexpected.sql", "V020__unexpected.sql","V019__unexpected.sql")) { var hostile=migration.resolveSibling(name); java.nio.file.Files.writeString(hostile,"unexpected"); assertThatThrownBy(() -> verifyCurrentBytes.accept(currentProjection)).isInstanceOf(AssertionError.class); java.nio.file.Files.delete(hostile); }
             java.nio.file.Files.move(migration,migration.resolveSibling("V019__unexpected.sql")); assertThatThrownBy(() -> verifyCurrentBytes.accept(currentProjection)).isInstanceOf(java.io.UncheckedIOException.class);
         } finally { try(var paths=java.nio.file.Files.walk(currentProjection)) { for(var path:paths.sorted(Comparator.reverseOrder()).toList()) java.nio.file.Files.delete(path); } }
     }

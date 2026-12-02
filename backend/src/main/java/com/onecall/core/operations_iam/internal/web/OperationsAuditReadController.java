@@ -36,7 +36,7 @@ public class OperationsAuditReadController {
     @GetMapping(path = "/api/v1/operations/audit")
     public void listOperationsAuditFacts(Principal principal, HttpServletRequest request, HttpServletResponse response) throws IOException {
         var employee = employee(principal);
-        success(service().list(employee.caller(), new RawListRequest(query(request), Collections.list(request.getHeaders("Accept")))), response);
+        success(service().list(employee.caller(), new RawListRequest(query(request), Collections.list(request.getHeaders("Accept"))), OperationsBoundaryFilter.trace(request)), response);
     }
     private OperationsAuditReadService service() {
         try {

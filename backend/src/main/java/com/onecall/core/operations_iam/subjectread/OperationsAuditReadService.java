@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.UUID;
 
 public interface OperationsAuditReadService {
-    AuditFactPage list(Caller caller, RawListRequest request);
+    AuditFactPage list(Caller caller, RawListRequest request, UUID traceId);
 
     record RawListRequest(Map<String, List<String>> query, List<String> accept) {
         public RawListRequest { query = copyQuery(query); accept = copyValues(accept); }

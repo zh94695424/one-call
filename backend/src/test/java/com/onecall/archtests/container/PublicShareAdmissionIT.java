@@ -213,7 +213,7 @@ class PublicShareAdmissionIT {
             assertThat(fixture.event("ADMISSION_GRANTED")).isEqualTo(witness);
             assertThat(replay.admissionExpiresAt()).isEqualTo(first.admissionExpiresAt());
             assertThat(replay.mediaAuthorization().expiresAt()).isBeforeOrEqualTo(first.admissionExpiresAt());
-            assertThat(Duration.between(Instant.now(),replay.mediaAuthorization().expiresAt()).toMillis()).isBetween(1L,seconds*1000L);
+            assertThat(Duration.between(databaseNow(),replay.mediaAuthorization().expiresAt()).toMillis()).isBetween(1L,seconds*1000L);
         }
         assertThat(fixture.count("sharing.share_admission")).isEqualTo(1); assertThat(fixture.eventCount("TICKET_ISSUED")).isEqualTo(1);
     }
@@ -282,11 +282,16 @@ class PublicShareAdmissionIT {
     @Test void publicGetAndCreatorCreateRevokeRotateListMeRemainUnchanged() throws Exception {
         assertThat(fixture.count("sharing.share_admission")).isZero();
         assertThat(BASE.context.getBeansOfType(com.onecall.core.sharing.internal.application.CustomerShareQueryService.class)).hasSize(1);
-        assertThat(BASE.flyway.info().applied()).hasSize(20);
+        assertThat(BASE.flyway.info().applied()).hasSize(21);
         assertThat(com.onecall.core.customer_iam.internal.web.PublicSharesController.class.getMethod("getPublicShare",String.class,java.security.Principal.class)
                 .getAnnotation(org.springframework.web.bind.annotation.GetMapping.class).path()).containsExactly("/api/v1/public/shares/{capabilityToken}");
     }
 
+    private static Instant databaseNow() throws SQLException {
+        try(Connection connection=BASE.admin(); var statement=connection.prepareStatement("SELECT clock_timestamp()"); var rows=statement.executeQuery()) {
+            rows.next(); return rows.getObject(1,OffsetDateTime.class).toInstant();
+        }
+    }
     private List<ShareAdmissionService.AdmissionOutcome> race(String first,String second) throws Exception {
         var barrier=new CyclicBarrier(2); fixture.proofBarrier=barrier;
         try(var executor=Executors.newFixedThreadPool(2)) {

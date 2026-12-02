@@ -231,6 +231,8 @@
                 <include>**/OperationsTrialPoliciesReadIT.java</include>
                 <include>**/OperationsTrialPolicyReadRoleLeastPrivilegeIT.java</include>
                 <include>**/OperationsAuditFactsReadIT.java</include>
+                <include>**/OperationsAuditAccessEventRoleLeastPrivilegeIT.java</include>
+                <include>**/OperationsAuditAccessEventsIT.java</include>
                 <include>**/OperationsAuditReadRoleLeastPrivilegeIT.java</include>
               </includes>
               <failIfNoTests>true</failIfNoTests>

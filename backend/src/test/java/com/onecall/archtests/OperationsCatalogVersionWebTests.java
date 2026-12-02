@@ -52,7 +52,7 @@ public final class OperationsCatalogVersionWebTests {
         return MockMvcBuilders.standaloneSetup(new OperationsCatalogVersionController(beans.getBeanProvider(OperationsCatalogSaleCommand.class), problems))
                 .addFilters((request, response, chain) -> chain.doFilter(bodyStream == null ? request : new HttpServletRequestWrapper((HttpServletRequest) request) {
                     @Override public ServletInputStream getInputStream() { bodyReads.incrementAndGet(); return bodyStream; }
-                }, response), new OperationsBoundaryFilter(new EmployeeBearerAuthenticator(beans.getBeanProvider(EmployeeSessionVerifier.class)), problems),
+                }, response), new OperationsBoundaryFilter(new EmployeeBearerAuthenticator(beans.getBeanProvider(EmployeeSessionVerifier.class)), problems, new org.springframework.beans.factory.support.DefaultListableBeanFactory().getBeanProvider(com.onecall.core.operations_iam.subjectread.OperationsAuditAccessEventPort.class)),
                         new CustomerBoundaryFilter(new CustomerBearerAuthenticator(beans.getBeanProvider(CustomerSessionVerifier.class)), new CustomerProblemWriter())).build();
     }
     String body(String suffix) { return suffix.equals("publications") ? "{\"expectedActiveVersionId\":null,\"expectedRevision\":1}" : "{\"expectedRevision\":1}"; }

@@ -19,6 +19,8 @@ class OperationsOrderReadBoundaryTests {
 package com.onecall.core.operations_iam.internal.web;
 
 import com.onecall.core.operations_iam.internal.security.EmployeeBearerAuthenticator;
+import com.onecall.core.operations_iam.subjectread.OperationsAuditAccessEventPort;
+import com.onecall.core.operations_iam.subjectread.OperationsAuditAccessEventPort.AccessEvent;
 import com.onecall.core.operations_iam.subjectlifecycle.OperationsSubjectLifecycleService.Code;
 import com.onecall.core.operations_iam.subjectlifecycle.OperationsSubjectLifecycleService.Failure;
 import jakarta.servlet.*;
@@ -26,16 +28,23 @@ import jakarta.servlet.http.*;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.security.Principal;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Collections;
 import java.util.UUID;
 import org.springframework.http.MediaType;
+import org.springframework.beans.factory.ObjectProvider;
 
 public final class OperationsBoundaryFilter implements Filter {
     private static final String TRACE = OperationsBoundaryFilter.class.getName() + ".trace";
     private static final String ACTION = OperationsBoundaryFilter.class.getName() + ".action";
     private final EmployeeBearerAuthenticator authenticator;
     private final OperationsProblemWriter problems;
-    public OperationsBoundaryFilter(EmployeeBearerAuthenticator authenticator, OperationsProblemWriter problems) { this.authenticator = authenticator; this.problems = problems; }
+    private final ObjectProvider<OperationsAuditAccessEventPort> accessEvents;
+    public OperationsBoundaryFilter(EmployeeBearerAuthenticator authenticator, OperationsProblemWriter problems,
+            ObjectProvider<OperationsAuditAccessEventPort> accessEvents) {
+        this.authenticator = authenticator; this.problems = problems; this.accessEvents = accessEvents;
+    }
     static UUID trace(HttpServletRequest request) { return request.getAttribute(TRACE) instanceof UUID trace ? trace : UUID.randomUUID(); }
     static String idempotencyKey(HttpServletRequest request) { return (String) request.getAttribute(ACTION); }
     @Override public void doFilter(ServletRequest incoming, ServletResponse outgoing, FilterChain chain) throws IOException, ServletException {
@@ -108,12 +117,28 @@ public final class OperationsBoundaryFilter implements Filter {
         boolean draft = path != null && ("POST".equals(request.getMethod()) && "/api/v1/operations/catalog/versions".equals(path)
                 || "PUT".equals(request.getMethod()) && path.matches("/api/v1/operations/catalog/versions/[^/;%]+/draft"))
                 && (request.getContextPath() + path).equals(request.getRequestURI());
+        boolean auditRead = read && "/api/v1/operations/audit".equals(path);
         if (!(read || subject || catalog || draft)
                 || !(request.getContextPath() + path).equals(request.getRequestURI())) {
             problems.write(response, Code.NOT_FOUND, trace); return;
         }
         try {
-            var principal = new OperationsRequestPrincipal(authenticator.authenticate(request.getHeaders("Authorization")));
+            OperationsRequestPrincipal principal;
+            try {
+                principal = new OperationsRequestPrincipal(authenticator.authenticate(request.getHeaders("Authorization")));
+            } catch (Failure authenticationFailure) {
+                if (auditRead && authenticationFailure.code() == Code.UNAUTHENTICATED) {
+                    try {
+                        UUID eventId = accessEvents.getObject().append(new AccessEvent(trace, Instant.now().truncatedTo(ChronoUnit.MICROS),
+                                "AUDIT_READ_DENIED", "SERVICE", null, "UNAUTHENTICATED"));
+                        if (eventId == null) throw new Failure(Code.SERVICE_UNAVAILABLE);
+                    } catch (RuntimeException appendFailure) {
+                        problems.write(response, Code.SERVICE_UNAVAILABLE, trace);
+                        return;
+                    }
+                }
+                throw authenticationFailure;
+            }
             if (subject) {
             var keys = Collections.list(request.getHeaders("Idempotency-Key"));
             if (keys.size() != 1 || !OperationsSubjectLifecycleJsonBinder.validText(keys.getFirst(), 128)) throw new Failure(Code.VALIDATION_FAILED);
@@ -225,8 +250,8 @@ public final class OperationsBoundaryFilter implements Filter {
 """;
     private static final String EXPECTED_NO_ERROR_DELTA = EXPECTED_PREFIX + BASELINE_ERROR + EXPECTED_BETWEEN + EXPECTED_READ + EXPECTED_SUFFIX;
     private static final String EXPECTED_PROBE_REQUIRED_ERROR_DELTA = EXPECTED_PREFIX + EXPECTED_REQUIRED_ERROR + EXPECTED_BETWEEN + EXPECTED_READ + EXPECTED_SUFFIX;
-    private static final String EXPECTED_NO_ERROR_DELTA_SHA256 = "41725ba42a09caa0f2de926ee4d335f804e8fcdc63f8fa852b99b0578ab48007";
-    private static final String EXPECTED_PROBE_REQUIRED_ERROR_DELTA_SHA256 = "f7dd06c9f32f247d64598286d7debae115e13a98b9b9b027c57da0f7258b9dee";
+    private static final String EXPECTED_NO_ERROR_DELTA_SHA256 = "d97189e79c933a565571a4026deed2605792bc8d29ac0a6a7433c99d18b21231";
+    private static final String EXPECTED_PROBE_REQUIRED_ERROR_DELTA_SHA256 = "2fa2eef90d398c18007cbe21642bcb318d95343f21e6d23f26d27830e775bbb3";
     private static final List<String> READ_ROUTES = List.of("/api/v1/operations/subjects", "/api/v1/operations/activations",
             "/api/v1/operations/ivr-sessions", "/api/v1/operations/catalog/products", "/api/v1/operations/catalog/products/[^/;%]+",
             "/api/v1/operations/ivr-sessions/[^/;%]+", "/api/v1/operations/subjects/[^/;%]+",
@@ -384,6 +409,7 @@ public final class OperationsBoundaryFilter implements Filter {
         var expected = new ArrayList<String>(READ_ROUTES);
         expected.addAll(COMMAND_ROUTES);
         if (!customer) {
+            expected.add("/api/v1/operations/audit");
             expected.add("/api/v1/operations/activations");
             if (delta) expected.addAll(List.of("/api/v1/operations/orders([/;%].*)?", "/api/v1/operations/orders", "/api/v1/operations/orders/[^/;%]+"));
         }
@@ -396,7 +422,7 @@ public final class OperationsBoundaryFilter implements Filter {
             assertThat(literals(error)).as("ERROR region census").containsExactlyElementsOf(errorExpected);
             outside = outside.replace(error, "");
         }
-        assertThat(literals(outside)).as("unchanged command-only region census").containsExactlyInAnyOrderElementsOf(COMMAND_ROUTES);
+        assertThat(literals(outside)).as("unchanged command-only region census").containsExactlyInAnyOrderElementsOf(customer ? COMMAND_ROUTES : java.util.stream.Stream.concat(COMMAND_ROUTES.stream(), java.util.stream.Stream.of("/api/v1/operations/audit")).toList());
     }
     private static void operationsRoutes(String source, boolean delta) {
         String read = statement(source, "boolean read =", "boolean catalog =", false);
@@ -474,7 +500,7 @@ public final class OperationsBoundaryFilter implements Filter {
         var filter = new com.onecall.core.operations_iam.internal.web.OperationsBoundaryFilter(
                 new com.onecall.core.operations_iam.internal.security.EmployeeBearerAuthenticator(
                         beans.getBeanProvider(com.onecall.core.operations_iam.internal.security.EmployeeSessionVerifier.class)),
-                new com.onecall.core.operations_iam.internal.web.OperationsProblemWriter());
+                new com.onecall.core.operations_iam.internal.web.OperationsProblemWriter(), new org.springframework.beans.factory.support.DefaultListableBeanFactory().getBeanProvider(com.onecall.core.operations_iam.subjectread.OperationsAuditAccessEventPort.class));
         var request = new org.springframework.mock.web.MockHttpServletRequest(method instanceof String text ? text : "GET", context + uri);
         request.setContextPath(context);
         request.setDispatcherType(jakarta.servlet.DispatcherType.ERROR);
@@ -694,7 +720,7 @@ public final class OperationsBoundaryFilter implements Filter {
 
     @Test void independentBaselineAndExpectedVariantsHavePinnedIdentities() throws Exception {
         assertThat(hash(EXPECTED_PREFIX + BASELINE_ERROR + EXPECTED_BETWEEN + BASELINE_READ + EXPECTED_SUFFIX))
-                .isEqualTo("2eadb3c7bf7118408fb84defba1508b0ef7d10be4e8242c7210e70c01cf8d507");
+                .isEqualTo("08292c2a66ff3e705c9a3449d157000105c9bb2a44570a7604da492e6f3300d3");
         assertThat(hash(EXPECTED_NO_ERROR_DELTA)).isEqualTo(EXPECTED_NO_ERROR_DELTA_SHA256);
         assertThat(hash(EXPECTED_PROBE_REQUIRED_ERROR_DELTA)).isEqualTo(EXPECTED_PROBE_REQUIRED_ERROR_DELTA_SHA256);
     }

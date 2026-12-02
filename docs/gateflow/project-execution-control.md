@@ -4,11 +4,1090 @@
 >
 > Design source: `docs/12-technology-stack-and-system-architecture.md`
 >
-> Branch: `codex/pa45-operations-audit-read-foundation`
+> Branch: `codex/pa46-operations-audit-access-event-foundation`
 >
 > Dispatch protocol: `sub-agents` via one-shot runner processes
 >
-> Dispatch providers: by user decision on 2026-11-27, ONECALL planning, implementation, fixes and the **Code Primary Judge** role are routed to Qwen4 Max `qwen4max` through `codex-agent-run`. Independent Reviewer A's primary is `ds` / DeepSeek. Reviewer B's current route is Qwen3.8 Flash `qwen38flash`. A/B use fresh isolated inputs, submit before the Controller reads either conclusion, and never mutate source or remote state. All artifacts and adjudications follow the current confirmed goal and accepted plan.
+> Dispatch providers: by user decision on 2026-12-01, ONECALL planning,
+> implementation and fixes use GPT through `codex-agent-run`; Qwen4 Max is
+> retired. Independent Reviewer A's primary is `ds` / DeepSeek. Reviewer B's
+> primary is `gpt56terra` / `gpt-5.6-terra`. `glm54` is a retained
+> manual-reserve role after its provider route failed. A/B use fresh isolated
+> inputs, submit before the Controller reads either conclusion, and never
+> mutate source or remote state. All artifacts and adjudications follow the
+> current confirmed goal and accepted plan.
+>
+> Reviewer B route probe 2026-12-01: `glm54` is registered and its private
+> credential loads, but the provider lists `glm-5.4` while both the Responses
+> and Chat Completions routes return `404 model_not_found` / no available
+> channel under the default group. It is not runtime-ready and has been
+> replaced as primary by `gpt56terra`.
+> A separate probe of `https://ai.zjsinnet-cloud.com/v1` confirmed that the
+> `GLM54_API_KEY` is rejected there as an invalid token. The valid
+> `GPT56TERRA_API_KEY` for that host cannot access `glm-5.4`; its model catalog
+> omits the model and a direct request returns `403 no access to model
+> glm-5.4`. The `.com` endpoint is therefore not a usable `glm54` route.
+> `gpt56terra` passed a fresh 2026-12-01 read-only runner smoke test: exit 0,
+> four valid JSONL events, exactly one `turn.completed`, zero `error` /
+> `turn.failed` events, empty stderr, and final message `ROUTE_OK`. It is
+> runtime-ready as Reviewer B's current primary.
+
+## Active resume checkpoint - PA46
+
+### PA46 operations audit access-event foundation - goal confirmation accepted
+
+- Merge intake verified on 2026-11-30: PR #58 is `MERGED` with merge commit
+  `9c9da8ce3f381c3d0182d9c56898e90a6a334b17`; its parents are previous
+  `main` `723ed5549446bb450244a45c7f98dc20db7692fd` and final reviewed head
+  `054a77064b8283e4fc84b73c166e6089319c0c9a`. `git ls-remote` resolves
+  `refs/heads/main` and the local `origin/main`/worktree HEAD to the exact merge
+  commit, while `refs/pull/58/head` remains the final reviewed head. The
+  final-head hosted `java-runtime` and `contract-regressions` checks succeeded.
+- New managed worktree:
+  `C:\Users\Administrator\.codex\worktrees\pa46-operations-audit-access-event-foundation\codex-call`;
+  branch `codex/pa46-operations-audit-access-event-foundation`; clean and based
+  exactly on merged `main`. The prior PA8 and PA45/PA45A worktrees and their
+  private helpers remain preserved. Nothing was copied from `.pa8-*`, `.codex`
+  or another worktree, and those paths are outside this work unit's commit
+  scope.
+- The user confirmed the binding work unit
+  `PA46-operations-audit-access-event-foundation` on 2026-11-30; type:
+  architecture-sensitive PostgreSQL persistence/migration and application
+  transaction-boundary feature.
+- Binding goal: persist exactly the two frozen audit-read security outcomes
+  `AUDIT_READ` and `AUDIT_READ_DENIED` through an access-event path that does
+  not recursively call `audit.append_fact`, and integrate that persistence into
+  the existing Operations audit-read success/denial flow while preserving the
+  PA45 API/read behavior and A2 null-projection semantics.
+- Binding lifecycle and immutability:
+  - persisted access events are append-only and must reject UPDATE, DELETE and
+    TRUNCATE;
+  - an event has an explicit deterministic identity, exact retry is idempotent,
+    and reuse of that identity with changed content fails closed without a
+    duplicate row;
+  - the allowed actor/object/action fields and success-versus-denial lifecycle
+    are constrained by database rules rather than convention alone;
+  - writes and read-result delivery have an explicit all-or-nothing transaction
+    boundary; an access-event failure must not produce a successful audit read
+    or a falsely successful denied response;
+  - role switching and restoration remain explicit and verified.
+- Binding authorization boundary: the plan must define the minimal exact
+  database role/function/table/default-privilege design and public
+  application boundary required for this capability. Any new role, grant,
+  schema change, table, constraint, function or migration must be named and
+  justified; no broad schema/table write grant and no recursive audit-fact
+  append are permitted. The read-side `audit_reader_role` SELECT-only boundary
+  and the PA45 read path's successful zero-write behavior before this new
+  feature are preserved.
+- Binding success signals:
+  - exactly `AUDIT_READ` and `AUDIT_READ_DENIED` are admitted, with exact
+    action/actor/object and reason/outcome constraints and no arbitrary action
+    codes;
+  - successful employee audit reads create one stable access event; rejected
+    audit reads create the frozen denial event with the approved
+    non-sensitive failure classification, without changing the existing
+    HTTP/error contract;
+  - exact replay yields one logical event and no duplicate; changed content for
+    the same identity is a stable conflict; transaction/failure injection
+    leaves neither a partial event nor a falsely delivered success;
+  - PostgreSQL 16 tests prove append-only behavior, constraints, least
+    privilege, exact grants/ACL, role restoration, idempotency/conflict,
+    atomicity and non-recursion into `audit.audit_fact`;
+  - existing PA45 contract, cursor/pagination, authority precedence, A2 null
+    semantics and all V001-V020 bytes remain unchanged, with explicit tests for
+    unexpected writes and denial paths.
+- Binding non-goals:
+  - no `SECURITY_SENSITIVE_READ` or `SECURITY_REDACTION_BLOCKED` persistence;
+  - no R12 `occurred_at` storage-constraint remediation;
+  - no independent ACL hardening/fix; any ACL change here must be intrinsic,
+    minimal, explicitly enumerated and necessary for the two access events;
+  - no audit-fact schema redesign, historical backfill, repair of existing
+    snapshots, read-model/cache, UI, filters, export or live-tail;
+  - no changes to V001-V020, unrelated roles/grants, unrelated endpoints or
+    production-readiness claim; a new migration must be additive and leave
+    those files byte-identical;
+  - the later independent ACL/database and security remediation units retain
+    their original ownership.
+- Direct evidence: `docs/17-production-security-design-spec.md` fixes
+  `AUDIT_READ` and `AUDIT_READ_DENIED` as the only two `access_event`
+  persistence rows, forbids recursive `audit.append_fact`, and requires
+  append-only employee audit access events. V001 defines
+  `audit.audit_fact`, its append function and SELECT-only
+  `audit_reader_role`; PA45's
+  `DefaultOperationsAuditReadService` currently executes the read in the
+  read-only `OperationsReadContext.Role.AUDIT` transaction and therefore has
+  no access-event write path. No generic `platform.access_event` table exists;
+  `sharing.share_access_event` is sharing-owned and cannot be commandeered for
+  audit events.
+- Current gate / next entry point: `plan`. Dispatch one fresh `qwen4max`
+  planning task through the one-shot `sub-agents` runner. It must read
+  Gateflow, this Control, `docs/12`, `docs/14`, `docs/17`, V001-V020, the PA45
+  implementation/OpenAPI/tests and relevant security/review artifacts. It may
+  write only
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-plan.md` and
+  must stop before plan review. Planning must not change source, tests,
+  migrations, OpenAPI, CI, POM, README, Control or any review artifact; no
+  commit, push, PR, merge, approval, ready action, reviewer request, external
+  comment or implementation.
+- The plan is the binding scope contract's implementation proposal and must be
+  code-generation-ready. It must choose and justify the minimal persistent
+  access-event store and public boundary without silently expanding scope; fix
+  the exact schema/function/role/grant design; specify exact success and denial
+  write points, authority/error/write precedence, transaction and role
+  restoration; define identity, idempotency and conflict semantics; define
+  whether each allowed failure writes a denial event; define failure behavior if
+  access-event persistence is unavailable; preserve the PA45 read contract and
+  A2 null semantics; and provide behavior-based implementation slices,
+  PostgreSQL 16/ACL/constraint/append-only/atomicity/non-recursion tests,
+  zero-unexpected-write proofs, docs decision and classified residual risks.
+  The plan must not invent `SECURITY_SENSITIVE_READ`, redaction-block events,
+  R12 work or the independent ACL unit.
+- Plan task `pa46-audit-access-event-plan-qwen4max-20261130-01` exited `0`
+  after 167 valid JSONL events, exactly one `turn.completed`, zero
+  `turn.failed`/error events and a nonempty final message. stderr contains only
+  the known recovered WSL worktree-pointer diagnostics. The task created no
+  source/test/migration/OpenAPI/CI/POM/README/review change.
+- Plan artifact
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-plan.md` is
+  517 lines / 64,283 bytes with raw=LF SHA256
+  `256f4653a44fb4f4f4da732954a47a45b3a905946a9466639bba18ec7eda3680`.
+- Controller intake accepts the plan's core structure for independent review:
+  one end-to-end behavior slice; additive
+  `V021__audit_access_event.sql`; audit-owned append-only
+  `audit.audit_access_event`; one SECURITY DEFINER append function; one
+  intrinsic EXECUTE grant to existing `operations_iam_role`; dedicated
+  read-write append transaction after the unchanged read-only reader
+  transaction; deterministic request-trace identity with fingerprint
+  replay/conflict; exact lifecycle constraints; PA45 A2/cursor/wire
+  preservation; and PostgreSQL 16 append-only/ACL/atomicity/non-recursion
+  proofs. V001-V020 and OpenAPI remain frozen.
+- Intake does not itself accept the plan. A/B must independently challenge, in
+  particular: whether filter-level authentication rejection must also produce
+  `AUDIT_READ_DENIED`; whether excluding infrastructure/rate-limit failures is
+  consistent with the confirmed rejected-read semantics; commit/response
+  ordering and false-success/false-denial behavior; deterministic
+  identity/fingerprint uniqueness and concurrency; SECURITY DEFINER and
+  search-path safety; exact role/ACL/default-privilege deltas; V021
+  Flyway/PA25/history/oracle consistency; no recursive append/non-vacuous
+  non-recursion proof; maintainability and test feasibility; and whether the
+  single slice is code-generation-ready without hidden policy choices.
+- Subsequent plan review will freeze identical inputs for independent Reviewer
+  A DeepSeek `ds` and Reviewer B `qwen38flash`. Each writes its own
+  `planreview` artifact and submits before the Controller reads either peer
+  conclusion; neither may read the other's prompt, output or artifact.
+- Current gate / next entry point: `plan review`. Create a protected local
+  controller checkpoint containing only this Control and the new plan, then
+  freeze that exact commit into two peer-isolated worktrees. Reviewer A and
+  Reviewer B must use `planreview`, read the same Gateflow/Control/design/code
+  inputs and plan, write one unique timestamped
+  `docs/reviews/plan-review-YYYYMMDD-HHMMSS.md` artifact each, and submit before
+  the Controller reads either conclusion. Neither may modify source, tests,
+  migrations, OpenAPI, CI, POM, README, Control or the plan. No commit, push,
+  PR, merge, approval, ready action, reviewer request, external comment or
+  implementation is authorized.
+- Plan-review checkpoint `9adaf6bfb30f743c5a93a64f0cf1384b729099d8`
+  (`gateflow: checkpoint PA46 plan for review`) contains exactly the two
+  intended paths: the 64,283-byte plan and this Control. The initial plan
+  checkpoint contained one trailing space; it was removed as mechanical
+  whitespace cleanup before this accepted input checkpoint, changing only the
+  final plan hash to `256f4653…`. `git diff --check` is clean.
+- Plan Re-reviewer A / DeepSeek task
+  `pa46-plan-review-a-ds-20261130-01` exited `0` with valid JSON
+  `subtype=success`, `is_error=false`, `stop_reason=end_turn`, nonempty result
+  and empty stderr. Artifact
+  `docs/reviews/plan-review-20261130-180804.md` is 25,745 bytes / 135 lines,
+  SHA256
+  `59d9d8140d234c0e7586a3a3c860c6a39fc1f80dbc8d9ce36f84b397267b6ed6`.
+  Its independent conclusion is `fail`.
+- Plan Reviewer B / `qwen38flash` task
+  `pa46-plan-review-b-qwen38flash-20261130-01` produced 356 valid JSONL events
+  with exactly one `turn.completed`, zero `turn.failed`/error event types and a
+  nonempty final message. stderr contains only the known recovered WSL
+  worktree-pointer diagnostics. Artifact
+  `docs/reviews/plan-review-20261130-182004.md` is 63,055 bytes / 711 lines,
+  SHA256
+  `3fe1b61db50e457c0af20536bd1fd34600a2aa3b6182829b7fb1910a7a588d76`.
+  Its independent conclusion is `fail`.
+- Both reviewers examined the identical checkpoint `8572b688…` in peer-isolated
+  worktrees. Neither read the peer prompt/output/artifact, and both submitted
+  before the Controller read either conclusion.
+- Controller review adjudication:
+  - `accepted`: the plan's claimed exact test/build inventory is incomplete.
+    `backend/pom.xml` is omitted even though `container-smoke` uses a closed
+    Failsafe include list; without adding the two new PostgreSQL ITs those
+    binding proofs do not execute.
+  - `accepted`: the PA25 449→450 / 20→21 edit is not a local numeric bump.
+    `CustomerCatalogOfferReadPrivilegesIT` derives historical V019/V018 scripts
+    from the live PA25 text by exact tokens and SHA pins; the plan neither names
+    nor specifies the required two-level reconstruction changes.
+  - `accepted`: the plan misses additional current-state guards and migration
+    counts, including the 44-table whole-DB pin, multiple
+    `applied().hasSize(20)` fixtures/suites, aggregate manifest hashes, and
+    literal PA25 guard strings. The discovery command cannot enumerate the
+    complete write boundary.
+  - `accepted`: the PA45 event-count tests share an untruncatable static
+    fixture. Exact global counts will be order-dependent; event assertions must
+    be trace-scoped or use fresh-DB isolation. The plan also conflates
+    privilege-denied `42501` with trigger-denied `P0001` for runtime roles.
+  - `accepted`: the plan weakens the existing whole-database zero-write
+    inventory instead of excluding only `audit.audit_access_event`. Preserve
+    the all-other-tables digest and prove the before/after table-set delta is
+    exactly the new access-event table.
+  - `accepted`: DB reason/actor/lifecycle constraints require an explicit
+    service-code mapping, deliberate narrowing rationale and migration
+    extension rule; the unreachable conflict branch and access-event
+    retrieval/retention ownership must be stated accurately.
+  - `accepted`: the append transaction's placement on the feature-gated
+    four-connection read pool, its interaction with the 5-second budget and
+    pool bounds, and an operator-visible append-failure signal require explicit
+    plan decisions and tests.
+  - `accepted`: `docs/14` is the frozen structural data model and currently
+    closes the audit schema at one table/one write function and fixed global
+    counts. Adding `audit.audit_access_event` creates a real source-of-truth
+    conflict; it cannot remain an unconfirmed residual.
+  - `accepted`: the plan misclassifies wrong-audience filter rejection as a
+    reachable service-level denial. `OperationsBoundaryFilter` rejects it
+    before the service, so the proposed integration test is infeasible.
+- User scope decision **1A** on 2026-11-30: filter-level authentication
+  rejection on the exact audit-read route is in PA46. Missing, invalid or
+  foreign-audience bearer rejection before the controller must produce exactly
+  one `AUDIT_READ_DENIED` access event with `actor_type=SERVICE` and a null
+  actor id, preserve the existing 401/error wire contract, and fail closed if
+  the event cannot be committed. Wrong-path and wrong-method requests are not
+  audit reads and remain outside this event path. No `SECURITY_AUTH_DENIED` or
+  `SECURITY_AUDIENCE_MISMATCH` append-fact work is authorized.
+- User scope decision **2A** on 2026-11-30: PA46 may amend `docs/14` in-band to
+  document `audit.audit_access_event`, its dictionary/lifecycle/ownership/ACL
+  and the necessary revised closure/count assertions. The amendment must be
+  limited to what this schema addition necessarily changes; unrelated schema
+  history and accepted decisions remain intact. The cumulative plan must name
+  the exact docs/14 sections, tables, count changes and current-state pins.
+- The two decisions resolve the prior blocking questions but expand the
+  confirmed scope only in those two exact directions. No other finding may be
+  silently promoted to work; accepted corrections remain necessary plan
+  correctness work.
+- Accepted plan-fix findings:
+  - Add `backend/pom.xml` to the exact file inventory and include both new
+    PostgreSQL IT classes in the closed `container-smoke` Failsafe allowlist.
+  - Specify the complete current-state migration/table/manifest/ACL/doc-pin
+    inventory, including all current `applied().hasSize(20)` sites, the
+    44-table closure, manifest hashes, PA25 literal guards and migration cut
+    ladders.
+  - Specify the two-level PA25 historical reconstruction changes in
+    `CustomerCatalogOfferReadPrivilegesIT`: exact cut points, tokens, target
+    counts and immutable historical digests for reconstructed V019/V018 forms.
+  - Make event assertions trace-scoped or fresh-database isolated;
+    distinguish runtime privilege denial `42501` from owner-trigger denial
+    `P0001`.
+  - Preserve the whole-database unexpected-write inventory for every table
+    other than `audit.audit_access_event`; prove the before/after table-set
+    delta is exactly the new access-event table.
+  - Define the explicit service/filter `Code -> event` mapping, actor/reason
+    lifecycle, filter-level 401 ordering, deliberate reason/actor narrowing,
+    extension path and unreachable/defensive conflict semantics.
+  - Resolve event-transaction pool/feature-flag ownership and capacity,
+    deadline behavior, role/session restoration, latency bounds and
+    operator-visible failure behavior without weakening the 5-second budget or
+    existing guards.
+  - Amend docs/14 in-band for the new table/dictionary and exact frozen counts;
+    include its current-state hash/count/test synchronization.
+  - Correct evidence citations and classify every residual risk with an owner
+    and destination. `docs/14` reconciliation and filter-level authentication
+    coverage are no longer residual work.
+- Current gate / next entry point: `plan fix`. Dispatch one `qwen4max` plan-fix
+  task through the one-shot `sub-agents` runner. It may modify only the
+  cumulative PA46 plan and create
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-plan-fix-1.md`.
+  It must use both independent review artifacts, the user's 1A/2A decisions,
+  current source/tests/specs and current measured facts to close every
+  Controller-accepted finding, produce a still-single behavior-based slice or
+  justify any necessary split, and stop before re-review. It may not edit
+  source, tests, migrations, OpenAPI, CI, POM, README, docs/14, Control or
+  review artifacts; no commit, push, PR, merge, approval, ready action,
+  reviewer request, external comment or implementation is authorized.
+- Plan-fix task `pa46-plan-fix1-qwen4max-20261130-01` exited `0` after 226 valid
+  JSONL events, exactly one `turn.completed`, zero `turn.failed`/error event
+  types and a nonempty final message. stderr contains only the known recovered
+  WSL worktree-pointer diagnostics. It changed exactly the cumulative plan and
+  created the fix artifact; no source/test/migration/OpenAPI/CI/POM/README/
+  docs/14/review/Control change was made by the task.
+- Amended cumulative plan
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-plan.md` is
+  833 lines / 118,573 bytes with raw=LF SHA256
+  `a07a32dc360968226e620b364395d4be5444f6ea16266da7b56337a3be9a0d60`.
+  Fix artifact
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-plan-fix-1.md`
+  is 215 lines / 31,494 bytes with raw=LF SHA256
+  `01c02ca28236d1c97c2c791b27b64dffde977211b25f1a826526b673ba8e31a8`.
+- Controller plan-fix intake confirms the amended plan closes all
+  Controller-accepted A1-A5/B1-B8 findings at plan level:
+  - 1A filter-level authentication denial is now an exact same-trace
+    SERVICE/null `AUDIT_READ_DENIED` write before the existing 401, with
+    503 fail-closed behavior when persistence is unavailable.
+  - `backend/pom.xml` and both new ITs are in the write/Failsafe allowlist
+    inventory; the complete current-state migration/table/hash/doc/PA25 guard
+    inventory and discovery sweeps are enumerated.
+  - PA25 historical V019/V018 reconstruction now specifies exact tokens, cuts,
+    `432/19` and deeper historical targets, immutable digests and consumers.
+  - event counts are trace-scoped or fresh-DB isolated; privilege `42501` and
+    owner-trigger `P0001` are separated; the catalog-wide unexpected-write
+    digest excludes only the new table and asserts an exact changed-table set.
+  - the service/filter code-to-event mapping, actor/reason lifecycle,
+    deliberate narrowing, extension migration rule and defensive conflict
+    branch are explicit.
+  - the guarded read pool/feature flag is deliberately retained with a new
+    dedicated write transaction, pre-append budget checkpoint, capacity/latency
+    evidence, fail-closed behavior and PII-free WARN marker; the capacity,
+    metric and retention risks have owners/destinations.
+  - 2A is implemented at plan level: the exact docs/14 incremental table,
+    dictionary, function, ownership/grant, migration, lifecycle and current
+    45/532/17 closure plus docs/14 hash/check updates are enumerated.
+  - the plan remains one end-to-end PA46-S1 behavior slice; no source or
+    design document has yet been changed. The remaining open-question list is
+    empty, subject to independent re-review.
+- Current gate / next entry point: `plan re-review`. Commit this amended plan,
+  fix artifact and Control as an intermediate checkpoint, then freeze that
+  exact commit plus both initial review artifacts into two fresh peer-isolated
+  worktrees. Dispatch fresh Reviewer A (`ds`) and Reviewer B
+  (`qwen38flash`) using `planreview`. Both must verify complete closure of
+  A1-A5 and B1-B8, 1A/2A scope, single-slice consistency, exact file/build/
+  current-state inventories, historical PA25 preservation, catalog-wide
+  write-delta proof, filter/service event ordering, pool/deadline/failure
+  semantics, docs/14 counts, test non-vacuity and all residual owners. Each
+  writes exactly one timestamped `docs/reviews/plan-review-YYYYMMDD-HHMMSS.md`
+  artifact and submits before the Controller reads either conclusion. No plan
+  or source mutation, commit beyond checkpoint bookkeeping, push, PR, merge,
+  approval, ready action, reviewer request, external comment or implementation
+  is authorized during re-review.
+- Plan Re-reviewer A / DeepSeek task
+  `pa46-plan-rereview-a-ds-20261130-01` exited `0` with valid JSON
+  `subtype=success`, `is_error=false`, `stop_reason=end_turn`, nonempty result
+  and empty stderr. Artifact
+  `docs/reviews/plan-review-20261130-185054.md` is 22,716 bytes / 100 lines,
+  SHA256
+  `5f9086ab845fa615a68e85fde8f0fd036891629a47227ddadb2056964ed2d313`;
+  conclusion `fail`.
+- Plan Re-reviewer B / `qwen38flash` task
+  `pa46-plan-rereview-b-qwen38flash-20261130-01` produced 630 valid JSONL
+  events with exactly one `turn.completed`, zero `turn.failed`/error event
+  types and a nonempty final message. stderr contains only the known recovered
+  WSL worktree-pointer diagnostics. Artifact
+  `docs/reviews/plan-review-20261130-191254.md` is 49,932 bytes / 259 lines,
+  SHA256
+  `bddf3ffc9dd9f50da8aa9724939affdf8a823b05dd5aa8d938635ee88cc8e731`;
+  conclusion `fail`.
+- Both re-reviewers used the identical checkpoint `65ea124b…` in fresh
+  peer-isolated worktrees, read both initial review artifacts as frozen inputs,
+  and did not read each other's new re-review prompt/output/artifact.
+- Controller re-review adjudication:
+  - `accepted`: the claimed exact write inventory is still incomplete.
+    `OperationsAuditReadConfigurationTests` has two now-incompatible
+    `service.list(caller, raw)` call sites and no access-event port stub.
+  - `accepted`: `CustomerOrderReadPrivilegesIT.v020ReplaysOldAndCompleteStates`
+    is misclassified as historical/no-latest-migrate. It calls `upgrade()`,
+    which executes V020+V021 from 019, then asserts 449; both the migration
+    delta and ACL assertion need current-state treatment.
+  - `accepted`: the filter constructor and service signature changes affect
+    additional unlisted call sites. At minimum, 12 test files directly
+    construct `OperationsBoundaryFilter`, plus the configuration test's
+    `list()` calls; the fix must mechanically enumerate every constructor and
+    `list` call site.
+  - `accepted`: the current-state inventory omits absolute Flyway history
+    `"20"` assertions in additional container ITs, unqualified incremental
+    migration counts (`6`/`1`), and several line-level guards in already named
+    files. The discovery sweeps must explicitly cover constructor calls,
+    `.list(` calls, `flyway_schema_history` string assertions and all
+    `migrationsExecuted` deltas.
+  - `accepted`: docs/14 §13.8 scans §4.39 through `## 5` and its three frozen
+    coverage checks are currently 8/8/8. Inserting §4A before `## 5` would make
+    them 9/9/9 despite the plan's claim that frozen checks remain unchanged.
+    Move the incremental section outside the scanned range or explicitly amend
+    the coverage check; all docs/14 deterministic checks must run.
+  - `accepted`: the proposed event transaction bean names violate existing
+    `operationsSubjectRead*` qualifier-prefix guards in two configuration
+    tests. Rename the manager/template or enumerate and justify the guard
+    changes.
+  - `accepted`: 1A introduces unauthenticated write amplification and
+    read-pool starvation risk. It must be classified as a residual with owner/
+    destination and receive a bounded probe/concurrency test or an explicit
+    accepted ceiling; it may not be omitted from capacity analysis.
+  - `accepted`: the aggregate manifest target for
+    `EvidenceRoleIvrAssociationAclBoundaryTests` is 379, not 380, because V021
+    joins its four-migration exclusion set.
+  - `accepted`: direct page calls in `OperationsAuditFactsReadIT:252,254`
+    require distinct trace UUIDs. Reusing one fixed trace with changed
+    `occurred_at` is a conflict by the plan's own fingerprint contract.
+  - `accepted`: README/runbook current-vs-historical wording is ambiguous.
+    Preserve historical bodies/PA42 markers and add explicit PA46 current
+    markers; name the exact guard expectations.
+  - `accepted`: define the concrete per-table digest API and the transient
+    mutation-test procedure/restoration proof used for catalog-wide
+    unexpected-write non-vacuity.
+  - `accepted`: correct residual citation drift: the
+    `5_000_000_000L` guard is one occurrence/two splits, CI line anchors, and
+    renamed/missing section references. Unify the filter/service clock decision
+    and prove whether the flag-off filter path is reachable.
+- No new user scope decision is required. These are plan correctness and
+  code-generation-readiness fixes inside the already confirmed 1A/2A scope.
+- Current gate / next entry point: `plan fix 2`. Dispatch one `qwen4max`
+  docs-only task to amend the cumulative plan and create
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-plan-fix-2.md`.
+  It must read both re-review artifacts in full, close every accepted finding
+  above with exact current-state facts, retain one behavior-based slice, and
+  remove the remaining contradictions/open questions. It may not modify
+  source, tests, migrations, OpenAPI, CI, POM, README, docs/14, Control or
+  review artifacts; no commit, push, PR, merge, approval, ready action,
+  reviewer request, external comment or implementation is authorized.
+- Plan-fix-2 first attempt `pa46-plan-fix2-qwen4max-20261130-01` partially
+  amended the plan but ended by provider `429 Too Many Requests` without a
+  `turn.completed` or fix-2 artifact. The one permitted same-provider fresh
+  retry `pa46-plan-fix2-qwen4max-retry1-20261130-01` failed immediately with
+  the same 429 at turn start and made no repository change. These are provider
+  limit failures, not plan conclusions; neither partial result was accepted.
+- Per sub-agents retry/provider-switch rules, one fresh GPT fallback
+  `pa46-plan-fix2-gpt-fallback-20261130-01` was dispatched after the qwen
+  failures. It exited `0` after 174 valid JSONL events with exactly one
+  `turn.completed`, zero `turn.failed`/error events and a nonempty final
+  message. stderr contains the known recovered WSL worktree-pointer diagnostics
+  and one recovered patch-context miss followed by successful work; no provider
+  failure remained.
+- Final cumulative plan
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-plan.md` is
+  1,009 lines / 163,989 bytes with raw=LF SHA256
+  `743591171d6fce9d1b26ba08875ba133a849db8efa2dd8a359ba5fe2289be3bf`.
+  Fix-2 artifact
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-plan-fix-2.md`
+  is 341 lines / 41,786 bytes with raw=LF SHA256
+  `7c4f0fb58583b92082759295d9c503b931e983c2040bdf4b8b31b940d425889d`.
+- Controller fix-2 intake confirms all accepted re-review findings are closed
+  at plan level:
+  - exact current implementation inventory is expanded to 95 paths and
+    mechanically reconciles 17 filter constructions, three direct service
+    constructors, 40 audit `list` calls, 54 migration-result sites and the
+    absolute history/applied/ACL/manifest guards;
+  - `CustomerOrderReadPrivilegesIT` current versus historical behavior is
+    separated, including the 019→021 upgrade and post-upgrade 450 ACL state;
+  - docs/14 incremental dictionary is moved outside frozen S3 scan ranges,
+    docs/14 §13.1-§13.13 execution/inspection is required, and 45/532/17 is
+    synchronized without changing target 8/8/8 coverage;
+  - qualifier-compatible event bean names preserve the two existing prefix
+    guards;
+  - 1A amplification/starvation has R-PA46-14 plus bounded healthy and forced-
+    saturation evidence, without adding a limiter or new denial code;
+  - evidence manifests are corrected to 379/380 per their distinct exclusion
+    sets; direct page calls use distinct traces; replay/conflict uses fresh DB
+    with pinned clock;
+  - README/runbook historical bytes are preserved while explicit PA46 current
+    markers are appended;
+  - concrete table-digest APIs and a reviewable mutation red/green/restoration
+    procedure replace the underspecified proof;
+  - timeout occurrences, CI anchors and section references are corrected, and
+    all re-review open questions have explicit decisions.
+- The plan remains one end-to-end PA46-S1 behavior slice. No source, test,
+  migration, OpenAPI, CI, POM, README, docs/14, review or Control file was
+  changed by the agents. Controller fix-2 intake accepts the plan for another
+  independent review, not as final approval.
+- Current gate / next entry point: `plan re-review 2`. Commit the amended plan,
+  fix-2 and Control as an intermediate checkpoint, then freeze that exact commit
+  into two fresh peer-isolated worktrees. Dispatch fresh Reviewer A (`ds`) and
+  Reviewer B (`qwen38flash`) using `planreview`. Both must verify complete
+  closure of A-F1/A-F2 and B-F1-B-F9, all initial findings, the 95-path
+  inventory, migration/ACL/doc/README guards, 1A amplification evidence,
+  digest/mutation proof, single-slice consistency and residual ownership; each
+  writes one timestamped artifact and submits before the Controller reads either
+  conclusion. No plan/source mutation, commit beyond this checkpoint, push, PR,
+  merge, approval, ready action, reviewer request, external comment or
+  implementation is authorized.
+- Second Plan Re-reviewer A / DeepSeek task
+  `pa46-plan-rereview2-a-ds-20261130-01` exited `0` with valid JSON
+  `subtype=success`, `is_error=false`, `stop_reason=end_turn`, nonempty result
+  and empty stderr. Artifact
+  `docs/reviews/plan-review-20261130-202118.md` is 16,899 bytes / 143 lines,
+  SHA256
+  `5c068cfe230eb1cc3022aaf98328eb739f5815d81d72e2d753dd21ebce5e2ebe`;
+  conclusion `fail`.
+- Reviewer B provider chain for this round: initial `qwen38flash` and its one
+  permitted fresh retry both failed immediately with `429`; HY4 and
+  `mimo26pro` both failed with `402` service/model unavailable. None produced
+  a review artifact or repository change. A fresh GPT fallback
+  `pa46-plan-rereview2-b-gpt-20261130-01` then exited `0` with 139 valid JSONL
+  events, exactly one `turn.completed`, zero `turn.failed`/error event types
+  and a nonempty final message. Artifact
+  `docs/reviews/plan-review-20261130-203255.md` is 31,528 bytes / 212 lines,
+  SHA256
+  `9ba19df1fa2f3d841116d77bcd6e1fce74478f7ef9c3351c965938a9e07586cf`;
+  conclusion `fail`.
+- Both submitted second re-reviewers used checkpoint `d8f6f924…` in fresh
+  peer-isolated worktrees and did not read each other's new review.
+- Controller second-re-review adjudication:
+  - `accepted`: `CustomerOrderReadPrivilegesIT` migrates from 019 to 021 and
+    then re-executes the frozen V020 SQL. V020's own history guard rejects a
+    21-row history before its ACL checks, so `:136` throws and the `:243` ACL
+    rejection category becomes wrong. The plan must either stop replaying
+    V020 after the latest upgrade or isolate V020 replay/ACL-reject proofs in
+    a genuinely target-020 history state. The `:244-248` HISTORY assertions
+    must not pass merely because the current history is 21.
+  - `accepted`: `CustomerOrdersReadIT` is in the mandatory Failsafe set and
+    pins current successful versions to `001..020`; it is absent from the
+    95-path plan. Add it, classify current `1..20` as `1..21`, and recount the
+    exact implementation boundary.
+  - `accepted`: the OpenAPI completion command runs `cd .. && npm run
+    check:s3` after `cd backend`, landing at the repository root where no
+    `package.json` exists. Use `api/openapi` directly or `npm --prefix
+    api/openapi`, with the CI-aligned locked-install prerequisite.
+  - All other second-re-review closures are independently confirmed at plan
+    level: 17 filter constructions, three service constructors, 40 list calls,
+    54 migration-result sites, docs/14 §13.8 isolation and 45/532/17, qualifier
+    names, 379/380, distinct traces, digest/mutation proof, R-PA46-14,
+    historical reconstruction and all initial findings.
+- No user scope decision is required; these are bounded plan corrections.
+- Current gate / next entry point: `plan fix 3`. Dispatch one fresh `gpt`
+  docs-only task to amend the cumulative plan and create
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-plan-fix-3.md`.
+  It must close the three accepted findings above and the associated vacuous
+  HISTORY assertions, update all exact path/guard/command counts, preserve one
+  behavior slice and stop before another independent re-review. It may modify
+  only the cumulative plan and fix-3 artifact; no source, tests, migrations,
+  OpenAPI, CI, POM, README, docs/14, Control or review artifact may change.
+  No commit, push, PR, merge, approval, ready action, reviewer request,
+  external comment or implementation is authorized.
+- Plan-fix-3 task `pa46-plan-fix3-gpt-20261130-01` exited `0` after 108 valid
+  JSONL events, exactly one `turn.completed`, zero `turn.failed`/error event
+  types and a nonempty final message. Recovered tool diagnostics include the
+  known WSL gitdir pointer warning, one absent `python` alias followed by
+  `python3`, and intermediate selector/command failures followed by successful
+  validation; no provider/task failure remained.
+- Final cumulative plan
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-plan.md` is
+  1,045 lines / 176,104 bytes with raw=LF SHA256
+  `294092ab7cc3b722af783601ede34a9c1b4dc3fb13c62251d360bc6f851cf9fc`.
+  Fix-3 artifact
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-plan-fix-3.md`
+  is 169 lines / 21,765 bytes with raw=LF SHA256
+  `006c42712f9ba7fe5fd67f460db2d209319d31adc7e82117361e89c72eedbbd6`.
+- Controller plan-fix-3 intake confirms:
+  - `CustomerOrderReadPrivilegesIT` now has a target-020 helper and separates
+    historical V020 replay/ACL/HISTORY proof from latest V021 450/21 proof.
+    Clean replay controls surround all six mutations; rank 20→21 remains at
+    target 020; frozen SQL is never replayed after 021.
+  - `CustomerOrdersReadIT` is added to the write inventory, its exact
+    successful-history range becomes 001..021, and the closed boundary is
+    96 unique paths (90 existing + 6 new). Failsafe registration and all 16
+    methods remain explicit.
+  - OpenAPI validation now enters `api/openapi`, runs `npm ci` and
+    `npm run check:s3`, matching CI and the committed lock.
+  - exact plan review/current-state counts, PA25 historical reconstruction,
+    docs/14 EOF isolation/45-532-17, qualifier names, 379/380 manifests,
+    digest/mutation proof, R-PA46-14 evidence and all residual classifications
+    remain intact.
+  - one end-to-end PA46-S1 slice remains; no source/test/migration/OpenAPI/
+    CI/POM/README/docs14/review/Control change was made by the task.
+- Current gate / next entry point: `plan re-review 3`. Commit this amended plan,
+  fix-3 and Control as an intermediate checkpoint, then freeze that exact commit
+  into two fresh peer-isolated worktrees. Dispatch independent Reviewer A
+  (`ds`) and Reviewer B (`gpt`; all previously configured B provider routes
+  are unavailable or rate-limited). Both must verify the three final fixes,
+  96-path inventory, target-020/current-V021 method choreography, exact CI
+  manifests, API validation recipe and all prior closures. Each writes one
+  timestamped artifact and submits before the Controller reads either
+  conclusion. No plan/source mutation, commit beyond checkpoint, push, PR,
+  merge, approval, ready action, reviewer request, external comment or
+  implementation is authorized.
+- Final-round Plan Re-reviewer A / DeepSeek task
+  `pa46-plan-rereview3-a-ds-20261130-01` exited `0` with valid JSON
+  `subtype=success`, `is_error=false`, `stop_reason=end_turn`, nonempty result
+  and empty stderr. Artifact
+  `docs/reviews/plan-review-20261130-210037.md` is 13,835 bytes / 102 lines,
+  SHA256
+  `e00f8bedc4a3437bf3250dc4525ef20d675ebcfa27b9e96a59ed2b0e967fde7c`;
+  conclusion `pass-with-risks`, with no material plan-level finding.
+- Final-round Plan Re-reviewer B / GPT task
+  `pa46-plan-rereview3-b-gpt-20261130-01` exited `0` with 92 valid JSONL
+  events, exactly one `turn.completed`, zero `turn.failed`/error event types
+  and a nonempty final message. Artifact
+  `docs/reviews/plan-review-20261130-210444.md` is 22,096 bytes / 161 lines,
+  SHA256
+  `186cb9c4937fb06851fa36395c9c0cf8f8549da510f8d1d803d6b4c5849e349c`;
+  conclusion `fail` with one medium finding.
+- Both used checkpoint `d7d90c26…` in peer-isolated worktrees and did not read
+  each other's new artifact.
+- Controller adjudication: A's no-material-finding conclusion and B's one
+  concrete counterexample are reconciled in favor of B. `reason_code` is
+  nullable for successful events. The proposed lifecycle CHECK combines
+  comparisons with OR and can evaluate to SQL `UNKNOWN` for a denial with NULL
+  reason; PostgreSQL accepts `UNKNOWN` CHECK results. Thus a direct owner
+  INSERT of `AUDIT_READ_DENIED` with NULL reason can bypass the intended denial
+  invariant. The plan must make the lifecycle CHECK total, such as wrapping the
+  entire existing expression with `IS TRUE`, or explicitly requiring
+  `reason_code IS NOT NULL` in both denied branches. It must add fresh-DB
+  PostgreSQL 16 direct-owner INSERT negatives for both SERVICE/null-actor and
+  EMPLOYEE/non-null-actor denial+NULL reason, assert SQLSTATE `23514` on the
+  lifecycle constraint, verify savepoint rollback/no row delta, and retain
+  positive valid success/denial plus function `P0001` control cases. Sync the
+  same exact predicate into the planned docs/14 dictionary. This is a bounded
+  binding-lifecycle correction inside the existing 96-path/six-new-path
+  boundary.
+- A's implementation-time Flyway helper wiring/re-measured total notes and all
+  R-PA46 residuals remain classified; no new user decision is needed.
+- Current gate / next entry point: `plan fix 4`. Dispatch one fresh `gpt`
+  docs-only task to amend the cumulative plan and create
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-plan-fix-4.md`.
+  It must close the NULL-reason CHECK counterexample, add exact direct-INSERT
+  tests and docs/14 predicate synchronization, preserve every other fix and
+  one PA46-S1 slice, and stop before another independent re-review. It may
+  modify only the cumulative plan and fix-4 artifact; no source, tests,
+  migrations, OpenAPI, CI, POM, README, docs/14, Control or review artifact may
+  change. No commit, push, PR, merge, approval, ready action, reviewer request,
+  external comment or implementation is authorized.
+- Plan-fix-4 task `pa46-plan-fix4-gpt-20261130-01` exited `0` after 70 valid
+  JSONL events, exactly one `turn.completed`, zero `turn.failed`/error event
+  types and a nonempty final message. Recovered diagnostics were bounded and
+  followed by successful validation; no provider/task failure remained.
+- Final cumulative plan
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-plan.md` is
+  1,073 lines / 185,451 bytes with raw=LF SHA256
+  `f5aacc45b030dc1a1816203b9baf22b87abdb10bad7f53e70306fca371d39cb0`.
+  Fix-4 artifact
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-plan-fix-4.md`
+  is 90 lines / 15,468 bytes with raw=LF SHA256
+  `4184f137c7c3b39d485d40ec066219e26baaaab8fdf96e87a04904d7a45eeaf1`.
+- Controller fix-4 intake confirms:
+  - `ck_audit_access_event_lifecycle` wraps the unchanged allowed-shape OR
+    expression in `IS TRUE`, making both NULL-reason denial counterexamples
+    FALSE rather than SQL UNKNOWN; valid success with NULL reason and all five
+    valid denial classes remain admitted.
+  - the table and function admit exactly the same six lifecycle classes over
+    their common task domain; function denial+NULL remains `P0001`
+    `AUDIT_ACCESS_ARGUMENT_INVALID`.
+  - fresh-DB PostgreSQL 16 direct-owner INSERT negatives cover both
+    SERVICE/null-actor and EMPLOYEE/non-null-actor denial+NULL, require SQLSTATE
+    `23514` on the named lifecycle constraint and verify savepoint recovery/no
+    row or content delta; valid direct/function controls and owner
+    UPDATE/DELETE/TRUNCATE immutability remain.
+  - exact DDL, lifecycle narrative, docs/14 dictionary/check and closure
+    tables are synchronized.
+  - all fix-3 corrections, the 96-path inventory, 11/16 CI method sets,
+    52→54 POM includes, OpenAPI command, docs/14 isolation, single PA46-S1
+    slice and all residual owners remain intact. No source/test/migration/
+    OpenAPI/CI/POM/README/docs14/review/Control change was made by the task.
+- Current gate / next entry point: `plan re-review 4`. Commit this amended plan,
+  fix-4 and Control as an intermediate checkpoint, then freeze that exact commit
+  into two fresh peer-isolated worktrees. Dispatch independent Reviewer A
+  (`ds`) and Reviewer B (`gpt`) to verify the NULL-reason total CHECK,
+  direct-owner PG16 negatives, table/function six-class parity, docs/14
+  synchronization and all prior closures. Each writes one timestamped artifact
+  and submits before the Controller reads either conclusion. No plan/source
+  mutation, commit beyond checkpoint, push, PR, merge, approval, ready action,
+  reviewer request, external comment or implementation is authorized.
+- Plan Re-reviewer A / DeepSeek task
+  `pa46-plan-rereview4-a-ds-20261130-01` exited `0` with valid JSON
+  `subtype=success`, `is_error=false`, `stop_reason=end_turn`, nonempty result
+  and empty stderr. Artifact
+  `docs/reviews/plan-review-20261130-212708.md` is 16,133 bytes / 131 lines,
+  SHA256
+  `765c3930ff4cd448d70ff33a22e48acfe7572aee9564a8e2589dbb35b62ee332`;
+  conclusion `pass-with-risks`, no material finding.
+- Plan Re-reviewer B / GPT task
+  `pa46-plan-rereview4-b-gpt-20261130-01` exited `0` with 106 valid JSONL
+  events, exactly one `turn.completed`, zero `turn.failed`/error event types
+  and a nonempty final message. Artifact
+  `docs/reviews/plan-review-20261130-213639.md` is 21,355 bytes / 135 lines,
+  SHA256
+  `7af5606e39cb1d21af2a0e1b6e4428acd0d830ef417398bcec2b5cabc19f0bec`;
+  conclusion `pass-with-risks`, no material finding.
+- Both reviewers used checkpoint `dd99429b…`, independently verified the total
+  lifecycle CHECK, two direct-owner denial+NULL `23514` negatives, six-class
+  table/function parity, docs/14 synchronization, all preserved prior
+  corrections and residual ownership, and did not read each other's new
+  artifact.
+- Controller acceptance: the cumulative plan at 1,073 lines / 185,451 bytes /
+  raw=LF SHA256
+  `f5aacc45b030dc1a1816203b9baf22b87abdb10bad7f53e70306fca371d39cb0`,
+  with fix-4 SHA256
+  `4184f137c7c3b39d485d40ec066219e26baaaab8fdf96e87a04904d7a45eeaf1`,
+  is the accepted code-generation-ready plan. All accepted findings are
+  `已修复` at plan level; implementation-time runtime/inventory evidence remains
+  mandatory. The only open implementation obligations are the explicitly
+  classified plan risks/residuals and execution of the accepted validations.
+- Current gate / next entry point: `accepted plan commit`, then
+  `implementation`. The feature-branch history already contains the cumulative
+  plan, fix-1 through fix-4 and the first eight PA46 plan-review/re-review
+  artifacts. This final checkpoint stages exactly the two round-4 review
+  artifacts and this Control, verifies staged membership/whitespace and
+  creates the protected local commit
+  `gateflow: accept plan for PA46 operations audit access event foundation`.
+  After that, dispatch Implementation S1 to a fresh implementation agent with
+  the accepted plan's exact 96-path write boundary and no authority to merge,
+  approve, mark ready, request reviewers or send external comments.
+- Accepted plan commit `d556e61c9d323b82a4e9544bbc06e88eff5ecabb`
+  (`gateflow: accept plan for PA46 operations audit access event foundation`)
+  contains exactly the two round-4 review artifacts and this Control; all
+  cumulative plan/fix/review evidence is present in prior branch history.
+- Implementation attempt `pa46-implementation-s1-gpt-20261130-01` did not
+  implement the slice. It created only the incomplete report
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-implementation.md`
+  (SHA256 `014cc68cff2264a0c9c3c1a07b29d1318bf1e8ae644f026d9e59e117a0d8e34c`)
+  and made no production, test, migration, docs/14, CI or POM change. It spent
+  its turn on prerequisite intake and baseline validation; this is incomplete
+  task work, not an acceptance or an environment waiver. Baseline evidence:
+  native JDK `/opt/jdk21` compiled 357 production + 250 test Java files;
+  seven existing focused classes passed 53 tests with the cached Mockito agent;
+  `api/openapi` `npm ci` and `check:s3` passed. Default WSL Java and the default
+  Docker socket were unavailable. The later Controller probe verified Docker
+  Desktop through
+  `DOCKER_HOST=unix:///mnt/wsl/docker-desktop/shared-sockets/guest-services/docker.proxy.sock`
+  (`server 29.1.3`), so the PG16 gate is reachable.
+- Implementation is split for executable file ownership while remaining the
+  same single PA46-S1 slice:
+  1. first implementation author owns production Java, V021, docs/14,
+     README/runbook and the final implementation artifact, implementing the
+     accepted behavior and running main compile;
+  2. second implementation author then owns tests, POM/CI/current-state
+     manifests and all runtime/non-vacuity validation.
+  Both operate sequentially in this worktree; no overlapping concurrent writes.
+- Current gate / next entry point: `implementation`. Dispatch the first fresh
+  GPT/high author with the accepted plan, incomplete baseline report, exact
+  production/docs paths and the usable Docker/JDK environment. It must avoid
+  repeating multi-megabyte file dumps, implement rather than stopping at
+  environment probing, and stop after production/docs changes plus main
+  compile. No commit, push, PR, merge, approval, ready action, reviewer
+  request, external comment or code-review transition is authorized.
+- Controller-focused rerun on 2026-12-01 used the current working-tree bytes
+  with Windows-native JDK21/Maven and PostgreSQL `16.15`:
+  `CustomerSubjectClaimsIT` passed 24/24; `MediaGatewayTransportIT` passed 6/8
+  with only the real-authority full/range request and the `unsatisfiable`
+  range branch returning 403 before range handling;
+  `OperationsLifecycleRoleLeastPrivilegeIT` passed 9/12; and
+  `OperationsSubjectLifecycleIT` passed 16/24. The lifecycle pattern is
+  order-sensitive: an initial write can return 503 and a later replay of the
+  same request can return 200, while unchanged assertions still observe the
+  expected 409 or internal rollback points. Direct evidence points to
+  host-clock activation timestamps versus PostgreSQL decision time, not V021
+  or an accepted contract weakening. The old claim-fixture failure no longer
+  reproduces and that test must remain unchanged.
+- Current gate / next entry point remains `implementation`. Fresh GPT/high fix
+  task `pa46-implementation-fix1-gpt-20261201-01`, run
+  `/root/.local/state/onecall-pa46/fix-serialization-tk5457`, is `in-flight`.
+  Its write boundary is only the two lifecycle test classes and shared fixture,
+  `MediaGatewayTransportIT`, a fixture-clock adjustment in
+  `CustomerSubjectActivationFixture`, and one new fix artifact. It must
+  preserve real authority/verification and exact assertions. No production,
+  migration, OpenAPI, CI, POM, README, docs/14, docs/17, Control, commit, push,
+  PR, approval, reviewer request or external-comment authority was granted.
+- Fix 1 completed with runner exit `0`, 69 valid JSONL events, exactly one
+  `turn.completed`, no `turn.failed`, a compile pass and new artifact
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-implementation-fix-1.md`.
+  Its runner could not access Docker, so the Controller independently reran
+  Windows-native PostgreSQL `16.15`. `OperationsLifecycleRoleLeastPrivilegeIT`
+  now passes 12/12 and `OperationsSubjectLifecycleIT` passes 24/24. The two
+  prior real-authority media clock failures are fixed, but
+  `MediaGatewayTransportIT` now records 5/8 because the STUB service still
+  uses host `Instant.now()` while its scenario claim uses PostgreSQL time.
+  This causes `LOCKED` and `success` to receive 403 before opening and leaves
+  the abort-latch assertion waiting for an operation that never starts.
+- Current gate / next entry point remains `implementation`. Fresh GPT/high fix
+  task `pa46-implementation-fix2-gpt-20261201-01`, run
+  `/root/.local/state/onecall-pa46/fix-media-clock-dOx2a8`, is in-flight. Its
+  only code path is `MediaGatewayTransportIT` STUB clock alignment plus a new
+  fix-2 artifact. It may not change production, V001-V021, REAL mode, existing
+  assertions, Control, or any Git/remote state.
+- Fix 2 completed with runner exit `0`, 36 valid JSONL events, exactly one
+  `turn.completed`, no `turn.failed`, a JDK21/Maven test-compile pass and new
+  artifact
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-implementation-fix-2.md`.
+  The Controller independently ran Windows-native PostgreSQL `16.15`:
+  `MediaGatewayTransportIT` passed 8/8, in addition to the previously passing
+  `OperationsLifecycleRoleLeastPrivilegeIT` 12/12 and
+  `OperationsSubjectLifecycleIT` 24/24. The previously fixed
+  `CustomerSubjectClaimsIT` remains 24/24. All 68 focused tests now pass with
+  zero failures, errors or skips. The media log's expected injected-transfer
+  exception is followed by `BUILD SUCCESS` and is not a failed test.
+- Current gate / next entry point remains `implementation`, now at final full
+  validation. Run one clean Windows-native
+  `.\mvnw.cmd -B -ntp -Pcontainer-smoke verify` across the complete candidate,
+  then reconcile Surefire/Failsafe totals and exact method inventories. Do not
+  enter code review unless the full gate passes.
+- Full validation attempt 1 finished at 2026-12-01T15:56:17+08:00 after
+  1:37 h. Surefire passed exactly 1,304 tests across 145 classes with zero
+  failures/errors/skips. Failsafe ran all 826 tests across 54 classes, with
+  824 passing and exactly two errors in `CustomerEvidenceIT`; both errors were
+  `BindException: Address already in use: getsockopt` during
+  `CustomerBusinessNumbersFixture.admin()` before any product assertion. The
+  two PA46 new container classes passed 11/11 and 16/16 in the same full run,
+  and `PostgresContainerIT` passed 64/64. Log:
+  `C:\Temp\pa46-full-verify-20261201.log`.
+- The failed class was independently rerun on the same working-tree bytes and
+  Windows-native PostgreSQL `16.15`: `CustomerEvidenceIT` passed 24/24 with
+  zero failures/errors/skips in 2:13. This classifies attempt 1's only defect
+  as a host TCP-port bind transient, but does not substitute for a successful
+  full gate.
+- Final full validation attempt 2 succeeded: Windows Temurin JDK 21,
+  Maven wrapper, Docker Desktop server `29.9.2` and PostgreSQL `16.15`
+  completed `backend/mvnw.cmd -B -ntp -Pcontainer-smoke clean verify` with
+  exit `0`, `BUILD SUCCESS`, at `2026-12-01T19:35:36+08:00` after 1:34 h.
+  Surefire passed **145 classes / 1,304 tests** and Failsafe passed
+  **54 classes / 826 tests**, each with zero failures, errors and skips.
+  The new PA46 classes passed inside that full run:
+  `OperationsAuditAccessEventRoleLeastPrivilegeIT` 11/11 and
+  `OperationsAuditAccessEventsIT` 16/16. Durable log:
+  `C:\Temp\pa46-full-verify-final2-20261201.log`.
+- The four bounded fixture fixes are resolved in the accepted candidate:
+  lifecycle REAL-clock convergence, media STUB/REAL clock alignment, exact
+  `BindException` connection retry at the fixture boundary, and PostgreSQL
+  clock use for admission replay expiry. They changed tests only, retained
+  the product assertions, and did not weaken or widen the accepted behavior.
+  Earlier socket, setup, ephemeral-port and cross-clock failures are retained
+  as resolved validation history, not production defects.
+- Evidence-sync task `pa46-implementation-evidence-gpt-20261201-01` exited `0`
+  after 35 valid JSONL events, exactly one `turn.completed`, zero
+  `turn.failed`/error events and only the known recovered WSL worktree-pointer
+  stderr diagnostics. It updated only
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-implementation.md`,
+  now 70,499 bytes with SHA256
+  `f78229fa145d7b8528d58105f4a96570d4036bd69db6d5df71969edcbfbc97f2`.
+  The artifact records implementation acceptance, final totals, fixture-fix
+  history and remaining proof limitations; whitespace/diff checks pass.
+- Implementation gate decision: **accepted by controller validation** for the
+  exact current candidate bytes. This does not claim production readiness or
+  an independently rerun raw XML/CI audit, the standalone transient mutation
+  experiment, per-scenario latency evidence or literal PowerShell docs
+  execution.
+- Initial code-review launch was rejected as runner infrastructure failure,
+  not a review result: the background WSL session terminated A with exit
+  `129` (empty JSON, empty stderr) and ended B after `turn.started` without
+  `turn.completed` or an artifact. Fresh retry
+  `pa46-code-review-{a-ds,b-gpt56terra}-20261201-194153-retry1` held the
+  controlled WSL session open for both runners and reused no failed session.
+- Shared review freeze: parent/accepted plan
+  `d556e61c9d323b82a4e9544bbc06e88eff5ecabb`, detached candidate
+  `f918dffaeb32223526ba72a0d55c65d7b7b6fa84`, clean peer-isolated A/B
+  worktrees, 107 paths, and byte-identical binary diff exports with SHA256
+  `95a57f96490fceacb5b8e449689f33a8af98e2cf5546b34df8c733fc1e4712b8`.
+- Reviewer A / DeepSeek completed with exit `0`, valid JSON
+  `subtype=success`, `is_error=false`, `stop_reason=end_turn`, nonempty
+  result and empty stderr. Artifact
+  `docs/reviews/code-review-20261201-195000.md` is 19,912 bytes / SHA256
+  `448fc9c98aa90ecdce1f001eb7a63393e22eaf639d3279c718840fd9a93306cc`;
+  conclusion `pass-with-risks`, no blocker/high/medium/low code defect.
+- Reviewer B / `gpt56terra` completed with exit `0`, 95 valid JSONL events,
+  exactly one `turn.completed`, zero `turn.failed`/error events, a nonempty
+  final message, and only the known recovered worktree-pointer stderr.
+  Artifact `docs/reviews/code-review-20261201-195001.md` is 5,810 bytes /
+  SHA256
+  `7ee0c5de488d3910cf9bd20e090534ddb25bf4f71c757c710675c05e0b57fdbf`;
+  conclusion no blocking correctness, security, migration, transaction or
+  contract finding. Both artifacts were submitted before the Controller read
+  either conclusion.
+- `F-PA46-CR-01` **accepted**: the cumulative implementation artifact lists
+  103 paths but the frozen candidate has 107. Exact reconciliation finds
+  `101` product/test/docs paths plus five gateflow implementation/fix
+  artifacts and Control. The four omitted paths are the three test-only
+  clock/setup changes
+  `CustomerSubjectActivationFixture.java`,
+  `CustomerSubjectActivationsIT.java`, `MediaPlaybackIT.java`, plus this
+  Controller document. The three reviewed source changes use database/host
+  aligned fixture time and retain all assertions; they do not alter product
+  behavior. The defect is stale/evidence-incomplete documentation, not an
+  unreviewed production change. The cumulative implementation record must
+  disclose them and reconcile 103 + 3 fixtures + Control = 107.
+- `F-PA46-CR-02` / A-O1 **resolved by controller evidence**: the candidate
+  V021 object resolves to blob
+  `4839e9a41e951a6acf0fc0bd31b37cb5e75742ca`; its LF ASCII content is
+  4,615 bytes and SHA256
+  `03085c9eb7e1c667fd96237088cdcd4f2c7946024b321425efdb87fa30eadd75`,
+  exactly matching the implementation artifact. The Windows working-copy CRLF
+  hash is checkout serialization, not the committed blob content.
+- `F-PA46-CR-03` / A-O3 **deferred-with-owner**: the real PostgreSQL aborted
+  transaction cleanup-after-`P0001` branch is reasoned and guarded but lacks
+  an appender-layer test that first causes a genuine SQL-aborted transaction.
+  Owner/destination: PA46 Backend test hardening; it does not block the
+  product implementation because cleanup is fail-closed and the full pool/
+  role tests pass.
+- A observations O4 are `rejected-with-reason` (cosmetic duplicate setup),
+  O5 is intended fail-closed behavior, and O6-O8 remain classified residual
+  risks assigned to the existing ACL/database hardening, timestamp and
+  capacity/observability units. B reported no findings. Neither reviewer
+  independently reran the full 1.5-hour suite or PostgreSQL; the controller's
+  verified full-run evidence remains the runtime proof.
+- Code-review gate decision: implementation code is accepted in substance by
+  both independent reviewers, but the gate cannot pass until
+  `F-PA46-CR-01` is corrected and independently re-reviewed.
+- Code-review fix task `pa46-code-review-fix1-gpt-20261201-01` completed with
+  exit `0`, 57 valid JSONL events, exactly one `turn.completed`, zero
+  `turn.failed`/error events and a nonempty final message. It changed only the
+  cumulative implementation artifact, now 76,486 bytes / SHA256
+  `e9723f67887e842c7b3000e70e3cf1286f96841bce068dd905319c26774705f1`,
+  and created
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-implementation-fix-5.md`,
+  9,751 bytes / SHA256
+  `f7d517774489f22bd39bddb5d670c8a068952da36ee9880a78e66251d698df03`.
+- The corrected evidence states `103 + 3 test-only clock/setup paths +
+  Control = 107`; lists the exact three omitted fixture paths; preserves the
+  historical fix-1 file unchanged; records V021 blob/byte/hash evidence; and
+  retains all residual owners and proof limitations. Controller validation
+  found all 99 non-doc candidate code/test/migration paths LF-normalized
+  byte-identical to the reviewed candidate, and zero V001-V020, OpenAPI or
+  docs/17 changes. `git diff --check` exits `0`.
+- Corrected re-review freeze: base `d556e61c...`, once-reviewed candidate
+  `f918dffa...`, corrected candidate `6a42cc23...`; clean peer-isolated A/B
+  worktrees; 110-path full logical diff and five-path evidence delta; identical
+  diff export SHA256
+  `e050b76a79eee8df9ab792306884c878516b4053371e15a30ac58af3bc553267`.
+- Re-review A / DeepSeek completed with exit `0`, valid JSON
+  `subtype=success`, `is_error=false`, `stop_reason=end_turn`, nonempty result
+  and empty stderr. Artifact
+  `docs/reviews/code-review-20261201-201500.md` is 18,061 bytes / SHA256
+  `24492f69a704fe037d0ff664c0e5f9273cc8f6a6f8ed237f7642254bc07d93fc`;
+  conclusion `pass-with-risks`, `F-PA46-CR-01` fixed and no new defect.
+- Re-review B / `gpt56terra` completed with exit `0`, 61 valid JSONL events,
+  exactly one `turn.completed`, zero `turn.failed`/error events and a
+  nonempty final message. Artifact
+  `docs/reviews/code-review-20261201-201501.md` is 6,305 bytes / SHA256
+  `c978cf52d5a1d8a0c0ffb8613fa7c15547ac26fa035b22d759b63f98a8f86f5b`;
+  explicit conclusion `PASS`, no new blocking finding. Both re-review
+  artifacts were submitted before either conclusion was read.
+- Code-review gate decision: **accepted**. Both independent reviewers confirm
+  the 107-path product candidate is preserved, the five-path evidence delta
+  contains only documentation/review changes, V001-V020/OpenAPI/docs17 remain
+  frozen, the V021 LF content hash is exact, and `F-PA46-CR-01` is fixed.
+  A-O3 remains `deferred-with-owner` to PA46 Backend test hardening; all other
+  residuals retain their existing owners/destinations. Neither re-review
+  independently reran the full PostgreSQL suite, so the verified controller
+  full-run evidence remains the runtime proof.
+- Accepted slice commit
+  `6e88c3d7f27b1af1aa0e39f7ad8996da0cb3fec5`
+  (`gateflow: accept PA46 operations audit access event foundation`) contains
+  exactly 112 intended paths: the 107-path candidate plus two original review
+  artifacts, fix-5 and two re-review artifacts. The index and
+  `git diff --cached --check` passed before commit. Post-commit status retains
+  only untracked private `.codex` and the abnormal `backend/D:/` directory;
+  neither is staged or committed.
+- Aggregate review freeze/head:
+  `9c9da8ce3f381c3d0182d9c56898e90a6a334b17..00cb0ef401af894ed8a051b1663aba692b51e8d3`,
+  127 paths; clean peer-isolated A/B worktrees; identical binary diff SHA256
+  `300caf305fc1dc629fb10bd98dc1b3f8061d6a3af39ab2ed6f27f97c4258683e`.
+- Aggregate Reviewer A / DeepSeek completed with exit `0`, valid JSON
+  success/end_turn, nonempty result and empty stderr. Artifact
+  `docs/reviews/code-review-20261201-203600.md`, 19,946 bytes / SHA256
+  `5c4de5c5b606b3bcc5e783b9a2bd605d32c9a859796f02e591fdafba3fac0a85`;
+  conclusion `pass-with-risks`, no product defect.
+- Aggregate Reviewer B / `gpt56terra` completed with exit `0`, 66 valid JSONL
+  events, exactly one `turn.completed`, zero `turn.failed`/error events and a
+  nonempty final message. Artifact
+  `docs/reviews/code-review-20261201-203601.md`, 4,165 bytes / SHA256
+  `43ab8bb8e8bb6c6d2183446e36778151a1b43e78be6927967427520008d468ce`;
+  conclusion `BLOCKED` on one CI/test-validity finding.
+- `F-PA46-AGG-01` **accepted**: `.github/workflows/ci.yml:3818-3828` requires
+  V021 to exist exactly once and requires the packaged migration set to equal
+  every source `V*.sql`, but line 3824 still asserts
+  `len(packaged_migrations) == 20`. Direct Controller inspection confirms 21
+  source migrations. Any correctly packaged candidate must therefore fail the
+  required `java-runtime` JAR-smoke assertion. The prior Maven full verify is
+  valid for Java/PostgreSQL tests, but it does not validate this CI-only
+  assertion and cannot be cited as a green required workflow.
+- Aggregate gate decision: **failed with one bounded CI finding; next gate is
+  `aggregate deepreview fix`**. A's disclosed nonblocking items remain
+  classified: historical docs/14 §13.4 incompatibility and the unexecuted
+  standalone mutation experiment are deferred to their existing PA46/docs
+  owners; A-O3 remains PA46 Backend test hardening.
+- Aggregate fix task `pa46-aggregate-fix1-gpt-20261201-01` completed with exit
+  `0`, 49 valid JSONL events, exactly one `turn.completed`, zero
+  `turn.failed`/error events and a nonempty final message. It changed only the
+  cardinality assertion at `.github/workflows/ci.yml:3824` from 20 to 21 and
+  created
+  `docs/gateflow/pa46-operations-audit-access-event-foundation-aggregate-fix-1.md`
+  (11,420 bytes / SHA256
+  `37ca337141e3fa7f0ef28e2255cc0631438e874d366ba3ed43b6b1822f9a0179`).
+  Current CI file is 282,306 bytes / SHA256
+  `0f0ce55fee85a78484525d8c65ff850d5a2600d8ac1abab7cb8d1d4dfe4a101c`.
+- The bounded JAR proof executed the corrected workflow's actual extracted
+  JAR-smoke fragment against
+  `backend/target/onecall-runtime-0.0.1-SNAPSHOT.jar`: V021 appears once,
+  packaged and source migration sets are equal at 21/21, every source
+  migration appears exactly once with byte-equal packaged content, all 872
+  compiled files match packaged set/bytes, ZIP CRC passes, and all preserved
+  firewall assertions pass. This is a bounded JAR-assertion pass, not an
+  independently rerun 1.5-hour suite or hosted workflow.
+- Controller verification confirms `F-PA46-AGG-01` is corrected without
+  weakening adjacent checks. V001-V020, OpenAPI and docs/17 have zero diff
+  against merged base; only the accepted CI assertion and aggregate-fix
+  artifact changed relative to the previous aggregate head.
+- Re-review freeze: base `9c9da8ce...`, previous aggregate
+  `00cb0ef401af894ed8a051b1663aba692b51e8d3`, corrected aggregate
+  `c8fbc41f2e84bbd64af4db7611f97174eef61881`, five-path correction delta,
+  identical A/B full-range diff SHA256
+  `f562f2f1b36951a5521d9e015d67e4fcf13334b25409b1e24b1ea7f7d279f6d6`.
+- Aggregate re-review A / DeepSeek completed with exit `0`, valid JSON
+  success/end_turn, nonempty result and empty stderr. Artifact
+  `docs/reviews/code-review-20261201-210000.md`, 14,160 bytes / SHA256
+  `6cc8fc66345b75937e7ddfe4e15193d7437681fd7a75718d5ff21aed110baaab`;
+  conclusion `pass-with-risks`, `F-PA46-AGG-01` fixed, no new material defect.
+- Aggregate re-review B / `gpt56terra` completed with exit `0`, 39 valid JSONL
+  events, exactly one `turn.completed`, zero `turn.failed`/error events and a
+  nonempty final message. Artifact
+  `docs/reviews/code-review-20261201-210001.md`, 5,652 bytes / SHA256
+  `7d9c608ce04d8fe1f1e8da841ac2ac65bf81261e73e46c7ec44a6bfda5073498`;
+  conclusion `PASS-WITH-RISKS`, no new material finding. Both artifacts were
+  submitted before either conclusion was read.
+- Aggregate review decision: **accepted**. The corrected CI cardinality is 21,
+  all adjacent JAR and contract checks are preserved, the bounded JAR proof is
+  deterministic/non-vacuous, and the correction changes no product, test,
+  migration or frozen contract. The only remaining exceptions are the already
+  classified residuals and proof limits; no accepted finding remains
+  unfixed.
+- Accepted deepreview commit
+  `9c6747f64fceb9de65ab7d56c976f533d0f2bf05`
+  (`gateflow: accept deepreview for PA46 operations audit access event foundation`)
+  contains exactly seven intended paths: corrected CI, aggregate-fix-1,
+  updated Control, both original aggregate reviews and both aggregate
+  re-reviews. `git diff --cached --check` passed; private `.codex` and
+  `backend/D:/` remain untracked and excluded.
+- Ready-to-open-draft-PR preparation is complete: the branch is based exactly
+  on merged `origin/main` `9c9da8ce...`, contains only the PA46 plan,
+  implementation, review and controller bookkeeping commits, and all approved
+  slices have accepted commits. V001-V020/OpenAPI/docs17 remain frozen; V021
+  is the only migration addition. No residual remains without an owner and
+  destination.
+- Ready bookkeeping commit `03a9b13c3ef6ce6adcfd83398b133eb78949e535`
+  (`gateflow: record PA46 ready for draft PR`) was pushed successfully.
+  `git ls-remote` verifies that both the remote branch and
+  `refs/pull/59/head` resolve to this exact head; local/upstream compare shows
+  no divergence.
+- Draft PR #59 is `OPEN` / Draft at
+  `https://github.com/zh94695424/one-call/pull/59`, base `main`, head
+  `codex/pa46-operations-audit-access-event-foundation`, title
+  `[PA46] Persist operations audit read access events`. PR metadata reports
+  `mergeStateStatus=UNSTABLE` while hosted checks are still running; this is
+  not a green-CI claim.
+- Hosted workflow run `46655409497` started at `2026-12-01T13:21:11Z`; both
+  `java-runtime` and `contract-regressions` were initially `IN_PROGRESS`.
+  The PR body records scope, validation, review, bounded JAR evidence,
+  explicitly classified residual risks and the absence of a production/CI
+  readiness claim. No reviewer was requested, no approve/ready/comment action
+  occurred, and no issue was changed.
+- Current gate / next entry point: `PR review`. First verify the exact-head
+  hosted checks and record their real result or in-progress blocker. Then
+  freeze the complete PR range and dispatch fresh independent Reviewer A
+  (`claude-agent-run --provider ds`) and Reviewer B
+  (`codex-agent-run --provider gpt56terra`) under the `deepreview` PR-review
+  contract. Both must inspect the same base/head diff, CI status, accepted
+  implementation and aggregate evidence, residual ownership and PR-body
+  accuracy. Each writes one new timestamped PR-review artifact and submits
+  before either conclusion is read. Do not merge, approve, mark ready,
+  request reviewers, send review/PR comments or alter issues during this
+  gate.
+- Gate order remains:
+  `plan -> plan review -> fix -> re-review -> accepted plan commit ->
+  implementation -> code review -> fix/re-review -> accepted slice commit ->
+  aggregate deepreview -> fix/re-review -> accepted deepreview commit ->
+  ready-to-open-draft-PR -> push -> create draft PR -> PR review ->
+  fix/re-review -> accepted PR review commit -> push -> draft-PR-pass ->
+  final closeout`.
+- Route and write controls: planning, implementation and fixes use GPT
+  `gpt-6.1-sol` / high; Reviewer A uses `ds`; Reviewer B uses `gpt56terra`.
+  A/B must review the same frozen diff and cannot read each other's
+  conclusions before both artifacts are submitted. No merge, approval,
+  mark-ready action, reviewer request or external comment is authorized.
 
 ## Active resume checkpoint - PA45
 

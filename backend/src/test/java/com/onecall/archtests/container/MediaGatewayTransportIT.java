@@ -32,6 +32,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.tomcat.servlet.TomcatServletWebServerFactory;
 import org.springframework.boot.web.server.WebServerFactoryCustomizer;
 import org.springframework.boot.web.server.servlet.context.ServletWebServerApplicationContext;
+import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.*;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -289,7 +290,7 @@ class MediaGatewayTransportIT {
                     String[] parts=credential.split("\\."); byte[] bytes=Base64.getUrlDecoder().decode(parts[2]); bytes[51]^=1;
                     credential="ocmp1.K1."+Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)+"."+parts[3];
                 } else if(fault.equals("UNKNOWN")) credential=credential.replace(".K1.",".removed.");
-                else credential=adversarial(credential,fault);
+                else credential=adversarial(credential,fault,transport.scenario.claim().issuedAt());
                 transport.fixture.resetTrace(); String before=transport.fixture.snapshot();
                 var response=transport.get(null,credential,"");
                 assertThat(response.statusCode()).as(fault).isEqualTo(403);
@@ -300,11 +301,11 @@ class MediaGatewayTransportIT {
         }
     }
 
-    private static String adversarial(String credential,String fault) throws Exception {
+    private static String adversarial(String credential,String fault,Instant now) throws Exception {
         String[] parts=credential.split("\\."); byte[] bytes=Base64.getUrlDecoder().decode(parts[2]); var payload=java.nio.ByteBuffer.wrap(bytes);
         switch(fault) {
             case "EXPIRED" -> { payload.putLong(133,1); payload.putLong(141,1); payload.putLong(149,2); }
-            case "FUTURE" -> { long future=Instant.now().plusSeconds(86400).getEpochSecond()*1_000_000L; payload.putLong(133,future); payload.putLong(141,future); payload.putLong(149,future+1_000_000L); }
+            case "FUTURE" -> { long future=now.plusSeconds(86400).getEpochSecond()*1_000_000L; payload.putLong(133,future); payload.putLong(141,future); payload.putLong(149,future+1_000_000L); }
             case "PURPOSE" -> bytes=replacePurpose(bytes,"RENEW");
             case "OBJECT" -> bytes[114]^=1;
             case "GENERATION" -> payload.putInt(115,99);
@@ -348,6 +349,20 @@ class MediaGatewayTransportIT {
 
     @Configuration(proxyBeanMethods = false)
     static class RealAuthorityHttpBeans {
+        @Bean static BeanPostProcessor transportClockAlignment(Transport transport) {
+            Clock clock=new Clock() {
+                @Override public ZoneId getZone() { return ZoneOffset.UTC; }
+                @Override public Clock withZone(ZoneId zone) { return Clock.fixed(instant(),zone); }
+                @Override public Instant instant() { return transport.scenario.claim().issuedAt(); }
+            };
+            return new BeanPostProcessor() {
+                @Override public Object postProcessBeforeInitialization(Object bean,String name) {
+                    if(bean instanceof MediaPlaybackCredentialAuthority || bean instanceof MediaPlaybackService)
+                        org.springframework.test.util.ReflectionTestUtils.setField(bean,"clock",clock);
+                    return bean;
+                }
+            };
+        }
         @Bean MediaPlaybackSigningKeyProvider transportKeys() { return DeterministicShareCommandProviders.mediaPlaybackSigningKeys(); }
         @Bean PlaybackStateReader transportState(Transport transport) { return claim -> transport.fixture.state.check(claim); }
         @Bean EvidenceMediaObjectReader transportEvidence(Transport transport) { return evidence -> transport.fixture.evidence.resolve(evidence); }
@@ -359,7 +374,7 @@ class MediaGatewayTransportIT {
     static final class Transport implements AutoCloseable {
         final MediaPlaybackIT.Fixture fixture;
         final byte[] bytes;
-        MediaPlaybackIT.Scenario scenario;
+        volatile MediaPlaybackIT.Scenario scenario;
         VerifiedMediaClaim claim;
         Source source;
         MediaPlaybackService service;
@@ -389,7 +404,7 @@ class MediaGatewayTransportIT {
                 }, new Clock() {
                     @Override public ZoneId getZone() { return ZoneOffset.UTC; }
                     @Override public Clock withZone(ZoneId zone) { return this; }
-                    @Override public Instant instant() { assertThat(fixture.afterOpen).isFalse(); return Instant.now(); }
+                    @Override public Instant instant() { assertThat(fixture.afterOpen).isFalse(); return scenario.claim().issuedAt(); }
                 });
                 context = new SpringApplicationBuilder(OneCallApplication.class, HttpBeans.class,mode==AuthorityMode.STUB ? StubPlaybackBeans.class:RealAuthorityHttpBeans.class).profiles("web")
                         .properties("server.port=0", "spring.main.banner-mode=off")
@@ -409,7 +424,7 @@ class MediaGatewayTransportIT {
             var facts=new ShareMediaCredentialProvider.AuthorizedMediaFacts(scenario.evidence(),media.mediaObjectId(),media.sha256(),media.sizeBytes(),media.mimeType(),media.durationSeconds(),0,10_000_000_000L);
             var witness=scenario.witness(); Instant bound=List.of(witness.grantExpiresAt(),witness.admissionExpiresAt(),witness.sessionExpiresAt()).stream().min(Instant::compareTo).orElseThrow();
             String event=switch(purpose) { case PLAYBACK -> "PLAYBACK_AUTHORIZED"; case SEEK -> "SEEK_AUTHORIZED"; case RENEW -> "RENEWED"; };
-            var issuer=MediaPlaybackIT.realAuthority(scenario.claim().issuedAt(),context.getBean(MediaPlaybackSigningKeyProvider.class));
+            var issuer=context.getBean(MediaPlaybackCredentialAuthority.class);
             var result=issuer.issueOrReplay(new ShareMediaCredentialProvider.MediaAuthorizationCredentialRequest(scenario.grant(),scenario.claim().shareAdmissionId(),purpose.name(),event,
                     "a".repeat(64),scenario.claim().codeGeneration(),scenario.claim().revocationGeneration(),witness.grantExpiresAt(),witness.admissionExpiresAt(),witness.sessionExpiresAt(),bound,
                     "b".repeat(64),"event",facts,null));

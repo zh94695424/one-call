@@ -35,7 +35,7 @@ class OperationsAuditReadRoleLeastPrivilegeIT {
             try (var statement = connection.createStatement(); var rows = statement.executeQuery((String) field.get(null))) {
                 var actual = new TreeSet<String>();
                 while (rows.next()) actual.add(rows.getString(1));
-                assertThat(actual).hasSize(449).isEqualTo(CustomerOrderReadPrivilegesIT.current449Oracle());
+                assertThat(actual).hasSize(450).isEqualTo(OperationsAuditAccessEventRoleLeastPrivilegeIT.current450Oracle());
             }
         }
         denied(null, "SELECT id FROM audit.audit_fact", "42501", false);

@@ -59,7 +59,7 @@ class OperationsLifecycleBoundaryTests {
         Map<String, String[]> hashes = Map.ofEntries(
             Map.entry("../api/openapi/onecall-v1.openapi.yaml", new String[] {"0ef64251846ce6f23e136bdcaa39e45a6cc9d54d5f86470b8589d8d14fc94c68", "ce8de66d9bbc3c3e2fbbc6469f146e6d7e9b58223d3fd7c2187e95c26a6e7e30"}),
             Map.entry("../docs/12-technology-stack-and-system-architecture.md", new String[] {"9faadb2fed8dfac33fe52349074852a967ef31ea6f4c1609fc0c4320d8bc40db", "772ccaee7b188f68fcc694f3e8c00983ad9de028547f8e0b0c8638a8d8cae435"}),
-            Map.entry("../docs/14-production-data-model-and-flyway-schema-spec.md", new String[] {"0a65833d202e566e56f8c11bcd27734812a62a27e8c9c5342b42301720a17b31", "bd898f2978c186cf1ccc41c83807f226c6b5aeb7121bc07486748e16453c8c58"}),
+            Map.entry("../docs/14-production-data-model-and-flyway-schema-spec.md", new String[] {"9e302169c837df1fa3c5f28182b786fe452a8fb75ea8bd21d0638a275a046670", "b38304559c964ef157ebf0e3133759df8fb5c0364af8cd2f2739708b48e0a18f"}),
             Map.entry("../docs/15-production-openapi-surface-spec.md", new String[] {"db2f9b5a548288b71be4566ce1b820b9a9ffd0118978c24f92bdcc69d6aab5a0", "0b3b996e3e4a4acc3cb38211290be5ae874d66e7c63d670958b8bc23f67b9b02"}),
             Map.entry("../docs/17-production-security-design-spec.md", new String[] {"7d1de5bb6ec83d09364dad37c030e59e2084bd149fe3b90083c6337ff048446e", "8f96a69ce5309319a8c8fab1cc6cab419e79e90781945ddcd6fd2b41a311d38f"}),
             Map.entry("../backend/src/main/resources/db/migration/V001__platform_schemas_roles_idempotency_outbox_audit.sql", new String[] {"96e72bdacb32610dd03975e3e4fd6b828579b574a375e4241482f19c96b4e1c6", "946a0a13e07a4bfe583587a8cf5b1a24c56e3dcfb8cfeca2e28e84427cf81045"}),
@@ -80,7 +80,7 @@ class OperationsLifecycleBoundaryTests {
             Map.entry("../backend/src/main/resources/db/migration/V016__customer_subject_detail_read_privileges.sql", new String[] {"a9913a9fad57fdba5a07b8be20cee5e4c81c4d113120d1c19851c276145eea5c", "988a9876943ae07a32210bc0380128294fc823817f5b6c3d4a44a28dfdd4696f"}),
             Map.entry("../backend/src/main/resources/db/migration/V017__customer_evidence_read_privileges.sql", new String[] {"74f0b860c6da0d2ebc4d03b9baa94010f2ece5c1e4a1a4512a34ffe64044dcc3", "57f1cac30dabdaee3e08fd43baaf6e696b453473ee8753f4c5da44cb0ecafbad"}));
         for (var entry : hashes.entrySet()) { byte[] bytes = historicalBytes(entry.getKey(), Files.readAllBytes(Path.of(entry.getKey()))); String actual = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)); assertThat(actual).as(entry.getKey()).isIn((Object[]) entry.getValue()); }
-        try (var paths = Files.list(Path.of("src/main/resources/db/migration"))) { assertThat(paths.filter(path -> path.toString().endsWith(".sql")).count()).isEqualTo(20); }
+        try (var paths = Files.list(Path.of("src/main/resources/db/migration"))) { assertThat(paths.filter(path -> path.toString().endsWith(".sql")).count()).isEqualTo(21); }
     }
     @Test
     void auditOutboxFingerprintAndResponseFieldSetsAreExact() throws Exception {

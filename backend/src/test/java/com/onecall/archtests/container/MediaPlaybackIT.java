@@ -321,7 +321,7 @@ class MediaPlaybackIT {
             var authority=realAuthority(scenario.claim().issuedAt(),DeterministicShareCommandProviders.mediaPlaybackSigningKeys());
             var issued=issue(authority,scenario,purpose);
             fixture.resetTrace();
-            var result=realService(authority).authorizeAndOpen(new OpaquePlaybackCredential(issued.credential()),purpose);
+            var result=realService(authority,scenario.claim().issuedAt()).authorizeAndOpen(new OpaquePlaybackCredential(issued.credential()),purpose);
             assertThat(result).isInstanceOf(MediaPlaybackService.Result.Opened.class);
             assertThat(fixture.opens).hasValue(1); assertThat(fixture.resolutions).hasValue(1);
             assertThat(fixture.snapshot()).isEqualTo(before);
@@ -336,7 +336,7 @@ class MediaPlaybackIT {
             if(mutation.equals("REVOKE")) fixture.sql("UPDATE sharing.evidence_share_grant SET status='REVOKED',revocation_generation=revocation_generation+1,revision=revision+1 WHERE id=?",scenario.grant());
             else if(mutation.equals("CODE")) fixture.sql("UPDATE sharing.evidence_share_grant SET revocation_generation=revocation_generation+1,revision=revision+1 WHERE id=?",scenario.grant());
             String before=fixture.snapshot(); fixture.resetTrace();
-            assertThat(realService(authority).authorizeAndOpen(new OpaquePlaybackCredential(issued.credential()),Purpose.PLAYBACK)).isInstanceOf(MediaPlaybackService.Result.Denied.class);
+            assertThat(realService(authority,scenario.claim().issuedAt()).authorizeAndOpen(new OpaquePlaybackCredential(issued.credential()),Purpose.PLAYBACK)).isInstanceOf(MediaPlaybackService.Result.Denied.class);
             assertThat(fixture.opens).hasValue(0); assertThat(fixture.snapshot()).isEqualTo(before);
         }
     }
@@ -346,20 +346,20 @@ class MediaPlaybackIT {
         var authority=realAuthority(scenario.claim().issuedAt(),DeterministicShareCommandProviders.mediaPlaybackSigningKeys());
         var issued=issue(authority,scenario,Purpose.PLAYBACK);
         fixture.resetTrace(); fixture.missingDuration=true;
-        assertThat(realService(authority).authorizeAndOpen(new OpaquePlaybackCredential(issued.credential()),Purpose.PLAYBACK)).isInstanceOf(MediaPlaybackService.Result.Unavailable.class);
+        assertThat(realService(authority,scenario.claim().issuedAt()).authorizeAndOpen(new OpaquePlaybackCredential(issued.credential()),Purpose.PLAYBACK)).isInstanceOf(MediaPlaybackService.Result.Unavailable.class);
         assertThat(fixture.opens).hasValue(0);
         fixture.resetTrace();
         var unavailable=realAuthority(scenario.claim().issuedAt(),() -> new MediaPlaybackSigningKeyProvider.Result.Unavailable());
-        assertThat(realService(unavailable).authorizeAndOpen(new OpaquePlaybackCredential(issued.credential()),Purpose.PLAYBACK)).isInstanceOf(MediaPlaybackService.Result.Unavailable.class);
+        assertThat(realService(unavailable,scenario.claim().issuedAt()).authorizeAndOpen(new OpaquePlaybackCredential(issued.credential()),Purpose.PLAYBACK)).isInstanceOf(MediaPlaybackService.Result.Unavailable.class);
         assertThat(fixture.opens).hasValue(0); assertThat(fixture.resolutions).hasValue(0);
     }
 
-    private MediaPlaybackService realService(MediaCredentialVerifier verifier) {
+    private MediaPlaybackService realService(MediaCredentialVerifier verifier,Instant now) {
         return new MediaPlaybackService(verifier,fixture.state,fixture.evidence,scope -> {
             assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
             assertThat(TransactionSynchronizationManager.getResourceMap()).isEmpty(); fixture.opens.incrementAndGet();
             return new ControlledMediaReader.Result.Opened(new ControlledMediaReader.ControlledReadHandle(scope));
-        },Clock.systemUTC());
+        },Clock.fixed(now,ZoneOffset.UTC));
     }
 
     static MediaPlaybackCredentialAuthority realAuthority(Instant now,MediaPlaybackSigningKeyProvider provider) {
