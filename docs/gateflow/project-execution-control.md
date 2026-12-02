@@ -240,17 +240,39 @@
 - Hosted run `46796972348` started at `2026-12-02T02:41:40Z`; both required
   jobs were initially in progress. No reviewer was requested, no
   approve/ready/comment action occurred, and no issue changed.
-- Current gate / next entry point: `PR review`. Commit this PR metadata and
-  push the resulting Controller bookkeeping head, then verify the exact PR
-  head and hosted check state. Freeze the complete PR range from merged
-  `main` `aa293d68...` to the final bookkeeping head into two peer-isolated
-  worktrees. Dispatch fresh Reviewer A `ds` and Reviewer B `gpt56terra`
-  using `deepreview` PR mode. Both must inspect the full diff, CI/check facts,
-  accepted plan/implementation/review evidence, PR-body accuracy and residual
-  ownership, then submit separate new timestamped `pr-60-review-*` artifacts
-  before either conclusion is read. No source/CI edit, merge, approval,
-  mark-ready action, reviewer request, PR comment or issue mutation is
-  authorized.
+- PR-review checkpoint head
+  `2f575ab99da6a0c7092a93e2007a9987bf1ef050`; 13 paths, normal binary
+  diff SHA256
+  `f0917646d7e56d81ad26a773334f172dc1935f0a395e92b25d4a6c6e28aa0da3`.
+  Reviewer A / DeepSeek completed with exit `0`, valid JSON
+  success/end_turn, nonempty result and empty stderr. Artifact
+  `docs/reviews/pr-60-review-a-20261202-104300.md`, 18,624 bytes / SHA256
+  `ca938ac9405fb8719b90c9cdc3441e2a5bd9997270f51bcec34a67266687acc1`;
+  conclusion `pass-with-risks`, no code/contract defect. Reviewer B /
+  `gpt56terra` completed with exit `0`, 48 valid JSONL events, exactly one
+  `turn.completed`, zero failed/error events and a nonempty final message.
+  Artifact `docs/reviews/pr-60-review-b-20261202-104301.md`, 4,136 bytes /
+  SHA256
+  `3c855c94eeb3600e574efb725d2e13fb598ecce22f4c21c2830094f7388af2b1`;
+  conclusion `pass`. Both submitted before either conclusion was read.
+- `F-PA47-PR-01` **accepted and corrected**: the Controller-supplied
+  11-path aggregate stat `1,014/4` was stale for the 13-path PR review.
+  Exact recalculation gives **1,200 insertions / 4 deletions**. The artifact
+  `docs/gateflow/pa47-pr60-review-fix-1.md` (7,845 bytes / SHA256
+  `980eab41a1badac0292d68d92bb8eac76a1faddd94011780f24ed89507e59760`)
+  records the correction, per-path arithmetic and remaining evidence limits.
+  No product/CI byte changed. A's other F2-F5 items remain disclosed
+  evidence/environment/coverage limitations, not code defects.
+- Current gate / next entry point: `PR re-review`. Commit the corrected-stat
+  artifact, both original PR reviews and this Control, push the new exact
+  head, and freeze the complete PR range into two peer-isolated worktrees.
+  Dispatch fresh Reviewer A `ds` and Reviewer B `gpt56terra` using
+  `deepreview` PR mode. Both must verify F-PA47-PR-01 is fixed at the exact
+  new head, the product/CI candidate remains unchanged, PR-body claims and
+  exact-head CI status are accurate, and no new finding remains. Each writes
+  one new `pr-60-rereview-*` artifact and submits before either conclusion is
+  read. No source/CI edit, merge, approval, mark-ready action, reviewer
+  request, PR comment or issue mutation is authorized.
 - Route and write controls: planning and later fixes use GPT/high; Reviewer A
   uses `ds`; Reviewer B's primary is `gpt56terra`. A/B must review the same
   frozen diff and cannot read each other's conclusion before both submit. No
