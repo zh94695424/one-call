@@ -824,6 +824,90 @@ class PolicyTests(OfflineTests):
         self.assertEqual(self.current_run["status"], "in_progress")
         self.assertIn("FULL EXECUTED", self.resolve(self.needs(result="success")))
 
+    def test_hosted_needs_omits_empty_classification_outputs(self):
+        needs = json.loads('''{
+          "classify": {
+            "outputs": {
+              "full_required": "true",
+              "runtime_tree": "fixture-tree",
+              "tested_sha": "fixture-sha",
+              "reason": "full_no_origin"
+            },
+            "result": "success"
+          },
+          "fast-java": {"outputs": {}, "result": "success"},
+          "fast-contracts": {"outputs": {}, "result": "success"},
+          "full-runtime": {"outputs": {}, "result": "success"}
+        }''')
+        needs["classify"]["outputs"].update(
+            runtime_tree=self.context["runtime_tree"], tested_sha=self.context["tested_sha"])
+        original = copy.deepcopy(needs)
+        self.assertEqual(set(needs["classify"]["outputs"]),
+                         {"full_required", "runtime_tree", "tested_sha", "reason"})
+        self.assertIn("FULL EXECUTED", self.resolve(needs))
+        self.assertEqual(needs, original)
+        self.assertIn(400, self.api.calls)
+
+    def test_executed_full_normalizes_only_missing_origin_outputs(self):
+        fields = ("origin_run", "origin_attempt", "origin_artifact")
+        for reason in ("full_required", "full_no_origin", "full_unavailable"):
+            for missing_mask in range(8):
+                outputs = dict.fromkeys(validation.OUTPUTS, "")
+                outputs.update(full_required="true", reason=reason,
+                               runtime_tree=self.context["runtime_tree"], tested_sha=self.context["tested_sha"])
+                for index, field in enumerate(fields):
+                    if missing_mask & (1 << index):
+                        del outputs[field]
+                with self.subTest(reason=reason, missing_mask=missing_mask):
+                    self.assertIn("FULL EXECUTED", self.resolve(self.needs(outputs, result="success")))
+
+    def test_missing_required_and_unknown_classification_outputs_fail(self):
+        for reuse in (False, True):
+            needs = self.needs()
+            if not reuse:
+                needs["classify"]["outputs"].update(full_required="true", reason="full_no_origin",
+                                                  origin_run="", origin_attempt="", origin_artifact="")
+                needs["full-runtime"]["result"] = "success"
+            for field in ("full_required", "runtime_tree", "tested_sha", "reason"):
+                changed = copy.deepcopy(needs)
+                del changed["classify"]["outputs"][field]
+                with self.subTest(reuse=reuse, missing=field), self.assertRaises(validation.ValidationError):
+                    self.resolve(changed)
+            for field in ("origin_runs", "origin_atempt", "origin_artifacts", "unexpected"):
+                changed = copy.deepcopy(needs)
+                changed["classify"]["outputs"][field] = ""
+                with self.subTest(reuse=reuse, unknown=field), self.assertRaises(validation.ValidationError):
+                    self.resolve(changed)
+
+    def test_origin_outputs_remain_strict_for_executed_and_reused_full(self):
+        for reuse in (False, True):
+            needs = self.needs()
+            if not reuse:
+                needs["classify"]["outputs"].update(full_required="true", reason="full_no_origin",
+                                                  origin_run="", origin_attempt="", origin_artifact="")
+                needs["full-runtime"]["result"] = "success"
+            for field in ("origin_run", "origin_attempt", "origin_artifact"):
+                values = (None, True, 100, [], {}, "bad", "0", "-1", "1\n")
+                values += ("",) if reuse else ("100",)
+                for value in values:
+                    changed = copy.deepcopy(needs)
+                    changed["classify"]["outputs"][field] = value
+                    with self.subTest(reuse=reuse, field=field, value=value):
+                        with self.assertRaises(validation.ValidationError):
+                            self.resolve(changed)
+                if reuse:
+                    changed = copy.deepcopy(needs)
+                    del changed["classify"]["outputs"][field]
+                    with self.subTest(missing=field), self.assertRaises(validation.ValidationError):
+                        self.resolve(changed)
+
+    def test_reuse_requires_verified_reason(self):
+        for reason in ("", "full_required", "full_no_origin", "full_unavailable", "unknown"):
+            needs = self.needs()
+            needs["classify"]["outputs"]["reason"] = reason
+            with self.subTest(reason=reason), self.assertRaises(validation.ValidationError):
+                self.resolve(needs)
+
     def test_current_evidence_wrong_attempt_and_tampering_fail(self):
         self.event["action"] = "opened"
         self.archives[400] = evidence_zip(dict(self.context, action="opened", run_attempt=1))

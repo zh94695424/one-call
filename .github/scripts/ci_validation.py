@@ -509,8 +509,11 @@ def resolve(needs, event, env, git, api_factory=ActionsAPI):
     for name in ("classify", "fast-java", "fast-contracts"):
         require(needs[name]["result"] == "success", "classification/fast job not successful")
     outputs = needs["classify"]["outputs"]
-    require(type(outputs) is dict and set(outputs) == OUTPUTS, "missing classification outputs")
+    origin_fields = {"origin_run", "origin_attempt", "origin_artifact"}
+    require(type(outputs) is dict and OUTPUTS - origin_fields <= set(outputs) <= OUTPUTS,
+            "missing/unexpected classification outputs")
     require(all(type(value) is str for value in outputs.values()), "invalid classification output types")
+    outputs = dict.fromkeys(origin_fields, "") | outputs
     context = current_context(event, env, git)
     require(outputs["tested_sha"] == context["tested_sha"] and outputs["runtime_tree"] == context["runtime_tree"],
             "classification identity mismatch")

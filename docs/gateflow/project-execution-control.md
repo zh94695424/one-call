@@ -561,6 +561,21 @@
   actionlint, exact scope/whitespace checks, and stop before PR re-review. No
   workflow/full-runtime body change is expected. No merge, approval,
   mark-ready action, reviewer request or external comment is authorized.
+- PR fix task `pa48-ci-validation-layering-pr-fix1-gpt-20261203-01` completed
+  with exit `0` and corrected `PA48-PR-FIX-1` in only
+  `.github/scripts/ci_validation.py`, `.github/scripts/test_ci_validation.py`
+  and `docs/gateflow/pa48-ci-validation-pr-fix-1.md`. Missing empty origin
+  outputs are normalized; unknown/mistyped keys still fail; reuse still
+  requires nonempty strict IDs. The realistic omitted-output regression failed
+  22 cases against the old resolver and all 91 tests now pass. actionlint
+  remains clean and all protected hashes are unchanged.
+- Current gate / next entry point: PR `re-review`. Commit this Control plus the
+  three fix paths, push, and freeze the exact new head into two fresh isolated
+  worktrees. Fresh A/B use `deepreview` PR mode, verify all earlier findings and
+  the new hosted-omission fix, and submit before Controller intake. The resulting
+  exact-head run must complete all five jobs, including `full-evidence`
+  `FULL EXECUTED`, before `draft-PR-pass`. No merge, approval, mark-ready action,
+  reviewer request or external comment.
 
 ## Active resume checkpoint - PA47
 
