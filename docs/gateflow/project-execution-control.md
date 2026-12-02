@@ -231,15 +231,26 @@
   contains exactly the two aggregate review artifacts and Control. All planned
   gates are complete, no accepted finding remains open, and residual risks are
   classified with owners/destinations.
-- Current gate / next entry point: `ready-to-open-draft-PR`, `push` and
-  `create draft PR`. Record readiness in a Controller-only bookkeeping commit,
-  verify branch ancestry against merged `origin/main`, push
-  `codex/pa47-jar-smoke-contract-alignment`, create a draft PR against `main`,
-  and verify its head/base/draft metadata. PR body must state the exact CI-only
-  delta, bounded native smoke evidence, no hosted-CI-green/production claim,
-  accepted reviews and residual ownership. Do not merge, approve, mark ready,
-  request reviewers, send PR comments or alter issues. After creation, enter
-  `PR review`.
+- Ready checkpoint `335a2c7ae5ae947da120401e3f072369772788a7` was pushed to
+  `origin/codex/pa47-jar-smoke-contract-alignment`. Draft PR #60 is OPEN/Draft
+  at `https://github.com/zh94695424/one-call/pull/60`, base `main`, title
+  `[PA47] Align audit JAR smoke with fail-closed behavior`. Its body records
+  the exact CI-only delta, bounded fresh-JAR native smoke, accepted reviews,
+  residual ownership, and no hosted-CI-green/production-readiness claim.
+- Hosted run `46796972348` started at `2026-12-02T02:41:40Z`; both required
+  jobs were initially in progress. No reviewer was requested, no
+  approve/ready/comment action occurred, and no issue changed.
+- Current gate / next entry point: `PR review`. Commit this PR metadata and
+  push the resulting Controller bookkeeping head, then verify the exact PR
+  head and hosted check state. Freeze the complete PR range from merged
+  `main` `aa293d68...` to the final bookkeeping head into two peer-isolated
+  worktrees. Dispatch fresh Reviewer A `ds` and Reviewer B `gpt56terra`
+  using `deepreview` PR mode. Both must inspect the full diff, CI/check facts,
+  accepted plan/implementation/review evidence, PR-body accuracy and residual
+  ownership, then submit separate new timestamped `pr-60-review-*` artifacts
+  before either conclusion is read. No source/CI edit, merge, approval,
+  mark-ready action, reviewer request, PR comment or issue mutation is
+  authorized.
 - Route and write controls: planning and later fixes use GPT/high; Reviewer A
   uses `ds`; Reviewer B's primary is `gpt56terra`. A/B must review the same
   frozen diff and cannot read each other's conclusion before both submit. No
