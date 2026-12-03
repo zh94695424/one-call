@@ -107,17 +107,39 @@
   must stay within this goal.
 - The user confirmed the proposed PA49 goal, success signals and non-goals on
   2026-12-03. Goal confirmation is now the binding scope contract.
-- Current gate / next entry point: `plan`. Dispatch one fresh Codex / GPT
-  `gpt-6.1-sol` / high task through `sub-agents` in this worktree. It may add
-  only `docs/gateflow/pa49-operations-trial-policy-write-plan.md`; it must read
-  the current Control, docs/12/14/15/17, V006/V014-V020, existing PA44 trial
-  policy read code/tests, operations authentication/error/transaction patterns,
-  audit/Outbox mechanisms, README/CI/POM inventories and relevant tests before
-  planning. The plan must be code-generation-ready, include no more than the
-  minimum behavioral slices and base every design decision on the confirmed
-  goal. No source/test/migration/config/OpenAPI/README/Control edit, commit,
-  push, PR, merge, approval, ready action, reviewer request, external comment
-  or implementation is authorized by the plan task.
+- Plan task `pa49-trial-policy-write-plan-gpt-20261203-01` used Codex / GPT
+  `gpt-6.1-sol` / high; exit `0`, 91/91 JSONL events valid, exactly one
+  `turn.completed`, zero error/failed events and a nonempty final message.
+  It created only
+  `docs/gateflow/pa49-operations-trial-policy-write-plan.md`, 60,075 bytes /
+  SHA256
+  `7321d438e62787cd7fce2e99335ad873f2bb3c09c6e8ae36b3c60ed2f7609a4d`.
+  No other tracked path was changed.
+- Controller read the complete plan. It proposes one behavioral slice,
+  `Trusted ADMIN trial-policy write lifecycle`, delivering all four confirmed
+  endpoints with owner-local commands, current ADMIN authority, exact
+  replay/stale/conflict semantics, campaign serialization, atomic audit/Outbox
+  and full regression evidence.
+- Material plan discovery, not accepted yet: repository baseline already ends
+  at V021, and V006's non-null publisher plus unconditional content-immutable
+  trigger cannot represent the frozen "publisher-free draft" and
+  "replace unpublished draft" behavior. The plan therefore isolates a minimal
+  V022 schema/guard/+4-column-ACL delta and explicitly rejects fake publisher,
+  owner escalation or a security-definer workaround. Whether V022 is truly
+  necessary, minimal and safe is a primary adversarial review question; it is
+  not implementation authority.
+- Current gate / next entry point: `plan review`. Commit the cumulative plan and
+  this Control as an intermediate checkpoint, freeze that exact commit into two
+  peer-isolated detached worktrees, and dispatch fresh Reviewer A Claude Code /
+  `ds` and Reviewer B Codex / `gpt56terra` using `planreview`. Both must inspect
+  the same binding goal, plan, docs/12/14/15/17, V001-V021, code/tests and
+  measured inventories; challenge goal drift, schema necessity/minimality,
+  migration/history compatibility, role/ACL amplification, state transition
+  precedence, concurrent/replay/rollback semantics, module boundaries, slice
+  size, path/test arithmetic and validation feasibility. Each writes one unique
+  timestamped plan-review artifact before Controller reads either. No plan/
+  source edit, commit, push, PR, merge, approval, ready action, reviewer request,
+  external comment or implementation by reviewers.
 
 ## Active resume checkpoint - PA48
 
