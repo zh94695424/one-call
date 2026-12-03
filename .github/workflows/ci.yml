@@ -4,44 +4,93 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths:
-      - '.gitattributes'
-      - 'backend/**'
-      - '.github/workflows/ci.yml'
-      - 'api/openapi/**'
-      - 'protocol/**'
-      - 'security/**'
-      - 'deployment/capacity/**'
-      - 'acceptance/**'
-      - 'docs/*.md'
   pull_request:
-    paths:
-      - '.gitattributes'
-      - 'backend/**'
-      - '.github/workflows/ci.yml'
-      - 'api/openapi/**'
-      - 'protocol/**'
-      - 'security/**'
-      - 'deployment/capacity/**'
-      - 'acceptance/**'
-      - 'docs/*.md'
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
 
 permissions:
   contents: read
 
-concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
-  java-runtime:
+  classify:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      full_required: ${{ steps.assess.outputs.full_required }}
+      runtime_tree: ${{ steps.assess.outputs.runtime_tree }}
+      tested_sha: ${{ steps.assess.outputs.tested_sha }}
+      reason: ${{ steps.assess.outputs.reason }}
+      origin_run: ${{ steps.assess.outputs.origin_run }}
+      origin_attempt: ${{ steps.assess.outputs.origin_attempt }}
+      origin_artifact: ${{ steps.assess.outputs.origin_artifact }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - name: classify full validation evidence
+        id: assess
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B .github/scripts/ci_validation.py classify
+
+  fast-java:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: backend
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21.0.13+9.0.LTS'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: assert toolchains and jdk pin
+        run: |
+          grep -Fx '21.0.13+9' .java-version
+          grep -Fx 'SEMANTIC_VERSION="21.0.13+9"' "${JAVA_HOME}/release"
+          grep -Fx 'IMPLEMENTOR="Eclipse Adoptium"' "${JAVA_HOME}/release"
+          ./mvnw -B -ntp -v | grep -F 'Apache Maven 3.9.9'
+          ./mvnw -B -ntp -v | grep -F 'Java version: 21.0.13'
+          java -version 2>&1 | grep -F '21.0.13'
+      - name: test CI validation helper offline
+        working-directory: .
+        run: python3 -B -m unittest discover -s .github/scripts -p 'test_ci_validation.py'
+      - name: require fresh unit workspace
+        run: |
+          test ! -e target
+          echo "CI_UNIT_STARTED_NS=$(date +%s%N)" >> "$GITHUB_ENV"
+      - name: unit and module checks
+        run: ./mvnw -B -ntp test
+      - name: assert exact unit reports
+        working-directory: .
+        run: python3 -B .github/scripts/ci_validation.py unit-reports
+
+  full-runtime:
+    needs: [classify]
+    if: ${{ !cancelled() && (needs.classify.result != 'success' || needs.classify.outputs.full_required != 'false') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    concurrency:
+      group: ci-full-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -3847,11 +3896,45 @@ jobs:
           print("Only packager branch: " + jarmode + "; commons-logging parsed; tuple order group:artifact:type:version:classifier:scope")
           PYCODE
 
-  contract-regressions:
+      - name: attest completed full validation
+        working-directory: .
+        run: python3 -B .github/scripts/ci_validation.py attest
+      - name: upload current-attempt full evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: pa48-full-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pa48-full-evidence/evidence.json
+          if-no-files-found: error
+          retention-days: 30
+
+  full-evidence:
+    needs: [classify, fast-java, fast-contracts, full-runtime]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - name: resolve exact full evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: python3 -B .github/scripts/ci_validation.py resolve
+
+  fast-contracts:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22.23.4'

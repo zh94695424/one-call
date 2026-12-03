@@ -4,7 +4,7 @@
 >
 > Design source: `docs/12-technology-stack-and-system-architecture.md`
 >
-> Branch: `codex/pa47-jar-smoke-contract-alignment`
+> Branch: `codex/pa48-ci-validation-layering`
 >
 > Dispatch protocol: `sub-agents` via one-shot runner processes
 >
@@ -31,6 +31,729 @@
 > four valid JSONL events, exactly one `turn.completed`, zero `error` /
 > `turn.failed` events, empty stderr, and final message `ROUTE_OK`. It is
 > runtime-ready as Reviewer B's current primary.
+
+## Active resume checkpoint - PA48
+
+### PA48 CI validation layering - goal confirmation accepted
+
+- Merge intake verified on 2026-12-02: PR #60 is `MERGED` with merge commit
+  `39f8fdf9fcf29cfcb73c9faa2a4f025fd3b5dee9`; its parents are prior `main`
+  `aa293d68d84cc45a78fb8fd4abe7db7e31a89c49` and closeout head
+  `af5edbab928de926ae0d1112a3c408ebde69cf95`. Fetched `origin/main` resolves
+  the exact merge commit.
+- New managed worktree:
+  `C:\Users\Administrator\.codex\worktrees\pa48-ci-validation-layering\codex-call`;
+  branch `codex/pa48-ci-validation-layering`; clean and based exactly on the
+  merged `main`. The old PA47 worktree and private files remain preserved.
+  Nothing was copied from `.codex` or `.pa8-*`.
+- Work unit type: bounded GitHub Actions validation-policy refactor. The user
+  confirmed the goal and boundary on 2026-12-02.
+- Binding goal: split the current monolithic validation feedback into explicit
+  fast and full layers. Fast validation must run affected static, contract and
+  unit checks for ordinary iteration. Full validation must continue to cover
+  the complete Maven/Testcontainers PostgreSQL suite, executable-JAR smoke,
+  dependency firewall and existing inventory/security assertions, and remain
+  bound to the final runtime-sensitive candidate.
+- Binding success signals:
+  - ordinary small changes receive a fast hosted result without waiting for
+    the approximately one-hour full runtime suite;
+  - runtime, test, migration, dependency, packaging or CI-behavior changes
+    cannot bypass full validation;
+  - a documentation-only follow-up head after already-green full evidence does
+    not automatically repeat the complete runtime suite when the
+    runtime-relevant tree is unchanged;
+  - full evidence is tied to an exact candidate or runtime-relevant tree and
+    is never fabricated by a broad skip;
+  - fast and full jobs are separately observable and actionable;
+  - all existing test counts, Testcontainers coverage, JAR smokes and dependency
+    firewall checks remain intact.
+- Binding non-goals: no product Java, migration, OpenAPI, security behavior or
+  test-expectation weakening; no CI-platform migration, self-hosted runner,
+  merge queue, external cache service or broad test-suite redesign; no removal
+  of full validation from the final runtime-sensitive Gateflow candidate; no
+  merge, approval, mark-ready action, reviewer request or external comment
+  without separate user authorization.
+- Direct evidence: `.github/workflows/ci.yml` currently places
+  `./mvnw -B -ntp -Pcontainer-smoke verify`, container-result assertions, both
+  JAR smokes and the dependency firewall serially in one `java-runtime` job
+  with a 90-minute timeout. That job took 1 hour 1 minute 19 seconds on PA47's
+  reviewed head and 58 minutes 37 seconds again on a documentation-only
+  closeout head. `contract-regressions` took only 26-34 seconds. The
+  architecture test strategy distinguishes unit/module checks from
+  Testcontainers migration/integration checks and its section 14.2 defines
+  separate CI/CD gates.
+- Repository state: `main` currently has no branch-protection rule and no
+  repository ruleset, so there is no existing required-check-name constraint
+  to preserve. This fact does not authorize weakening Gateflow's exact
+  candidate full-validation requirement.
+- Blocking open questions: none. The accepted goal resolves the user-visible
+  fast/full semantics; concrete triggers, change classification, job
+  dependency graph, evidence reuse and test commands remain plan decisions
+  constrained by the success signals and non-goals above.
+- Route: `plan` uses GPT through the one-shot `sub-agents` runner;
+  implementation/fix uses GPT `gpt-6.1-sol` / high; independent Reviewer A uses
+  Claude Code `ds`; independent Reviewer B uses `gpt56terra`. The two reviewers
+  must inspect the same frozen input and submit their own artifacts before the
+  Controller reads either conclusion.
+- Plan task `pa48-ci-validation-layering-plan-gpt-20261202-01` completed with
+  exit `0`, 58 valid JSONL events, exactly one `turn.completed`, zero
+  `turn.failed`/error events and a nonempty final message. It created only
+  `docs/gateflow/pa48-ci-validation-layering-plan.md`, 48,034 bytes / 335
+  lines / SHA256
+  `9782cdbde09a518ac8473cbb8a67d7cc89af62b6a8b5714b1f170d430088ac3e`.
+  The Agent's WSL stderr contains repeated Windows gitdir-pointer resolution
+  diagnostics, but the runner exited successfully, produced a valid transcript
+  and artifact, and the Controller verifies the tracked write scope directly.
+  This warning is an execution-environment limitation, not a plan result or an
+  accepted pass.
+- Controller intake reads the complete plan. It proposes two behavioral slices:
+  S1 adds independently observable fast Java/contract checks while the complete
+  runtime suite remains unconditional; S2 adds a narrow evidence-only
+  documentation allowlist, exact immutable runtime-tree projection and
+  fail-closed provenance resolution that skips only a redundant full rerun.
+  Current gates/review documentation is not blanket-excluded: consumed plans
+  and A4 closeout remain full-sensitive. The plan keeps all six original
+  runtime step bodies, current 145/1,304 unit plus 54/826 integration
+  inventories, JAR smokes and dependency firewall, and names a bounded
+  API/artifact evidence path rather than a broad cache.
+- This intake is not plan acceptance. The current checkpoint for plan review
+  freezes the goal-confirmation Control plus the plan; plan-slice feasibility,
+  job/condition correctness, evidence-reuse security, concurrency cost,
+  fail-closed behavior, goal alignment and over-design remain questions for
+  independent adversarial review.
+- Current gate / next entry point: `plan review`. Commit the plan and this
+  Control as an intermediate checkpoint, then freeze that exact commit into two
+  peer-isolated review workspaces. Reviewer A uses Claude Code `ds`; Reviewer B
+  uses `gpt56terra`. Both must use the `planreview` skill against identical
+  inputs, write one unique `docs/reviews/plan-review-YYYYMMDD-HHMMSS.md`
+  artifact each, and submit before the Controller reads either conclusion.
+  Neither may modify workflow, source, scripts, tests, POM, API, migrations,
+  README, the plan, Control or the peer's output; no commit, push, PR, merge,
+  approval, ready action, reviewer request or external comment.
+- Plan-review checkpoint
+  `86ffcc6f5b071c5f3ff5172f58ddcbb651ef63cb` was frozen into two detached
+  worktrees. Reviewer A / Claude Code / DeepSeek completed with exit `0`, valid
+  JSON `subtype=success`, `is_error=false`, a nonempty result and empty stderr.
+  Its artifact is `docs/reviews/plan-review-20261202-142032.md`, 25,658 bytes /
+  SHA256
+  `4f197cc21d6aa01bebc93090066c5592c961c07c1afd0a91454869c0f55ced2e`;
+  conclusion `fail`. Its runtime reported 11 permission-denied probe entries
+  and therefore could not independently resolve the worktree's Windows gitdir
+  or execute some shell/read-only probes. The Controller independently verifies
+  the findings below against current code, Git refs and the LF-normalized plan;
+  the denial is retained as an evidence limitation, not hidden or treated as a
+  pass.
+- Reviewer B / `gpt56terra` completed with exit `0`, 54 valid JSONL events,
+  exactly one `turn.completed`, zero `turn.failed`/error events and a nonempty
+  final message. stderr contains only repeated Windows gitdir-pointer
+  diagnostics. Its artifact is
+  `docs/reviews/plan-review-20261202-142450.md`, 13,460 bytes / SHA256
+  `7f610f4161ec98fdfc4c7fc5154c7f0b2f37e2f09f209c3b3f7bc47d83f50bb8`;
+  conclusion `fail`. Both reviewers submitted before the Controller read
+  either conclusion.
+- Finding adjudications:
+
+| Finding | Decision | Required bounded correction |
+| --- | --- | --- |
+| `PA48-PLAN-A-01` | **accepted, high** | `pull_request` events do not provide push-style `before`; the planned reuse path would always fall back to full. Derive the previous candidate from the provenance-verified full-origin artifact and require its recorded head to be an ancestor of current `pull_request.head.sha`; compare `origin_head..current_head` only for the narrow docs-only guard. Do not read `event.before`. |
+| `PA48-PLAN-A-02` | **accepted, high** | A historical synthetic PR merge commit is not an ancestor of the newer synthetic merge and is not reliably recoverable after the floating PR merge ref moves. Compare the current synthetic-merge runtime identity to the provenance-verified successful full artifact's attested digest, after checking exact base, ancestor head, job/run/artifact identity and workflow-inclusive projection. Do not require re-materializing the historical merge. |
+| `PA48-PLAN-A-03` / `PA48-PLAN-B-02` | **accepted, medium** | Per-SHA non-cancelling workflow concurrency creates no bound and can let obsolete 90-minute full candidates consume runner slots, delaying fast jobs. Preserve independently schedulable fast jobs but apply cancellation/bounding to full candidates by PR/ref, such as job-level `full-runtime` concurrency with `cancel-in-progress: true`; completed origin artifacts remain usable and incomplete/cancelled candidates are never evidence. |
+| `PA48-PLAN-B-01` | **accepted, high** | Scenario B claims both fast jobs finish before full, while the graph intentionally makes full depend only on `classify`. Remove the unsupported completion-order assertion and define acceptance as independent, separately observable fast results plus complete full evidence; do not add a fast-to-full dependency that lets a fast failure or queue preserve or delay the wrong gate. |
+| `PA48-PLAN-A-04` | **accepted, low** | Escape both allowlist dots (`\.md`) so the exact regular-file patterns cannot admit non-`.md` paths; add rejection fixtures for `.tmd`, `-final-closeoutXmd` and malformed paths. |
+
+- Both reviews independently confirm the direction to retain one complete
+  `full-runtime` job, all six original step bodies, JAR ownership, 145/1,304
+  unit plus 54/826 integration coverage, the smokes/firewall, the fail-closed
+  resolver, read-only permissions, narrow current document allowlist and
+  two-slice sequencing. Their open questions about the 20-run lookup bound,
+  runner-image/environment identity, fork artifact access and branch
+  protection either retain safe full fallback or remain classified residuals
+  with CI/Controller/repository-owner destinations.
+- Plan decision: `fail`; fixes are required before plan review can pass. Current
+  gate / next entry point: `plan fix`. Dispatch one fresh GPT task to amend only
+  the cumulative plan and create
+  `docs/gateflow/pa48-ci-validation-layering-plan-fix-1.md`. It must close all
+  five accepted findings above, preserve the confirmed goal/non-goals and the
+  two behavioral slices, and stop before re-review. It may not edit workflow,
+  source, scripts, tests, POM, API, migrations, README, Control, reviews or peer
+  artifacts; no commit, push, PR, merge, approval, ready action, reviewer
+  request or external comment.
+- Plan-fix task `pa48-ci-validation-layering-plan-fix1-gpt-20261202-01`
+  completed with exit `0`, 61 valid JSONL events, exactly one
+  `turn.completed`, zero `turn.failed`/error events and a nonempty final
+  message. stderr contains Windows gitdir diagnostics and one recovered
+  `apply_patch` context mismatch; the subsequent patch succeeded, the JSONL
+  stream records no failed turn, and the Controller verifies the final files.
+- Cumulative plan is now 57,450 bytes / 348 lines / SHA256
+  `a6ca2ac42be2b32ea8644c5590a3ba5395594733d578e3335a3636397ad71758`.
+  New correction artifact
+  `docs/gateflow/pa48-ci-validation-layering-plan-fix-1.md` is 9,783 bytes /
+  56 lines / SHA256
+  `4c68928b7847e0e1e7f590d728b209257d469b6c406b82f00b8a908da182333d`.
+  Only these two repository paths changed.
+- The amended plan addresses all accepted findings: reuse now derives
+  `origin_head` from a verified full-origin attestation instead of
+  `pull_request.before`; the current synthetic-merge runtime digest is compared
+  to the authenticated origin digest without re-materializing the historical
+  merge; full candidates use a PR/ref-scoped job concurrency group with
+  cancellation while fast jobs remain independent; the V4 Scenario B
+  finish-order claim is removed; and both allowlist suffix dots are escaped
+  with negative fixtures.
+- Re-review remains required. Current gate / next entry point: `plan re-review`.
+  Commit the amended plan, fix-1 artifact and this Control as an intermediate
+  checkpoint, then freeze that exact commit into two fresh peer-isolated
+  worktrees. Fresh Reviewer A uses Claude Code `ds`; fresh Reviewer B uses
+  `gpt56terra`. Both must use `planreview`, inspect the same amended checkpoint,
+  verify closure of `PA48-PLAN-A-01`..`A-04` and `PA48-PLAN-B-01` plus
+  `B-02`, write one unique timestamped review artifact each, and submit before
+  the Controller reads either conclusion. They may not modify the plan,
+  workflow, source, scripts, tests, POM, API, migrations, README, Control,
+  fix artifact or peer output; no commit, push, PR, merge, approval, ready
+  action, reviewer request or external comment.
+- Plan re-review checkpoint
+  `981aa353aff88661906194f70cc2d9b689a6448f` was frozen into two new detached
+  worktrees. Fresh Reviewer A / Claude Code / DeepSeek completed with exit `0`,
+  valid JSON `subtype=success`, `is_error=false`, a nonempty result and empty
+  stderr. Its artifact is
+  `docs/reviews/plan-review-20261202-145316.md`, 20,033 bytes / SHA256
+  `11a8985633c742e32ce52fe7eeab03ce9d81063afe6df65e638ea14ea97b3221`;
+  conclusion `pass-with-risks`. It reported eight permission-denied read-only
+  probes and therefore could not independently use Git/PyYAML/Python in its
+  harness; the Controller and Reviewer B separately verify the executable plan
+  contracts, and the limitation remains disclosed.
+- Fresh Reviewer B / `gpt56terra` completed with exit `0`, 57 valid JSONL
+  events, exactly one `turn.completed`, zero `turn.failed`/error events and a
+  nonempty final message. Its artifact is
+  `docs/reviews/plan-review-20261202-145724.md`, 8,690 bytes / SHA256
+  `7a61d65ac7da8c3fa302ea31655c7a2c0c09d9f3cd0c263ae17700b1060c96fd`;
+  conclusion `pass-with-risks`. Both reviewers submitted before the Controller
+  read either conclusion and reported no new material finding.
+- Finding final status: `PA48-PLAN-A-01`, `PA48-PLAN-A-02`,
+  `PA48-PLAN-A-03` / `PA48-PLAN-B-02`, `PA48-PLAN-B-01` and
+  `PA48-PLAN-A-04` are all `已修复` and independently closed. The amended plan
+  uses verified origin-head ancestry rather than `pull_request.before`, avoids
+  historical synthetic-merge re-materialization, bounds only full candidates
+  with PR/ref job concurrency, removes the unsupported fast-before-full
+  assertion, and escapes both allowlist suffix dots with negative fixtures.
+- Minor review observations are resolved as follows. Mutable Control line
+  citations in plan section 2 are `deferred-with-owner`: Controller, destination
+  later Control/plan citation maintenance; they do not affect any executable
+  contract. The fingerprint wording for plain-scalar steps is
+  `rejected-with-reason`: before/after equality on the same decoded `run`
+  string remains a valid byte-preservation proof, and all six absolute hashes
+  remain a V1 implementation check.
+- Plan decision: **accepted**. All accepted plan findings are closed,
+  re-reviewed and residual risks have owners/destinations. The accepted plan
+  retains two behavior-based slices: S1 adds independent fast Java/contract
+  feedback with unconditional complete full validation and bounded full
+  concurrency; S2 adds narrow verified evidence reuse for eligible
+  documentation-only descendants. No implementation has begun.
+- Current gate / next entry point: `accepted plan commit`, then S1
+  implementation. Commit the two re-review artifacts and this Control as
+  `gateflow: accept plan for PA48-ci-validation-layering`; then dispatch one
+  fresh GPT `gpt-6.1-sol` / high implementation task for S1 only. The S1 task
+  may change only `.github/workflows/ci.yml`,
+  `.github/scripts/ci_validation.py`,
+  `.github/scripts/test_ci_validation.py`,
+  `docs/operations/ci-validation-layering.md` and a new S1 implementation
+  artifact; it must preserve every full runtime step/inventory/JAR/firewall
+  contract, keep full unconditional in S1, implement the bounded full-job
+  concurrency and independent fast jobs, validate locally, and stop before code
+  review. No commit, push, PR, merge, approval, ready action, reviewer request
+  or external comment is authorized in the S1 dispatch.
+- Accepted plan commit
+  `98edf18fb87d9438ba5019e066d5f2c83a67b260`
+  (`gateflow: accept plan for PA48-ci-validation-layering`) contains exactly
+  the two final re-review artifacts and Control. It includes the amended plan
+  checkpoint `981aa353...` and fix-1 evidence in its ancestry. All plan review
+  findings are closed and no blocking open question remains.
+- Current gate / next entry point: S1 `implementation`. Dispatch task
+  `pa48-ci-validation-layering-s1-implementation-gpt-20261202-01` through
+  `codex-agent-run --provider gpt` (configured `gpt-6.1-sol`, reasoning effort
+  `high`) in the current worktree. The task must implement only PA48-S1:
+  independently observable `fast-java` and renamed `fast-contracts` jobs;
+  unconditional complete `full-runtime`; exactly the full-job PR/ref
+  concurrency bound; no S2 classifier/reuse logic yet; workflow unit-report
+  helper/tests sufficient for S1; and the operational documentation. It must
+  preserve the six existing full-step run bodies, inventory/pins/JAR/report
+  ownership/smokes/firewall and read-only permissions, validate workflow/YAML,
+  helper tests, exact scopes and whatever local fast/full commands are feasible,
+  and stop before code review. No commit, push, PR, merge, approval, ready
+  action, reviewer request or external comment is authorized in this dispatch.
+- S1 implementation attempt 1 completed with exit `0`, 38 valid JSONL events,
+  exactly one `turn.completed`, zero failed/error events and an explicit
+  `BLOCKED before implementation` result. No workflow/helper/test/document code
+  changed. Its blocker artifact is
+  `docs/gateflow/pa48-ci-validation-layering-s1-implementation-blocker-1.md`,
+  8,674 bytes / 72 lines / SHA256
+  `11c4953c6f35731bc447cd43f66e966ac1edd4c20542eeccf36b93e3dd965f7a`.
+  The blocker was environmental: WSL had no `actionlint`, and the nested
+  runner could not resolve `github.com`.
+- Controller resolved the blocker without weakening validation. GitHub's
+  official release API identified `actionlint v1.7.12`; its linux-amd64 asset
+  `actionlint_1.7.12_linux_amd64.tar.gz` (2,353,908 bytes) has SHA256
+  `8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8`,
+  exactly matching GitHub's release-asset digest. It is extracted outside the
+  repository at `C:\Temp\actionlint-1.7.12\actionlint`; WSL execution reports
+  version `1.7.12`, built with Go 1.26.1 for linux/amd64. No tool binary is
+  committed or copied into the worktree.
+- S1 blocker classification: `fixed in current slice` by temporary trusted
+  tooling provisioning. Current gate / next entry point: S1 `implementation`,
+  fresh one-shot re-dispatch `pa48-ci-validation-layering-s1-implementation-gpt-20261202-02`
+  from the same accepted plan and unchanged branch. The prompt must correct the
+  earlier count wording to exactly three S1 jobs (`fast-java`,
+  `fast-contracts`, `full-runtime`; no `classify`/`full-evidence` until S2) and
+  require the verified actionlint path above. All other S1 scope, validations,
+  stop conditions and no-commit/no-external-mutation controls remain binding.
+- S1 implementation attempt 2 completed with exit `0`, 86 valid JSONL events,
+  exactly one `turn.completed`, zero failed/error events and a nonempty final
+  message. It changed exactly five paths: workflow, helper, helper tests,
+  operational document and S1 implementation artifact. Initial restricted-runner
+  Maven/A2/A5 attempts were correctly reported as environment-blocked rather
+  than passed.
+- Implementation checkpoint
+  `49a5982c922e612e8da331877912282501a0e08c`
+  (`gateflow: checkpoint PA48 S1 implementation for review`) contains exactly
+  those five paths. The workflow parses as exactly `fast-java`,
+  `fast-contracts` and `full-runtime`; there are no S2 jobs or reuse logic.
+  Full is unconditional and owns the original build/JAR/reports/smokes/firewall
+  bodies; only full has PR/ref job concurrency. Fast jobs are independent.
+- Controller revalidation resolved the restricted-runner diagnostics without
+  changing code or tests. In direct WSL with `/opt/jdk21`, Maven `clean` exited
+  0, then exact `./mvnw -B -ntp test` exited 0 in 06:16 with 1,304 tests and
+  zero failures/errors/skips. `unit-reports` then exited 0 with
+  `145 classes / 1304 methods; failures=0 errors=0 skipped=0`. Durable log:
+  `/tmp/pa48-controller-maven-test.log`, 462,159 bytes / SHA256
+  `a9b2523f01650ec39507720b03a4473a6c3ceb0dfea8a814f135a8feb8d69f5a`.
+- All eight fast-contract commands from the actual amended workflow ran in
+  original order in clean LF-only checkpoint worktree
+  `/tmp/pa48-s1-lf-parent.LqJaBp/repo` and exited 0: Node pin, `npm ci`, A1 s3,
+  A2 s3, A3 s3, A4 s2, A5 s1 and A5 s2. A2 reports all A0 drift counts zero;
+  both A5 stages report deterministic true, zero failures and
+  `runtime_evidence=NOT_RUN`. Durable result:
+  `/tmp/pa48-s1/contracts-results.json`, 3,197 bytes / SHA256
+  `7b4b9fd9f2258fa2c8c031c5746e06bbe54c6eea0728c60e5d729607f871da79`.
+- Independent Controller checks also pass: 40 helper tests, actionlint `1.7.12`
+  on the actual workflow with exit 0/empty output, all six full body
+  fingerprints unchanged, CRLF integrity, exact five-path implementation scope
+  and protected hashes. Hosted fast visibility, full 145/1,304 + 54/826,
+  Testcontainers, JAR smokes and firewall remain mandatory later and are not
+  claimed green.
+- Evidence-sync task
+  `pa48-ci-validation-layering-s1-evidence-sync-gpt-20261202-01` updated only
+  `docs/gateflow/pa48-ci-validation-layering-s1-implementation.md`; it now
+  records the authoritative Controller results while retaining the restricted
+  runner failures as superseded diagnostics. The updated artifact is 24,405
+  bytes / SHA256
+  `6a41c57db8577aad55a221ec080ba463bc130c258fef2a6d0880443198e3a837`.
+- S1 implementation decision: accepted for independent code review. Current
+  gate / next entry point: `code review`. Commit this evidence-sync artifact and
+  Control as an intermediate review checkpoint, then freeze the exact commit
+  into two fresh peer-isolated worktrees. Reviewer A uses Claude Code `ds`;
+  Reviewer B uses `gpt56terra`; both must use `deepreview` on the complete
+  checkpoint/base diff and current code, report material findings, and submit
+  before the Controller reads either conclusion. They may not edit
+  implementation/workflow/tests/docs/Control or peer output; no commit, push,
+  PR, merge, approval, ready action, reviewer request or external comment.
+- S1 review checkpoint
+  `1695e56f545f589af4340a3df38b603960b9992c`
+  (`gateflow: checkpoint PA48 S1 implementation evidence`) contains the
+  implementation checkpoint plus this synchronized evidence and Control.
+- Current gate / next entry point: S1 `code review`. Commit this checkpoint
+  record as a controller-only bookkeeping commit, then freeze the resulting
+  exact commit into two fresh peer-isolated worktrees at base
+  `39f8fdf9fcf29cfcb73c9faa2a4f025fd3b5dee9`. Reviewer A uses Claude Code
+  `ds`; Reviewer B uses `gpt56terra`; both use the `deepreview` skill in Current
+  Changes Mode, inspect the complete PA48 branch diff plus current key code and
+  the S1 plan/contracts, and submit one unique timestamped
+  `docs/reviews/code-review-YYYYMMDD-HHMMSS.md` each before the Controller
+  reads either conclusion. Review scope must prioritize workflow trigger/job/
+  concurrency semantics, helper parsing/freshness/security, S1/S2 boundary,
+  full-step preservation, fast-contract execution, tests and residual risks.
+  Reviewers may not modify code/workflow/tests/docs/Control or peer output; no
+  commit, push, PR, merge, approval, ready action, reviewer request or external
+  comment.
+- S1 code-review checkpoint
+  `66f2e6842d72aa003ca0646a78a4a76ad71ef188` was frozen into two detached
+  worktrees at base `39f8fdf9...`. Reviewer A / Claude Code / DeepSeek completed
+  with exit `0`, valid JSON `subtype=success`, `is_error=false` and a nonempty
+  result; its artifact is `docs/reviews/code-review-20261202-155544.md`,
+  12,478 bytes / SHA256
+  `8b842bae4666e20758d8c68a0158d0bc843762be2edfa1caee0b6e7a958b626c`;
+  conclusion `pass-with-risks`. Its harness reported 33 permission-denied
+  probes and therefore could not independently run Git/actionlint/Maven; it
+  checked current files, relevant hashes/source counts and Controller evidence.
+- Reviewer B / `gpt56terra` completed with exit `0`, 68 valid JSONL events,
+  exactly one `turn.completed`, zero failed/error events and a nonempty final
+  message. Its artifact is `docs/reviews/code-review-20261202-155229.md`, 3,762
+  bytes / SHA256
+  `3f7c1c24c8acac618145277b13a3a5bc1c8424be1850d2bb4a042234097faacb`;
+  conclusion `pass-with-risks`, no material finding. Both submitted before the
+  Controller read either conclusion.
+- `PA48-S1-CR-01` is `deferred-with-owner`: the permanent workflow tests do not
+  yet assert the exact trigger block, permissions/timeouts, six full-body
+  fingerprints and complete fast-contract command/working-directory list; V1
+  currently covers these through temporary Controller validation. This is a
+  low, non-material regression-test gap, not a current S1 behavior defect.
+  Owner: CI implementer/Controller; destination: PA48-S2 test extension while
+  that approved slice edits the workflow. S2 must add these permanent
+  assertions or explicitly retain equivalent V1 evidence.
+- S1 decision: **accepted**. Both reviews independently confirm exactly three
+  jobs, independent fast feedback, unconditional full runtime, preserved six
+  full bodies / inventories / JAR / smokes / firewall, event-SHA checkouts,
+  full-only PR/ref concurrency, safe S1/S2 boundary and locally green fast
+  evidence. No blocking open question remains.
+- Current gate / next entry point: accepted S1 slice commit, then S2
+  implementation. Stage the two S1 code-review artifacts and this Control,
+  verify membership/whitespace, create
+  `gateflow: accept PA48-ci-validation-layering S1`, then dispatch fresh GPT
+  `gpt-6.1-sol` / high for PA48-S2 only. S2 may modify the same four
+  implementation paths plus a new S2 artifact, but must preserve S1 behavior
+  and add only the approved classifier, exact runtime projection, bounded
+  provenance lookup, evidence JSON, resolver and tests. It may not commit,
+  push, create/update PR, merge, approve, mark ready, request reviewers or
+  comment externally, and must stop before S2 code review.
+- Accepted S1 slice commit
+  `e7f1f3a92448ea07d32871301c8999be4c66830b`
+  (`gateflow: accept PA48-ci-validation-layering S1`) contains exactly the two
+  code-review artifacts and Control. The implementation and synchronized
+  evidence remain in its ancestry, S1 is independently accepted, and the only
+  residual is the S2-owned permanent workflow-contract-test extension.
+- Current gate / next entry point: S2 `implementation`. Dispatch task
+  `pa48-ci-validation-layering-s2-implementation-gpt-20261202-01` through
+  `codex-agent-run --provider gpt` (`gpt-6.1-sol`, high). It must implement only
+  accepted PA48-S2: the five-job final graph; PR synchronize-only, same-repo
+  evidence classification; verified origin-head ancestry and `origin_head..`
+  docs diff with no `pull_request.before`; current synthetic-merge projection
+  versus authenticated origin digest without historical merge
+  re-materialization; bounded latest-20/45-second API/artifact provenance;
+  one current-attempt evidence JSON; fail-closed resolver; hosted B→A→C support;
+  and permanent S1 workflow-contract assertions including triggers,
+  permissions/timeouts, six full-body fingerprints and fast-contract command/
+  working-directory preservation. Preserve all S1 fast/full behavior and use
+  exactly the approved write scope plus
+  `docs/gateflow/pa48-ci-validation-layering-s2-implementation.md`; validate
+  with actionlint 1.7.12, offline tests and all feasible bounded checks, and
+  stop before S2 code review. No commit, push, PR, merge, approval, ready
+  action, reviewer request or external comment is authorized.
+- S2 implementation task completed with exit `0`, 84 valid JSONL events,
+  exactly one `turn.completed`, zero failed/error events and a nonempty final
+  message. It changed exactly five allowed paths and created implementation
+  artifact `docs/gateflow/pa48-ci-validation-layering-s2-implementation.md`
+  (17,801 bytes / SHA256
+  `72ca009adccc52789b96b5a41e4acfba39a0035cd694b4a199c40399ae0209dc`).
+- S2 checkpoint
+  `8736e5cdd757de7df4947acff49d57a8380ec1c8`
+  (`gateflow: checkpoint PA48 S2 implementation for review`) implements the
+  five-job graph, fail-closed classifier/resolver, exact runtime projection,
+  bounded API/artifact provenance, one full-attempt JSON and permanent S1
+  contract tests. Controller independently reran actionlint 1.7.12 (exit 0,
+  empty output) and 86 offline tests (all pass in 1.467s).
+- S2 implementation decision: accepted for independent code review, with
+  hosted API/artifact/scheduling and full runtime still explicitly unrun.
+  Current gate / next entry point: `code review`. Commit this Control as a
+  review checkpoint, then freeze the result into fresh peer-isolated worktrees.
+  Reviewer A uses Claude Code `ds`; Reviewer B uses `gpt56terra`; both use
+  `deepreview` against base `39f8fdf9...`, submit one timestamped artifact
+  before the Controller reads either, and do not modify repository code/docs.
+- S2 code-review checkpoint `6fdbb9a5...` was reviewed independently. A
+  (`ds`) artifact `docs/reviews/code-review-20261202-163539.md`, 19,112 bytes /
+  SHA256
+  `d2caf8f83d281122636877f5ed1b30ba626e333dca2295f2f2cdf4245438ab71`,
+  conclusion `pass-with-risks`; B (`gpt56terra`) artifact
+  `docs/reviews/code-review-20261202-163652.md`, 4,930 bytes / SHA256
+  `06006b0e388859b359d50de0861eea34e1ac186d5c2cfdae8db7f344fec9aa0e`,
+  conclusion `pass-with-risks`. Both exited successfully, submitted before peer
+  intake, and found no source-level false-green/security defect.
+- Adjudication: A's `GITHUB_REPOSITORY_ID` concern is
+  `rejected-with-reason`; it is a documented GitHub Actions default environment
+  variable. The missing-negative-test concern remains low and does not alter
+  behavior. Hosted REST/artifact envelope assumptions and B→A→C scheduling are
+  `deferred-with-owner` to Controller V4; fast-java/full non-run step freeze is
+  `deferred-with-owner` CI test-hardening. No fix is required before S2
+  acceptance. S2 decision: **accepted** at the code-review checkpoint.
+- Current gate / next entry point: accepted S2 slice commit, then aggregate
+  deepreview. Stage the two S2 review artifacts and this Control and create
+  `gateflow: accept PA48-ci-validation-layering S2`; then freeze the resulting
+  commit for fresh aggregate deepreview A/B. No merge, approval, ready action,
+  reviewer request or external comment is authorized.
+- Aggregate-review checkpoint `5646a031e30ef7f148fb68bb8c187e9c7ad8dfe8`
+  was reviewed by fresh A/B worktrees. A (`ds`) artifact
+  `docs/reviews/pa48-ci-validation-layering-aggregate-deepreview-a-20261203-045442.md`,
+  17,001 bytes / SHA256
+  `1fcc2ce99df32d98b42339db98ea255c58f1f2a145d8d0d50d0f626d24221d3a`,
+  conclusion `pass-with-risks`; B (`gpt56terra`) artifact
+  `docs/reviews/code-review-20261203-045651.md`, 5,392 bytes / SHA256
+  `900092d1aa8632f116af94fd3836975df5775fccbf9d52b98db84b01b196421d`,
+  conclusion `pass-with-risks`. Both submitted before Controller intake.
+- Aggregate decision: **accepted**. No false-green, provenance bypass,
+  coverage weakening or source-level defect was found. A's workflow-runs list
+  metadata concern is fail-closed: missing/odd list metadata forces a full run,
+  never reuse. It is `deferred-with-owner` to Controller's authorized hosted
+  B→A→C intake; archive-root and conflicted-merge behavior are likewise
+  fail-closed hosted residuals. No fix is required before draft-PR review.
+- Current gate / next entry point: accepted aggregate deepreview commit, then
+  `ready-to-open-draft-PR` -> push -> create draft PR. Stage the two aggregate
+  artifacts and this Control and create
+  `gateflow: accept deepreview for PA48-ci-validation-layering`; then push the
+  branch and create a Draft PR against `main` with honest S1/S2 scope, local
+  validation, hosted evidence still pending and no production-readiness claim.
+  No merge, approval, mark-ready action, reviewer request or external comment.
+- Ready/push gate completed. Global base is
+  `39f8fdf9fcf29cfcb73c9faa2a4f025fd3b5dee9`; accepted deepreview checkpoint is
+  `c02b62f4372eed31f95883ffef961eeda7fa15c3`. Branch
+  `codex/pa48-ci-validation-layering` was pushed and Draft PR #61 created:
+  `https://github.com/zh94695424/one-call/pull/61`, title
+  `[PA48] Layer fast validation and verified full-evidence reuse`. The body
+  records local fast/actionlint/offline evidence, review history, hosted limits
+  and no production-readiness/hosted-green claim.
+- Current gate / next entry point: PR review. Commit this Controller record and
+  freeze the resulting exact PR head into two fresh peer-isolated worktrees.
+  Reviewer A uses Claude Code `ds`; Reviewer B uses `gpt56terra`; both use
+  `deepreview` PR/current-range mode against `main`, inspect the complete PR
+  diff and current hosted check state, and submit one unique timestamped review
+  artifact before the Controller reads either. They may not modify repository
+  code/docs or peer output; no merge, approval, ready action, reviewer request,
+  external comment or branch deletion.
+- PR-review head `b6470df90516310e2da9925963c200d260306e71` was frozen for
+  independent A/B review. A (`ds`) artifact
+  `docs/reviews/pr-61-review-20261203-052130.md`, 21,927 bytes / SHA256
+  `46df90a8824a08b92b47c5e82575ebb6ddad05fd46323b7dbc135b2cdf5aa304`,
+  conclusion `pass-with-risks`; B (`gpt56terra`) artifact
+  `docs/reviews/pr-61-review-20261203-052319.md`, 4,244 bytes / SHA256
+  `08e61524a32c538ee51e0d9078de56972f73aa5a660c6e79bf6a7e6964d52e76`,
+  conclusion `pass-with-risks`. Both exited successfully and submitted before
+  Controller intake.
+- Review decision: no source-level material finding or false-green path.
+  Runs-list metadata shape, real artifact-ZIP root and conflicted-merge
+  behavior are `deferred-with-owner` to hosted B→A→C/Controller evidence; all
+  currently fail closed. No fix is required for acceptance. The hosted run on
+  `b6470df9...` showed `classify`, `fast-java`, `fast-contracts` green while
+  `full-runtime` was in progress; no green claim was made before completion.
+- Current gate / next entry point: accepted PR review commit, then push and
+  exact-head hosted completion, `draft-PR-pass` and final closeout. Stage the
+  two PR review artifacts and this Control, create
+  `gateflow: accept PR review for PA48-ci-validation-layering`, push, verify
+  local/remote/PR head equality, and observe the resulting exact-head
+  `classify`, both fast jobs, full-runtime and full-evidence outcomes. Do not
+  represent a pending or partially green run as passing. No merge, approval,
+  mark-ready action, reviewer request, external comment or branch deletion.
+- Hosted run `46974187743` on final head `050c771e...` completed
+  `classify` (10s), `fast-java` (1m16s), `fast-contracts` (34s) and
+  `full-runtime` (1h09m57s) successfully, including attest/upload. The
+  `full-evidence` resolver then failed with generic `ValidationError`; an
+  identical rerun failed again, so the gate is not green.
+- Direct failure isolation: local reproduction with the real artifact and API
+  successfully resolved `FULL EXECUTED`, so provenance/download is sound.
+  The hosted `NEEDS_JSON` shows that GitHub omitted the three empty
+  `origin_run`/`origin_attempt`/`origin_artifact` output keys, while `resolve`
+  incorrectly required exact key equality with the full output set and failed
+  before using them. This is a deterministic integration defect, not a hosted
+  data mismatch.
+- Finding `PA48-PR-FIX-1` is **accepted, high**: normalize omitted optional
+  origin outputs to empty strings for executed-full paths, reject unexpected
+  output keys/types, require nonempty origin IDs only for reuse, and add a test
+  using a realistic `toJSON(needs)` payload with absent empty job outputs.
+- Current gate / next entry point: PR `fix`. Dispatch a fresh GPT fix on only
+  `.github/scripts/ci_validation.py`,
+  `.github/scripts/test_ci_validation.py` and a new
+  `docs/gateflow/pa48-ci-validation-pr-fix-1.md`; run the full offline suite,
+  actionlint, exact scope/whitespace checks, and stop before PR re-review. No
+  workflow/full-runtime body change is expected. No merge, approval,
+  mark-ready action, reviewer request or external comment is authorized.
+- PR fix task `pa48-ci-validation-layering-pr-fix1-gpt-20261203-01` completed
+  with exit `0` and corrected `PA48-PR-FIX-1` in only
+  `.github/scripts/ci_validation.py`, `.github/scripts/test_ci_validation.py`
+  and `docs/gateflow/pa48-ci-validation-pr-fix-1.md`. Missing empty origin
+  outputs are normalized; unknown/mistyped keys still fail; reuse still
+  requires nonempty strict IDs. The realistic omitted-output regression failed
+  22 cases against the old resolver and all 91 tests now pass. actionlint
+  remains clean and all protected hashes are unchanged.
+- Current gate / next entry point: PR `re-review`. Commit this Control plus the
+  three fix paths, push, and freeze the exact new head into two fresh isolated
+  worktrees. Fresh A/B use `deepreview` PR mode, verify all earlier findings and
+  the new hosted-omission fix, and submit before Controller intake. The resulting
+  exact-head run must complete all five jobs, including `full-evidence`
+  `FULL EXECUTED`, before `draft-PR-pass`. No merge, approval, mark-ready action,
+  reviewer request or external comment.
+- Fix/re-review checkpoint `c876cf2b5b9fb18d3bc5b09a761e27e98cc4c234` was
+  reviewed by fresh A/B worktrees. A (`ds`) artifact
+  `docs/reviews/pr-61-rereview-a-20261203-064902.md`, 14,391 bytes / SHA256
+  `50b42ec24b782a59af2a64488c4e105124db8cda47224bd8d9737e1d02ef8564`,
+  conclusion `pass-with-risks`; B (`gpt56terra`) artifact
+  `docs/reviews/pr-61-review-20261203-065008.md`, 3,488 bytes / SHA256
+  `eb7e0427a1eb4d1dde8ee6b781e45bf970a50e978e2dea4482b6535d9cf35112`,
+  conclusion `pass-with-risks`. Both confirm the omitted-empty-output defect is
+  fixed, executed/reuse states remain strict and no new material finding is
+  present. Carried hosted metadata/artifact and merge-fallback risks remain
+  fail-closed Controller gates.
+- Finding `PA48-PR-FIX-1` is `已修复`. Current gate / next entry point:
+  accepted PR re-review commit, then final push and exact-head all-five-job
+  hosted completion. Stage the two re-review artifacts and this Control,
+  create `gateflow: accept PR re-review for PA48-ci-validation-layering`, push,
+  verify local/remote/PR head equality, and wait for `classify`, both fast jobs,
+  `full-runtime` and `full-evidence` (`FULL EXECUTED`) to succeed. No merge,
+  approval, ready action, reviewer request or external comment.
+- Final reviewed-content push completed at
+  `57ce991a44b7d1f904f19e5cbe2007e39bbe96ab`; local, `origin` branch and PR
+  #61 head were verified equal. PR #61 remains OPEN/Draft. The accepted
+  re-review artifacts are
+  `docs/reviews/pr-61-rereview-a-20261203-064902.md` and
+  `docs/reviews/pr-61-review-20261203-065008.md`.
+- Hosted final-head run `46989176179` attempt 1 on that exact head completed
+  `classify` (12s), `fast-java` (1m36s) and `fast-contracts` (33s) successfully.
+  `full-runtime` job `143851251630` was cancelled at the configured 90-minute
+  timeout while still in `build, module checks, container smoke`; its later
+  assertions, JAR smokes, dependency firewall, attestation and upload were
+  therefore skipped. `full-evidence` failed because no current-attempt full
+  artifact existed. This was a runner-duration cancellation, not a test
+  assertion failure, and no hosted-green claim was made.
+- The failed jobs were rerun without changing the candidate, tests or workflow,
+  producing run attempt 2. `classify`, `fast-java` and `fast-contracts`
+  succeeded again. `full-runtime` job `143900093303` ran from
+  `2026-12-03T00:23:44Z` to `2026-12-03T01:54:01Z` and was likewise cancelled
+  at the 90-minute limit during `build, module checks, container smoke`; the
+  logs end with `##[error]The operation was canceled.` Its remaining assertion,
+  JAR-smoke, firewall, attestation and upload steps were skipped. The run has
+  zero artifacts. `full-evidence` job `143943262626` failed closed as designed:
+  `NEEDS_JSON` reported `full-runtime.result=cancelled`, the resolver returned
+  `resolve: verification failed (ValidationError); full recovery required`,
+  and no green evidence was inferred.
+- These are two independent hosted cancellations at the same hard timeout,
+  while both fast layers and classification stayed green. The full suite had
+  previously completed successfully in run `46974187743` on the prior head;
+  that older success is not being extrapolated to the current helper fix.
+  The complete suite must still prove the exact final candidate, including
+  attest/upload and `FULL EXECUTED`.
+- A third unmodified failed-job rerun produced run attempt 3. `full-runtime`
+  job `143944154320` ran from `2026-12-03T01:56:01Z` to
+  `2026-12-03T03:26:16Z`; the core step ran from `01:56:15Z` to `03:26:14Z`
+  and ended with `cancelled` plus `##[error]The operation was canceled.` at the
+  same 90-minute hard limit. All post-test assertion, JAR-smoke, firewall,
+  attestation and upload steps were skipped. `full-evidence` job
+  `143984380780` failed closed in 18 seconds because no current-attempt
+  artifact existed. The run has zero artifacts.
+- Three original reruns now have the same externally observable failure mode:
+  the full suite is still actively progressing through PostgreSQL 16
+  Testcontainers tests when GitHub cancels the job at 90 minutes, while
+  classification and both fast layers succeed. The evidence does not establish
+  a product or test assertion defect, and it cannot establish hosted green.
+  Repeating the unchanged 90-minute configuration has no remaining evidence
+  value.
+- On 2026-12-03 the user explicitly confirmed the bounded recovery scope:
+  raise only `full-runtime`'s timeout from 90 to 120 minutes and keep every
+  test, assertion, JAR smoke, dependency firewall, attestation, artifact,
+  fail-closed resolver and all other job timeouts unchanged. This scope
+  authorization resolves the timeout blocker but is not a hosted-green claim.
+- Timeout-fix task
+  `pa48-ci-validation-timeout-fix1-gpt-20261203-01` used Codex / GPT
+  `gpt-6.1-sol` / high. Runner exit `0`; 35/35 JSONL events were valid, with
+  exactly one `turn.completed`, zero error/failed events and a nonempty final
+  message. stderr contains only the known Windows gitdir-pointer diagnostics.
+  Authored scope is exactly:
+  `.github/workflows/ci.yml` (one `full-runtime` line 90 -> 120),
+  `.github/scripts/test_ci_validation.py` (only its exact expected value),
+  `docs/operations/ci-validation-layering.md` (only its timeout cell), and new
+  `docs/gateflow/pa48-ci-validation-timeout-fix-1.md`.
+- Controller independently reran the complete offline helper suite: 91 tests
+  in 1.734s, exit `0`. actionlint 1.7.12 at
+  `/mnt/c/Temp/actionlint-1.7.12/actionlint` accepted the workflow with exit
+  `0`. `git diff --check` passed. Exactly three existing lines changed by
+  one insertion/one deletion each; all full commands, assertions, smokes,
+  firewall, attest/upload, resolver bytes, permissions, events, concurrency and
+  other timeouts remain unchanged. Private `.codex` and the Controller file
+  are excluded from author scope.
+- Current gate / next entry point: fresh independent A/B PR `re-review`.
+  Commit this exact timeout-fix candidate as an intermediate checkpoint, then
+  freeze that commit into two peer-isolated detached worktrees. A uses Claude
+  Code / DeepSeek `ds`; B uses Codex / `gpt56terra`. Both must use `deepreview`
+  on the same frozen PR range and fix diff, independently verify that only the
+  timeout and its exact projections changed, run the 91-test/actionlint checks
+  where available, and write one unique timestamped artifact before the
+  Controller reads either conclusion. They must not read peer output, edit
+  product/test/workflow/docs/Control, commit, push, mutate the PR, merge,
+  approve, mark ready, request reviewers or send external comments.
+- Intermediate checkpoint
+  `6aeb1b4e9d69e816e51e1e8cbd2d9ef3611a2e06` contains the exact five intended
+  paths. It was frozen into two separate detached worktrees under `C:\Temp`;
+  both started at the same commit, had no peer output, and were not read until
+  both runners had submitted.
+- Reviewer A task `pa48-timeout-rereview-a-ds-20261203-01` used Claude Code /
+  DeepSeek `ds`; outer exit `0`, valid JSON with `subtype=success`,
+  `is_error=false`, `stop_reason=end_turn`, 118 turns and empty stderr. Its
+  artifact `docs/reviews/pr-61-timeout-rereview-a-20261203-123634.md` is
+  14,874 bytes / 241 lines / SHA256
+  `06e49fc2b583e93b04ad192636fe971176cb57d2ba8966e400b3460661835ed3`;
+  conclusion `pass-with-risks`, no material finding. The artifact records
+  permission denials for independent git/test/actionlint execution and does
+  not claim those checks passed.
+- Reviewer B task `pa48-timeout-rereview-b-gpt56terra-20261203-01` used Codex /
+  `gpt56terra`; exit `0`, 56/56 JSONL events valid, exactly one
+  `turn.completed`, zero error/failed events, nonempty final message, and only
+  the known Windows gitdir diagnostics in stderr. Its artifact
+  `docs/reviews/pr-61-timeout-rereview-b-20261203-124329.md` is 6,576 bytes /
+  58 lines / SHA256
+  `4be98e9419f7401860764d8d26e2793168c84a95c3c5f83ea508985a77b352fb`;
+  conclusion `pass-with-risks`, no material finding. B independently passed
+  all 91 tests in 1.570s, actionlint 1.7.12 and `git diff --check`.
+- Controller independently passed the same 91-test suite, actionlint 1.7.12 and
+  whitespace check after author completion. Both reviewers confirm only
+  `full-runtime` moved from 90 to 120, its exact test/docs projections agree,
+  all other timeouts remain 5/25/25/5, and no command, assertion, inventory,
+  smoke, firewall, attest/upload, resolver, permission, event or concurrency
+  behavior changed. The A/S3 informational EOL-wording observation has no
+  behavioral effect and needs no fix.
+- Decision: PR timeout re-review is accepted. Current gate / next entry point:
+  accepted PR re-review commit, then final push and a fresh exact-head hosted
+  run. Stage exactly the Control, timeout-fix artifact and two new review
+  artifacts on top of checkpoint `6aeb1b4e...`; create
+  `gateflow: accept PR re-review for PA48 timeout recovery`, push it, verify
+  local/remote/PR head equality, and require `classify`, both fast jobs,
+  `full-runtime` including all post-test steps and upload, then
+  `full-evidence=FULL EXECUTED`. The 120-minute sufficiency remains unproven
+  until that run completes. No merge, approval, ready action, reviewer request,
+  external comment or issue mutation.
+- Timeout-recovery acceptance commit
+  `55e56a554a16b883669ae1fb14f2643328c54a8a` was pushed. Local branch,
+  remote branch and `refs/pull/61/head` all resolved to that exact head.
+  Hosted run
+  [47037869954](https://github.com/zh94695424/one-call/actions/runs/47037869954)
+  succeeded on it: `classify`, `fast-java`, `fast-contracts`, the complete
+  `full-runtime` job `144018617659`, and `full-evidence` job `144040787226`.
+  All full post-test assertions, both JAR smokes, dependency firewall,
+  attestation and upload succeeded. Current inventories remained 145/1,304
+  unit and 54/826 integration.
+- Hosted artifact `pa48-full-evidence-47037869954-1` is the sole run artifact;
+  its 660-byte `evidence.json` has SHA256
+  `10adb59238add77df0aed06b986249dddd2d2bf04e3dabaf35f20207724a172a`
+  and records run/attempt/job/artifact, exact base/head/tested SHA, immutable
+  runtime tree and workflow blob. The resolver log explicitly says
+  `FULL EXECUTED`.
+- Decision: exact-head all-five-job hosted validation passes with current full
+  evidence. `draft-PR-pass` is accepted. PR #61 remains OPEN/Draft,
+  `MERGEABLE`, with all five checks SUCCESS and merge state `CLEAN`.
+- Final closeout summary:
+  `docs/gateflow/pa48-ci-validation-layering-final-closeout.md`. It records the
+  delivered fast/full layers, 91-test helper suite, actionlint 1.7.12,
+  independent A/B timeout-fix re-review, exact hosted jobs/artifact,
+  `FULL EXECUTED`, finding closure, residual owners/destinations and issue
+  status. The real hosted artifact also closes the earlier artifact-ZIP-shape
+  validation gap for this path. Reuse (`FULL REUSED`), missing runs-list
+  metadata and conflicted-merge fallback remain fail-closed CI/Controller
+  residuals; the 120-minute bound and absent branch protection remain
+  CI/repository-owner operations risks. The PR body predates final test/hosted
+  evidence and is conservatively stale; it was not externally edited.
+- PA48 is completed at `final closeout pass`. No merge, approval, ready action,
+  reviewer request, external comment, issue mutation or branch deletion was
+  performed. The closeout artifact and this Control record are delivered in a
+  controller-only commit; its new head must be revalidated by the workflow
+  instead of extrapolating the prior run's green result.
+- Post-merge next entry: after the user merges PR #61, fetch `origin/main`,
+  verify its merge commit, create a fresh managed worktree and `codex/` branch
+  from that commit, preserve old worktrees/private files, reread this Control
+  and applicable design sources, then start a new Phaseflow goal confirmation
+  for the next bounded work unit. No PA49 scope is defined or authorized by
+  PA48, and the next unit must not start from this unmerged branch.
 
 ## Active resume checkpoint - PA47
 
