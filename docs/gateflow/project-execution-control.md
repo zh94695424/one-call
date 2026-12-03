@@ -208,13 +208,23 @@
   to entitlement owner only; `entitlement_metering_role` cannot append. The
   plan must keep V022 unchanged and append both audit and Outbox under
   `operations_iam_role` on the same connection/transaction, then restore roles.
-- Current gate / next entry point: bounded `plan fix 2`. Dispatch fresh GPT to
-  update only the cumulative plan and add
-  `docs/gateflow/pa49-operations-trial-policy-write-plan-fix-2.md`, close
-  `PA49-RR-A-01`, `A-02`, `B-01`, run structural/hash/arithmetic checks and stop
-  for fresh A/B final plan re-review. No source/migration/config/OpenAPI/README/
-  Control edit, implementation, commit, push, PR, merge, approval, ready action,
-  reviewer request, external comment or issue mutation by the author.
+- Plan-fix-2 task `pa49-trial-policy-write-plan-fix2-gpt-20261203-01` exited
+  `0`; 63/63 JSONL events valid, one `turn.completed`, zero errors. It changed
+  only cumulative plan and new plan-fix-2 artifact. Final cumulative plan is
+  100,992 bytes / SHA256
+  `d2428d0dcc87c515455c32bfb8ac09662fe4f83560e6e88adeb73ae5ee743bc4`;
+  fix-2 artifact is 11,955 bytes / SHA256
+  `00fdfff3b6293acd8878d969207f13deee7e2449e1416f3fd4627fd63c7b491c`.
+  Both appends now use already-authorized `operations_iam_role`; Postgres
+  all-resolved migration assertions and docs prefix-hash/current-overlay
+  reconciliation are explicit.
+- Current gate / next entry point: fresh final A/B `plan re-review`. Commit the
+  revised plan/fix-2/Control and freeze the exact commit into two fresh isolated
+  worktrees. Verify `PA49-RR-A-01`, `A-02`, `B-01` are fixed, all prior closures
+  remain, Outbox role handoff is executable/atomic, no V022 privilege was added,
+  and no new regression exists. Both reviewers submit one artifact before
+  Controller intake. No source edit, implementation, commit, push, PR, merge,
+  approval, ready action, reviewer request or external comment.
 
 ## Active resume checkpoint - PA48
 
