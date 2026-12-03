@@ -169,12 +169,25 @@
     accept/reject vectors before implementation.
   - `PA49-PR-B-03` high: persisted audit before/after snapshot schemas,
     canonicalization and public read-back redaction are underspecified.
-- Current gate / next entry point: blocked at `goal confirmation extension`.
-  Copy and commit the two review artifacts and this Control, then ask the user
-  to confirm or reject the narrowly bounded V022 scope. If confirmed, dispatch
-  a GPT plan fix to close all eight accepted findings and return for fresh A/B
-  plan re-review. Until then no plan/source/migration edit, implementation,
-  push, PR, merge, approval, ready action, reviewer request or external comment.
+- On 2026-12-03 the user explicitly confirmed the bounded V022 extension:
+  preserve V001-V021 bytes; add only the publisher conditional-nullability/
+  named check/guard replacement and four draft-content column UPDATE grants to
+  the existing entitlement role; no owner escalation, grant option, new role,
+  table-wide mutation or SECURITY DEFINER. Application rollback retains V022;
+  no automatic down migration is promised. This confirmation resolves
+  `PA49-PR-A-02`; the technical V022 necessity/minimality findings remain
+  subject to re-review.
+- Current gate / next entry point: plan `fix`. Dispatch one fresh GPT
+  `gpt-6.1-sol` / high author to update only the cumulative PA49 plan and add
+  one `docs/gateflow/pa49-operations-trial-policy-write-plan-fix-1.md`.
+  Close all remaining accepted findings `PA49-PR-A-01`, `A-03`, `A-04`, `A-05`,
+  `PA49-PR-B-01`, `B-02`, `B-03` and record `A-02` as superseded by explicit
+  user confirmation. Preserve the confirmed four-write goal, V022 boundary,
+  one behavioral slice plus independent schema/ACL evidence milestone and all
+  prior non-goals. Run only structural/static checks and stop before fresh A/B
+  plan re-review. No source/test/migration/config/OpenAPI/README/Control edit,
+  commit, push, PR, merge, approval, ready action, reviewer request or external
+  comment by the author.
 
 ## Active resume checkpoint - PA48
 
