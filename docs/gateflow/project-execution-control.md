@@ -281,13 +281,25 @@
   contract, binder-first command flow, current authority transaction and frozen
   `OperationsCatalogDraftWebTests`; it changes no OpenAPI, schema, role,
   transaction or acceptance rule. Exact vectors will be enforced and reviewed.
-- Current gate / next entry point: fresh implementation continuation
-  `pa49-trial-policy-write-implementation2-gpt-20261203-01`. Preserve the first
-  task's blocker artifacts as evidence but replace them as the cumulative
-  implementation/M1 reports after code exists. Follow the accepted plan plus
-  `PA49-IMPL-DECISION-01`, implement M1/M2, run all required validation and stop
-  before code review. No commit, push, PR, merge, approval, ready action,
-  reviewer request, external comment or issue mutation.
+- Implementation continuation task
+  `pa49-trial-policy-write-implementation2-gpt-20261203-01` correctly stopped on
+  `PA49-IMPL-BLOCK-02` before source changes:
+  `backend/src/test/java/com/onecall/archtests/architecture/ModuleBoundaryTests.java`
+  pins entitlement's three dependencies, while the accepted five named-interface
+  edges require exact count 5. The path was outside the original allowlist.
+- Controller authorizes `ModuleBoundaryTests.java` solely to change that exact
+  dependency-count assertion from 3 to 5 and, if required by existing test
+  structure, name the two accepted dependencies. Keep equality exact; do not
+  weaken it to containment/inequality or alter unrelated module edges/tests.
+- Current gate / next entry point: fresh implementation continuation 2
+  `pa49-trial-policy-write-implementation3-gpt-20261203-01`. Follow accepted
+  plan/fixes plus `PA49-IMPL-DECISION-01` and the ModuleBoundary authorization,
+  implement M1/M2, and stop before code review. The author should attempt
+  available WSL validation; if executable Java/Docker remains unavailable, it
+  may implement with careful static checks but must record the blocker, with
+  Controller committing to run the required Maven/PostgreSQL/JAR suites on the
+  Windows-native environment. No commit, push, PR, merge, approval, ready
+  action, reviewer request, external comment or issue mutation.
 
 ## Active resume checkpoint - PA48
 
