@@ -32,6 +32,83 @@
 > `turn.failed` events, empty stderr, and final message `ROUTE_OK`. It is
 > runtime-ready as Reviewer B's current primary.
 
+## Active resume checkpoint - PA49
+
+### PA49 merge intake and proposed goal confirmation
+
+- Merge intake verified on 2026-12-03: PR #61 is `MERGED` at
+  `2026-12-03T06:55:25Z` with merge commit
+  `7b4caa5a61570f7dd959010ecf863c4c2fcf7b90`. The merge commit parents are
+  prior `main` `39f8fdf9fcf29cfcb73c9faa2a4f025fd3b5dee9` and closeout head
+  `ea3a3e163c8bb3d1120459aad91f662fb32e873c`. Fetched `origin/main` resolves
+  the exact merge commit.
+- New managed worktree:
+  `C:\Users\Administrator\.codex\worktrees\pa49-next-work-unit\codex-call`;
+  branch `codex/pa49-next-work-unit`; clean and based exactly on merged `main`.
+  The PA48 worktree and its private `.codex` remain preserved. Nothing was
+  copied from `.codex` or other private helpers.
+- Candidate work unit: `PA49-operations-trial-policy-write-foundation`.
+  Type: employee-facing state-changing API feature.
+- Proposed binding goal: implement the four already-frozen operations
+  trial-policy write surfaces that complement the existing read endpoint:
+  `POST /api/v1/operations/trial-policies` /
+  `createOperationsTrialPolicyDraft`; `PUT
+  /api/v1/operations/trial-policies/{policyVersionId}/draft` /
+  `replaceOperationsTrialPolicyDraft`; `POST
+  /api/v1/operations/trial-policies/{policyVersionId}/publications` /
+  `publishOperationsTrialPolicy`; and `POST
+  /api/v1/operations/trial-policies/{policyVersionId}/disables` /
+  `disableOperationsTrialPolicy`.
+- Motivation and direct evidence:
+  `docs/15-production-openapi-surface-spec.md` defines these four exact
+  operations and their state-conditional semantics. PA44 delivered only
+  `GET /api/v1/operations/trial-policies`; repository search finds the read
+  controller/service and the V006 trial-policy table/guard, but no application
+  write controller or mutation service. Operators can currently inspect
+  policies but cannot create, edit, publish or disable them through the
+  production API.
+- Proposed success signals:
+  - only trusted employee session plus current ACTIVE `ADMIN` authority can
+    mutate policy state; OPS and stale/inactive identities fail closed;
+  - draft create uses the frozen natural identity and canonical projection:
+    first create is 201, identical replay is 200, changed content is
+    `TRIAL_POLICY_DRAFT_CONFLICT`; `enabled=false`, `publishedAt=null` and no
+    publisher are forced;
+  - replace is limited to never-published drafts with exact
+    `expectedRevision`; stale state is `TRIAL_POLICY_DRAFT_STALE_VIEW`, and
+    campaign/version/frozen publication facts remain immutable;
+  - publish atomically disables any prior enabled policy and publishes exactly
+    one candidate, using the trusted authenticated employee as publisher,
+    expected-enabled-id and expected-revision conflict checks;
+  - disable is idempotent for an already disabled version, rejects stale
+    revisions with the frozen code, and never rewrites existing trial grants;
+  - every successful mutation records the specified redacted audit facts and
+    required Outbox facts in the same owner transaction with exact replay
+    semantics;
+  - exact OpenAPI responses/problem codes, existing PA44 list behavior,
+    V001-V020, entitlement issuance, usage reservation and catalog/order/
+    sharing/IVR behavior remain unchanged;
+  - unit, web, architecture, PostgreSQL 16 concurrency/immutability/ACL,
+    packaged-JAR, fast and full hosted gates provide evidence.
+- Proposed non-goals: no customer/IVR/public-share operation, catalog draft/
+  publication change, payment callback, outbound-call task, front-end page,
+  new trial-policy business policy or default, renewal/refund/tax/installment
+  behavior, generic workflow/idempotency system, retention value, cloud
+  credential, production deployment or live acceptance. No V021/schema/grant/
+  role change is assumed; the plan may reuse V006/V020 only if direct owner,
+  audit and Outbox capabilities prove sufficient without privilege widening.
+- Route remains GPT for planning/fixes, GPT `gpt-6.1-sol` / high for
+  implementation, Claude Code `ds` for Reviewer A and `gpt56terra` for
+  Reviewer B. A/B review inputs will remain isolated and neither conclusion
+  will be read before both submit.
+- Blocking open questions: none for the proposed goal boundary. Exact
+  transaction ordering, audit/Outbox action identities, replay fingerprints,
+  allowed modules/files and implementation slices remain plan decisions and
+  must stay within this goal.
+- Current gate / next entry point: `goal confirmation`, awaiting the user's
+  confirmation of the proposed PA49 goal, success signals and non-goals. No
+  plan or implementation has begun.
+
 ## Active resume checkpoint - PA48
 
 ### PA48 CI validation layering - goal confirmation accepted
