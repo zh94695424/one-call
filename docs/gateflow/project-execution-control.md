@@ -264,15 +264,30 @@
   preserving the V001-V018 18-item frozen set while latest inventories advance.
 - Plan decision: accepted. Accepted plan commit
   `b53b674dcb72d673174e33b945125bb40620246e` contains both final review
-  artifacts and Control. Current gate / next entry point: PA49-S1/M1
-  implementation. Dispatch fresh Codex / GPT `gpt-6.1-sol` / high. Author
-  evidence custody is assigned to
-  `docs/gateflow/pa49-operations-trial-policy-write-implementation.md` and
-  `docs/gateflow/pa49-m1-schema-acl-evidence.md` in addition to the exact plan
-  allowlist. The author must implement M1 and M2 in the one owned slice, run
-  the plan's focused and full PostgreSQL/JAR/firewall/CI validations, and stop
-  before independent code review. No commit, push, PR, merge, approval, ready
-  action, reviewer request, external comment or issue mutation.
+  artifacts and Control. First implementation task
+  `pa49-trial-policy-write-implementation-gpt-20261203-01` stopped before source
+  changes on valid blocker `PA49-IMPL-BLOCK-01`: the plan's phrase
+  `403-before-body` conflicts with its binder-first flow and the frozen sibling
+  test. It wrote only the assigned implementation and M1 evidence artifacts.
+- Controller adjudication `PA49-IMPL-DECISION-01`: preserve the existing
+  Operations sibling observable precedence and transactional authority design:
+  exact-route 404 and authentication 401 precede body parsing; structurally
+  invalid/unknown body is 422 before current employee-role lookup; after
+  structural validation, a valid but non-ACTIVE/non-ADMIN employee is 403;
+  resource/target not-found is 404 only after authority; state/replay/conflict
+  checks then use frozen 409 semantics. A valid ACTIVE OPS request with `{}`
+  therefore returns 422, while the same employee with a valid body returns 403.
+  This is a clarification constrained by the existing `VerifiedEmployeeSession`
+  contract, binder-first command flow, current authority transaction and frozen
+  `OperationsCatalogDraftWebTests`; it changes no OpenAPI, schema, role,
+  transaction or acceptance rule. Exact vectors will be enforced and reviewed.
+- Current gate / next entry point: fresh implementation continuation
+  `pa49-trial-policy-write-implementation2-gpt-20261203-01`. Preserve the first
+  task's blocker artifacts as evidence but replace them as the cumulative
+  implementation/M1 reports after code exists. Follow the accepted plan plus
+  `PA49-IMPL-DECISION-01`, implement M1/M2, run all required validation and stop
+  before code review. No commit, push, PR, merge, approval, ready action,
+  reviewer request, external comment or issue mutation.
 
 ## Active resume checkpoint - PA48
 
