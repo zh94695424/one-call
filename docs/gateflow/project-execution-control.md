@@ -218,13 +218,34 @@
   Both appends now use already-authorized `operations_iam_role`; Postgres
   all-resolved migration assertions and docs prefix-hash/current-overlay
   reconciliation are explicit.
-- Current gate / next entry point: fresh final A/B `plan re-review`. Commit the
-  revised plan/fix-2/Control and freeze the exact commit into two fresh isolated
-  worktrees. Verify `PA49-RR-A-01`, `A-02`, `B-01` are fixed, all prior closures
-  remain, Outbox role handoff is executable/atomic, no V022 privilege was added,
-  and no new regression exists. Both reviewers submit one artifact before
-  Controller intake. No source edit, implementation, commit, push, PR, merge,
-  approval, ready action, reviewer request or external comment.
+- Final plan re-review checkpoint `c2e676d0b6680e1f0f079723a49eff83351af315`
+  was reviewed independently. A (`ds`) artifact
+  `docs/reviews/plan-review-20261203-183054.md`, 18,330 bytes / SHA256
+  `d476a7fe06429aac73e7109fc458fd2895425060dcea488178d183608cd3f314`,
+  conclusion `fail`; B (`gpt56terra`) artifact
+  `docs/reviews/plan-review-20261203-183158.md`, 5,931 bytes / SHA256
+  `44e7c7666232b905360a790bee760a63f5ead50c2bec879c6a354242066fbc51`,
+  conclusion `pass-with-risks`, no material finding. Both submitted before
+  Controller intake.
+- `PA49-RR-A-01` and `PA49-RR-B-01` are closed. B independently confirms the
+  IAM audit/Outbox handoff is correct and V022 remains unchanged. A found one
+  remaining high issue, `PA49-RR2-A-01`, accepted after source verification:
+  docs14/docs15 whole-file digest oracles exist in multiple tests beyond
+  EvidenceRole (`CustomerSubjectActivationBoundaryTests`,
+  `CustomerSubjectClaimBoundaryTests`, `OperationsActivationReadBoundaryTests`,
+  `OperationsLifecycleBoundaryTests`, `OperationsActivationReadsIT`,
+  `OperationsIvrSessionReadsIT`, `OperationsIvrSessionReadBoundaryTests`).
+  Plan fix-2 assigns prefix handling too narrowly and would make the full Java
+  gate red after overlays. All such oracles must retain historical raw/LF
+  constants, compare them to bytes before the unique PA49 marker, independently
+  pin the overlay suffix, and reject missing/duplicate markers or prefix/suffix
+  tamper.
+- Current gate / next entry point: bounded `plan fix 3`. Dispatch fresh GPT to
+  update only cumulative plan and add `plan-fix-3.md`, close RR2-A-01, run
+  hash/arithmetic/scope checks and stop for a fresh targeted A/B plan re-review.
+  No source/migration/config/OpenAPI/README/Control edit, implementation,
+  commit, push, PR, merge, approval, ready action, reviewer request, external
+  comment or issue mutation by author.
 
 ## Active resume checkpoint - PA48
 
