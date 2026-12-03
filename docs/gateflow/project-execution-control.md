@@ -248,11 +248,30 @@
   `25551c205001645da1345ed1eeb2e1630f44f01be470065f1bad299db019cb18`).
   It expands prefix/suffix digest handling to eight Java owners, both IVR
   verifier paths and five semantic readers.
-- Current gate / next entry point: targeted final A/B `plan re-review` of the
-  exact plan+fix-3 checkpoint. Verify RR2-A-01 closure, no docs-oracle
-  omissions, corrected ledger ownership, and regression of all prior closures.
-  Each reviewer writes one artifact before Controller intake. No implementation
-  or external mutation.
+- Targeted final plan re-review checkpoint
+  `1347af4e2b02afbd80b4f7afef3e206553258364` produced two
+  `pass-with-risks` verdicts and no material finding. A artifact
+  `docs/reviews/plan-review-20261203-185446.md`, 16,853 bytes / SHA256
+  `76fc9e5749f4033791a7c14c96695ef92f0ec58b9f700340475950ac03fe0973`;
+  B artifact `docs/reviews/plan-review-20261203-185713.md`, SHA256
+  `d9c374f9393b9078b30d3b88586cbe70dc8bfb3d3f389b9f47d96005630b5fa0`.
+  Both independently confirm the eight docs14/docs15 oracle owners, prefix and
+  suffix protocol, corrected ledger and all prior closures. `PA49-RR2-A-01` is
+  `已修复`.
+- Bounded implementation note `PA49-IMPL-NOTE-01` accepted: in
+  `OperationsIvrSessionReadsIT` and `OperationsIvrSessionReadBoundaryTests`,
+  historical migration filtering must exclude V022 together with V019-V021,
+  preserving the V001-V018 18-item frozen set while latest inventories advance.
+- Plan decision: accepted. Current gate / next entry point: accepted plan
+  commit, then the single PA49-S1/M1 implementation. Commit both final review
+  artifacts and this Control as
+  `gateflow: accept plan for PA49-operations-trial-policy-write-foundation`,
+  then dispatch fresh Codex / GPT `gpt-6.1-sol` / high in this worktree. The
+  implementation must follow the exact cumulative plan/fixes, bounded V022,
+  independent M1 schema/ACL evidence milestone before M2 behavior, exact path
+  allowlist and implementation note, and stop before code review. No commit,
+  push, PR, merge, approval, ready action, reviewer request or external comment
+  by the implementation author.
 
 ## Active resume checkpoint - PA48
 
