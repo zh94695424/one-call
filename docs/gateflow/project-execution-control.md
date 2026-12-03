@@ -594,6 +594,85 @@
   verify local/remote/PR head equality, and wait for `classify`, both fast jobs,
   `full-runtime` and `full-evidence` (`FULL EXECUTED`) to succeed. No merge,
   approval, ready action, reviewer request or external comment.
+- Final reviewed-content push completed at
+  `57ce991a44b7d1f904f19e5cbe2007e39bbe96ab`; local, `origin` branch and PR
+  #61 head were verified equal. PR #61 remains OPEN/Draft. The accepted
+  re-review artifacts are
+  `docs/reviews/pr-61-rereview-a-20261203-064902.md` and
+  `docs/reviews/pr-61-review-20261203-065008.md`.
+- Hosted final-head run `46989176179` attempt 1 on that exact head completed
+  `classify` (12s), `fast-java` (1m36s) and `fast-contracts` (33s) successfully.
+  `full-runtime` job `143851251630` was cancelled at the configured 90-minute
+  timeout while still in `build, module checks, container smoke`; its later
+  assertions, JAR smokes, dependency firewall, attestation and upload were
+  therefore skipped. `full-evidence` failed because no current-attempt full
+  artifact existed. This was a runner-duration cancellation, not a test
+  assertion failure, and no hosted-green claim was made.
+- The failed jobs were rerun without changing the candidate, tests or workflow,
+  producing run attempt 2. `classify`, `fast-java` and `fast-contracts`
+  succeeded again. `full-runtime` job `143900093303` ran from
+  `2026-12-03T00:23:44Z` to `2026-12-03T01:54:01Z` and was likewise cancelled
+  at the 90-minute limit during `build, module checks, container smoke`; the
+  logs end with `##[error]The operation was canceled.` Its remaining assertion,
+  JAR-smoke, firewall, attestation and upload steps were skipped. The run has
+  zero artifacts. `full-evidence` job `143943262626` failed closed as designed:
+  `NEEDS_JSON` reported `full-runtime.result=cancelled`, the resolver returned
+  `resolve: verification failed (ValidationError); full recovery required`,
+  and no green evidence was inferred.
+- These are two independent hosted cancellations at the same hard timeout,
+  while both fast layers and classification stayed green. The full suite had
+  previously completed successfully in run `46974187743` on the prior head;
+  that older success is not being extrapolated to the current helper fix.
+  The complete suite must still prove the exact final candidate, including
+  attest/upload and `FULL EXECUTED`.
+- A third unmodified failed-job rerun produced run attempt 3. `full-runtime`
+  job `143944154320` ran from `2026-12-03T01:56:01Z` to
+  `2026-12-03T03:26:16Z`; the core step ran from `01:56:15Z` to `03:26:14Z`
+  and ended with `cancelled` plus `##[error]The operation was canceled.` at the
+  same 90-minute hard limit. All post-test assertion, JAR-smoke, firewall,
+  attestation and upload steps were skipped. `full-evidence` job
+  `143984380780` failed closed in 18 seconds because no current-attempt
+  artifact existed. The run has zero artifacts.
+- Three original reruns now have the same externally observable failure mode:
+  the full suite is still actively progressing through PostgreSQL 16
+  Testcontainers tests when GitHub cancels the job at 90 minutes, while
+  classification and both fast layers succeed. The evidence does not establish
+  a product or test assertion defect, and it cannot establish hosted green.
+  Repeating the unchanged 90-minute configuration has no remaining evidence
+  value.
+- On 2026-12-03 the user explicitly confirmed the bounded recovery scope:
+  raise only `full-runtime`'s timeout from 90 to 120 minutes and keep every
+  test, assertion, JAR smoke, dependency firewall, attestation, artifact,
+  fail-closed resolver and all other job timeouts unchanged. This scope
+  authorization resolves the timeout blocker but is not a hosted-green claim.
+- Timeout-fix task
+  `pa48-ci-validation-timeout-fix1-gpt-20261203-01` used Codex / GPT
+  `gpt-6.1-sol` / high. Runner exit `0`; 35/35 JSONL events were valid, with
+  exactly one `turn.completed`, zero error/failed events and a nonempty final
+  message. stderr contains only the known Windows gitdir-pointer diagnostics.
+  Authored scope is exactly:
+  `.github/workflows/ci.yml` (one `full-runtime` line 90 -> 120),
+  `.github/scripts/test_ci_validation.py` (only its exact expected value),
+  `docs/operations/ci-validation-layering.md` (only its timeout cell), and new
+  `docs/gateflow/pa48-ci-validation-timeout-fix-1.md`.
+- Controller independently reran the complete offline helper suite: 91 tests
+  in 1.734s, exit `0`. actionlint 1.7.12 at
+  `/mnt/c/Temp/actionlint-1.7.12/actionlint` accepted the workflow with exit
+  `0`. `git diff --check` passed. Exactly three existing lines changed by
+  one insertion/one deletion each; all full commands, assertions, smokes,
+  firewall, attest/upload, resolver bytes, permissions, events, concurrency and
+  other timeouts remain unchanged. Private `.codex` and the Controller file
+  are excluded from author scope.
+- Current gate / next entry point: fresh independent A/B PR `re-review`.
+  Commit this exact timeout-fix candidate as an intermediate checkpoint, then
+  freeze that commit into two peer-isolated detached worktrees. A uses Claude
+  Code / DeepSeek `ds`; B uses Codex / `gpt56terra`. Both must use `deepreview`
+  on the same frozen PR range and fix diff, independently verify that only the
+  timeout and its exact projections changed, run the 91-test/actionlint checks
+  where available, and write one unique timestamped artifact before the
+  Controller reads either conclusion. They must not read peer output, edit
+  product/test/workflow/docs/Control, commit, push, mutate the PR, merge,
+  approve, mark ready, request reviewers or send external comments.
 
 ## Active resume checkpoint - PA47
 

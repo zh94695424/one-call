@@ -312,7 +312,7 @@ class WorkflowContractTests(OfflineTests):
                          "    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]\n\n"
                          "permissions:\n  contents: read\n")
         for name, timeout in (("classify", 5), ("fast-java", 25), ("fast-contracts", 25),
-                              ("full-runtime", 90), ("full-evidence", 5)):
+                              ("full-runtime", 120), ("full-evidence", 5)):
             self.assertIn(f"    timeout-minutes: {timeout}\n", self.jobs[name])
             self.assertIn("    runs-on: ubuntu-latest\n", self.jobs[name])
             permissions = "    permissions:\n      contents: read\n      actions: read\n"

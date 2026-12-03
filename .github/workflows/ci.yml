@@ -79,7 +79,7 @@ jobs:
     needs: [classify]
     if: ${{ !cancelled() && (needs.classify.result != 'success' || needs.classify.outputs.full_required != 'false') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     concurrency:
       group: ci-full-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
       cancel-in-progress: true

@@ -15,7 +15,7 @@ opened/reopened/ready/draft transitions, forks, changed bases and runtime edits.
 | `classify` | 5 minutes | Conservative classification, current synthetic-merge identity, read-only bounded provenance lookup. |
 | `fast-java` | 25 minutes | Exact toolchains, offline Python helper tests, Maven unit/module checks, exact same-job Surefire inventory. |
 | `fast-contracts` | 25 minutes | Existing Node pin and locked A1 toolchain, A1 s3, A2 s3, A3 s3, A4 s2, A5 s1 then A5 s2. |
-| `full-runtime` | 90 minutes | Docker, full Maven verify, complete report/security inventories, executable JAR, both JAR smokes and dependency firewall. |
+| `full-runtime` | 120 minutes | Docker, full Maven verify, complete report/security inventories, executable JAR, both JAR smokes and dependency firewall. |
 | `full-evidence` | 5 minutes | Require successful classification/fast checks and independently verify current-attempt full execution or the saved full origin. |
 
 Events are manual `workflow_dispatch` (no fast-only input), pushes to `main`,
