@@ -177,17 +177,26 @@
   no automatic down migration is promised. This confirmation resolves
   `PA49-PR-A-02`; the technical V022 necessity/minimality findings remain
   subject to re-review.
-- Current gate / next entry point: plan `fix`. Dispatch one fresh GPT
-  `gpt-6.1-sol` / high author to update only the cumulative PA49 plan and add
-  one `docs/gateflow/pa49-operations-trial-policy-write-plan-fix-1.md`.
-  Close all remaining accepted findings `PA49-PR-A-01`, `A-03`, `A-04`, `A-05`,
-  `PA49-PR-B-01`, `B-02`, `B-03` and record `A-02` as superseded by explicit
-  user confirmation. Preserve the confirmed four-write goal, V022 boundary,
-  one behavioral slice plus independent schema/ACL evidence milestone and all
-  prior non-goals. Run only structural/static checks and stop before fresh A/B
-  plan re-review. No source/test/migration/config/OpenAPI/README/Control edit,
-  commit, push, PR, merge, approval, ready action, reviewer request or external
-  comment by the author.
+- Plan-fix task `pa49-trial-policy-write-plan-fix1-gpt-20261203-01` exited `0`
+  and changed exactly the cumulative plan plus
+  `docs/gateflow/pa49-operations-trial-policy-write-plan-fix-1.md`. Its 107
+  JSONL events were valid and ended in one `turn.completed`; two provider
+  "Reconnecting..." stream errors were recovered before completion, so this is
+  recorded as an execution limitation rather than hidden. Controller verified
+  the final files and whitespace directly. The unchanged path/arithmetic audit
+  reports full plan 94,055 bytes / SHA256
+  `eafb8fe4c4c893c2b54f059ee55a367bccbe9cea2a72415e9614b37fe4e86b07`
+  and fix artifact 12,119 bytes / SHA256
+  `1bfbee8c24b130a7140f0b8eb1a9252ad3f5b9ea7278ccf0f484d86a04cf9d54`.
+- Current gate / next entry point: fresh A/B `plan re-review`. Commit the
+  amended plan, fix-1 artifact and this Control, then freeze the exact commit
+  into two new peer-isolated worktrees. Fresh A and B must independently verify
+  all eight accepted findings, the explicit V022 scope, allowlist closure,
+  role-switch sequence, draft-shape check/legacy decision, commit-ambiguity
+  algorithm, OpenAPI/docs15 resolution and exact audit contract. Both must use
+  `planreview` and submit one artifact before Controller intake. No source edit,
+  implementation, commit, push, PR, merge, approval, ready action, reviewer
+  request or external comment by reviewers.
 
 ## Active resume checkpoint - PA48
 
