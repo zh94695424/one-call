@@ -128,18 +128,53 @@
   owner escalation or a security-definer workaround. Whether V022 is truly
   necessary, minimal and safe is a primary adversarial review question; it is
   not implementation authority.
-- Current gate / next entry point: `plan review`. Commit the cumulative plan and
-  this Control as an intermediate checkpoint, freeze that exact commit into two
-  peer-isolated detached worktrees, and dispatch fresh Reviewer A Claude Code /
-  `ds` and Reviewer B Codex / `gpt56terra` using `planreview`. Both must inspect
-  the same binding goal, plan, docs/12/14/15/17, V001-V021, code/tests and
-  measured inventories; challenge goal drift, schema necessity/minimality,
-  migration/history compatibility, role/ACL amplification, state transition
-  precedence, concurrent/replay/rollback semantics, module boundaries, slice
-  size, path/test arithmetic and validation feasibility. Each writes one unique
-  timestamped plan-review artifact before Controller reads either. No plan/
-  source edit, commit, push, PR, merge, approval, ready action, reviewer request,
-  external comment or implementation by reviewers.
+- Plan-review checkpoint `03c4070c78ecddb1bd4d0bfc5034c3b86002c06c` was frozen
+  into two peer-isolated worktrees. Reviewer A (`ds`) exit `0`, valid success
+  JSON, 98 turns and empty stderr; artifact
+  `docs/reviews/plan-review-20261203-152534.md`, 22,642 bytes / SHA256
+  `ce78b08c4217e1a6588476f0b7dc4175ed3144771dbaab3c86ddc946ebf3d348`,
+  conclusion `fail`. Reviewer B (`gpt56terra`) exit `0`, 91/91 valid JSONL,
+  one `turn.completed`, zero error/failed events; artifact
+  `docs/reviews/plan-review-20261203-155400.md`, 11,840 bytes / SHA256
+  `5d12ccfae948743bdb033bb491244fdfeffefca78ba6092aa475217afe943ea5`,
+  conclusion `fail`. Both submitted before Controller intake.
+- Both reviewers confirm V022 is technically necessary and broadly minimal:
+  V006's non-null publisher and unconditional draft-content immutability make
+  an application-only implementation impossible, while fake publisher, owner
+  escalation and SECURITY DEFINER would violate frozen contracts.
+- Accepted review findings:
+  - `PA49-PR-A-01` high: exact implementation allowlist omits at least
+    `OperationsTrialPolicyReadBoundaryTests`,
+    `EvidenceRoleIvrAssociationAclBoundaryTests` and
+    `CustomerEvidenceBoundaryTests`, whose current-chain/resource/history
+    assertions inevitably change; the plan must explicitly include and
+    reconcile them while preserving historical prefixes.
+  - `PA49-PR-A-02` high: the V022 schema/grant/privilege widening conflicts
+    with the vocabulary of the confirmed PA49 non-goals and requires explicit
+    user scope re-confirmation before plan fix or implementation.
+  - `PA49-PR-A-03` medium: post-lock authority reread needs an exact role reset
+    to login, IAM authority read, then entitlement-role re-entry with witness
+    assertions.
+  - `PA49-PR-A-04` medium: INSERT-side draft shape is not DB-enforced; the plan
+    must prove legacy row shapes and add a safe named check or explicitly
+    classify and reject the pseudo-draft state.
+  - `PA49-PR-A-05` medium: accept an explicit independent schema/ACL evidence
+    milestone before behavior acceptance, without claiming a schema-only
+    production capability.
+  - `PA49-PR-B-01` high: ambiguous-commit recovery is asserted, not defined;
+    specify an operation-specific bounded reconciliation and zero-duplicate
+    audit/Outbox proof for all four writes.
+  - `PA49-PR-B-02` high: create-request `enabled` authority conflicts between
+    canonical OpenAPI and docs/15; Controller must adjudicate and lock exact
+    accept/reject vectors before implementation.
+  - `PA49-PR-B-03` high: persisted audit before/after snapshot schemas,
+    canonicalization and public read-back redaction are underspecified.
+- Current gate / next entry point: blocked at `goal confirmation extension`.
+  Copy and commit the two review artifacts and this Control, then ask the user
+  to confirm or reject the narrowly bounded V022 scope. If confirmed, dispatch
+  a GPT plan fix to close all eight accepted findings and return for fresh A/B
+  plan re-review. Until then no plan/source/migration edit, implementation,
+  push, PR, merge, approval, ready action, reviewer request or external comment.
 
 ## Active resume checkpoint - PA48
 
