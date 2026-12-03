@@ -673,6 +673,46 @@
   Controller reads either conclusion. They must not read peer output, edit
   product/test/workflow/docs/Control, commit, push, mutate the PR, merge,
   approve, mark ready, request reviewers or send external comments.
+- Intermediate checkpoint
+  `6aeb1b4e9d69e816e51e1e8cbd2d9ef3611a2e06` contains the exact five intended
+  paths. It was frozen into two separate detached worktrees under `C:\Temp`;
+  both started at the same commit, had no peer output, and were not read until
+  both runners had submitted.
+- Reviewer A task `pa48-timeout-rereview-a-ds-20261203-01` used Claude Code /
+  DeepSeek `ds`; outer exit `0`, valid JSON with `subtype=success`,
+  `is_error=false`, `stop_reason=end_turn`, 118 turns and empty stderr. Its
+  artifact `docs/reviews/pr-61-timeout-rereview-a-20261203-123634.md` is
+  14,874 bytes / 241 lines / SHA256
+  `06e49fc2b583e93b04ad192636fe971176cb57d2ba8966e400b3460661835ed3`;
+  conclusion `pass-with-risks`, no material finding. The artifact records
+  permission denials for independent git/test/actionlint execution and does
+  not claim those checks passed.
+- Reviewer B task `pa48-timeout-rereview-b-gpt56terra-20261203-01` used Codex /
+  `gpt56terra`; exit `0`, 56/56 JSONL events valid, exactly one
+  `turn.completed`, zero error/failed events, nonempty final message, and only
+  the known Windows gitdir diagnostics in stderr. Its artifact
+  `docs/reviews/pr-61-timeout-rereview-b-20261203-124329.md` is 6,576 bytes /
+  58 lines / SHA256
+  `4be98e9419f7401860764d8d26e2793168c84a95c3c5f83ea508985a77b352fb`;
+  conclusion `pass-with-risks`, no material finding. B independently passed
+  all 91 tests in 1.570s, actionlint 1.7.12 and `git diff --check`.
+- Controller independently passed the same 91-test suite, actionlint 1.7.12 and
+  whitespace check after author completion. Both reviewers confirm only
+  `full-runtime` moved from 90 to 120, its exact test/docs projections agree,
+  all other timeouts remain 5/25/25/5, and no command, assertion, inventory,
+  smoke, firewall, attest/upload, resolver, permission, event or concurrency
+  behavior changed. The A/S3 informational EOL-wording observation has no
+  behavioral effect and needs no fix.
+- Decision: PR timeout re-review is accepted. Current gate / next entry point:
+  accepted PR re-review commit, then final push and a fresh exact-head hosted
+  run. Stage exactly the Control, timeout-fix artifact and two new review
+  artifacts on top of checkpoint `6aeb1b4e...`; create
+  `gateflow: accept PR re-review for PA48 timeout recovery`, push it, verify
+  local/remote/PR head equality, and require `classify`, both fast jobs,
+  `full-runtime` including all post-test steps and upload, then
+  `full-evidence=FULL EXECUTED`. The 120-minute sufficiency remains unproven
+  until that run completes. No merge, approval, ready action, reviewer request,
+  external comment or issue mutation.
 
 ## Active resume checkpoint - PA47
 
