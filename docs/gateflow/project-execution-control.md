@@ -291,15 +291,29 @@
   dependency-count assertion from 3 to 5 and, if required by existing test
   structure, name the two accepted dependencies. Keep equality exact; do not
   weaken it to containment/inequality or alter unrelated module edges/tests.
-- Current gate / next entry point: fresh implementation continuation 2
-  `pa49-trial-policy-write-implementation3-gpt-20261203-01`. Follow accepted
-  plan/fixes plus `PA49-IMPL-DECISION-01` and the ModuleBoundary authorization,
-  implement M1/M2, and stop before code review. The author should attempt
-  available WSL validation; if executable Java/Docker remains unavailable, it
-  may implement with careful static checks but must record the blocker, with
-  Controller committing to run the required Maven/PostgreSQL/JAR suites on the
-  Windows-native environment. No commit, push, PR, merge, approval, ready
-  action, reviewer request, external comment or issue mutation.
+- Implementation continuation-2 task
+  `pa49-trial-policy-write-implementation3-gpt-20261203-01` correctly stopped
+  before source changes on `PA49-IMPL-BLOCK-03`. Runner exit `0`; 64/64 JSONL
+  valid, one `turn.completed`, zero errors. Direct source confirms
+  `OperationsTrialPolicyReadWebTests` treats canonical unauthenticated POST as
+  unsupported 404, conflicting with the accepted create route and
+  `PA49-IMPL-DECISION-01` authentication-401 precedence.
+- Controller accepts `PA49-IMPL-BLOCK-03` and authorizes only
+  `backend/src/test/java/com/onecall/archtests/OperationsTrialPolicyReadWebTests.java`
+  for exact maintenance: preserve the existing method and remove POST only from
+  the canonical unsupported-method 404 loop; add an explicit canonical
+  unauthenticated POST 401/Bearer assertion. Preserve every alias-route 404,
+  the six still-unsupported canonical methods, no-interaction checks, read/error
+  dispatch and all method identities. No production/auth behavior change.
+- Current gate / next entry point: fresh implementation continuation 3
+  `pa49-trial-policy-write-implementation4-gpt-20261204-01`. Follow accepted
+  plan/fixes, `PA49-IMPL-DECISION-01`, ModuleBoundary authorization and this
+  PA44-web-test authorization; implement M1/M2 and stop before code review.
+  Attempt available WSL validation; if Java/Docker interop remains unavailable,
+  perform static checks and record it, with Controller still responsible for
+  Windows-native Maven/PostgreSQL/JAR validation after implementation. No
+  commit, push, PR, merge, approval, ready action, reviewer request, external
+  comment or issue mutation.
 
 ## Active resume checkpoint - PA48
 

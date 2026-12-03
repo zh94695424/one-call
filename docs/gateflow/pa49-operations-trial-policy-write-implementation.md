@@ -1,4 +1,75 @@
-# PA49 Trial-Policy Write Implementation — Continuation Stopped On Exact-Path Guard
+# PA49 Trial-Policy Write Implementation — Continuation 2 Exact-Path Stop
+
+## Current Attempt — 2026-12-03
+
+- Task: `pa49-trial-policy-write-implementation3-gpt-20261203-01`; worktree: `/mnt/c/Users/Administrator/.codex/worktrees/pa49-next-work-unit/codex-call`; branch: `codex/pa49-next-work-unit`.
+- Observed input/output HEAD: `02920fc8c3ad38251377e5d5425e79490c0d02ef`. Output is an uncommitted change to only the two assigned reports, not a tested implementation SHA. Runtime: OpenAI / Codex CLI; serving model/tier not independently attested. No agent or reviewer dispatched.
+- **STOPPED before source changes on new `PA49-IMPL-BLOCK-03`: a mandatory PA44 web-route guard requires another unlisted existing test path. M1/M2 are NOT IMPLEMENTED, NOT RUNTIME-TESTED and NOT ACCEPTED.** This is the user's explicit additional-path stop condition, not a stop solely because Maven/Docker cannot run.
+- `PA49-IMPL-BLOCK-01` remains resolved by `PA49-IMPL-DECISION-01`. `PA49-IMPL-BLOCK-02` is now resolved by Controller's additional authorization for `ModuleBoundaryTests.java`; neither earlier blocker is reopened. The count/set guard remains unchanged because this new stop was reached before source editing.
+
+## PA49-IMPL-BLOCK-03 — PA44 Web Test Rejects The Authorized Create Route
+
+The unavoidable additional path is **`backend/src/test/java/com/onecall/archtests/OperationsTrialPolicyReadWebTests.java`**. It is not the separately allowlisted `architecture/OperationsTrialPolicyReadBoundaryTests.java`.
+
+| Exact evidence | Conflict |
+| --- | --- |
+| `OperationsTrialPolicyReadWebTests.java:36`, method `rejectedRoutesAndMethodsNeverAuthenticateOrResolvePolicyPorts` | Existing method must retain its identity and unrelated rejection assertions. |
+| Same file, lines42–44 | Iterates `POST, HEAD, OPTIONS, TRACE, PUT, DELETE, PATCH` against canonical `BASE`, without Authorization, and asserts404 for every case, including POST. |
+| `backend/src/test/java/com/onecall/archtests/operations/OperationsTrialPolicyReadTestProviders.java:32` | `BASE` is exactly `/api/v1/operations/trial-policies`, the accepted create route. |
+| Same provider, lines71–73 | Uses a real `OperationsBoundaryFilter` in the MockMvc chain before the customer filter; this is not a mock route oracle that the new controller can bypass. |
+| `backend/src/main/java/com/onecall/core/operations_iam/internal/web/OperationsBoundaryFilter.java:75` and line82 | After exact-route admission, authentication is called before controller dispatch/content-type/body validation. |
+| `backend/src/main/java/com/onecall/core/operations_iam/internal/security/EmployeeBearerAuthenticator.java:17` | Missing Authorization immediately produces UNAUTHENTICATED, before verifier lookup. The existing Problem writer maps it to401. |
+| Accepted plan §§2/4.2/7.5, plus Control `PA49-IMPL-DECISION-01` at line272 | POST at this exact route must be admitted and authentication401 must precede body parsing. Keeping this vector404 would violate accepted behavior. |
+| Accepted plan §7.4 path blocks and §7.5 stop rule at line467 | The web-test path is absent from every exact implementation path block; another unavoidable contract guard requires Controller adjudication. |
+| Accepted plan line512 | The required focused PA44 regression command explicitly enrolls `OperationsTrialPolicyReadWebTests`; normal full unit discovery also includes it. A validation command reference is not edit authorization. |
+
+Read-only parsing found four exact `text` path blocks and94 unique paths; Controller's ModuleBoundary authorization yields95. This additional test is in neither set. The source check independently confirmed the POST/no-Authorization/404 vector, canonical BASE, real filter enrollment and required regression enrollment. **This proves a source-level incompatibility, not an executed Java failure.** No runtime result is invented.
+
+Admitting the accepted create route necessarily changes that one existing unauthenticated POST vector to401. Keeping the old404 by changing admission/authentication precedence, detecting the read-only test graph, checking for a command provider before authentication, weakening/skipping the suite or editing the test without authorization is not an acceptable workaround. No such change was made.
+
+### Minimal Required Controller Disposition
+
+Authorize only `backend/src/test/java/com/onecall/archtests/OperationsTrialPolicyReadWebTests.java` for this narrowly scoped maintenance: preserve `rejectedRoutesAndMethodsNeverAuthenticateOrResolvePolicyPorts`, remove POST only from its canonical-BASE unsupported-method404 loop, and add an explicit unauthenticated canonical POST401 assertion (including Bearer challenge). Preserve every alias-path404 assertion (including POST aliases), the six still-unsupported canonical methods, `verifyNoInteractions(graph.policies, graph.dsl)`, all read/error-dispatch behavior and every other test method. No new test method or class is required. This would increase existing-test maintenance from62 to63 and the combined path union from95 to96, without changing the accepted production/test/method allocations, schema/interface/ACL scope or HTTP decision.
+
+This is an exact-path evidence handoff, not self-authorization, approval or a reviewer request. Only Controller can authorize that additional path. Source implementation stops here as instructed.
+
+## Current Validation And Custody
+
+Read-only Git uses `git --git-dir=/mnt/d/codex-call/.git/worktrees/codex-call30 --work-tree="$PWD" ...` from repository root. Plain `git status --short` fails on the Windows `D:/...` pointer; no metadata/configuration was repaired. Explicit status initially showed only the pre-existing untracked `.codex`. HEAD differences from accepted checkpoint `b53b674dcb72d673174e33b945125bb40620246e` are Control and the two previous cumulative reports.
+
+| Command/check actually executed in this attempt | Result |
+| --- | --- |
+| Explicit-Git `status --short`, `rev-parse HEAD`, `diff --name-only b53b674dcb72d673174e33b945125bb40620246e HEAD` | Exit0; input HEAD above, no source delta at intake. |
+| Python raw-hash inventory using explicit-Git `ls-files -z` | Exit0;2,796 tracked regular files captured before report editing at `/tmp/pa49-continuation3-baseline.json`. |
+| Read-only exact-path/source-vector/docs/source-inventory checks | Exit0; four blocks/94 paths; unlisted guard proven;359 production Java,253 test Java,24 resources,21 migrations. docs14/docs15 retain historical raw/LF pins and zero PA49 markers. |
+| `python3 -B -m unittest discover -s .github/scripts -p 'test_ci_validation.py'` | Exit0;91 tests in1.591s, OK. Unchanged offline helper tests, not PA49 behavior or M1 evidence. |
+| `./mvnw -v` in `backend`, `mvn -v` | Each exit1: WSL `UtilBindVsockAnyPort:309: socket failed 1`; Maven/Java did not start. |
+| `./mvnw -B -ntp -Dtest=OperationsTrialPolicyReadWebTests test` in `backend` | Exit1 at the same WSL launch boundary; no Java test executed, no failing assertion/runtime reproduction claimed. |
+| `docker info --format '{{.ServerVersion}}'` (two attempts) | Each exit1: permission denied connecting to `/var/run/docker.sock`; no PostgreSQL server established. |
+| `cmd.exe /d /c 'D:\tools\maven\bin\mvn.cmd -v'` | Exit1 at the same WSL interop boundary; Windows-native Maven availability remains unknown, not proven absent. |
+
+Current input raw SHA256 custody:
+
+| Input | Raw SHA256 |
+| --- | --- |
+| Control | `ef76a4cf93a13b835f963647ce5efa04b8948eea8d1758f54ea5477b13c0505b` |
+| Previous cumulative implementation report | `9ab61f991d80d13bbbb339858c6adc9012e66588b833a08e8507349bc94136ef` |
+| Previous cumulative M1 report | `6220e12abae1eed73a624e2942548e4f6dd212dee32651c32246f173dd92f990` |
+| Unmodified PA44 web guard | `fd40fd01473a2d951c0a7b043193c0e1f13be2131504018bcdc2453865458b5e` |
+
+The accepted plan/fixes/final-review hashes and all21 migration hashes in the historical sections below remain unchanged. No V022, docs overlay or suffix pin was authored. Current unit145/1304 and IT54/826 remain baseline source allocations, not fresh XML results; planned151/1360 and57/856 are not achieved results. Current Java/resource inventories were recounted above. Exact final report-only preservation and whitespace checks are recorded in the current M1 addendum.
+
+**NOT RUN / NOT DELIVERED:** all M1 fresh22/021→022, census, check/FK/default/guard/owner/grantor/+4/unchanged450/customer92/role-edge/failed-upgrade/rollback-retention database evidence; M2 implementation, focused/full Java/PostgreSQL suites, authority-wait/race/witness/fact-atomicity/revocation/commit-ack/no-resend-recovery/pool probes; fast-unit XML, JAR/web smoke, dependency/firewall, npm/OpenAPI/IVR/security/acceptance and hosted/provenance gates. No skipped/unexecuted/old result is labeled PASS. Controller's Windows-native validation commitment remains applicable after implementation; it does not authorize changing an unlisted test.
+
+## Current Stop And Ownership
+
+Stop before code review and source changes on `PA49-IMPL-BLOCK-03`. Only the two assigned reports change. Controller owns the exact-path disposition and later independent M1 disposition; Database/Security own effective ACL and real-data census; Backend/IAM own authority/recovery/fact/pool evidence; SRE/Platform own deployment readiness. All V022 limits, M1-before-M2-acceptance sequencing, same-connection role/witness handoffs, IAM audit+Outbox, state/replay/recovery, docs prefix/suffix and IVR historical exclusion obligations remain binding and unimplemented. No commit/stage/push/PR/merge/approval/ready/reviewer/external/issue action, Control/review edit or dispatch occurred. This is not completed S1/M1/M2, production readiness or live acceptance.
+
+---
+
+# Historical Attempt — implementation2 (Preserved, Superseded Status)
+
+The remaining sections preserve the preceding attempt verbatim. Their task/HEAD/current-blocker/command results belong only to `pa49-trial-policy-write-implementation2-gpt-20261203-01`; they are not current executions. In particular, BLOCK-02 is now resolved as stated above.
 
 ## Custody And Current Status
 

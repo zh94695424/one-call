@@ -1,4 +1,39 @@
-# PA49 M1 Schema/ACL Evidence — Continuation Blocked, Not Implemented
+# PA49 M1 Schema/ACL Evidence — Continuation 2 Blocked, Not Implemented
+
+## Current Attempt — 2026-12-03
+
+- Task: `pa49-trial-policy-write-implementation3-gpt-20261203-01`; worktree: `/mnt/c/Users/Administrator/.codex/worktrees/pa49-next-work-unit/codex-call`; input/output HEAD: `02920fc8c3ad38251377e5d5425e79490c0d02ef`; no new commit/tested implementation SHA.
+- Runtime: OpenAI / Codex CLI; serving model/tier not independently attested. No subagent or reviewer dispatched.
+- **M1 and M2 remain NOT IMPLEMENTED, NOT RUNTIME-TESTED and NOT ACCEPTED.** No V022 exists, and no database/schema/privilege/provisioning change was made. Neither a schema-only capability nor behavior acceptance is claimed.
+- BLOCK-01 is resolved by `PA49-IMPL-DECISION-01`; BLOCK-02 is resolved by Controller's narrow `ModuleBoundaryTests.java` authorization. Neither is reopened. New **`PA49-IMPL-BLOCK-03`** invokes the explicit additional-path stop rule before source editing, not the Maven/Docker limitation.
+
+## New Exact-Path Blocker
+
+`backend/src/test/java/com/onecall/archtests/OperationsTrialPolicyReadWebTests.java:42` includes POST in its canonical-BASE unsupported-method loop and asserts404 at line44 without Authorization. `OperationsTrialPolicyReadTestProviders.java:32` defines that BASE as the accepted create route `/api/v1/operations/trial-policies`, and lines71–73 register the real Operations filter. Once the accepted route is admitted, authentication at `OperationsBoundaryFilter.java:82` calls the existing authenticator, whose line17 rejects missing Authorization with401 before content-type/body/controller processing. Accepted `PA49-IMPL-DECISION-01` requires precisely that precedence. Thus the accepted implementation and unchanged mandatory PA44 vector cannot both pass. This is static source proof, not a reported executed Java failure.
+
+Read-only parsing confirmed94 paths in four exact plan blocks; the additional ModuleBoundary authorization makes95. This PA44 web-test path is absent, although it is enrolled in the required focused regression command at plan line512. The separate read *boundary* test is allowlisted, not this web test. Plan line467 and the current user instruction require a stop for this additional unavoidable contract guard.
+
+Minimal disposition: authorize only that web-test path to retain the existing method, remove POST only from the canonical-BASE unsupported-method404 loop, and assert canonical unauthenticated POST401/Bearer explicitly. Keep all alias404 assertions, six unsupported canonical methods, no-interaction checks, read/error-dispatch behavior and every method identity. No new method/class, interface/schema/privilege, business scope or auth decision is needed. Existing maintenance paths would become63 and combined union96. This proposal is not permission to edit; Controller must adjudicate. Complete exact source/command/custody evidence is in the current implementation-report addendum.
+
+## Current M1 Evidence And Preservation
+
+- Before report edits, `/tmp/pa49-continuation3-baseline.json` captured raw SHA256 for2,796 tracked regular files. V001–V021 still match all21 raw hashes retained in the historical table below; these are source hashes, not executed Flyway checksums. No V022 checksum or DDL delta exists.
+- Recounted359 production Java/253 test Java,24 resources/21 migrations. No test method/class was added/renamed/deleted; baseline unit145/1304 and IT54/826 remain source allocations, not fresh XML results. Planned368/263,25/22,151/1360 and57/856 remain unachieved.
+- docs14 raw/LF remains `9e302169c837df1fa3c5f28182b786fe452a8fb75ea8bd21d0638a275a046670` / `b38304559c964ef157ebf0e3133759df8fb5c0364af8cd2f2739708b48e0a18f`; docs15 remains `db2f9b5a548288b71be4566ce1b820b9a9ffd0118978c24f92bdcc69d6aab5a0` / `0b3b996e3e4a4acc3cb38211290be5ae874d66e7c63d670958b8bc23f67b9b02`. Zero PA49 markers in each; no suffix pins or historical digest refresh. README/runbook and all eight doc-digest owners remain untouched. Both IVR V022 historical exclusions remain unapplied obligations.
+- Current `python3 -B -m unittest discover -s .github/scripts -p 'test_ci_validation.py'`: exit0,91 tests in1.591s, OK. This is unchanged offline-helper coverage, not M1 evidence.
+- Current `./mvnw -v`, `mvn -v`, native `cmd.exe /d /c 'D:\tools\maven\bin\mvn.cmd -v'`, and focused `./mvnw -B -ntp -Dtest=OperationsTrialPolicyReadWebTests test` all exited1 at WSL `UtilBindVsockAnyPort:309: socket failed 1`; no Maven/Java tests started. Two `docker info --format '{{.ServerVersion}}'` attempts exited1 on Docker socket permission denial. Windows-native tool availability is unknown, not proven absent; Controller owns later native suite execution. No sandbox/daemon/Git configuration was changed.
+- **NOT RUN:** all M1 fresh22,021→022, legacy census, named-check/DDL/FK/default/guard/issue-first-trial/owner/grantor/+4/unchanged450/customer92/7-login/12-membership/8-SET/IAM-effective-capability/failed-upgrade/rollback-retention probes. No effective ACL, PostgreSQL16 result, M1 tested SHA or Controller disposition exists. M2 behavioral/race/authority/witness/atomicity/revocation/commit-ack/recovery/pool, full Java/XML/JAR/firewall, npm/OpenAPI/IVR/security/acceptance and hosted gates also remain unrun. Source preservation does not prove database privileges.
+- Final verification: compare every tracked raw hash with the above baseline; require exactly the two assigned reports changed and all other2,794 matched, all21 migration hashes matched the retained table, no V022, no staged delta, only pre-existing untracked `.codex`, and clean report whitespace. The command result is recorded at handoff; none is database acceptance.
+
+## Current Stop And Ownership
+
+Stop before source implementation and code review on BLOCK-03. Controller owns the additional-path adjudication and later independent M1 disposition. Database/Security own effective ACL/census; Backend/IAM own authority/recovery/fact/pool evidence; SRE/Platform own readiness. All accepted V022 scope, role/witness/IAM audit+Outbox sequence, state/replay/recovery, history and M1-before-M2-acceptance rules remain binding. No commit/stage/push/PR/merge/approval/ready/reviewer/external/issue action, review dispatch or Control/review change occurred. This report does not approve M1, M2, release or live operation.
+
+---
+
+# Historical Attempt — implementation2 (Preserved, Superseded Status)
+
+The remaining sections preserve the preceding attempt verbatim, including its21 source-hash pins. Task/HEAD/blocker/command claims below belong only to implementation2, not this attempt; BLOCK-02 is now resolved.
 
 ## Custody And Milestone Status
 
