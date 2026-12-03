@@ -713,6 +713,47 @@
   `full-evidence=FULL EXECUTED`. The 120-minute sufficiency remains unproven
   until that run completes. No merge, approval, ready action, reviewer request,
   external comment or issue mutation.
+- Timeout-recovery acceptance commit
+  `55e56a554a16b883669ae1fb14f2643328c54a8a` was pushed. Local branch,
+  remote branch and `refs/pull/61/head` all resolved to that exact head.
+  Hosted run
+  [47037869954](https://github.com/zh94695424/one-call/actions/runs/47037869954)
+  succeeded on it: `classify`, `fast-java`, `fast-contracts`, the complete
+  `full-runtime` job `144018617659`, and `full-evidence` job `144040787226`.
+  All full post-test assertions, both JAR smokes, dependency firewall,
+  attestation and upload succeeded. Current inventories remained 145/1,304
+  unit and 54/826 integration.
+- Hosted artifact `pa48-full-evidence-47037869954-1` is the sole run artifact;
+  its 660-byte `evidence.json` has SHA256
+  `10adb59238add77df0aed06b986249dddd2d2bf04e3dabaf35f20207724a172a`
+  and records run/attempt/job/artifact, exact base/head/tested SHA, immutable
+  runtime tree and workflow blob. The resolver log explicitly says
+  `FULL EXECUTED`.
+- Decision: exact-head all-five-job hosted validation passes with current full
+  evidence. `draft-PR-pass` is accepted. PR #61 remains OPEN/Draft,
+  `MERGEABLE`, with all five checks SUCCESS and merge state `CLEAN`.
+- Final closeout summary:
+  `docs/gateflow/pa48-ci-validation-layering-final-closeout.md`. It records the
+  delivered fast/full layers, 91-test helper suite, actionlint 1.7.12,
+  independent A/B timeout-fix re-review, exact hosted jobs/artifact,
+  `FULL EXECUTED`, finding closure, residual owners/destinations and issue
+  status. The real hosted artifact also closes the earlier artifact-ZIP-shape
+  validation gap for this path. Reuse (`FULL REUSED`), missing runs-list
+  metadata and conflicted-merge fallback remain fail-closed CI/Controller
+  residuals; the 120-minute bound and absent branch protection remain
+  CI/repository-owner operations risks. The PR body predates final test/hosted
+  evidence and is conservatively stale; it was not externally edited.
+- PA48 is completed at `final closeout pass`. No merge, approval, ready action,
+  reviewer request, external comment, issue mutation or branch deletion was
+  performed. The closeout artifact and this Control record are delivered in a
+  controller-only commit; its new head must be revalidated by the workflow
+  instead of extrapolating the prior run's green result.
+- Post-merge next entry: after the user merges PR #61, fetch `origin/main`,
+  verify its merge commit, create a fresh managed worktree and `codex/` branch
+  from that commit, preserve old worktrees/private files, reread this Control
+  and applicable design sources, then start a new Phaseflow goal confirmation
+  for the next bounded work unit. No PA49 scope is defined or authorized by
+  PA48, and the next unit must not start from this unmerged branch.
 
 ## Active resume checkpoint - PA47
 
