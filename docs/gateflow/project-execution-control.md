@@ -105,9 +105,19 @@
   transaction ordering, audit/Outbox action identities, replay fingerprints,
   allowed modules/files and implementation slices remain plan decisions and
   must stay within this goal.
-- Current gate / next entry point: `goal confirmation`, awaiting the user's
-  confirmation of the proposed PA49 goal, success signals and non-goals. No
-  plan or implementation has begun.
+- The user confirmed the proposed PA49 goal, success signals and non-goals on
+  2026-12-03. Goal confirmation is now the binding scope contract.
+- Current gate / next entry point: `plan`. Dispatch one fresh Codex / GPT
+  `gpt-6.1-sol` / high task through `sub-agents` in this worktree. It may add
+  only `docs/gateflow/pa49-operations-trial-policy-write-plan.md`; it must read
+  the current Control, docs/12/14/15/17, V006/V014-V020, existing PA44 trial
+  policy read code/tests, operations authentication/error/transaction patterns,
+  audit/Outbox mechanisms, README/CI/POM inventories and relevant tests before
+  planning. The plan must be code-generation-ready, include no more than the
+  minimum behavioral slices and base every design decision on the confirmed
+  goal. No source/test/migration/config/OpenAPI/README/Control edit, commit,
+  push, PR, merge, approval, ready action, reviewer request, external comment
+  or implementation is authorized by the plan task.
 
 ## Active resume checkpoint - PA48
 
