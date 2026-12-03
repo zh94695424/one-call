@@ -305,15 +305,31 @@
   unauthenticated POST 401/Bearer assertion. Preserve every alias-route 404,
   the six still-unsupported canonical methods, no-interaction checks, read/error
   dispatch and all method identities. No production/auth behavior change.
-- Current gate / next entry point: fresh implementation continuation 3
-  `pa49-trial-policy-write-implementation4-gpt-20261204-01`. Follow accepted
-  plan/fixes, `PA49-IMPL-DECISION-01`, ModuleBoundary authorization and this
-  PA44-web-test authorization; implement M1/M2 and stop before code review.
-  Attempt available WSL validation; if Java/Docker interop remains unavailable,
-  perform static checks and record it, with Controller still responsible for
-  Windows-native Maven/PostgreSQL/JAR validation after implementation. No
-  commit, push, PR, merge, approval, ready action, reviewer request, external
-  comment or issue mutation.
+- Implementation continuation-3 task
+  `pa49-trial-policy-write-implementation4-gpt-20261204-01` exited `0`; 130/130
+  JSONL valid, one `turn.completed`, zero errors. It produced partial source and
+  a draft V022, then correctly stopped on `PA49-IMPL-BLOCK-04` before completing
+  M1/M2. The partial implementation also has a known wrong
+  `com.fasterxml...StreamReadFeature` import and must not be validated,
+  committed, deployed or treated as capability.
+- `PA49-IMPL-BLOCK-04` is accepted after source and executable parser proof:
+  `ActivationTrialPolicySnapshot.parse` requires nonblank `policyCode`,
+  `promptVersion` and 64-hex `contentSha256`; `DefaultActivationTrialService`
+  passes the stored trial-policy snapshot directly; the PA49 canonical snapshot
+  currently has only campaign/version/time facts. A newly published policy
+  therefore causes a fresh activation to fail closed as `CONSENT_REQUIRED`
+  before issuance. The existing parser/tests and caller chain are outside the
+  original allowlist, and no approved source for the three consent semantics is
+  defined by the frozen write request/OpenAPI.
+- Current gate / next entry point: blocked at explicit
+  `goal confirmation extension` for trial-policy consent metadata. User must
+  choose and approve the authoritative source/semantics for
+  `policyCode`, `promptVersion`, `contentSha256` before plan/source continuation.
+  No controller or implementation agent may guess these values, silently copy a
+  legacy snapshot, weaken `ActivationTrialPolicySnapshot`, bypass consent,
+  modify issuance, or expand V022. Partial source remains uncommitted; the two
+  assigned reports will be committed only as blocker evidence. No merge,
+  approval, ready action, reviewer request, external comment or issue mutation.
 
 ## Active resume checkpoint - PA48
 

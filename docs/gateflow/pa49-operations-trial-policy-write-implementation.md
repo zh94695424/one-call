@@ -1,3 +1,91 @@
+# PA49 Trial-Policy Write Implementation — Continuation 3 Compatibility Stop
+
+## Current Attempt — 2026-12-04
+
+- Task: `pa49-trial-policy-write-implementation4-gpt-20261204-01`; worktree: `/mnt/c/Users/Administrator/.codex/worktrees/pa49-next-work-unit/codex-call`; branch: `codex/pa49-next-work-unit`.
+- Read-only input HEAD: `08fb4f10a64306a1a94d190576a1151fd2a17667`; accepted plan: `b53b674dcb72d673174e33b945125bb40620246e`. Output is an uncommitted partial implementation plus these two assigned cumulative reports, not a tested implementation SHA. Runtime: OpenAI / Codex CLI; serving model/tier not independently attested.
+- **STOPPED on new `PA49-IMPL-BLOCK-04`: accepted PA49 policy snapshot content is incompatible with the existing, unlisted activation snapshot parser. M1 and M2 are incomplete, unaccepted, and not runtime-verified. Do not deploy or apply this partial change.** Source changes stopped when the incompatibility was established; subsequent work is read-only evidence, validation attempts and the two assigned reports.
+- `PA49-IMPL-DECISION-01` and the ModuleBoundary/PA44 web-test authorizations remain resolved. They are not reasons for this stop. No additional path or business-default authorization is inferred.
+
+## PA49-IMPL-BLOCK-04 — New Published Policy Cannot Supply Existing Consent Metadata
+
+This is a compatibility/design conflict, not a Java/Docker availability stop and not a request to change the frozen issuance function.
+
+| Source evidence | Consequence |
+| --- | --- |
+| Accepted plan §4.3 fixes S to exactly `campaign_key,granted_seconds,valid_days,version_no`, and H to SHA256(S); §4.2 closes write requests to their stated fields. | Neither input nor S supplies consent `policyCode`, `promptVersion` or `contentSha256`. Adding these to S, copying arbitrary old JSON or accepting them in a request would change the accepted contract. |
+| `backend/src/main/java/com/onecall/core/entitlement_metering/internal/activation/ActivationTrialPolicySnapshot.java:13` and lines21–30 | `parse` requires those three root string fields and returns `PolicyResult(null)` on their absence. It has no canonical-PA49 adapter or approved external metadata source. |
+| `backend/src/main/java/com/onecall/core/entitlement_metering/internal/activation/DefaultActivationTrialService.java:59` | `readCurrentPolicy` selects the enabled/published FIRST-TRIAL row and passes its stored snapshot directly to that parser at lines67–68. |
+| `backend/src/main/java/com/onecall/core/activation_consent/internal/command/DefaultCustomerSubjectActivationService.java:90` | A new activation action reads that policy; invalid policy returns `CONSENT_REQUIRED` at line92 before comparing the full consent tuple at lines94–95. `issueFirstTrial` at line134 is not reached. Existing-action replay returns earlier at line88 and is a different branch. |
+| `backend/src/test/java/com/onecall/archtests/entitlement/ActivationTrialServiceTests.java:71`, `snapshotRequiresExactRootConsentMetadataWithoutFallback` | Existing independent tests deliberately require root consent metadata with no fallback. `policyVersionUsesSamePositiveDecimalVersionIdentity` at line77 and `missingDisabledUnpublishedAndMalformedPoliciesFailClosed` at line82 also protect that boundary. |
+| Accepted plan §§2,6,8,9 | Existing activation/issuance behavior must remain unchanged; do not alter issuance to make tests pass, invent consent/business defaults, change the canonical snapshot, or extend exact path ownership without Controller disposition. |
+
+All four cited existing Java paths are absent from the 94 unique exact plan paths and the two additional Controller-authorized test paths. At minimum, adapting the existing snapshot parser and its independent contract tests would be outside ownership. The two caller/service paths establish the consequence; this report does not presume that both need edits. No source or test in this evidence chain was modified.
+
+### Executed Narrow Java Reproduction
+
+Compiled the **unchanged existing** public activation-trial interface and snapshot parser, then a temporary assertion harness, using `/opt/jdk21/bin/javac` and cached Jackson3 jars. Ran it using `/opt/jdk21/bin/java`; exit0. This is a standalone parser reproduction, **not** a repository test-suite pass, HTTP execution, database migration, or issuance/compatibility acceptance.
+
+```text
+PA49 S={"campaign_key":"FIRST-TRIAL","granted_seconds":60,"valid_days":1,"version_no":1}
+PA49 H=165e50fe823acdad00edc2e3273ea9ad7613c69fd44a76de6e8ab063f0b56760
+PA49 canonical parse: valid=false, policy=null
+Legacy fixture positive control: valid=true
+```
+
+The control supplies the existing synthetic `policyCode=FIRST-TRIAL`, `promptVersion=1`, and a 64-hex content hash. It confirms the parser can load and accept the familiar metadata shape; it is not a production default or a proof of legacy semantic hashing. The supplied snapshot-hash argument is format-valid; that existing parser checks its format, not SHA256 agreement. The decisive negative vector uses the correct independent SHA256 of the accepted PA49 S.
+
+Reproduction command form, from repository root (all output classes/harness are temporary, not extra repository evidence artifacts):
+
+```bash
+CP=/root/.m2/repository/tools/jackson/core/jackson-databind/3.1.7/jackson-databind-3.1.7.jar:/root/.m2/repository/tools/jackson/core/jackson-core/3.1.7/jackson-core-3.1.7.jar:/root/.m2/repository/com/fasterxml/jackson/core/jackson-annotations/2.21/jackson-annotations-2.21.jar
+/opt/jdk21/bin/javac -cp "$CP" -d /tmp/pa49-implementation4-parser-proof/classes backend/src/main/java/com/onecall/core/entitlement_metering/activationtrial/ActivationTrialService.java backend/src/main/java/com/onecall/core/entitlement_metering/internal/activation/ActivationTrialPolicySnapshot.java
+/opt/jdk21/bin/javac -cp "/tmp/pa49-implementation4-parser-proof/classes:$CP" -d /tmp/pa49-implementation4-parser-proof/classes /tmp/pa49-implementation4-parser-proof/ParserProof.java
+/opt/jdk21/bin/java -cp "/tmp/pa49-implementation4-parser-proof/classes:$CP" ParserProof
+```
+
+The harness calls `ActivationTrialPolicySnapshot.parse` with the exact id `00000000-0000-0000-0000-000000000001`, version1, the S above and independently computed H, asserts `!result.valid() && result.policy()==null`, and asserts the legacy-shaped positive control is valid. An earlier default JShell attempt failed because sandbox sockets are denied; a local-execution JShell attempt failed class loading. Neither was counted as successful proof; the subsequent compiled main above is the successful execution.
+
+### Required Controller Disposition
+
+Reconcile the accepted closed PA49 snapshot with the existing authoritative consent tuple, identify its approved source, and authorize any minimal adapter/test paths and corresponding validation obligations. A path addition alone does not supply missing consent semantics. Do not silently derive `promptVersion` or `contentSha256` from a version number, PA49 H, a previous policy or a synthetic test value. Do not bypass consent checks, change V001–V021, alter `issue_first_trial`, expand V022, or claim SQL-only issuance proves customer-activation compatibility. No such workaround was made. This is an evidence handoff, not self-authorization or acceptance.
+
+## Partial Authorized Changes Before Discovery
+
+- Added the nine production Java paths exactly allocated in plan §7.1: named command interface/package, controller/binder, configuration/command/repository/SQL repository/semantics. They are drafts, not a completed or behaviorally validated slice.
+- Added draft `V022__operations_trial_policy_drafts.sql` at the exact accepted migration path. It expresses nullable draft publisher, validated published-publisher check, NOT VALID draft-shape check, replacement invoker guard, four column UPDATE grants and retained enabled default. No PostgreSQL application or effective-ACL result exists.
+- Updated only the four already-authorized existing production paths: entitlement dependencies, the two route filters and Problem writer. Updated the Controller-authorized ModuleBoundary exact dependency map and PA44 existing web method (canonical POST401/Bearer; six unsupported verbs and aliases retained). No test method was added or removed.
+- **Known local draft compile error:** `TrialPolicyWriteRequestBinder.java:4` imports `com.fasterxml.jackson.core.StreamReadFeature`; this repository uses `tools.jackson.core.StreamReadFeature`. This is an implementation error, not an environmental blocker or a request for another path. Source editing remains stopped after discovery of BLOCK-04, so this pending repair is disclosed rather than hidden. Compilation does not establish absence of other defects.
+- None of the ten new test/support files, three POM includes, CI identity/count changes, provisioning history/checksum changes, documentation overlays or historical digest-consumer updates has been implemented. Existing provisioning still requires21. All full schema, authority, witness, state, audit/Outbox, race, fault, ambiguous-commit, read-only recovery and pool-cleanup obligations remain open. Do not apply this migration or use these partial routes as a capability claim.
+
+## Current Validation And Custody
+
+Plain Git cannot resolve the Windows gitdir pointer. Read-only Git uses `git --git-dir=/mnt/d/codex-call/.git/worktrees/codex-call30 --work-tree="$PWD" ...`; no metadata/configuration repair occurred. Initial status contained only pre-existing untracked `.codex`.
+
+| Current command/check | Observed result |
+| --- | --- |
+| Plain `./mvnw -v` before Linux-toolchain discovery | Exit1, WSL `UtilBindVsockAnyPort:309: socket failed 1`. This does not prove Java unavailable. |
+| `/opt/jdk21/bin/java -version` | Working Linux Temurin21.0.13+9. Linux Maven3.9.9 is at `/opt/maven-3.9.9`; the wrapper also runs with corrected JAVA_HOME/PATH. |
+| Linux `mvn -o -B -ntp -DskipTests compile`, cwd `backend` | Exit1 at the disclosed binder import; enforcer passes, 368 production source files and22 migrations discovered. No tests executed. |
+| Linux `./mvnw -o -B -ntp -Dtest=TrialPolicyWriteSemanticsTests,OperationsTrialPolicyCommandTests,TrialPolicyWriteRequestBinderTests,OperationsTrialPolicyWriteWebTests,OperationsTrialPolicyWriteConfigurationTests,OperationsTrialPolicyWriteBoundaryTests test` | Exit1 at the same production compile error, before test compilation/discovery/execution. The six new test classes do not yet exist. Log `/tmp/pa49-implementation4-focused.log`. |
+| Linux `./mvnw -o -B -ntp -Pcontainer-smoke clean verify` | Exit1 at the same compile error, before Surefire/Failsafe/package/container execution. Log `/tmp/pa49-implementation4-full.log`. Full validation was attempted, not passed. |
+| `python3 -B -m unittest discover -s .github/scripts -p 'test_ci_validation.py'` | Exit0,91 tests,1.830s, OK; unchanged helper only, not PA49 behavioral evidence. Log `/tmp/pa49-implementation4-helper.log`. |
+| `docker info --format '{{.ServerVersion}}'` | Exit1, permission denied at `/var/run/docker.sock`. No daemon/server established; no privileged bypass or daemon change attempted. |
+| Independent parser reproduction | Exit0; actual existing parser rejects accepted S/H and accepts synthetic legacy-shaped metadata. Not an HTTP or PostgreSQL test. |
+| Read-only allowlist/hash/inventory assertions | Exit0; blocker paths absent from plan+Controller set; all21 predecessor raw migration hashes match prior assigned evidence; docs14/docs15 remain exact raw historical bytes with zero PA49 markers. |
+
+Maven commands use `JAVA_HOME=/opt/jdk21` and `PATH=/opt/jdk21/bin:/opt/maven-3.9.9/bin:$PATH`; `-o` uses cached dependencies without network. Do not carry forward prior attempts' claim that no working Java/Maven exists. Docker access remains blocked here; Windows-native server availability is unknown, not proven absent.
+
+Observed inventories: production368, tests253, resources25, migrations22. No new test class/method has been created; the retained baseline unit145/1304, IT54/826, POM54 identities have not advanced and no fresh XML was produced. Planned test263, unit151/1360, IT57/856 and POM57 are **not** implementation results. docs14/docs15 overlays, suffix pins, IVR V022 historical exclusion and provisioning450/customer92/7-logins/12-memberships/8-SET validation are pending, not waived. README/runbook and historical consumers remain untouched. See the independent M1 report for V022 draft hash and unrun evidence.
+
+No commit, stage, push, branch creation, PR, merge, approval, ready action, reviewer request/dispatch, external comment, issue mutation or code review occurred. No unlisted production/test path, Control, accepted plan/fix or historical review artifact was edited. Stop after these implementation/evidence artifacts; Controller owns the compatibility disposition and later tested-SHA M1 disposition. Database/Security own real-data census and effective ACL verification; Windows-native runtime/container verification remains Controller-owned after an authorized resume and completed implementation.
+
+Final read-only custody assertions exit0: exactly8 modified tracked paths (six authorized existing Java files plus the two reports) and10 new paths (nine authorized production Java files plus V022), all within the accepted plan/Controller/report union; pre-existing `.codex` excluded. The four existing blocker-chain source/test files remain identical to HEAD modulo checkout line endings. Tracked `git diff --check` passes. HEAD remains `08fb4f10a64306a1a94d190576a1151fd2a17667`; no staged/commit/review action was performed.
+
+## Preserved Prior Attempt Evidence
+
+The following continuation-2 record and its earlier cumulative history are retained as historical evidence. Their old current-status statements do not override the current attempt above.
+
 # PA49 Trial-Policy Write Implementation — Continuation 2 Exact-Path Stop
 
 ## Current Attempt — 2026-12-03

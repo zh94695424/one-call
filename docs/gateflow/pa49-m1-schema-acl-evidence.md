@@ -1,3 +1,41 @@
+# PA49 M1 Schema/ACL Evidence — Continuation 3 Partial Draft, Not Accepted
+
+## Current Attempt — 2026-12-04
+
+- Task `pa49-trial-policy-write-implementation4-gpt-20261204-01`; input HEAD `08fb4f10a64306a1a94d190576a1151fd2a17667`; accepted plan `b53b674dcb72d673174e33b945125bb40620246e`. This is assigned cumulative evidence custody, not a tested implementation SHA or Controller disposition.
+- **M1 INCOMPLETE / NOT ACCEPTED.** A V022 source draft exists; no new schema IT/support has been written, no database migration or ACL probe ran. M2 is also incomplete/unaccepted. The implementation stopped on newly evidenced `PA49-IMPL-BLOCK-04`, not on the resolved precedence/ModuleBoundary/PA44 web paths or solely on missing runtime tools.
+- The cumulative implementation report documents the source chain and executed Java reproduction: accepted PA49 S/H lacks the three root consent metadata strings required by unlisted `ActivationTrialPolicySnapshot`; `DefaultActivationTrialService.readCurrentPolicy` passes S directly to it, and new activation returns `CONSENT_REQUIRED` before calling issuance. The parser and independent `ActivationTrialServiceTests` are outside the94 plan paths plus2 Controller additions. An approved metadata source/compatibility disposition and minimal exact path authorization are required; no defaults, snapshot expansion, consent bypass or issuance modification is authorized by this report.
+
+## V022 Draft And Frozen Predecessors
+
+- New path: `backend/src/main/resources/db/migration/V022__operations_trial_policy_drafts.sql`.
+- Actual draft raw SHA256 = LF SHA256 = `423595eff84aaa09c81fe4dc5f446e51931d4b80edddc90a688e6f3db2f86302`. This identifies current draft bytes only; it is not a Flyway applied checksum, a reviewed DDL result, or permission to apply.
+- Draft intent is bounded to nullable unpublished publisher, `ck_trial_policy_published_publisher` validated, `ck_trial_policy_draft_shape` NOT VALID, retained enabled DEFAULT true, replacement same invoker guard/identity/search_path, PUBLIC revoke, and four non-grantable UPDATE columns to the existing entitlement runtime role under its owner. No policy-row backfill, new role/owner edge, table-wide grant, Outbox grant or function beyond the existing guard is added. Database enforcement/owner/ACL results are **not established** by source intent.
+- Independently rechecked all21 raw V001–V021 migration hashes against the existing table retained below: every filename/hash matches, exit0. None of those migrations was modified. No Flyway checksum or applied-history observation for V022 exists.
+- PA25 still expects history21; POM still has54 IT includes; the new8/14/8-method schema/lifecycle/role ITs and support are absent. No schema-only capability or release is claimed. Do not apply the partial migration or treat latest source inventory22 as migrated history22.
+
+## Current Commands And Non-Evidence
+
+A working Linux Temurin21.0.13+9 and Maven3.9.9 were found at `/opt/jdk21` and `/opt/maven-3.9.9`; the wrapper runs with JAVA_HOME/PATH set to them. Earlier Windows-interoperability failure is not a current claim that Java/Maven is unavailable.
+
+- Linux offline production compile: exit1 at new binder's incorrect `com.fasterxml.jackson.core.StreamReadFeature` import, not an environment failure. This is an acknowledged partial-implementation defect; no source editing continued after the compatibility stop.
+- Focused six-class Maven test attempt and full `./mvnw -o -B -ntp -Pcontainer-smoke clean verify`: both exit1 at that production compile error, before any tests or containers run. No JUnit/Failsafe/HTTP/PostgreSQL pass is claimed.
+- `docker info --format '{{.ServerVersion}}'`: exit1, permission denied at `/var/run/docker.sock`; no daemon change, privilege bypass or known working server. Windows-native Docker availability remains unknown.
+- Offline unchanged CI-helper unit suite: exit0,91 tests in1.830s, OK. Standalone javac/java against the unchanged activation parser: exit0 and confirms PA49 canonical snapshot rejection. Neither is M1 evidence.
+- Read-only static checks: all21 predecessor raw hashes unchanged; docs14/docs15 original raw hashes unchanged, no PA49 overlay. Production368/test253/resource25/migration22 files are observed; new tests0 and no fresh XML. Static inventory is not database state.
+
+**NOT RUN / NOT PROVEN:** PostgreSQL16 server identity; fresh22; target021→022 upgrade and legacy census; validated/unvalidated named-check catalog states; draft INSERT/default/owner denials; employee FK and immediate partial unique behavior; guard function owner/invoker/search_path/trigger identity and unchanged applied `issue_first_trial`; exact entitlement role-wide +4 tuples/grantor/non-grantable delta and amplification denials; unchanged monitored450/customer92/seven-login/twelve-membership/eight-SET graph; unchanged effective IAM platform/audit/Outbox capability and absent entitlement-runtime Outbox EXECUTE; transactional failed-upgrade rollback; actual published/draft/grant/read compatibility; runtime pool/role/authority/recovery/ambiguous-commit probes; provisioning password/OID/provenance assertions; JAR/firewall/contract/hosted gates. No predecessor report's results are relabeled as this attempt's execution.
+
+Application rollback with V022 retained remains the accepted rollback boundary, not a proven operation here or an automatic down migration. Restoring NOT NULL/old guard/revoking grants remains separate owner maintenance requiring proof/authorization. No legacy cleanup, automatic validation or production census claim is made.
+
+Controller must resolve BLOCK-04 and later record independent M1 disposition against a completed tested SHA/evidence; behavior aggregate green cannot substitute. Database/Security own actual census/effective privileges; Controller owns Windows-native verification after authorized completion. No commit/stage/push/PR/merge/approval/ready/reviewer/external/issue/code-review action occurred. Only the two assigned cumulative report paths hold new permanent evidence; earlier records below remain historical.
+
+Final read-only scope/whitespace assertions exit0:8 modified tracked plus10 new authorized paths; no extra repository evidence file; predecessor sources in the compatibility chain unchanged from HEAD. This custody check does not change M1's incomplete/unaccepted status.
+
+## Preserved Prior M1 Evidence
+
+The prior continuation record and its21 predecessor raw-hash table follow unchanged in meaning; their old statements that no V022 exists or no working Java is available are historical, superseded by this current section.
+
 # PA49 M1 Schema/ACL Evidence — Continuation 2 Blocked, Not Implemented
 
 ## Current Attempt — 2026-12-03
