@@ -262,16 +262,17 @@
   `OperationsIvrSessionReadsIT` and `OperationsIvrSessionReadBoundaryTests`,
   historical migration filtering must exclude V022 together with V019-V021,
   preserving the V001-V018 18-item frozen set while latest inventories advance.
-- Plan decision: accepted. Current gate / next entry point: accepted plan
-  commit, then the single PA49-S1/M1 implementation. Commit both final review
-  artifacts and this Control as
-  `gateflow: accept plan for PA49-operations-trial-policy-write-foundation`,
-  then dispatch fresh Codex / GPT `gpt-6.1-sol` / high in this worktree. The
-  implementation must follow the exact cumulative plan/fixes, bounded V022,
-  independent M1 schema/ACL evidence milestone before M2 behavior, exact path
-  allowlist and implementation note, and stop before code review. No commit,
-  push, PR, merge, approval, ready action, reviewer request or external comment
-  by the implementation author.
+- Plan decision: accepted. Accepted plan commit
+  `b53b674dcb72d673174e33b945125bb40620246e` contains both final review
+  artifacts and Control. Current gate / next entry point: PA49-S1/M1
+  implementation. Dispatch fresh Codex / GPT `gpt-6.1-sol` / high. Author
+  evidence custody is assigned to
+  `docs/gateflow/pa49-operations-trial-policy-write-implementation.md` and
+  `docs/gateflow/pa49-m1-schema-acl-evidence.md` in addition to the exact plan
+  allowlist. The author must implement M1 and M2 in the one owned slice, run
+  the plan's focused and full PostgreSQL/JAR/firewall/CI validations, and stop
+  before independent code review. No commit, push, PR, merge, approval, ready
+  action, reviewer request, external comment or issue mutation.
 
 ## Active resume checkpoint - PA48
 
