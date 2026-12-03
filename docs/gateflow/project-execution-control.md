@@ -240,12 +240,19 @@
   constants, compare them to bytes before the unique PA49 marker, independently
   pin the overlay suffix, and reject missing/duplicate markers or prefix/suffix
   tamper.
-- Current gate / next entry point: bounded `plan fix 3`. Dispatch fresh GPT to
-  update only cumulative plan and add `plan-fix-3.md`, close RR2-A-01, run
-  hash/arithmetic/scope checks and stop for a fresh targeted A/B plan re-review.
-  No source/migration/config/OpenAPI/README/Control edit, implementation,
-  commit, push, PR, merge, approval, ready action, reviewer request, external
-  comment or issue mutation by author.
+- Plan-fix-3 task `pa49-trial-policy-write-plan-fix3-gpt-20261203-01` exited
+  `0`; 93/93 JSONL valid, one `turn.completed`, zero errors. It updated only
+  cumulative plan (111,985 bytes / SHA256
+  `ef71ebc2105b9ec94c2d7adec448af2266fc740843b55eaf2f96bf164df1ec26`)
+  and added fix-3 (11,843 bytes / SHA256
+  `25551c205001645da1345ed1eeb2e1630f44f01be470065f1bad299db019cb18`).
+  It expands prefix/suffix digest handling to eight Java owners, both IVR
+  verifier paths and five semantic readers.
+- Current gate / next entry point: targeted final A/B `plan re-review` of the
+  exact plan+fix-3 checkpoint. Verify RR2-A-01 closure, no docs-oracle
+  omissions, corrected ledger ownership, and regression of all prior closures.
+  Each reviewer writes one artifact before Controller intake. No implementation
+  or external mutation.
 
 ## Active resume checkpoint - PA48
 
