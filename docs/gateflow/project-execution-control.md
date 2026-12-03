@@ -188,15 +188,33 @@
   `eafb8fe4c4c893c2b54f059ee55a367bccbe9cea2a72415e9614b37fe4e86b07`
   and fix artifact 12,119 bytes / SHA256
   `1bfbee8c24b130a7140f0b8eb1a9252ad3f5b9ea7278ccf0f484d86a04cf9d54`.
-- Current gate / next entry point: fresh A/B `plan re-review`. Commit the
-  amended plan, fix-1 artifact and this Control, then freeze the exact commit
-  into two new peer-isolated worktrees. Fresh A and B must independently verify
-  all eight accepted findings, the explicit V022 scope, allowlist closure,
-  role-switch sequence, draft-shape check/legacy decision, commit-ambiguity
-  algorithm, OpenAPI/docs15 resolution and exact audit contract. Both must use
-  `planreview` and submit one artifact before Controller intake. No source edit,
-  implementation, commit, push, PR, merge, approval, ready action, reviewer
-  request or external comment by reviewers.
+- Fresh plan re-review checkpoint `82a90c00fe31fc9bdff1811e1d268fdadea7879d`
+  was reviewed independently. A (`ds`) artifact
+  `docs/reviews/plan-review-20261203-164916.md`, 15,362 bytes / SHA256
+  `76f7ccbda17467a33eb7e158ff974c0947f59cbd93667113b8ef2a2e19af5cab`,
+  conclusion `pass-with-risks` with two medium ledger-precision findings.
+  B (`gpt56terra`) artifact `docs/reviews/plan-review-20261203-165359.md`,
+  5,656 bytes / SHA256
+  `955e85dd959f12e9746651d6a54cba06b9186cc1f73b39711d4b745c4aaa9523`,
+  conclusion `fail` with one high privilege contradiction. Both submitted
+  before Controller intake.
+- Accepted findings: `PA49-RR-A-01` (PostgresContainerIT's two all-resolved
+  migration assertions must explicitly advance to 22 while applied remains 13);
+  `PA49-RR-A-02` (docs14/docs15 FROZEN hashes must become pre-PA49-overlay
+  prefix hashes while historical digests remain; runbook/README current
+  **21**/**450** sections must be preserved with a separate PA49 overlay).
+  `PA49-RR-B-01` is accepted high after Controller source verification:
+  V001 grants `platform.outbox_append` to `operations_iam_role`, V006 grants it
+  to entitlement owner only; `entitlement_metering_role` cannot append. The
+  plan must keep V022 unchanged and append both audit and Outbox under
+  `operations_iam_role` on the same connection/transaction, then restore roles.
+- Current gate / next entry point: bounded `plan fix 2`. Dispatch fresh GPT to
+  update only the cumulative plan and add
+  `docs/gateflow/pa49-operations-trial-policy-write-plan-fix-2.md`, close
+  `PA49-RR-A-01`, `A-02`, `B-01`, run structural/hash/arithmetic checks and stop
+  for fresh A/B final plan re-review. No source/migration/config/OpenAPI/README/
+  Control edit, implementation, commit, push, PR, merge, approval, ready action,
+  reviewer request, external comment or issue mutation by the author.
 
 ## Active resume checkpoint - PA48
 
