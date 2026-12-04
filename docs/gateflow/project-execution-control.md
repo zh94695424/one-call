@@ -896,6 +896,36 @@
   No merge, approval, mark-ready action, reviewer request or external comment
   is authorized.
 
+### PA49 accepted-slice final validation
+
+- Accepted slice commit: `544145c8`, containing the reviewed implementation,
+  tests, V022, OpenAPI/CI/docs, all accepted fix artifacts, this Control and
+  the final A3/B2 review artifacts.
+- Exact accepted-commit Windows-native PostgreSQL 16
+  `-Pcontainer-smoke clean verify` passed with `BUILD SUCCESS` in
+  approximately 1h41m. XML reconciliation is exactly Surefire
+  `151 classes / 1,360 tests` and Failsafe
+  `57 classes / 856 tests`, with zero failures/errors/skips.
+- Packaged JAR: 40,386,782 bytes / SHA256
+  `aa371f9a631bad2599a30a7fbc826cc5e70b1198efa1416fc421a353eb34374a`,
+  containing exactly one V022 migration.
+- Fresh supporting gates all passed: CI helper `91/91`; OpenAPI
+  `check:s3` with 49 operations, 18/21/6/3/1 surfaces and zero document/A0/
+  route/operation drift; default and custom-error-path JAR smoke matrices;
+  all 116 dependency-firewall probes; and exact
+  source=CI=POM=XML inventory
+  `151/1360 + 57/856 = 208/2216`, annotation lines 2217, POM 57.
+- `git diff --check` passes. Private `.codex` and generated
+  `.github/scripts/__pycache__/` remain untracked and unstaged.
+- Current gate / next entry point: `aggregate deepreview`. Commit this
+  Controller validation record, then freeze the resulting commit into fresh
+  isolated A/B aggregate-review worktrees. Aggregate reviewers must inspect
+  the complete work unit from accepted-plan base
+  `0e90ea93ceb7bb521f5240e239a96695c821dd8a`, independently challenge
+  correctness, semantic ownership, coupling, test sufficiency and residual
+  risks, and submit before Controller intake. No merge, approval, ready
+  action, reviewer request or external comment is authorized.
+
 ## Active resume checkpoint - PA48
 
 ### PA48 CI validation layering - goal confirmation accepted
