@@ -353,13 +353,30 @@
   M2's harness proof does not establish client discovery. Owner/destination:
   API/Entitlement/Product in the later customer-subject consent-requirements
   projection/API work unit. This does not block producer-side PA49 implementation.
-- Plan fix 4 is accepted into the amended plan. Current gate / next entry point:
-  implementation continuation 4 in the existing dirty worktree. Resume from the
-  partial authorized source, repair the known wrong Jackson import, implement
-  metadata fields in OpenAPI/contracts/binder/canonical state and all pending
-  tests/docs/provisioning, complete M1/M2 validation and stop before code
-  review. No commit of partial source, push, PR, merge, approval, ready action,
-  reviewer request, external comment or issue mutation.
+- Implementation continuation
+  `pa49-trial-policy-write-implementation5-gpt-20261204-01` completed all
+  authorized source/contract/migration/test/docs changes and reports. Runner
+  exit `0`; 416 JSONL events valid, one recovered provider reconnect error,
+  exactly one `turn.completed`. WSL focused56/56 passed; offline91/91, OpenAPI,
+  packaging and116-probe firewall passed.
+- Controller Windows-native validation: focused new unit suite56/56 passed.
+  The first new-PostgreSQL command ran30 methods:24 passed, 4 failures and2
+  errors. Direct failures:
+  `OperationsTrialPolicyDraftSchemaIT.publicationIsSingleUpdateAndAllPublishedContentRemainsImmutable`
+  expected an immutable-update rejection but it succeeded;
+  `OperationsTrialPolicyWriteLifecycleIT.realHttpCreateReplacePublishActivatesOnlyExactCurrentConsentTuple`
+  queried non-existent `granted_seconds`;
+  `OperationsTrialPolicyWriteRoleLeastPrivilegeIT` has four fixture defects:
+  wrong `platform_owner` instead of `platform_reliability_owner`, unordered
+  ACL-map string comparison, entitlement role effective capability expected
+  false but observed true, and grant-option aggregate expected0 but observed3.
+- Current gate / next entry point: bounded implementation `fix 1`. Dispatch
+  fresh GPT to inspect each failure against source, correct production/test
+  defects within accepted paths, preserve the accepted schema/security
+  contracts and test identities, then rerun focused56 plus all30 Windows-native
+  PostgreSQL methods. Stop before code review. No commit of unverified source,
+  push, PR, merge, approval, ready action, reviewer request, external comment or
+  issue mutation.
 
 ## Active resume checkpoint - PA48
 
