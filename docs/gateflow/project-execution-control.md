@@ -988,6 +988,46 @@
   No merge, approval, mark-ready action, reviewer request or external comment
   is authorized.
 
+### PA49 PR review intake
+
+- PR head `9ce7398a` was frozen into two isolated worktrees. Current A/B
+  artifacts were absent from each other's worktree during review.
+- Reviewer A task `pa49-pr62-review-a-ds-20261205` exited with valid success
+  JSON, empty stderr and no permission denial. Artifact
+  `docs/reviews/pr-62-review-a-20261205-042311.md`, SHA256
+  `e345067925e4e0809955707cf3d2c8036f7a3945a4c80cf11f4c6d340868027e`,
+  concludes `pass-with-risks`, zero new material findings, and confirms the
+  aggregate-B rejection is supported by the frozen plan.
+- Reviewer B task `pa49-pr62-review-b-gpt56terra-20261205` produced 70 valid
+  JSONL lines with exactly one `turn.completed`, zero failed/error events and
+  no peer artifact exposure. Artifact
+  `docs/reviews/pr-62-review-b-20261205-042923.md`, SHA256
+  `70a7243b86d7f699a6602c7c4dd3ec295cbee9ee70ec2b77f12d3057ff744a7f`,
+  concludes `pass-with-risks` with zero material findings.
+- Both reviewers verify that the exact 142-path PR range contains only PA49
+  implementation, bounded compatibility/test/CI/doc work and accepted
+  evidence; no source/contract/migration/doc drift occurred after the accepted
+  slice; no private/generated/secret path entered the range; and the PR body
+  makes no merge, production-readiness, live-acceptance or hosted-CI-success
+  claim.
+- B's `git diff --check` note about two pre-existing Markdown hard-break
+  trailing spaces in an earlier review artifact is non-material formatting
+  evidence, not a source or contract finding.
+- Residual risks remain the same classified items from aggregate review:
+  Database/Data Integrity legacy census/remediation, Backend/Operations pool
+  eviction tuning, test-maintenance/Backend changed-quota replace coverage,
+  later API/Entitlement/Product customer discovery, and
+  SRE/Platform/Security deployment/live concerns.
+- Current gate / next entry point: `accepted PR review commit`. Commit this
+  Control and both PR-review artifacts, push, verify local/remote/PR heads,
+  then record `draft-PR-pass` and proceed immediately to final closeout.
+- Hosted CI intake observation: GitHub Actions run
+  `https://github.com/zh94695424/one-call/actions/runs/47417431052` shows
+  `classify`, `fast-contracts` and `fast-java` SUCCESS; `full-runtime` was
+  still IN_PROGRESS, so PR `mergeStateStatus` was `UNSTABLE` at intake.
+  Hosted runtime is not claimed green unless the exact final head later
+  completes successfully.
+
 ## Active resume checkpoint - PA48
 
 ### PA48 CI validation layering - goal confirmation accepted
