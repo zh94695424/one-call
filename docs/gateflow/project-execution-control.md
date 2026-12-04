@@ -718,6 +718,79 @@
   No merge, approval, mark-ready action, reviewer request or external comment is
   authorized.
 
+### PA49 second code review and fix1 checkpoint
+
+- The second independent A/B code review used the identical frozen candidate
+  `40d815847154217606d890a85ceb566ec74bf4de` and the corrected accepted-plan
+  base `0e90ea93ceb7bb521f5240e239a96695c821dd8a`. Both reviewers submitted
+  before Controller intake.
+- Reviewer A used Claude Code / DeepSeek provider `ds`, task
+  `pa49-code-review-a-ds-20261204-2235`; its artifact is
+  `docs/reviews/code-review-20261204-225804.md`, SHA256
+  `fa9de66614d8dd6c291a18b2231a65ee289f00e18568a27e736c5a68974c8dcb`,
+  with verdict `fail` on documentation/evidence defects and no production
+  correctness/security/state-machine defect.
+- Reviewer B used `gpt56terra`, task
+  `pa49-code-review-b-gpt56terra-20261204-2245`; its artifact is
+  `docs/reviews/code-review-20261204-224843.md`, SHA256
+  `35d00b3d892ae5f39554a60d1fe7270abdddb786598ceeae3907d60303a01d8e`,
+  with verdict `PASS` and no finding.
+- `PA49-CR2-A-01` medium is accepted: the current operator README/runbook
+  boundary must advance to 22 migrations and expose the PA49 write surface
+  while preserving the historical pre-marker bytes and predecessor pins.
+- `PA49-CR2-A-02` medium is accepted: docs14 must identify entitlement runtime
+  as the audit/Outbox append role and the V022 trigger event-mask change to
+  `BEFORE UPDATE OR DELETE`; IAM remains authority-read-only.
+- `PA49-CR2-A-03` low is accepted: M1 evidence must receive a superseding final
+  V022 custody/append-role record while retaining earlier attempts as
+  historical evidence.
+- `PA49-CR2-A-OQ1` medium is accepted as precedence clarification: legacy
+  published state shape is checked independently from the closed PA49
+  canonical snapshot. Matching enabled/current publish and matching disabled
+  disable are no-ops; other publication/revision conflicts retain their frozen
+  precedence; every actual mutation still requires exact canonical integrity
+  before its first DML or fact append. A required noncanonical snapshot
+  therefore fails closed `503 SERVICE_UNAVAILABLE` with zero DML/facts.
+- `PA49-CR-B-02` remains `rejected-with-reason`: successfully committed
+  publish/disable replayed with the original pre-operation expectations is
+  frozen to `409 TRIAL_POLICY_STALE_VIEW`; no contract reversal is authorized.
+- Fix task `pa49-code-review-fix1-gpt-20261204-2305` completed with 117 valid
+  JSONL events, exactly one `turn.completed`, zero failed/error events, and no
+  provider/runtime failure. It changed only the 13 authorized existing paths
+  and added
+  `docs/gateflow/pa49-operations-trial-policy-write-code-review-fix-1.md`.
+- Fix checkpoint `bce0538b` contains exactly those 13 modifications and the
+  fix1 artifact. V001-V021 remain byte-identical, V022 remains 3,487 bytes /
+  Flyway CRC32 `-1778894221` / SHA256
+  `b54a022c6afd98192136c6dc47e8010614799cafc79139cde4eb118f77352f8b`,
+  and private `.codex` plus generated caches remain untracked and unstaged.
+- Controller validation on fix1 passed a clean Windows-native PostgreSQL 16
+  `-Pcontainer-smoke clean verify`: Surefire `151 classes / 1360 tests` and
+  Failsafe `57 classes / 856 tests`, with zero failures/errors/skips and
+  `BUILD SUCCESS` in 1h40m. The packaged JAR is 40,386,782 bytes / SHA256
+  `82d283ed8cf6b8edbacfd0b52968599ad665d4ad46bca580a47aa4db12179738`
+  and contains exactly one packaged V022.
+- Additional Controller validation passed: CI helper `91/91`; OpenAPI
+  `npm run check:s3` with 49 operations, 18/21/6/3/1 surface counts and zero
+  doc/A0/route/operation drift; default and custom-error-path JAR smoke
+  matrices; all 116 dependency-firewall probes; and exact
+  source=CI=POM=XML inventory
+  `151/1360 + 57/856 = 208/2216`, 2,217 annotation lines and 57 exact
+  Failsafe includes. `git diff --check` is clean. Logs containing rollback or
+  fault-injection diagnostics correspond to passing tests and are not test
+  failures.
+- Current gate / next entry point: fresh independent A/B `code re-review` of
+  the same fixed candidate. Each reviewer must inspect the complete diff from
+  accepted-plan base `0e90ea93ceb7bb521f5240e239a96695c821dd8a`, verify
+  `PA49-CR2-A-01..03` and `PA49-CR2-A-OQ1` are closed, check for any remaining
+  material defect, and write exactly one new
+  `docs/reviews/code-review-YYYYMMDD-HHMMSS.md` artifact before Controller
+  reads either conclusion. A and B remain peer-isolated; neither may modify
+  source, tests, migrations, plan/Control/build/docs or the peer artifact.
+  Reviewer A is Claude Code `ds`; Reviewer B is `gpt56terra`. No merge,
+  approval, mark-ready action, reviewer request or external comment is
+  authorized.
+
 ## Active resume checkpoint - PA48
 
 ### PA48 CI validation layering - goal confirmation accepted
