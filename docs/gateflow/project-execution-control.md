@@ -1028,6 +1028,43 @@
   Hosted runtime is not claimed green unless the exact final head later
   completes successfully.
 
+### PA49 draft-PR-pass and final closeout
+
+- Accepted PR-review commit `96403582` contains this Control and the final
+  A/B PR-review artifacts. It was pushed successfully; local branch,
+  `origin/codex/pa49-next-work-unit`, and `refs/pull/62/head` all resolved to
+  `96403582f783e278504472f383a348eae5527201`.
+- PR #62 remains OPEN/Draft, base `7b4caa5a`, empty review decision, with no
+  merge, approval, ready action, reviewer request, external comment, issue
+  mutation or branch deletion. `draft-PR-pass` is therefore satisfied.
+- Final closeout summary:
+  `docs/gateflow/pa49-operations-trial-policy-write-foundation-final-closeout.md`.
+  It records the delivered four write operations, V022-only migration delta,
+  complete verification, docs/review/finding status, PR URL, residual
+  owners/destinations, issue-not-applicable status and next entry point.
+- Residual-risk reconciliation is complete. Legacy real-data
+  census/remediation and future validation/cleanup belong to Database/Data
+  Integrity; pool-wide eviction tuning to Backend/Operations; changed-quota
+  HTTP coverage to Backend/test maintenance; customer consent-requirements
+  discovery to API/Entitlement/Product; and monitoring/scale/retention/
+  credentials/MFA/IdP/deployment/live acceptance to SRE/Platform/Security.
+- Hosted CI is not represented as a closeout pass. On the accepted PR-review
+  head, public-repository Actions run `47419563477` had the classification,
+  fast-Java and fast-contract jobs IN_PROGRESS and no completed runtime result
+  was claimed. Local accepted-commit Windows PostgreSQL 16, full XML,
+  packaged-JAR, firewall, inventory and OpenAPI evidence remains authoritative
+  for this work unit.
+- PA49 is complete at `final closeout pass`. No merge, approval, mark-ready
+  transition, reviewer request, external comment, issue mutation or branch
+  deletion occurred.
+- Next entry point: after the user merges PR #62, fetch the resulting `main`
+  merge commit, create a fresh managed worktree and `codex/` branch from that
+  commit, preserve all older worktrees and private helpers, reread this
+  Control, and perform a fresh Phaseflow goal confirmation for the next
+  bounded work unit. No next work-unit scope is defined or authorized by
+  PA49; do not continue from the unmerged branch or reuse PA49 goal
+  authorization.
+
 ## Active resume checkpoint - PA48
 
 ### PA48 CI validation layering - goal confirmation accepted
