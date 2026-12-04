@@ -328,14 +328,22 @@
   privilege, consent bypass, activation parser weakening or issuance change is
   authorized. Canonical snapshot/integrity/replay identity must include the
   metadata, and activation must continue to verify the exact current policy.
-- Current gate / next entry point: bounded plan `fix 4`. Dispatch fresh GPT to
-  update only cumulative plan and add
-  `docs/gateflow/pa49-operations-trial-policy-write-plan-fix-4.md`; revise the
-  frozen create/replace OpenAPI schemas, binder/canonical snapshot, tests,
-  docs overlays, exact path ledger and activation compatibility while
-  preserving V022 and all prior accepted findings. Stop for fresh A/B targeted
-  plan re-review. Partial implementation source remains dirty and must not be
-  modified by the plan author, staged, committed or treated as capability.
+- Plan-fix-4 task `pa49-trial-policy-write-plan-fix4-gpt-20261204-01` exited
+  `0`; 99/99 JSONL valid, one `turn.completed`, zero errors. It changed only
+  cumulative plan (137,189 bytes / SHA256
+  `fab88a8d408ac38147f48e2cd73b9b047ec3fc9b3ab6c962ac96dd5955981815`)
+  and added fix-4 (16,783 bytes / SHA256
+  `560996be4893f7fe1ba1a62ca05a8cd9d1ac1573f7c71e7bd841f71ad912d584`).
+  The plan now adds required create/replace `promptVersion`/`contentSha256`,
+  fixes `policyCode=FIRST-TRIAL`, places metadata in canonical snapshot/replay
+  identity, preserves V022 and activation checks, and expands the future exact
+  path set to 102. Partial source remains dirty and untouched.
+- Current gate / next entry point: fresh targeted A/B plan re-review of plan
+  fix 4. Verify metadata wire/canonical/replay closure, unchanged activation
+  fail-closed semantics, OpenAPI/contract/client/path ledger, V022/ACL and all
+  prior closures. Commit this plan/Control checkpoint without staging partial
+  source, then freeze into two isolated worktrees; each reviewer submits one
+  artifact before Controller intake. No implementation or external mutation.
 
 ## Active resume checkpoint - PA48
 
