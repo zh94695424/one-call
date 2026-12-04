@@ -195,7 +195,7 @@ class CustomerEvidenceBoundaryTests {
         assertThat(provisioned.stream().filter(value -> value.startsWith("evidence_role|"))).hasSize(18);
         assertThat(provisioned.stream().filter(value -> !value.startsWith("customer_iam_role|") && !value.startsWith("evidence_role|") && !value.startsWith("operations_iam_role|") && !value.startsWith("ivr_role|"))).hasSize(219);
         JsonNode history = tagged(pa25, "history");
-        assertThat(history.size()).isEqualTo(22); assertThat(history.get(21).get(1).asString()).isEqualTo("V022__operations_trial_policy_drafts.sql"); assertThat(history.get(21).get(2).asInt()).isEqualTo(533289699);
+        assertThat(history.size()).isEqualTo(22); assertThat(history.get(21).get(1).asString()).isEqualTo("V022__operations_trial_policy_drafts.sql"); assertThat(history.get(21).get(2).asInt()).isEqualTo(-1778894221);
         assertThat(history.get(17).get(0).asString()).isEqualTo("018");
         assertThat(history.get(17).get(2).asInt()).isEqualTo(1606293398);
         assertThat(history.get(15).get(2).asInt()).isEqualTo(1669606497);

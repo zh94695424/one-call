@@ -37,7 +37,54 @@ class OperationsTrialPolicyWriteLifecycleIT {
     @Test void disableChecksPublicationAndRevisionBeforeDisabledReplay() throws Exception {UUID policy=fixture.draft(1);fixture.problem(fixture.disable(policy,1),409,"TRIAL_POLICY_PUBLICATION_CONFLICT");fixture.success(fixture.publish(policy,1,null),200);fixture.success(fixture.disable(policy,2),200);fixture.success(fixture.disable(policy,3),200);fixture.problem(fixture.disable(policy,2),409,"TRIAL_POLICY_STALE_VIEW");fixture.counts(3,2);fixture.problem(fixture.replace(policy,3,PROMPT,CONTENT),409,"TRIAL_POLICY_DRAFT_CONFLICT");}
     @Test void authorityAndStructuralPrecedenceHaveZeroOwnerEffects() throws Exception {var before=fixture.facts();fixture.problem(fixture.request("POST","","{}",null),401,"UNAUTHENTICATED");fixture.problem(fixture.request("POST","","{}","ops"),422,"VALIDATION_FAILED");fixture.problem(fixture.request("POST","",fixture.createBody(1,PROMPT,CONTENT),"ops"),403,"FORBIDDEN");fixture.sql("UPDATE operations_iam.employee_account SET status='DISABLED',revision=revision+1 WHERE id=?",fixture.activation.employee);fixture.problem(fixture.create(1,PROMPT,CONTENT),403,"FORBIDDEN");assertThat(fixture.facts()).isEqualTo(before);}
     @Test void revokedAdminDuringRealCampaignWaitCannotMutate() throws Exception {fixture.problem(fixture.waiting(()->fixture.create(1,PROMPT,CONTENT),true),403,"FORBIDDEN");fixture.counts(0,0);assertThat(fixture.trace.stream().filter(row -> row.contains("FROM operations_iam.employee_account"))).hasSize(2);assertThat(fixture.policies()).isEqualTo("[]");}
-    @Test void unchangedAdminWaiterSucceedsAndRealLockTimeoutIsConflict() throws Exception {fixture.success(fixture.waiting(()->fixture.create(1,PROMPT,CONTENT),false),201);try(var lock=fixture.admin()){lock.setAutoCommit(false);execute(lock,"SELECT pg_advisory_xact_lock(hashtextextended(?,0))",LOCK);var future=CompletableFuture.supplyAsync(()->{try{return fixture.create(2,PROMPT,CONTENT);}catch(Exception failure){throw new CompletionException(failure);}});fixture.problem(future.get(30,TimeUnit.SECONDS),409,"TRIAL_POLICY_DRAFT_CONFLICT");lock.rollback();}fixture.counts(1,0);}
+    @Test void unchangedAdminWaiterSucceedsAndRealLockTimeoutIsConflict() throws Exception {fixture.success(fixture.waiting(()->fixture.create(1,PROMPT,CONTENT),false),201);try(var lock=fixture.admin()){lock.setAutoCommit(false);execute(lock,"SELECT pg_advisory_xact_lock(hashtextextended(?,0))",LOCK);var future=CompletableFuture.supplyAsync(()->{try{return fixture.create(2,PROMPT,CONTENT);}catch(Exception failure){throw new CompletionException(failure);}});fixture.problem(future.get(30,TimeUnit.SECONDS),409,"TRIAL_POLICY_DRAFT_CONFLICT");lock.rollback();}fixture.counts(1,0);
+        for(String operation:List.of("create","replay","replace","publish","publishPrior","publishReplay","disable")) {
+            fixture.reset();UUID prior=fixture.draft(1);
+            if(operation.equals("publishPrior"))fixture.success(fixture.publish(prior,1,null),200);
+            UUID target=fixture.draft(2),unrelated=fixture.draft(3);
+            if(operation.equals("disable")||operation.equals("publishReplay"))fixture.success(fixture.publish(target,1,null),200);
+            fixture.trace.clear();
+            try(var held=fixture.admin()) {
+                held.setAutoCommit(false);execute(held,"SELECT id FROM entitlement_metering.trial_policy_version WHERE id=? FOR UPDATE",unrelated);
+                switch(operation) {
+                    case "create" -> fixture.success(fixture.create(4,PROMPT,CONTENT),201);
+                    case "replay" -> fixture.success(fixture.create(2,PROMPT,CONTENT),200);
+                    case "replace" -> fixture.success(fixture.replace(target,1,"changed",CONTENT),200);
+                    case "disable" -> fixture.success(fixture.disable(target,2),200);
+                    case "publishReplay" -> fixture.success(fixture.publish(target,2,target),200);
+                    default -> fixture.success(fixture.publish(target,1,operation.equals("publishPrior")?prior:null),200);
+                }
+                held.rollback();
+            }
+            var locks=fixture.trace.stream().filter(row -> row.contains("FOR UPDATE")).toList();
+            assertThat(locks).hasSize(operation.equals("create")?0:1);
+            for(String query:locks)assertThat(query).contains(" AND id IN (", " ORDER BY id FOR UPDATE");
+            if(!locks.isEmpty())assertThat(locks.getFirst().substring(0,locks.getFirst().indexOf("|"))).contains(operation.equals("publishPrior")?"id IN (?,?)":"id IN (?)");
+            int advisory=-1;
+            for(int index=0;index<fixture.trace.size();index++) {
+                if(fixture.trace.get(index).contains("pg_advisory_xact_lock"))advisory=index;
+                if(fixture.trace.get(index).contains("FOR UPDATE")){assertThat(advisory).isNotNegative();assertThat(index).isGreaterThan(advisory);}
+            }
+        }
+        for(String operation:List.of("replay","replace","publishTarget","publishPrior","disable")) {
+            fixture.reset();UUID prior=fixture.draft(1);
+            if(operation.equals("publishPrior"))fixture.success(fixture.publish(prior,1,null),200);
+            UUID target=fixture.draft(2);
+            if(operation.equals("disable"))fixture.success(fixture.publish(target,1,null),200);
+            String before=fixture.policies();var facts=fixture.facts();
+            try(var held=fixture.admin()) {
+                held.setAutoCommit(false);execute(held,"SELECT id FROM entitlement_metering.trial_policy_version WHERE id=? FOR UPDATE",operation.equals("publishPrior")?prior:target);
+                var response=switch(operation) {
+                    case "replay" -> fixture.create(2,PROMPT,CONTENT);
+                    case "replace" -> fixture.replace(target,1,"changed",CONTENT);
+                    case "disable" -> fixture.disable(target,2);
+                    default -> fixture.publish(target,1,operation.equals("publishPrior")?prior:null);
+                };
+                fixture.problem(response,409,Set.of("replay","replace").contains(operation)?"TRIAL_POLICY_DRAFT_CONFLICT":"TRIAL_POLICY_PUBLICATION_CONFLICT");held.rollback();
+            }
+            assertThat(fixture.policies()).isEqualTo(before);assertThat(fixture.facts()).isEqualTo(facts);
+        }
+    }
     @Test void failureAfterEachDmlAuditAndOutboxRollsBackWholeTransition() throws Exception {
         for(String operation:List.of("create","replace","publish","publishPrior","disable")) {
             var stages=operation.equals("create")?List.of("INSERT INTO entitlement_metering.trial_policy_version","audit.append_fact"):operation.equals("replace")?List.of("UPDATE entitlement_metering.trial_policy_version","audit.append_fact"):List.of("UPDATE entitlement_metering.trial_policy_version","audit.append_fact","platform.outbox_append");

@@ -78,7 +78,7 @@ public class CustomerCatalogOfferReadPrivilegesIT {
     }
     static String historicalV021Pa25Script(String current) {
         String lf=current.replace("\r\n","\n");
-        String row=",\n  [\"022\",\"V022__operations_trial_policy_drafts.sql\",533289699,\"operations trial policy drafts\"]";
+        String row=",\n  [\"022\",\"V022__operations_trial_policy_drafts.sql\",-1778894221,\"operations trial policy drafts\"]";
         assertThat(lf.indexOf(row)).isPositive().isEqualTo(lf.lastIndexOf(row));
         assertThat(lf.split(java.util.regex.Pattern.quote("count(*) FROM public.flyway_schema_history) <> 22"),-1)).hasSize(2);
         return lf.replace(row,"").replace("count(*) FROM public.flyway_schema_history) <> 22","count(*) FROM public.flyway_schema_history) <> 21");

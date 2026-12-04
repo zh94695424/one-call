@@ -550,6 +550,173 @@
   comment. Accepted residual `PA49-CUSTOMER-DISCOVERY-01` remains owned by
   API/Entitlement/Product in the later customer consent-requirements
   projection/API work unit.
+- Review-candidate checkpoint
+  `c9f2e97a31e7b9f663a77e01ffcffef82ec435d0` was materialized into two
+  detached worktrees. Reviewer A task
+  `pa49-code-review-a-ds-20261204-1700` used Claude/DeepSeek and completed with
+  valid success JSON, empty stderr, artifact
+  `code-review-20261204-171004.md`, SHA256
+  `5EFF5EE6A9E3F8D6EB01C4DF4155151C32D34157B9CED8864FD8065338FF6AF8`.
+  Reviewer B task `pa49-code-review-b-gpt56terra-20261204-1700` used
+  GPT56Terra and completed with68/68 valid JSONL events, one
+  `turn.completed`, zero failed events, artifact
+  `code-review-20261204-171134.md`, SHA256
+  `869C939FD2A6FD73A22F362E457F2E5DD736BB47A377400C7595919596DF191F`.
+  Both submitted before Controller read either conclusion.
+- Controller intake finding `PA49-CR-INTAKE-01` accepted as a Controller
+  error: the review prompt supplied the nonexistent base hash
+  `0e90ea93b6a25e9109f68a23c06c7668e12d4bf1`; actual accepted-plan commit
+  `0e90ea93ceb7bb521f5240e239a96695c821dd8a` is the merge-base and direct
+  parent of checkpoint `99c5ceda...`. Therefore this review round is evidence
+  only and cannot be final approval. Fresh A/B reviews must use the corrected
+  full base after fixes.
+- `PA49-CR-A-01` accepted medium: `policies()` takes `FOR UPDATE` across the
+  whole FIRST-TRIAL campaign instead of only affected rows, contrary to plan
+  §6.1 step6. It can cause bounded spurious409/503 contention with concurrent
+  issuance. Fix must preserve campaign serialization while locking only target
+  and, for publication, prior-current rows in deterministic UUID order.
+- `PA49-CR-B-03` accepted high: the published-row guard branch preserves only
+  publisher and publication time, so an entitlement runtime update can set a
+  disabled published row back to enabled with revision+1, bypassing publish
+  authorization/audit/Outbox. V022 must reject published disabled→enabled and
+  allow only exact revision+1 enabled→disabled or unchanged state updates as
+  already specified.
+- `PA49-CR-B-02` rejected-with-reason: the plan explicitly freezes a
+  successfully committed publish/disable observed with the original
+  pre-operation expectations to409 `TRIAL_POLICY_STALE_VIEW` (§6.3 lines296
+  and300). It does not claim200 recovery and the unique-write/lifecycle tests
+  assert the committed-fact inventory. No contract reversal is authorized.
+- A's low OpenAPI-description finding is rejected-with-reason: plan §4.2
+  explicitly allows only the two request properties/required entries and no
+  description change; docs15 carries the closed current runtime overlay.
+  A's git-attestation open question is resolved by Controller's direct
+  `rev-parse`/merge-base verification plus identical diff object hashes; its
+  other runtime concerns were already discharged by the recorded full gate.
+- Current gate / next entry point: bounded implementation `fix 6`. Dispatch one
+  fresh GPT/high task to implement only accepted `PA49-CR-A-01` and
+  `PA49-CR-B-03`, extend existing tests without changing class/method counts,
+  write one unique fix6 artifact, and preserve the plan, API description,
+  recovery table, V001–V021, all ACL deltas and the customer-discovery residual.
+  After focused and full verification, create a new candidate checkpoint and
+  freeze it for fresh A/B reviews using base
+  `0e90ea93ceb7bb521f5240e239a96695c821dd8a`.
+- Fix6 attempt
+  `pa49-trial-policy-write-implementation-fix6-gpt-20261204-1700` correctly
+  stopped before source edits on the exact checksum-consumer allowlist gap. It
+  produced only
+  `docs/gateflow/pa49-operations-trial-policy-write-implementation-fix-6.md`;
+ 48/48 JSONL events validate, exactly one `turn.completed`, and the three
+ `error` events are recovered provider reconnect notices with no
+ `turn.failed`. Controller confirms the five active out-of-scope latest-chain
+ consumers:
+  `pa25-runtime-identities.sql` current V022 CRC32,
+  `CustomerEvidenceBoundaryTests` history CRC32,
+  `CustomerCatalogOfferReadPrivilegesIT` inverse script V022 row,
+  `OperationsIvrSessionReadsIT` current V022 LF pin/current30-entry aggregate,
+  and `OperationsIvrSessionReadBoundaryTests` equivalent current pin/aggregate.
+- Controller authorizes only those five existing paths for latest-chain
+  checksum/pin/aggregate maintenance. Historical predecessor maps, tamper
+  semantics, V001–V021 bytes, ACL oracles and all method identities must stay
+  unchanged. `OperationsTrialPolicyDraftSchemaIT` remains in scope for its
+  current CRC32 and guard assertions.
+- Current gate / next entry point: resume bounded implementation `fix 6` with a
+  fresh GPT/high task. Apply accepted `PA49-CR-A-01` and `PA49-CR-B-03`, update
+  the exact V022 checksum consumers above, recompute only the affected current
+  aggregate digests, retain `PA49-CR-B-02` rejection and frozen OpenAPI prose,
+  and replace the blocked fix6 artifact with cumulative completion evidence.
+  Then run focused/affected/full validation, create a new candidate checkpoint
+  and freeze fresh A/B reviews against correct base
+  `0e90ea93ceb7bb521f5240e239a96695c821dd8a`.
+- Fix6A task `pa49-trial-policy-write-implementation-fix6a-gpt-20261204-1800`
+  performed a complete transitive search before retaining edits and found two
+  additional live current-PA25 SHA256 consumers outside the prior allowance:
+  `OperationsCatalogVersionBoundaryTests.preservesFrozenInputsAndNoV019` and
+  `OperationsCatalogDraftBoundaryTests.preservesFrozenContractsEighteenMigrationsAndProvisioning`.
+  It restored all partial source/test edits and correctly stopped with no
+  implementation diff; only the cumulative blocker artifact differs.
+- Controller authorizes those two exact architecture tests for current PA25
+  LF/raw digest maintenance only. The complete known current-PA25 hash consumer
+  set is now the two IVR classes plus these two architecture classes. Preserve
+  every historical predecessor digest and method identity.
+- Current gate / next entry point: resume bounded implementation `fix 6` with one
+  final fresh GPT/high task using the complete13-file source/test/migration
+  allowance (the prior12 plus these two architecture tests), with the cumulative
+  fix6 artifact retaining blocker history. Apply both accepted findings, recompute
+  V022 CRC/raw/LF, update PA25 history, update exactly the four current PA25
+  digest consumers including both IVR aggregates, and run focused validation.
+  Then Controller runs affected/full gates and freezes the next candidate for
+  fresh A/B reviews against correct base
+  `0e90ea93ceb7bb521f5240e239a96695c821dd8a`.
+- Fix6C completed the two accepted code corrections and all known literal
+  checksum consumers: affected-row locking, terminal published-state guard,
+  V022 CRC/SHA refresh, PA25 current digest, and both current30-entry IVR
+  aggregates. Compilation passed and the focused 84-test selection passed.
+  PostgreSQL execution remains blocked in WSL Docker, not accepted as a pass.
+- Controller authorizes one final transitive manifest path,
+  `CustomerCatalogOfferReadAclBoundaryTests.java`, only to update its current
+  393-entry production/resource aggregate from the superseded
+  `0cc7f1e3...` value to independently recomputed
+  `6524feda638bb7ebfc6036a01e3c5aa991b0e8381f7801712fd75ad420751670`;
+  preserve historical inverse manifest, tamper checks and method identity.
+- Fix6D task `pa49-trial-policy-write-implementation-fix6d-gpt-20261204-1900`
+  completed with 30 valid JSONL events, exactly one `turn.completed`, zero
+  `turn.failed`, and no JSON parse failure. Its 16-test targeted run passed and
+  it changed only the authorized manifest literal plus the cumulative fix6
+  artifact. Runner stderr recorded recovered Windows Git-worktree metadata
+  resolution errors; Git validation remained with the Controller.
+- Controller Windows-native validation on fix6C+fix6D:
+  - focused unit selection: `162/162`;
+  - five focused PostgreSQL classes: `70/70`
+    (`CustomerCatalogOfferReadPrivilegesIT` 16,
+    `OperationsIvrSessionReadsIT` 24, PA49 schema/lifecycle/role 8+14+8);
+  - OpenAPI `check:s3`: PASS, 49 operations and zero doc-map differences;
+  - WSL UTF-8 CI helper: `91/91`.
+- The first final Windows `-Pcontainer-smoke clean verify` completed Surefire
+  `151/1360` green and Failsafe `57/856` with exactly one error:
+  `CustomerSubjectClaimsIT.openRiskPreemptsSameAccountDuplicateAndStoredReferenceErrors`
+  violated `ck_claim_verified_after_risk`. The fixture mixed PostgreSQL
+  `clock_timestamp()` with JVM `OffsetDateTime.now(UTC).plusSeconds(1)`; the
+  observed verification time preceded the risk-check time by 0.600762 seconds.
+  This was classified as a test-fixture clock-domain defect, not a production,
+  API, migration or security failure.
+- Fix7 dispatch `pa49-trial-policy-write-implementation-fix7-gpt-20261204-2045`
+  was quarantined and not accepted: shell quoting damaged its prompt and a
+  binary diagnostic produced invalid JSONL lines even though it wrote a partial
+  fixture change. Fresh dispatch `pa49-trial-policy-write-implementation-fix7b-gpt-20261204-2045`
+  independently completed the repair: 29/29 JSONL events valid, exactly one
+  `turn.completed`, zero failed/error events, and offline test compilation
+  successful. Only `CustomerSubjectClaimFixture.historyEnvelope` and the
+  cumulative fix7 artifact were changed. The final source binds
+  `risk_checked_at=clock_timestamp()` and
+  `verified_at=CASE WHEN ? THEN clock_timestamp() + interval '1 second' ELSE NULL END`,
+  keeping both timestamps in one PostgreSQL clock domain. V001-V022 remain
+  byte-identical to the pre-fix baseline.
+- Controller verified the corrected failing class on Windows PostgreSQL 16:
+  `CustomerSubjectClaimsIT` passed `24/24`. The final clean
+  `-Pcontainer-smoke verify` then passed Surefire `151 classes/1360 tests` and
+  Failsafe `57 classes/856 tests`, with zero failures/errors/skips, in `1:41 h`.
+  The packaged JAR is 40,386,729 bytes / SHA256
+  `f4171359757c907e5d298beafeb487172f2c018b39bd970414851f65e853d779`.
+  Default and custom-error-path JAR smokes passed; dependency firewall passed
+  116 adversarial probes; exact source=CI=POM=XML inventory passed
+  `151/1360 + 57/856 = 208/2216`, annotation lines 2217 and POM includes 57.
+  Final helper `91/91` and OpenAPI `check:s3` passed again.
+- Current checksums remain V022 3,487 bytes, Flyway CRC32 `-1778894221`,
+  SHA256 `b54a022c6afd98192136c6dc47e8010614799cafc79139cde4eb118f77352f8b`;
+  PA25 98,783 bytes / SHA256
+  `5e7eab16f9d86773204323d086d8fe5062456d23ad5e2e42ed99ea9e9f9eadc`.
+  V001-V021 have no diff.
+- Current gate / next entry point: `code review`. Create a local
+  review-candidate checkpoint containing the implementation/tests, fix6/fix7
+  artifacts and this Control, excluding private `.codex` and generated caches.
+  Freeze that exact commit into two fresh detached worktrees. Reviewer A uses
+  Claude Code `provider=ds`; Reviewer B uses `provider=gpt56terra`. Both invoke
+  `deepreview` against the same diff from the correct accepted-plan base
+  `0e90ea93ceb7bb521f5240e239a96695c821dd8a`; each may write only its own unique
+  `docs/reviews/code-review-YYYYMMDD-HHMMSS.md`. Neither may read the peer
+  conclusion before submitting, and neither may modify source or remote state.
+  No merge, approval, mark-ready action, reviewer request or external comment is
+  authorized.
 
 ## Active resume checkpoint - PA48
 

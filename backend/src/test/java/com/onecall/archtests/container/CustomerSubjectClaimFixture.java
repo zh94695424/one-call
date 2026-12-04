@@ -161,8 +161,8 @@ final class CustomerSubjectClaimFixture implements AutoCloseable {
     UUID historyEnvelope(Seed seed, UUID claimant, VerificationMethod method, String key, ClaimStatus status, String envelope) throws Exception {
         UUID id = UUID.randomUUID();
         try (var connection = admin()) {
-            execute(connection, "INSERT INTO subject_number.subject_claim(id,subject_id,account_id,verification_method,verification_ref_ciphertext,request_id,status,risk_checked_at,verified_at) VALUES (?,?,?,?,?,?,?,clock_timestamp(),?)",
-                    id, seed.subject(), claimant, method.name(), envelope, key, status.name(), status == ClaimStatus.ACCEPTED ? OffsetDateTime.now(ZoneOffset.UTC).plusSeconds(1) : null);
+            execute(connection, "INSERT INTO subject_number.subject_claim(id,subject_id,account_id,verification_method,verification_ref_ciphertext,request_id,status,risk_checked_at,verified_at) VALUES (?,?,?,?,?,?,?,clock_timestamp(),CASE WHEN ? THEN clock_timestamp() + interval '1 second' ELSE NULL END)",
+                    id, seed.subject(), claimant, method.name(), envelope, key, status.name(), status == ClaimStatus.ACCEPTED);
         }
         return id;
     }

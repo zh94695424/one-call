@@ -42,6 +42,14 @@ class OperationsTrialPolicyWriteRoleLeastPrivilegeIT {
         }
         UUID policy=fixture.draft(1);fixture.success(fixture.publish(policy,1,null),200);fixture.counts(2,1);
         for(String routine:List.of("audit.append_fact","platform.outbox_append"))assertThat(fixture.trace).anyMatch(row -> row.contains(routine)&&row.contains("|entitlement_metering_role|"));
+        try(var connection=fixture.runtime()) {
+            execute(connection,"SET ROLE entitlement_metering_role");
+            for(String assignment:List.of("enabled=true,revision=3","enabled=false,revision=2","enabled=false,revision=4"))denied(connection,"UPDATE entitlement_metering.trial_policy_version SET "+assignment+" WHERE id='"+policy+"'","P0001");
+            execute(connection,"UPDATE entitlement_metering.trial_policy_version SET enabled=false,revision=3 WHERE id='"+policy+"'");
+            for(String assignment:List.of("enabled=true,revision=3","enabled=true,revision=4","revision=4","revision=2"))denied(connection,"UPDATE entitlement_metering.trial_policy_version SET "+assignment+" WHERE id='"+policy+"'","P0001");
+            execute(connection,"UPDATE entitlement_metering.trial_policy_version SET enabled=false,revision=3 WHERE id='"+policy+"'");
+        }
+        assertThat(fixture.value("SELECT enabled||'|'||revision FROM entitlement_metering.trial_policy_version WHERE id=?",policy)).isEqualTo("false|3");fixture.counts(2,1);
     }
     @Test void readOnlyOwnerTransactionRejectsEvenAuthorizedUpdate() throws Exception {UUID policy=fixture.draft(1);try(var connection=fixture.runtime()){connection.setAutoCommit(false);execute(connection,"SET TRANSACTION READ ONLY");execute(connection,"SET LOCAL ROLE entitlement_metering_role");denied(connection,"UPDATE entitlement_metering.trial_policy_version SET granted_seconds=61,revision=2 WHERE id='"+policy+"'","25006");connection.rollback();}fixture.counts(1,0);}
     @Test void auditCapabilityDenialRollsBackCreateReplacePublishAndDisable() throws Exception {var expected=rights(AUDIT);for(String operation:List.of("create","replace","publish","disable")){fixture.reset();UUID policy=operation.equals("create")?null:fixture.draft(1);if(operation.equals("disable"))fixture.success(fixture.publish(policy,1,null),200);String before=fixture.policies();var facts=fixture.facts();revoke(AUDIT,"audit_owner");try{var response=switch(operation){case "create" ->fixture.create(1,PROMPT,CONTENT);case "replace" ->fixture.replace(policy,1,"other",CONTENT);case "publish" ->fixture.publish(policy,1,null);default ->fixture.disable(policy,2);};fixture.problem(response,503,"SERVICE_UNAVAILABLE");}finally{restore(AUDIT,"audit_owner",expected);}assertThat(fixture.policies()).isEqualTo(before);assertThat(fixture.facts()).isEqualTo(facts);}}

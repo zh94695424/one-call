@@ -49,7 +49,10 @@ BEGIN
     END IF;
     IF OLD.published_at IS NOT NULL THEN
         IF NEW.published_by_employee_id IS DISTINCT FROM OLD.published_by_employee_id
-            OR NEW.published_at IS DISTINCT FROM OLD.published_at THEN
+            OR NEW.published_at IS DISTINCT FROM OLD.published_at
+            OR NEW.enabled IS DISTINCT FROM FALSE
+            OR (OLD.enabled IS TRUE AND NEW.revision::bigint IS DISTINCT FROM OLD.revision::bigint + 1)
+            OR (OLD.enabled IS FALSE AND NEW.revision IS DISTINCT FROM OLD.revision) THEN
             RAISE EXCEPTION 'TRIAL_POLICY_IMMUTABLE' USING ERRCODE = 'P0001';
         END IF;
         RETURN NEW;

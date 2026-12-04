@@ -3694,7 +3694,7 @@ DECLARE
   ],
   ["020","V020__customer_order_read_privileges.sql",207560051,"customer order read privileges"],
   ["021","V021__audit_access_event.sql",134234351,"audit access event"],
-  ["022","V022__operations_trial_policy_drafts.sql",533289699,"operations trial policy drafts"]
+  ["022","V022__operations_trial_policy_drafts.sql",-1778894221,"operations trial policy drafts"]
 ]$history$::jsonb;
     expected_routines jsonb := $routines${
   "platform.idempotency_begin": {

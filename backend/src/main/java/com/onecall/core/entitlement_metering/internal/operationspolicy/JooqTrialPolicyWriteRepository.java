@@ -104,9 +104,11 @@ final class JooqTrialPolicyWriteRepository implements TrialPolicyWriteRepository
         dsl.execute("SET LOCAL ROLE NONE");
         assertIdentity(witness, witness.login());
     }
-    private List<StoredPolicy> policies() {
+    private List<StoredPolicy> policies(UUID... affectedIds) {
         assertIdentity(witnesses.get(), "entitlement_metering_role");
-        return dsl.fetch("SELECT " + COLUMNS + " FROM entitlement_metering.trial_policy_version WHERE campaign_key='FIRST-TRIAL' ORDER BY id FOR UPDATE")
+        var ids = java.util.Arrays.stream(affectedIds).distinct().toList();
+        String affected = ids.isEmpty() ? "" : " AND id IN (" + String.join(",", java.util.Collections.nCopies(ids.size(), "?")) + ")";
+        return dsl.fetch("SELECT " + COLUMNS + " FROM entitlement_metering.trial_policy_version WHERE campaign_key='FIRST-TRIAL'" + affected + " ORDER BY id" + (ids.isEmpty() ? "" : " FOR UPDATE"), ids.toArray())
                 .map(this::stored);
     }
     private StoredPolicy stored(Record row) {
@@ -131,6 +133,7 @@ final class JooqTrialPolicyWriteRepository implements TrialPolicyWriteRepository
         var rows = policies();
         StoredPolicy existing = rows.stream().filter(row -> row.version() == command.versionNo()).findFirst().orElse(null);
         if (existing != null) {
+            existing = target(policies(existing.id()), existing.id());
             integrity(existing);
             if (!draft(existing) || !same(existing, command.grantedSeconds(), command.validDays(), command.promptVersion(), command.contentSha256())) throw new Failure(Code.TRIAL_POLICY_DRAFT_CONFLICT);
             return new CreateResult(draftResponse(existing), false);
@@ -146,7 +149,8 @@ final class JooqTrialPolicyWriteRepository implements TrialPolicyWriteRepository
         return new CreateResult(draftResponse(inserted), true);
     }
     @Override public TrialPolicyDraft replace(ReplaceCommand command, boolean recovery) {
-        StoredPolicy before = target(policies(), command.policyVersionId());
+        target(policies(), command.policyVersionId());
+        StoredPolicy before = target(policies(command.policyVersionId()), command.policyVersionId());
         if (!draft(before)) throw new Failure(Code.TRIAL_POLICY_DRAFT_CONFLICT);
         boolean same = same(before, command.grantedSeconds(), command.validDays(), command.promptVersion(), command.contentSha256());
         if (before.revision() != command.expectedRevision()) {
@@ -165,7 +169,9 @@ final class JooqTrialPolicyWriteRepository implements TrialPolicyWriteRepository
         return draftResponse(after);
     }
     @Override public TrialPolicyState publish(PublishCommand command, boolean recovery) {
-        var rows = policies(); StoredPolicy before = target(rows, command.policyVersionId()); UUID current = current(rows);
+        var discovered = policies(); UUID discoveredCurrent = current(discovered);
+        var rows = discoveredCurrent == null ? policies(command.policyVersionId()) : policies(command.policyVersionId(), discoveredCurrent);
+        StoredPolicy before = target(rows, command.policyVersionId()); UUID current = current(rows);
         if (before.publishedAt() != null && !before.enabled() || before.publishedAt() == null && !draft(before))
             throw new Failure(Code.TRIAL_POLICY_PUBLICATION_CONFLICT);
         if (before.revision() != command.expectedRevision() || !Objects.equals(current, command.expectedEnabledPolicyVersionId()))
@@ -187,7 +193,9 @@ final class JooqTrialPolicyWriteRepository implements TrialPolicyWriteRepository
         return state(after, after.id());
     }
     @Override public TrialPolicyState disable(DisableCommand command, boolean recovery) {
-        var rows = policies(); StoredPolicy before = target(rows, command.policyVersionId()); UUID current = current(rows);
+        var rows = policies();
+        StoredPolicy before = target(policies(command.policyVersionId()), command.policyVersionId());
+        UUID current = current(rows.stream().map(row -> row.id().equals(before.id()) ? before : row).toList());
         if (before.publishedAt() == null) throw new Failure(Code.TRIAL_POLICY_PUBLICATION_CONFLICT);
         if (before.revision() != command.expectedRevision()) throw new Failure(Code.TRIAL_POLICY_STALE_VIEW);
         if (!before.enabled()) return state(before, current);
