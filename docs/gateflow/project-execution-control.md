@@ -401,10 +401,18 @@
   enlisted connection/transaction/witness; IAM only for authority reads.
   Also clarify ACL oracle as four new V022 column tuples / eight total including
   V006's four, and label LF versus raw CRLF hashes accurately.
-- Current gate / next entry point: bounded plan `fix 6`. Dispatch fresh GPT to
-  update only cumulative plan and add `plan-fix-6.md`, close these three exact
-  findings, run static checks and stop for targeted A/B re-review. Partial
-  implementation remains dirty and untouched.
+- Plan-fix-6 task `pa49-trial-policy-write-plan-fix6-gpt-20261204-01` exited
+  `0`; 57/57 JSONL valid, one completion, zero errors. Plan is 148,626 bytes /
+  raw-LF SHA256
+  `1e6b5ada52f3beb027ca3e4e493cddfbd594013a20334a707acc1908916d37c2`;
+  fix-6 9,110 bytes / SHA256
+  `23a06158fd09ad7e720d120db8980beb7b0e4640b12772d11c5eaeb9ec263a5c`.
+  Corrected Outbox to entitlement runtime same witness, clarified four-new/
+  eight-total ACL tuples, and fixed hash custody labels.
+- Current gate / next entry point: targeted A/B re-review of fix 6. Commit only
+  plan/fix-6/Control (dirty implementation remains excluded), freeze exact
+  checkpoint and verify all three findings closed with no regression. Both
+  submit before Controller intake.
 
 ## Active resume checkpoint - PA48
 
