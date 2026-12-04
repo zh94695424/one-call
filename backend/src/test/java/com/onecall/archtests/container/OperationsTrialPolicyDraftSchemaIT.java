@@ -2,6 +2,8 @@ package com.onecall.archtests.container;
 
 import static org.assertj.core.api.Assertions.*;
 import static com.onecall.archtests.container.CustomerBusinessNumbersFixture.*;
+import static com.onecall.core.operations_iam.trialpolicycommand.OperationsTrialPolicyCommand.*;
+import com.onecall.core.operations_iam.trialpolicycommand.OperationsTrialPolicyCommand;
 import java.nio.file.*;
 import java.sql.*;
 import java.util.*;
@@ -51,6 +53,63 @@ class OperationsTrialPolicyDraftSchemaIT {
         for(int version=1;version<=4;version++)denied("DELETE FROM entitlement_metering.trial_policy_version WHERE version_no=?","P0001",version);
         for(int version:List.of(3,4)) denied("UPDATE entitlement_metering.trial_policy_version SET enabled=false,published_by_employee_id=NULL,revision=2 WHERE version_no=?","P0001",version);
         assertThat(value(rows)).isEqualTo(before);
+        base.provision();
+        sql("ALTER ROLE pa36_operations PASSWORD '" + base.password + "'");
+        try (var pool = new com.zaxxer.hikari.HikariDataSource()) {
+            pool.setJdbcUrl(base.url); pool.setUsername("pa36_operations"); pool.setPassword(base.password);
+            var statements = new ArrayList<String>();
+            var configuration = new org.jooq.impl.DefaultConfiguration();
+            configuration.set(org.jooq.SQLDialect.POSTGRES);
+            configuration.set(new org.jooq.impl.DataSourceConnectionProvider(new org.springframework.jdbc.datasource.TransactionAwareDataSourceProxy(pool)));
+            configuration.set(new org.jooq.impl.DefaultExecuteListenerProvider(new org.jooq.impl.DefaultExecuteListener() {
+                @Override public void executeStart(org.jooq.ExecuteContext context) { statements.add(context.sql()); }
+            }));
+            var dsl = org.jooq.impl.DSL.using(configuration);
+            var transaction = new org.springframework.transaction.support.TransactionTemplate(new org.springframework.jdbc.datasource.DataSourceTransactionManager(pool));
+            transaction.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+            transaction.setIsolationLevel(org.springframework.transaction.TransactionDefinition.ISOLATION_READ_COMMITTED);
+            transaction.setTimeout(5);
+            Class<?> repositoryType = Class.forName("com.onecall.core.entitlement_metering.internal.operationspolicy.TrialPolicyWriteRepository");
+            var repositoryConstructor = Class.forName("com.onecall.core.entitlement_metering.internal.operationspolicy.JooqTrialPolicyWriteRepository")
+                    .getDeclaredConstructor(javax.sql.DataSource.class, org.jooq.DSLContext.class);
+            repositoryConstructor.setAccessible(true);
+            Object repository = repositoryConstructor.newInstance(pool, dsl);
+            var authority = new com.onecall.core.operations_iam.internal.employeeauthority.DefaultEmployeeAuthorityReadPort(pool, dsl);
+            var commandConstructor = Class.forName("com.onecall.core.entitlement_metering.internal.operationspolicy.DefaultOperationsTrialPolicyCommand")
+                    .getDeclaredConstructor(org.springframework.transaction.support.TransactionTemplate.class,
+                            com.onecall.core.operations_iam.employeeauthority.EmployeeAuthorityReadPort.class, repositoryType);
+            commandConstructor.setAccessible(true);
+            var commands = (OperationsTrialPolicyCommand) commandConstructor.newInstance(transaction, authority, repository);
+            var caller = new Caller(employee, UUID.randomUUID());
+            UUID enabled = new UUID(49,11), disabled = new UUID(49,12);
+            UUID canonical = commands.create(new CreateCommand(5,60,1,"canonical","a".repeat(64),caller)).draft().policyVersionId();
+            String policiesBefore = value(rows);
+            String factsBefore = value("SELECT (SELECT count(*) FROM audit.audit_fact)||'|'||(SELECT count(*) FROM platform.outbox_event)");
+            statements.clear();
+            var publication = commands.publish(new PublishCommand(enabled,enabled,1,caller));
+            assertThat(publication.enabled()).isTrue(); assertThat(publication.revision()).isEqualTo(1);
+            assertThat(publication.currentEnabledPolicyVersionId()).isEqualTo(enabled);
+            var replay = commands.disable(new DisableCommand(disabled,1,caller));
+            assertThat(replay.enabled()).isFalse(); assertThat(replay.revision()).isEqualTo(1);
+            assertThat(replay.currentEnabledPolicyVersionId()).isEqualTo(enabled);
+            var failures = new LinkedHashMap<Runnable,Code>();
+            failures.put(() -> commands.publish(new PublishCommand(enabled,enabled,2,caller)), Code.TRIAL_POLICY_STALE_VIEW);
+            failures.put(() -> commands.publish(new PublishCommand(enabled,null,1,caller)), Code.TRIAL_POLICY_STALE_VIEW);
+            failures.put(() -> commands.publish(new PublishCommand(disabled,null,2,caller)), Code.TRIAL_POLICY_PUBLICATION_CONFLICT);
+            failures.put(() -> commands.disable(new DisableCommand(disabled,2,caller)), Code.TRIAL_POLICY_STALE_VIEW);
+            failures.put(() -> commands.disable(new DisableCommand(enabled,2,caller)), Code.TRIAL_POLICY_STALE_VIEW);
+            failures.put(() -> commands.create(new CreateCommand(1,60,1,"canonical","a".repeat(64),caller)), Code.TRIAL_POLICY_DRAFT_CONFLICT);
+            failures.put(() -> commands.replace(new ReplaceCommand(enabled,1,60,1,"canonical","a".repeat(64),caller)), Code.TRIAL_POLICY_DRAFT_CONFLICT);
+            failures.put(() -> commands.disable(new DisableCommand(enabled,1,caller)), Code.SERVICE_UNAVAILABLE);
+            failures.put(() -> commands.publish(new PublishCommand(canonical,enabled,1,caller)), Code.SERVICE_UNAVAILABLE);
+            failures.forEach((action, code) -> assertThatThrownBy(action::run).isInstanceOfSatisfying(
+                    Failure.class, failure -> {
+                        assertThat(failure.code()).isEqualTo(code); assertThat(failure.getMessage()).isEqualTo("Trial policy command failed");
+                    }));
+            assertThat(value(rows)).isEqualTo(policiesBefore);
+            assertThat(value("SELECT (SELECT count(*) FROM audit.audit_fact)||'|'||(SELECT count(*) FROM platform.outbox_event)")).isEqualTo(factsBefore);
+            assertThat(statements).noneMatch(statement -> statement.matches("(?is)^\\s*(INSERT|UPDATE|DELETE)\\b.*") || statement.contains("audit.append_fact") || statement.contains("platform.outbox_append"));
+        }
     }
     @Test void draftContentRequiresExactRevisionIncrementAndIdentityFreeze() throws Exception {upgrade();draft();for(String assignment:List.of("granted_seconds=61","granted_seconds=61,revision=3","id=gen_random_uuid(),revision=2","campaign_key='OTHER',revision=2","version_no=2,revision=2","published_by_employee_id='"+employee+"',revision=2"))denied("UPDATE entitlement_metering.trial_policy_version SET "+assignment+" WHERE id=?","P0001",policy);sql("UPDATE entitlement_metering.trial_policy_version SET granted_seconds=61,valid_days=2,snapshot='{\"changed\":true}',snapshot_sha256=repeat('b',64),revision=2 WHERE id=?",policy);assertThat(value("SELECT granted_seconds||'|'||valid_days||'|'||revision FROM entitlement_metering.trial_policy_version WHERE id=?",policy)).isEqualTo("61|2|2");}
     @Test void publicationIsSingleUpdateAndAllPublishedContentRemainsImmutable() throws Exception {upgrade();draft();sql("UPDATE entitlement_metering.trial_policy_version SET enabled=true,published_at=clock_timestamp(),published_by_employee_id=?,revision=2 WHERE id=?",employee,policy);for(String assignment:List.of("granted_seconds=61","valid_days=2","snapshot='{}'::jsonb||'{\"changed\":true}'::jsonb","snapshot_sha256=repeat('b',64)","published_by_employee_id=NULL","published_at=published_at+interval '1 second'","id=gen_random_uuid()"))denied("UPDATE entitlement_metering.trial_policy_version SET "+assignment+",revision=revision+1 WHERE id=?","P0001",policy);denied("DELETE FROM entitlement_metering.trial_policy_version WHERE id=?","P0001",policy);

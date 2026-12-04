@@ -44,10 +44,13 @@ final class TrialPolicyWriteSemantics {
         try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8))); }
         catch (java.security.NoSuchAlgorithmException failure) { throw unavailable(); }
     }
-    static void integrity(StoredPolicy row) {
+    static void stateIntegrity(StoredPolicy row) {
         if (row == null || row.id() == null || !"FIRST-TRIAL".equals(row.campaign()) || row.version() < 1 || row.seconds() < 1
                 || row.days() < 1 || row.revision() < 1 || row.hash() == null || !row.hash().matches("[0-9a-f]{64}")) throw unavailable();
         if (row.publishedAt() != null && row.publisher() == null) throw unavailable();
+    }
+    static void integrity(StoredPolicy row) {
+        stateIntegrity(row);
         if (row.publishedAt() == null && (row.enabled() || row.publisher() != null)) return;
         try {
             var actual = JSON.readTree(row.snapshot());

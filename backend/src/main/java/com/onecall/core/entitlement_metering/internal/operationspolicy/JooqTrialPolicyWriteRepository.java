@@ -120,13 +120,13 @@ final class JooqTrialPolicyWriteRepository implements TrialPolicyWriteRepository
     }
     private static StoredPolicy target(List<StoredPolicy> rows, UUID id) {
         StoredPolicy row = rows.stream().filter(value -> value.id().equals(id)).findFirst().orElseThrow(() -> new Failure(Code.NOT_FOUND));
-        integrity(row); return row;
+        stateIntegrity(row); return row;
     }
     private static UUID current(List<StoredPolicy> rows) {
         var enabled = rows.stream().filter(row -> row.enabled() && row.publishedAt() != null).toList();
         if (enabled.size() > 1) throw unavailable();
         if (enabled.isEmpty()) return null;
-        integrity(enabled.getFirst()); return enabled.getFirst().id();
+        stateIntegrity(enabled.getFirst()); return enabled.getFirst().id();
     }
     private Instant decision() { return instant(dsl.fetchSingle("SELECT clock_timestamp() AS decision").get("decision")); }
     @Override public CreateResult create(CreateCommand command, boolean recovery) {
@@ -134,7 +134,6 @@ final class JooqTrialPolicyWriteRepository implements TrialPolicyWriteRepository
         StoredPolicy existing = rows.stream().filter(row -> row.version() == command.versionNo()).findFirst().orElse(null);
         if (existing != null) {
             existing = target(policies(existing.id()), existing.id());
-            integrity(existing);
             if (!draft(existing) || !same(existing, command.grantedSeconds(), command.validDays(), command.promptVersion(), command.contentSha256())) throw new Failure(Code.TRIAL_POLICY_DRAFT_CONFLICT);
             return new CreateResult(draftResponse(existing), false);
         }
@@ -178,9 +177,10 @@ final class JooqTrialPolicyWriteRepository implements TrialPolicyWriteRepository
             throw new Failure(Code.TRIAL_POLICY_STALE_VIEW);
         if (before.publishedAt() != null) return state(before, current);
         if (recovery) throw unavailable();
+        integrity(before);
         int revision = next(before.revision());
         StoredPolicy prior = current == null ? null : target(rows, current);
-        if (prior != null) next(prior.revision());
+        if (prior != null) { integrity(prior); next(prior.revision()); }
         Instant time = decision();
         StoredPolicy retired = prior == null ? null : disabled(prior);
         if (prior != null) disableRow(prior, retired);
@@ -200,6 +200,7 @@ final class JooqTrialPolicyWriteRepository implements TrialPolicyWriteRepository
         if (before.revision() != command.expectedRevision()) throw new Failure(Code.TRIAL_POLICY_STALE_VIEW);
         if (!before.enabled()) return state(before, current);
         if (recovery) throw unavailable();
+        integrity(before);
         StoredPolicy after = disabled(before); Instant time = decision(); disableRow(before, after);
         fact(command.caller(), time, before, after, "DISABLE", true);
         return state(after, null);

@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 public class OperationsTrialPolicyWriteBoundaryTests {
     private static final String MARKER="<!-- PA49 CURRENT OVERLAY -->";
-    private static final Map<String,String> SUFFIX=Map.of("14-production-data-model-and-flyway-schema-spec.md","c99d924e1441420f0cf56b78057c31887b3418cd1c8f15a4f6faaf8687ea3dec","15-production-openapi-surface-spec.md","c0809a3aa6f96f7d09f688909e273372911bd7e65769156bb297140dac91d4b6");
+    private static final Map<String,String> SUFFIX=Map.of("14-production-data-model-and-flyway-schema-spec.md","6905e3a8d7ef799f5a2805ba00b4f64e9a650eac69802f9b00cf754e8213645c","15-production-openapi-surface-spec.md","c0809a3aa6f96f7d09f688909e273372911bd7e65769156bb297140dac91d4b6");
     private static final Map<String,String> PREFIX=Map.of("14-production-data-model-and-flyway-schema-spec.md","b38304559c964ef157ebf0e3133759df8fb5c0364af8cd2f2739708b48e0a18f","15-production-openapi-surface-spec.md","0b3b996e3e4a4acc3cb38211290be5ae874d66e7c63d670958b8bc23f67b9b02");
     private static final String METADATA="""
         promptVersion:
@@ -82,6 +82,12 @@ public class OperationsTrialPolicyWriteBoundaryTests {
         assertThat(command).contains("operation.apply(true)","status.setRollbackOnly()");
     }
     @Test void campaignLockUsesOnlyFrozenOwnerNamespace() throws Exception {
+        String publication=repository().substring(repository().indexOf("@Override public TrialPolicyState publish("),repository().indexOf("@Override public TrialPolicyState disable("));
+        assertThat(publication.indexOf("return state(before, current)")).isLessThan(publication.indexOf("integrity(before)"));
+        assertThat(publication.indexOf("integrity(prior)")).isLessThan(publication.indexOf("disableRow(prior, retired)"));
+        String disabling=repository().substring(repository().indexOf("@Override public TrialPolicyState disable("),repository().indexOf("private static StoredPolicy disabled("));
+        assertThat(disabling.indexOf("return state(before, current)")).isLessThan(disabling.indexOf("integrity(before)"));
+        assertThat(disabling.indexOf("integrity(before)")).isLessThan(disabling.indexOf("disableRow(before, after)"));
         assertThat(repository()).contains("pg_advisory_xact_lock(hashtextextended('entitlement_metering.trial_policy:FIRST-TRIAL',0))", "stream(affectedIds).distinct()", " AND id IN (", " ORDER BY id", "ids.isEmpty() ? \"\" : \" FOR UPDATE\"", "policies(existing.id())", "policies(command.policyVersionId(), discoveredCurrent)").doesNotContain("administrator-mutation", "subject_activation", "reservation:","Idempotency", "ORDER BY id FOR UPDATE");
         String guard=Files.readString(Path.of("src/main/resources/db/migration/V022__operations_trial_policy_drafts.sql"));
         assertThat(guard).contains("NEW.enabled IS DISTINCT FROM FALSE", "OLD.enabled IS TRUE AND NEW.revision::bigint IS DISTINCT FROM OLD.revision::bigint + 1", "OLD.enabled IS FALSE AND NEW.revision IS DISTINCT FROM OLD.revision");

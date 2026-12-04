@@ -1,4 +1,6 @@
-# PA49 M1 Evidence — Implementation Fix 1 Blocked
+# PA49 M1 Evidence — Historical Attempts and Final Superseding Custody
+
+All attempt sections below are historical evidence, including superseded V022 custody, append ownership and execution limitations. The final superseding section at the end is authoritative for current custody and role ownership; it does not erase or retroactively accept earlier execution claims.
 
 ## Current Attempt — December 4, 2026
 
@@ -262,3 +264,12 @@ Flyway-style source CRC32 changes from historical dirty-draft **-843914132** to 
 ### Stop And Residual Ownership
 
 Source fixes are complete for the six supplied defects, but **M1 and M2 remain unproven at PostgreSQL runtime**. Database/Security own effective +4-only/eight-total and real-data legacy census evidence; Backend/IAM own authority/atomicity/recovery evidence; SRE/Platform own deployment and runtime readiness. The implementation report is the current command/result ledger. Stop before code review: no reviewer/subagent, stage/commit/push/PR/merge/approval/ready/external/issue action or readiness/tested-SHA claim occurs.
+
+## Final Superseding Custody and Append Ownership — 2026-12-04 Code-Review Fix 1
+
+This section supersedes all earlier custody and append-role statements in this artifact. Earlier sections remain historical attempts, not current V022 or runtime authority evidence.
+
+- Final unchanged V022__operations_trial_policy_drafts.sql: **3,487 bytes**, signed Flyway CRC32 **-1778894221**, LF/raw SHA256 **b54a022c6afd98192136c6dc47e8010614799cafc79139cde4eb118f77352f8b**. V001–V022 are not edited by this fix.
+- IAM is authority-read-only. The existing entitlement runtime executes **audit.append_fact** and **platform.outbox_append** under **entitlement_metering_role**, on the same enlisted connection, witness and transaction as the policy mutation. No new append privilege is granted. The final guard is enrolled as BEFORE UPDATE OR DELETE; function identity, owner and search path remain unchanged.
+- Final inventories remain 22 migrations, monitored450/customer92, seven logins/twelve memberships/eight Operations SET edges, four new/eight total non-grantable entitlement UPDATE column tuples, 368 production/263 test Java files, 25 resources/393 manifest entries, Surefire151/1360 and Failsafe57/856. Inventory is not a new execution claim.
+- The current fix's commands/results, exact current documentation pins and runtime blocker are recorded in pa49-operations-trial-policy-write-code-review-fix-1.md. Linux Docker cannot access /var/run/docker.sock (permission denied); this dispatch does not claim PostgreSQL runtime, M1/M2 acceptance, deployment readiness or global legacy validation. Existing issuance bytes and historical evidence remain unchanged. Stop before re-review.
