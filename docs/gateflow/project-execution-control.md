@@ -370,13 +370,25 @@
   wrong `platform_owner` instead of `platform_reliability_owner`, unordered
   ACL-map string comparison, entitlement role effective capability expected
   false but observed true, and grant-option aggregate expected0 but observed3.
-- Current gate / next entry point: bounded implementation `fix 1`. Dispatch
-  fresh GPT to inspect each failure against source, correct production/test
-  defects within accepted paths, preserve the accepted schema/security
-  contracts and test identities, then rerun focused56 plus all30 Windows-native
-  PostgreSQL methods. Stop before code review. No commit of unverified source,
-  push, PR, merge, approval, ready action, reviewer request, external comment or
-  issue mutation.
+- Implementation `fix 1` task
+  `pa49-trial-policy-write-implementation-fix1-gpt-20261204-01` exited `0`
+  (51 valid JSONL, one completion, zero errors) but stopped before source edits
+  on `PA49-IMPL-FIX1-BLOCK-01`. Direct source reveals V004 already grants
+  `entitlement_metering_role` platform USAGE, Outbox EXECUTE, audit USAGE and
+  `audit.append_fact` EXECUTE. The accepted plan's claim that entitlement
+  runtime lacks Outbox and must use IAM is false. No privilege expansion is
+  needed, but the accepted plan must be corrected before implementation tests.
+- Additional failure diagnostics: V022 guard currently lacks DELETE coverage;
+  lifecycle fixture queries `granted_unit`-type field incorrectly; ACL
+  restoration compares unordered maps textually; initial expected0/actual3 was
+  a psql status issue plus fixture memberships; actual Outbox grantor is
+  `platform_reliability_owner`.
+- Current gate / next entry point: bounded plan `fix 5`. Dispatch fresh GPT to
+  update only cumulative plan and add `plan-fix-5.md`, correct the audit/Outbox
+  role assumption using V004 evidence, specify entitlement-role same-connection
+  append and ACL oracle, and incorporate the other concrete fixture/trigger
+  corrections without changing V022 privilege scope. Stop for fresh targeted
+  A/B plan re-review. Partial implementation remains dirty/uncommitted.
 
 ## Active resume checkpoint - PA48
 
