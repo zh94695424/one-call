@@ -46,7 +46,22 @@ class OperationsTrialPolicyCommandTests {
     @Test void untrustedCallerCannotStartOwnerTransaction() { failure(() -> command.create(new CreateCommand(1,60,1,create.promptVersion(),create.contentSha256(),null)),Code.UNAUTHENTICATED); verifyNoInteractions(transaction,authority,repository); }
     @Test void currentStateReplaysAndDomainFailuresPassThroughWithoutRecovery() { when(repository.create(create,false)).thenReturn(new CreateResult(draft,false)); assertThat(command.create(create).created()).isFalse(); for(Code code:List.of(Code.TRIAL_POLICY_DRAFT_CONFLICT,Code.TRIAL_POLICY_DRAFT_STALE_VIEW,Code.NOT_FOUND)) { doThrow(new Failure(code)).when(repository).replace(replace,false); failure(() -> command.replace(replace),code); } verify(repository,never()).replace(any(),eq(true)); }
     @Test void publicationAndDisableExpectedStateErrorsRemainDistinct() { for(Code code:List.of(Code.NOT_FOUND,Code.TRIAL_POLICY_PUBLICATION_CONFLICT,Code.TRIAL_POLICY_STALE_VIEW)) { doThrow(new Failure(code)).when(repository).publish(publish,false); doThrow(new Failure(code)).when(repository).disable(disable,false); failure(() -> command.publish(publish),code); failure(() -> command.disable(disable),code); } verify(repository,never()).publish(any(),eq(true)); verify(repository,never()).disable(any(),eq(true)); }
-    @Test void uniqueSerializationAndCommitLossHaveOneNoWriteRecovery() { for(String sqlstate:List.of("23505","40001","08006")) { reset(repository); when(repository.begin()).thenReturn(witness); doThrow(sql(sqlstate)).when(repository).create(create,false); when(repository.create(create,true)).thenReturn(new CreateResult(draft,false)); assertThat(command.create(create).created()).isFalse(); verify(repository).create(create,false); verify(repository).create(create,true); verify(repository,times(2)).lockCampaign(witness); } }
+    @Test void uniqueSerializationAndCommitLossHaveOneNoWriteRecovery() {
+        for(String sqlstate:List.of("23505","40001","08006")) for(boolean resolved:List.of(true,false)) {
+            reset(repository); when(repository.begin()).thenReturn(witness);
+            doThrow(sql(sqlstate)).when(repository).create(create,false);
+            if(resolved) {
+                when(repository.create(create,true)).thenReturn(new CreateResult(draft,false));
+                assertThat(command.create(create).created()).isFalse();
+            } else {
+                doThrow(new Failure(Code.SERVICE_UNAVAILABLE)).when(repository).create(create,true);
+                failure(() -> command.create(create),Code.SERVICE_UNAVAILABLE);
+            }
+            verify(repository).create(create,false); verify(repository).create(create,true);
+            verify(repository,times(2)).lockCampaign(witness);
+            verify(repository,times(sqlstate.equals("08006")?1:0)).quarantine();
+        }
+    }
     @Test void initialLockTimeoutIsConflictButRecoveryTimeoutIsUnavailable() { doThrow(sql("55P03")).when(repository).create(create,false); failure(() -> command.create(create),Code.TRIAL_POLICY_DRAFT_CONFLICT); doThrow(sql("55P03")).when(repository).publish(publish,false); failure(() -> command.publish(publish),Code.TRIAL_POLICY_PUBLICATION_CONFLICT); doThrow(sql("40001")).when(repository).create(create,false); doThrow(sql("55P03")).when(repository).create(create,true); failure(() -> command.create(create),Code.SERVICE_UNAVAILABLE); verify(repository,times(1)).create(create,true); }
     @Test void failuresRollbackAndCleanupCannotProduceSuccess() { doThrow(new IllegalStateException("PRIVATE")).when(repository).replace(replace,false); failure(() -> command.replace(replace),Code.INTERNAL); assertThat(statuses.getFirst().isRollbackOnly()).isTrue(); doThrow(TrialPolicyWriteSemantics.unavailable()).when(repository).restore(witness); failure(() -> command.create(create),Code.SERVICE_UNAVAILABLE); verify(repository,never()).create(any(),eq(true)); }
 }

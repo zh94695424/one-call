@@ -20,6 +20,10 @@ class OperationsTrialPolicyDraftSchemaIT {
     void sql(String query,Object...parameters) throws Exception {try(var connection=base.admin()){execute(connection,query,parameters);}}
     void draft() throws Exception {sql("INSERT INTO entitlement_metering.trial_policy_version(id,campaign_key,version_no,granted_seconds,valid_days,enabled,snapshot,snapshot_sha256,published_by_employee_id,published_at,revision) VALUES (?,'FIRST-TRIAL',1,60,1,false,'{}',repeat('a',64),NULL,NULL,1)",policy);}
     void denied(String query,String state,Object...parameters) throws Exception {try(var connection=base.admin()){assertThatThrownBy(()->execute(connection,query,parameters)).isInstanceOfSatisfying(SQLException.class,failure -> assertThat(failure.getSQLState()).isEqualTo(state));}}
+    void noMutation(List<String> statements) {
+        assertThat(statements).isNotEmpty();
+        assertThat(statements).noneMatch(statement -> statement.matches("(?is)^\\s*(INSERT|UPDATE|DELETE)\\b.*") || statement.contains("audit.append_fact") || statement.contains("platform.outbox_append"));
+    }
     Map<String,Boolean> acl() throws Exception {
         var result=new TreeMap<String,Boolean>();
         try(var connection=base.admin();var statement=connection.createStatement();var rows=statement.executeQuery("SELECT attname,grantee::regrole::text,grantor::regrole::text,privilege_type,is_grantable FROM pg_attribute CROSS JOIN LATERAL aclexplode(attacl) WHERE attrelid='entitlement_metering.trial_policy_version'::regclass")) {
@@ -81,8 +85,9 @@ class OperationsTrialPolicyDraftSchemaIT {
             commandConstructor.setAccessible(true);
             var commands = (OperationsTrialPolicyCommand) commandConstructor.newInstance(transaction, authority, repository);
             var caller = new Caller(employee, UUID.randomUUID());
-            UUID enabled = new UUID(49,11), disabled = new UUID(49,12);
+            UUID enabled = new UUID(49,11), disabled = new UUID(49,12), noncanonical = new UUID(49,16);
             UUID canonical = commands.create(new CreateCommand(5,60,1,"canonical","a".repeat(64),caller)).draft().policyVersionId();
+            sql("INSERT INTO entitlement_metering.trial_policy_version(id,campaign_key,version_no,granted_seconds,valid_days,enabled,snapshot,snapshot_sha256,published_by_employee_id,published_at,revision) VALUES (?,'FIRST-TRIAL',6,60,1,false,'{}',repeat('a',64),NULL,NULL,1)",noncanonical);
             String policiesBefore = value(rows);
             String factsBefore = value("SELECT (SELECT count(*) FROM audit.audit_fact)||'|'||(SELECT count(*) FROM platform.outbox_event)");
             statements.clear();
@@ -102,13 +107,29 @@ class OperationsTrialPolicyDraftSchemaIT {
             failures.put(() -> commands.replace(new ReplaceCommand(enabled,1,60,1,"canonical","a".repeat(64),caller)), Code.TRIAL_POLICY_DRAFT_CONFLICT);
             failures.put(() -> commands.disable(new DisableCommand(enabled,1,caller)), Code.SERVICE_UNAVAILABLE);
             failures.put(() -> commands.publish(new PublishCommand(canonical,enabled,1,caller)), Code.SERVICE_UNAVAILABLE);
-            failures.forEach((action, code) -> assertThatThrownBy(action::run).isInstanceOfSatisfying(
+            failures.put(() -> commands.replace(new ReplaceCommand(noncanonical,1,61,2,"canonical","a".repeat(64),caller)), Code.SERVICE_UNAVAILABLE);
+            for (var entry : failures.entrySet()) {
+                statements.clear();
+                assertThatThrownBy(entry.getKey()::run).isInstanceOfSatisfying(
                     Failure.class, failure -> {
-                        assertThat(failure.code()).isEqualTo(code); assertThat(failure.getMessage()).isEqualTo("Trial policy command failed");
-                    }));
-            assertThat(value(rows)).isEqualTo(policiesBefore);
+                        assertThat(failure.code()).isEqualTo(entry.getValue()); assertThat(failure.getMessage()).isEqualTo("Trial policy command failed");
+                    });
+                noMutation(statements);
+                assertThat(value(rows)).isEqualTo(policiesBefore);
+                assertThat(value("SELECT (SELECT count(*) FROM audit.audit_fact)||'|'||(SELECT count(*) FROM platform.outbox_event)")).isEqualTo(factsBefore);
+            }
+            sql("UPDATE entitlement_metering.trial_policy_version SET enabled=false,revision=revision+1 WHERE id=?",enabled);
+            String withoutCurrent = value(rows);
+            assertThat(value("SELECT count(*) FROM entitlement_metering.trial_policy_version WHERE enabled AND published_at IS NOT NULL")).isEqualTo("0");
+            statements.clear();
+            assertThatThrownBy(() -> commands.publish(new PublishCommand(noncanonical,null,1,caller))).isInstanceOfSatisfying(
+                    Failure.class, failure -> {
+                        assertThat(failure.code()).isEqualTo(Code.SERVICE_UNAVAILABLE);
+                        assertThat(failure.getMessage()).isEqualTo("Trial policy command failed");
+                    });
+            noMutation(statements);
+            assertThat(value(rows)).isEqualTo(withoutCurrent);
             assertThat(value("SELECT (SELECT count(*) FROM audit.audit_fact)||'|'||(SELECT count(*) FROM platform.outbox_event)")).isEqualTo(factsBefore);
-            assertThat(statements).noneMatch(statement -> statement.matches("(?is)^\\s*(INSERT|UPDATE|DELETE)\\b.*") || statement.contains("audit.append_fact") || statement.contains("platform.outbox_append"));
         }
     }
     @Test void draftContentRequiresExactRevisionIncrementAndIdentityFreeze() throws Exception {upgrade();draft();for(String assignment:List.of("granted_seconds=61","granted_seconds=61,revision=3","id=gen_random_uuid(),revision=2","campaign_key='OTHER',revision=2","version_no=2,revision=2","published_by_employee_id='"+employee+"',revision=2"))denied("UPDATE entitlement_metering.trial_policy_version SET "+assignment+" WHERE id=?","P0001",policy);sql("UPDATE entitlement_metering.trial_policy_version SET granted_seconds=61,valid_days=2,snapshot='{\"changed\":true}',snapshot_sha256=repeat('b',64),revision=2 WHERE id=?",policy);assertThat(value("SELECT granted_seconds||'|'||valid_days||'|'||revision FROM entitlement_metering.trial_policy_version WHERE id=?",policy)).isEqualTo("61|2|2");}

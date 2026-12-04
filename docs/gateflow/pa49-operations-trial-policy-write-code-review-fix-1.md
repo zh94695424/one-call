@@ -41,9 +41,9 @@ Regression assertions are added inside existing methods only. The existing schem
 
 | Projection | SHA256 |
 | --- | --- |
-| README full raw | `f8f88e6de6ed8e97061db9448e265a3f549c2fae0736e828c06918e67d0d0448` |
+| README full raw | `d6abda924e5e2adbd03f7223ecc37d99eff0c1a2636f5c88eb7f38cdfc42a495` |
 | README full LF | `d6abda924e5e2adbd03f7223ecc37d99eff0c1a2636f5c88eb7f38cdfc42a495` |
-| Runbook full raw | `f6da9a607d1e53e0222cd4ffb099eb41f6683939c861c94812dd10707d81b19b` |
+| Runbook full raw | `c2428d180a55be7a971df73905ba46c121f8307b1f19753fcc69f023e46dc7cc` |
 | Runbook full LF | `c2428d180a55be7a971df73905ba46c121f8307b1f19753fcc69f023e46dc7cc` |
 | docs14 complete suffix, raw = LF | `6905e3a8d7ef799f5a2805ba00b4f64e9a650eac69802f9b00cf754e8213645c` |
 | Unchanged docs15 complete suffix, raw = LF | `c0809a3aa6f96f7d09f688909e273372911bd7e65769156bb297140dac91d4b6` |
