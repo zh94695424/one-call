@@ -791,6 +791,71 @@
   approval, mark-ready action, reviewer request or external comment is
   authorized.
 
+### PA49 re-review intake and fix2/3 checkpoint
+
+- The first A attempt
+  `pa49-code-rereview-a-ds-20261205-fix1` produced an artifact but was not
+  accepted as the formal re-review: its Claude sandbox denied both the
+  Deepreview skill and immutable Git metadata reads. The artifact is retained
+  only as diagnostic evidence. Reviewer B's artifact
+  `code-review-20261205-012431.md`, SHA256
+  `044857c85b180ed4f84c250136bba0a5b9783d17190d1f9d9333f21d5645308f`,
+  is structurally valid and concludes `pass-with-risks` with zero findings.
+- Fresh A2 task `pa49-code-rereview-a2-ds-20261205-fix1` used a separate
+  worktree without the current B artifact, read the complete Deepreview skill,
+  and independently enumerated the exact base-to-candidate diff. Its result is
+  valid success JSON with no permission denials and empty stderr. Artifact
+  `code-review-20261205-014008.md`, SHA256
+  `15cf558fecb4182ed9e5a01196871862345c163357e6cfc40ea61aedc021da13`,
+  concludes `pass-with-risks` with three test/evidence findings and no new
+  production correctness/security/state-machine defect.
+- The current-round A2 and B artifacts were absent from each other's isolated
+  worktree before submission. B's caveat about historical A/B artifacts
+  present in the frozen base is not a current-peer exposure: those files were
+  already Controller-adjudicated inputs in `bd6dda26`, not either current
+  re-review conclusion. Current-round isolation is accepted.
+- `PA49-CR3-A-01` medium is accepted: the OQ1 zero-attempted-DML regression
+  must directly instrument noncanonical replace and noncanonical-candidate
+  publish, including nonempty traces and unchanged row/fact counts.
+- `PA49-CR3-A-02` low-medium is accepted: quarantine must be asserted only for
+  ambiguous outcomes; the 8192-byte body limit must have a direct `422`
+  regression; and web publish/disable wiring/value projections must be
+  distinguishable rather than value-blind.
+- `PA49-CR3-A-03` low is accepted: the fix1 artifact's README/runbook
+  full-raw rows must use the actual candidate Git-blob hashes.
+- Fix2 task `pa49-code-review-fix2-gpt-20261205-0145` used Codex/GPT with
+  `gpt-6.1-sol`/high routing intent, 96 valid JSONL lines, exactly one
+  `turn.completed`, zero JSON error/failed events, and changed only five
+  authorized paths. Its Linux unit/web run passed `22/22`; Docker was blocked
+  to the child.
+- Controller static intake rejected fix2's first schema edit because a
+  misplaced post-success `noMutation(statements)` would necessarily fail on
+  the successful publish DML. Fix3 task
+  `pa49-code-review-fix3-gpt-20261205-0210` removed only that assertion while
+  preserving every intended success/failure check. Its 40-event JSONL stream
+  has exactly one `turn.completed`, no failed/error event, and the 22 focused
+  unit/web methods passed.
+- Windows-native Controller PostgreSQL 16 verification on the final tests
+  passed complete Surefire `151/1360` plus
+  `OperationsTrialPolicyDraftSchemaIT` `8/8`, all with zero
+  failures/errors/skips and `BUILD SUCCESS`. The new noncanonical replace,
+  noncanonical-candidate publish, quarantine, body-cap and projection
+  assertions are therefore executed evidence. The earlier PostgreSQL16 full
+  `57/856` result remains prior unchanged-production evidence; a fresh full
+  Failsafe run is required after review acceptance.
+- Fix checkpoint `18be5b8b` contains the three test edits, the corrected fix1
+  pin table, and new fix2/fix3 artifacts. Production, V001-V022, OpenAPI, POM,
+  CI, fixtures outside the allowance and the accepted plan are unchanged.
+- Current gate / next entry point: fresh independent A/B `code re-review` of
+  the new checkpoint. Freeze one identical commit after recording this Control
+  update, use base `0e90ea93ceb7bb521f5240e239a96695c821dd8a`, and have new
+  Reviewer A/B tasks verify all earlier closures plus `PA49-CR3-A-01..03`.
+  A is Claude Code `ds` with explicit read access to the complete Deepreview
+  skill and Git metadata; B is `gpt56terra`. Neither may read the other's
+  current artifact before submission or modify source/remote state. No merge,
+  approval, mark-ready action, reviewer request or external comment is
+  authorized.
+
 ## Active resume checkpoint - PA48
 
 ### PA48 CI validation layering - goal confirmation accepted
