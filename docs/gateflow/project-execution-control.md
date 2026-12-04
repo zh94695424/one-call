@@ -435,10 +435,23 @@
   B itself verifies design §§2-10 byte-identical and all design closures intact.
 - Plan fix 7 is accepted. A's custody-label notes are non-material evidence
   hygiene residuals owned by Controller.
-- Current gate / next entry point: resume bounded implementation `fix 2` from
-  the dirty worktree. Apply fixed plan's entitlement-role audit/Outbox append,
-  UPDATE/DELETE trigger, and concrete fixture corrections; rerun Windows-native
-  focused56 and PostgreSQL30, then full clean verify. Stop before code review.
+- Implementation fix 2 completed six planned corrections. Controller reran
+  Windows focused56: 56/56 passed. The container-smoke command then ran full
+  Surefire1360 and stopped before Failsafe on four deterministic frozen-hash
+  guard failures:
+  `CustomerCatalogOfferReadAclBoundaryTests.migrationOnlyAddsOnePackagedResource`
+  (`2783cac6...`→`0cc7f1e3...`);
+  `OperationsCatalogDraftBoundaryTests.preservesFrozenContractsEighteenMigrationsAndProvisioning`,
+  `OperationsCatalogVersionBoundaryTests.preservesFrozenInputsAndNoV019`, and
+  `OperationsIvrSessionReadBoundaryTests` PA25 pin
+  (`1cf0b8a4...`→`e0588c5c...`). These are expected V022/resource/history22
+  latest-chain updates not yet fully reconciled; no behavior test ran after the
+  guard failure.
+- Current gate / next entry point: bounded implementation `fix 3`. Dispatch
+  GPT to reconcile only these four frozen-hash guards per accepted plan,
+  preserving historical-prefix/tamper semantics, then rerun windows focused56
+  and the same full container-smoke selection so all30 PostgreSQL methods run.
+  Stop before code review.
 
 ## Active resume checkpoint - PA48
 
