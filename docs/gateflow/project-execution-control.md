@@ -338,12 +338,28 @@
   fixes `policyCode=FIRST-TRIAL`, places metadata in canonical snapshot/replay
   identity, preserves V022 and activation checks, and expands the future exact
   path set to 102. Partial source remains dirty and untouched.
-- Current gate / next entry point: fresh targeted A/B plan re-review of plan
-  fix 4. Verify metadata wire/canonical/replay closure, unchanged activation
-  fail-closed semantics, OpenAPI/contract/client/path ledger, V022/ACL and all
-  prior closures. Commit this plan/Control checkpoint without staging partial
-  source, then freeze into two isolated worktrees; each reviewer submits one
-  artifact before Controller intake. No implementation or external mutation.
+- Targeted A/B re-review of checkpoint
+  `a8523b50b1081072e817d27007577b12f30b0f72` produced
+  `pass-with-risks`/`pass-with-risks`, no material finding. A artifact
+  `docs/reviews/plan-review-20261204-084015.md`, 15,883 bytes / SHA256
+  `4a17f1b3e9e68ddcce3d41d08431f5dba23532fc7e9b34995b691f5eae644f17`;
+  B artifact `docs/reviews/plan-review-20261204-084100.md`, SHA256
+  `74eea4308931c2dea8ac52661c1354d163269c416a8178ced4378bd59a3a63e5`.
+  Both confirm required metadata, canonical/replay identity, activation
+  fail-closed compatibility, OpenAPI/client ledger, V022 non-expansion and all
+  prior closures.
+- Accepted residual `PA49-CUSTOMER-DISCOVERY-01`: no current customer API
+  returns the newly published trial-policy `promptVersion`/`contentSha256`;
+  M2's harness proof does not establish client discovery. Owner/destination:
+  API/Entitlement/Product in the later customer-subject consent-requirements
+  projection/API work unit. This does not block producer-side PA49 implementation.
+- Plan fix 4 is accepted into the amended plan. Current gate / next entry point:
+  implementation continuation 4 in the existing dirty worktree. Resume from the
+  partial authorized source, repair the known wrong Jackson import, implement
+  metadata fields in OpenAPI/contracts/binder/canonical state and all pending
+  tests/docs/provisioning, complete M1/M2 validation and stop before code
+  review. No commit of partial source, push, PR, merge, approval, ready action,
+  reviewer request, external comment or issue mutation.
 
 ## Active resume checkpoint - PA48
 
