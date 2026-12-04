@@ -409,10 +409,18 @@
   `23a06158fd09ad7e720d120db8980beb7b0e4640b12772d11c5eaeb9ec263a5c`.
   Corrected Outbox to entitlement runtime same witness, clarified four-new/
   eight-total ACL tuples, and fixed hash custody labels.
-- Current gate / next entry point: targeted A/B re-review of fix 6. Commit only
-  plan/fix-6/Control (dirty implementation remains excluded), freeze exact
-  checkpoint and verify all three findings closed with no regression. Both
-  submit before Controller intake.
+- Fix-6 targeted review: A artifact `plan-review-20261204-115345.md`,
+  SHA256 `8c75a5278a8bc5471ea3af1c70f93380b5a5cff33b779db03b98bff57ec7730e`,
+  `pass-with-risks` with only a low custody-label finding. B artifact
+  `plan-review-20261204-115651.md`, SHA256
+  `29099156c5e53526bee9e3da6c58dde81086ba815b08dfcdeea1936490c889ae`,
+  `fail` on the same raw-vs-LF label issue. Append role, ACL 4-new/8-total and
+  UPDATE/DELETE guard semantics are verified closed by both.
+- Current gate / next entry point: label-only plan `fix 7`. Dispatch GPT to
+  update only cumulative plan and add `plan-fix-7.md`, label measured CRLF
+  bytes/hash as actual raw in the reviewed checkout and LF-normalized as LF,
+  apply same discipline to A/B input pins and fix-6 artifact, then stop for
+  targeted A/B re-review. No design/content change.
 
 ## Active resume checkpoint - PA48
 
