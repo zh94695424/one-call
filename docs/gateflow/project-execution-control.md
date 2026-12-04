@@ -321,15 +321,21 @@
   before issuance. The existing parser/tests and caller chain are outside the
   original allowlist, and no approved source for the three consent semantics is
   defined by the frozen write request/OpenAPI.
-- Current gate / next entry point: blocked at explicit
-  `goal confirmation extension` for trial-policy consent metadata. User must
-  choose and approve the authoritative source/semantics for
-  `policyCode`, `promptVersion`, `contentSha256` before plan/source continuation.
-  No controller or implementation agent may guess these values, silently copy a
-  legacy snapshot, weaken `ActivationTrialPolicySnapshot`, bypass consent,
-  modify issuance, or expand V022. Partial source remains uncommitted; the two
-  assigned reports will be committed only as blocker evidence. No merge,
-  approval, ready action, reviewer request, external comment or issue mutation.
+- On 2026-12-04 the user confirmed the bounded consent-metadata extension:
+  trial-policy draft create/replace requests add required `promptVersion` and
+  lowercase 64-hex `contentSha256`; `policyCode` is fixed `FIRST-TRIAL`; these
+  fields are stored in the existing snapshot JSON. No new database column, V022
+  privilege, consent bypass, activation parser weakening or issuance change is
+  authorized. Canonical snapshot/integrity/replay identity must include the
+  metadata, and activation must continue to verify the exact current policy.
+- Current gate / next entry point: bounded plan `fix 4`. Dispatch fresh GPT to
+  update only cumulative plan and add
+  `docs/gateflow/pa49-operations-trial-policy-write-plan-fix-4.md`; revise the
+  frozen create/replace OpenAPI schemas, binder/canonical snapshot, tests,
+  docs overlays, exact path ledger and activation compatibility while
+  preserving V022 and all prior accepted findings. Stop for fresh A/B targeted
+  plan re-review. Partial implementation source remains dirty and must not be
+  modified by the plan author, staged, committed or treated as capability.
 
 ## Active resume checkpoint - PA48
 
