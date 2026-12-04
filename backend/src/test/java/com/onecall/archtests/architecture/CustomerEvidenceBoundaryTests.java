@@ -188,14 +188,14 @@ class CustomerEvidenceBoundaryTests {
         for (String line : migration.replace("\uFEFF", "").lines().toList()) checksum.update(line.getBytes(StandardCharsets.UTF_8));
         assertThat((int) checksum.getValue()).isEqualTo(V017_CHECKSUM);
         String pa25 = Files.readString(Path.of("ops/postgresql/pa25-runtime-identities.sql"));
-        assertThat(pa25).contains("expected_resolved) <> 450", "history) <> 21");
+        assertThat(pa25).contains("expected_resolved) <> 450", "history) <> 22");
         Set<String> provisioned = tuples(pa25, "frozen");
         assertThat(provisioned).hasSize(450).containsAll(expected);
         assertThat(provisioned.stream().filter(value -> value.startsWith("customer_iam_role|"))).hasSize(92);
         assertThat(provisioned.stream().filter(value -> value.startsWith("evidence_role|"))).hasSize(18);
         assertThat(provisioned.stream().filter(value -> !value.startsWith("customer_iam_role|") && !value.startsWith("evidence_role|") && !value.startsWith("operations_iam_role|") && !value.startsWith("ivr_role|"))).hasSize(219);
         JsonNode history = tagged(pa25, "history");
-        assertThat(history.size()).isEqualTo(21);
+        assertThat(history.size()).isEqualTo(22); assertThat(history.get(21).get(1).asString()).isEqualTo("V022__operations_trial_policy_drafts.sql"); assertThat(history.get(21).get(2).asInt()).isEqualTo(533289699);
         assertThat(history.get(17).get(0).asString()).isEqualTo("018");
         assertThat(history.get(17).get(2).asInt()).isEqualTo(1606293398);
         assertThat(history.get(15).get(2).asInt()).isEqualTo(1669606497);
@@ -251,7 +251,7 @@ class CustomerEvidenceBoundaryTests {
                 Map.entry("src/main/resources/db/migration/V016__customer_subject_detail_read_privileges.sql", "988a9876943ae07a32210bc0380128294fc823817f5b6c3d4a44a28dfdd4696f"));
         assertThat(frozen).hasSize(18);
         for (var entry : frozen.entrySet()) {
-            String lf = Files.readString(Path.of(entry.getKey())).replace("\r\n", "\n").replace("\r", "\n");
+            String lf = new String(OperationsTrialPolicyWriteBoundaryTests.historicalBytes(Path.of(entry.getKey()), Files.readAllBytes(Path.of(entry.getKey()))), StandardCharsets.UTF_8).replace("\r\n", "\n").replace("\r", "\n");
             for (String variant : List.of(lf, lf.replace("\n", "\r\n"), lf.replace("\n", "\r"))) {
                 assertThat(hash(variant)).as(entry.getKey()).isEqualTo(entry.getValue());
                 assertThat(hash("X" + variant)).isNotEqualTo(entry.getValue());

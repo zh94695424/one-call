@@ -204,6 +204,9 @@
                 <include>**/OperationsCatalogVersionRoleLeastPrivilegeIT.java</include>
                 <include>**/OperationsCatalogDraftLifecycleIT.java</include>
                 <include>**/OperationsCatalogDraftRoleLeastPrivilegeIT.java</include>
+                <include>**/OperationsTrialPolicyDraftSchemaIT.java</include>
+                <include>**/OperationsTrialPolicyWriteLifecycleIT.java</include>
+                <include>**/OperationsTrialPolicyWriteRoleLeastPrivilegeIT.java</include>
                 <include>**/DatabaseRuntimeAclRbacHardeningIT.java</include>
                 <include>**/CustomerBusinessNumbersIT.java</include>
                 <include>**/CustomerBusinessNumberReadPrivilegeIT.java</include>

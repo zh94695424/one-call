@@ -30,7 +30,7 @@ class OperationsCatalogProductReadBoundaryTests {
         for (Path file : files()) if (file.toString().contains("operations_iam")) assertThat(Files.readString(file)).doesNotContain("com.onecall.core.catalog_order.internal");
     }
     @Test void preservesFrozenOpenApiReference() throws Exception {
-        byte[] bytes = Files.readString(Path.of("../api/openapi/onecall-v1.openapi.yaml")).replace("\r\n", "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        byte[] bytes = new String(com.onecall.archtests.architecture.OperationsTrialPolicyWriteBoundaryTests.historicalBytes(Path.of("../api/openapi/onecall-v1.openapi.yaml"), java.nio.file.Files.readAllBytes(Path.of("../api/openapi/onecall-v1.openapi.yaml"))), java.nio.charset.StandardCharsets.UTF_8).replace("\r\n", "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8);
         assertThat(HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes))).isEqualTo("ce8de66d9bbc3c3e2fbbc6469f146e6d7e9b58223d3fd7c2187e95c26a6e7e30");
     }
 }

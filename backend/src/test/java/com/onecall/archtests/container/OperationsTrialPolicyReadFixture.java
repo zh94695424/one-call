@@ -32,7 +32,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 final class OperationsTrialPolicyReadFixture implements AutoCloseable {
     static final String BASE = "/api/v1/operations/trial-policies";
-    final CustomerBusinessNumbersFixture base = new CustomerBusinessNumbersFixture();
+    CustomerBusinessNumbersFixture base = new CustomerBusinessNumbersFixture();
     final UUID employee = new UUID(44, 1), ops = new UUID(44, 2), disabled = new UUID(44, 3);
     final Instant time = Instant.parse("2026-11-27T00:00:00.123456Z");
     final String login = "pa36_operations";
@@ -91,9 +91,22 @@ final class OperationsTrialPolicyReadFixture implements AutoCloseable {
             }
         }
     }
-    void start() throws Exception {
+    void start() throws Exception { start(false); }
+    private void start(boolean legacyProjection) throws Exception {
         try {
-            base.start(null);
+            base.start(legacyProjection ? "021" : null);
+            if (legacyProjection) {
+                try (var connection = admin()) {
+                    int index = 1;
+                    for (UUID identifier : List.of(employee, ops, disabled)) {
+                        execute(connection, "INSERT INTO operations_iam.employee_account(id,login_name_hmac,login_name_masked,auth_issuer,auth_subject_hmac,display_name,role,status) VALUES (?, ?, 'fixture', 'fixture', ?, 'PA44', ?, ?)", identifier, "%064x".formatted(index), "%064x".formatted(index + 100), identifier.equals(ops) ? "OPS" : "ADMIN", identifier.equals(disabled) ? "DISABLED" : "ACTIVE");
+                        index++;
+                    }
+                }
+                seedLegacyProjectionRows();
+                assertThat(org.flywaydb.core.Flyway.configure().dataSource(base.url, "fixture_admin", base.password).locations("classpath:db/migration").load().migrate().migrationsExecuted).isEqualTo(1);
+                base.provision();
+            }
             try (var connection = admin()) {
                 execute(connection, "ALTER ROLE pa36_operations PASSWORD '" + base.password + "'");
                 execute(connection, "ALTER ROLE pa27_query PASSWORD '" + base.password + "'");
@@ -159,6 +172,10 @@ final class OperationsTrialPolicyReadFixture implements AutoCloseable {
     }
     private static String repeat(char value, int count) { return String.valueOf(value).repeat(count); }
     void seedProjectionClasses() throws Exception {
+        close(); base = new CustomerBusinessNumbersFixture(); start(true);
+        for (var entry : Map.of("admin", employee, "ops", ops, "disabled", disabled).entrySet()) sessions.sessions.put(entry.getKey(), new VerifiedEmployeeSession(entry.getValue(), EmployeeBearerAuthenticator.AUDIENCE));
+    }
+    private void seedLegacyProjectionRows() throws Exception {
         policy(1, false, null);
         policy(2, true, time);
         policy(3, false, time.minusSeconds(60));

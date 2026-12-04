@@ -447,11 +447,109 @@
   (`1cf0b8a4...`→`e0588c5c...`). These are expected V022/resource/history22
   latest-chain updates not yet fully reconciled; no behavior test ran after the
   guard failure.
-- Current gate / next entry point: bounded implementation `fix 3`. Dispatch
-  GPT to reconcile only these four frozen-hash guards per accepted plan,
-  preserving historical-prefix/tamper semantics, then rerun windows focused56
-  and the same full container-smoke selection so all30 PostgreSQL methods run.
-  Stop before code review.
+- Implementation fix 3 completed only those four latest-chain guard
+  reconciliations while preserving the historical maps and tamper checks.
+  Its report is
+  `docs/gateflow/pa49-operations-trial-policy-write-implementation-fix-3.md`.
+  The Controller reran Windows focused56: 56/56 passed. The same
+  `-Pcontainer-smoke` selection then completed full Surefire and all30 selected
+  PostgreSQL methods with 29 passes, one error and zero skips:
+  `OperationsTrialPolicyDraftSchemaIT.transactionalDdlFailureRollsBackSchemaGuardAndAllGrants`
+  failed while constructing its before/after trigger observation because
+  PostgreSQL reported `operator is not unique: text || "char"` at the
+  `pg_get_triggerdef(oid)||...||tgtype||...||tgenabled` projection.
+  Lifecycle passed14/14 and RoleLeastPrivilege passed8/8. This is a test-query
+  type-resolution defect, not evidence that V022 or a production contract
+  failed.
+- Current gate / next entry point: bounded implementation `fix 4`. Dispatch one
+  fresh GPT `gpt-6.1-sol` / high task to change only
+  `backend/src/test/java/com/onecall/archtests/container/OperationsTrialPolicyDraftSchemaIT.java`
+  so the trigger fingerprint explicitly projects `tgtype::integer::text` and
+  `tgenabled::text` before concatenation, and to write one unique fix-4
+  evidence artifact. Preserve the exact before/after equality, all assertions,
+  method/class counts and V001–V022 bytes. Then rerun Windows focused56 and the
+  same 30-method PostgreSQL selection. Stop before code review.
+- Fix 4 completed with only the authorized trigger projection and its evidence
+  artifact. Controller ran Windows focused56: 56/56 passed; the identical
+  three-class PostgreSQL selection then passed30/30 with zero
+  failures/errors/skips. The fault-injection fixture's commit/rollback NPE log
+  was expected and the enclosing Lifecycle test passed14/14.
+- Controller then ran Windows-native
+  `-Pcontainer-smoke clean verify`. Surefire passed151/1360. Failsafe completed
+  all57 suites/856 methods with11 failures and1 error, zero skips. No pass is
+  claimed.
+- Deterministic V022 latest-chain maintenance failures:
+  `CustomerCatalogOfferReadPrivilegesIT` expected full-chain application2 but
+  observed3 in two methods; `CustomerOrderReadPrivilegesIT` expected
+  target019→current application2 but observed3 in four methods and expected
+  target020→current one-migration replay1 but observed2 because V022 joins
+  V021; `DatabaseRuntimeAclRbacHardeningIT` expected target014→current7 but
+  observed8 in two methods. These advance only latest execution counts.
+- `OperationsIvrSessionReadsIT.postgres16UsesExactlyFrozenEighteenMigrations`
+  still carries superseded current PA25 pin `1cf0b8a4...`; actual artifact is
+  `e0588c5c...`. Its current V022 pin likewise remains the pre-fix-2 draft
+  `423595ef...` instead of actual `f0106370...`; the current 30-entry binary
+  manifest digest must be recomputed while the historical29-entry map and
+  `e15e3323...` digest remain unchanged.
+- `OperationsTrialPoliciesReadIT.rejectedRoutesAndMethodsReturnGeneric404WithoutBusinessPorts`
+  still treats canonical `POST /api/v1/operations/trial-policies` as an
+  unsupported404. The accepted create route now correctly produces
+  unauthenticated401. Preserve every alias/malformed-path404 and add an explicit
+  canonical POST401/Bearer/no-business-port assertion.
+- `CustomerSubjectClaimsIT.clearedRiskReevaluatesAndReplaysFirstStoredOutcome`
+  deterministically fails due test-fixture clock mixing:
+  `CustomerSubjectClaimFixture.risk` supplies JVM
+  `OffsetDateTime.now` for `cleared_at` while the initial row's DB `now()`
+  observation is slightly later, violating `ck_risk_cleared_after_observed`.
+  Controller authorizes only that existing test-support file to use database
+  time for both `observed_at` and `cleared_at`; no production behavior,
+  constraint or claim semantics may change. The focused one-method rerun
+  reproduced this exact error, so it is not being dismissed as a flake.
+- Current gate / next entry point: bounded implementation `fix 5`. Dispatch one
+  fresh GPT `gpt-6.1-sol` / high task to update only the five authorized
+  latest-chain/route ITs and the one Controller-authorized test fixture above,
+  plus one unique fix-5 evidence artifact. Preserve all historical hashes,
+  migration/ACL semantics, test identities, throwaway paths and domain
+  assertions. Then Controller reruns the six affected suites, the PA49
+  three-class30-method lock, and full `clean verify`. Stop before code review.
+- Implementation fix 5 task
+  `pa49-trial-policy-write-implementation-fix5-gpt-20261204-01` completed with
+  exit `0`;89/89 JSONL lines validate, exactly one `turn.completed`, zero
+  error/failed events. It changed only the six authorized test/fixture paths
+  and added
+  `docs/gateflow/pa49-operations-trial-policy-write-implementation-fix-5.md`.
+  The current PA25/V022 pins and 30-entry aggregate are now
+  `e0588c5c...` / `f0106370...` /
+  `ee17e71e458d1773354ff5d5c4af1052302ae17fd5d7609589ecb7e88d8589b9`;
+  the historical29-entry map and `e15e3323...` digest are unchanged.
+- Controller Windows-native validation after fix5:
+  the six affected PostgreSQL suites passed93/93
+  (catalog16, order11, hardening12, IVR24, policy-read6, claims24) with zero
+  failures/errors/skips; the PA49 three-class lock again passed30/30.
+- Final Windows-native `-Pcontainer-smoke clean verify` passed:
+  Surefire151 suites/1360 tests and Failsafe57 suites/856 tests, all with zero
+  failures/errors/skips. The packaged JAR is40,386,025 bytes, SHA256
+  `5C15C1F59D0FB9F98F11332EDAFECFE4A4C273606FC5E23277D58BFA04FC4703`,
+  and contains exactly one packaged V022. Windows default and both custom-error
+  web JAR smokes passed; dependency firewall passed all116 adversarial probes.
+- Additional Controller validation passed:
+  WSL/UTF-8 CI helper91/91; OpenAPI `npm run check:s3`; exact
+  source=CI=POM=XML inventory151/1360 + 57/856 =208/2216, annotation lines2217
+  and POM57; all historical method identities retained; tracked diff whitespace
+  clean.
+- Current gate / next entry point: `code review`. Commit the verified
+  implementation and this Control as a local review-candidate checkpoint,
+  excluding private `.codex` and generated outputs. Freeze that exact commit
+  into two separate detached review worktrees. Fresh Reviewer A uses Claude Code
+  `provider=ds`; fresh Reviewer B uses `provider=gpt56terra`. Both use the
+  `deepreview` skill against the same frozen diff, may write only one unique
+  `docs/reviews/code-review-YYYYMMDD-HHMMSS.md` artifact each, and must submit
+  before the Controller reads either conclusion. They may not modify source,
+  tests, migrations, plan/Control, build/API/docs or the peer artifact; no
+  commit, push, PR, merge, approval, ready action, reviewer request or external
+  comment. Accepted residual `PA49-CUSTOMER-DISCOVERY-01` remains owned by
+  API/Entitlement/Product in the later customer consent-requirements
+  projection/API work unit.
 
 ## Active resume checkpoint - PA48
 

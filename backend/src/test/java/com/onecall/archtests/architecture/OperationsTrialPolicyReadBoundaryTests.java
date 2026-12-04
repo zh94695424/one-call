@@ -46,7 +46,7 @@ class OperationsTrialPolicyReadBoundaryTests {
     @Test void exactProductionAllowlistAndOwnerOnlySqlStayBounded() throws Exception {
         try (var files = Files.walk(MAIN)) {
             assertThat(files.filter(path -> path.getFileName().toString().matches(".*OperationsTrialPolicy.*\\.java"))
-                    .map(path -> MAIN.relativize(path).toString().replace('\\', '/')).toList()).containsExactlyInAnyOrderElementsOf(PRODUCTION);
+                    .map(path -> MAIN.relativize(path).toString().replace('\\', '/')).toList()).containsExactlyInAnyOrderElementsOf(java.util.stream.Stream.concat(PRODUCTION.stream(), java.util.stream.Stream.of("operations_iam/trialpolicycommand/OperationsTrialPolicyCommand.java", "operations_iam/internal/web/OperationsTrialPolicyWriteController.java", "entitlement_metering/internal/operationspolicy/DefaultOperationsTrialPolicyCommand.java")).toList());
         }
         for (String path : PRODUCTION) {
             String text = source(path);
@@ -92,8 +92,8 @@ class OperationsTrialPolicyReadBoundaryTests {
         String customer = source("customer_iam/internal/web/CustomerBoundaryFilter.java");
         assertThat(operations.split(Pattern.quote("|| \"/api/v1/operations/trial-policies\".equals(path)"), -1)).hasSize(2);
         assertThat(customer.split(Pattern.quote("|| \"/api/v1/operations/trial-policies\".equals(operationsPath)"), -1)).hasSize(2);
-        assertThat(operations).doesNotContain("trial-policies/[^/;%]+", "trial-policies/");
-        assertThat(customer).doesNotContain("trial-policies/[^/;%]+", "trial-policies/");
+        assertThat(operations).contains("trial-policies/[^/;%]+/(publications|disables)", "trial-policies/[^/;%]+/draft");
+        assertThat(customer).contains("trial-policies/[^/;%]+/(publications|disables)", "trial-policies/[^/;%]+/draft");
         String error = operations.substring(operations.indexOf("if (request.getDispatcherType() == DispatcherType.ERROR)"),
                 operations.indexOf("UUID trace = UUID.randomUUID();"));
         assertThat(error).as("ERROR branch never mentions trial-policies (byte-frozen, R1)").doesNotContain("trial-policies");
@@ -144,7 +144,7 @@ class OperationsTrialPolicyReadBoundaryTests {
         assertThat(source("entitlement_metering/package-info.java")).contains("operations_iam::operations-subject-read");
         assertThat(source("operations_iam/subjectread/package-info.java")).contains("operations-subject-read");
         try (var resources = Files.walk(BACKEND.resolve("src/main/resources"))) {
-            assertThat(resources.filter(Files::isRegularFile).count()).isEqualTo(24);
+            assertThat(resources.filter(Files::isRegularFile).count()).isEqualTo(25);
         }
         String configuration = source("operations_iam/internal/trialpolicyread/OperationsTrialPolicyReadConfiguration.java");
         assertThat(configuration).contains("operationsSubjectReadTransactionTemplate", "operationsSubjectReadDsl", "operationsSubjectReadContext",

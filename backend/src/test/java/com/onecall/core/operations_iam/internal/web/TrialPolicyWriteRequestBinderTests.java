@@ -1,0 +1,24 @@
+package com.onecall.core.operations_iam.internal.web;
+
+import static org.assertj.core.api.Assertions.*;
+import static com.onecall.core.operations_iam.trialpolicycommand.OperationsTrialPolicyCommand.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import org.junit.jupiter.api.Test;
+
+class TrialPolicyWriteRequestBinderTests {
+    private final TrialPolicyWriteRequestBinder binder = new TrialPolicyWriteRequestBinder();
+    private final UUID id = new UUID(49,1);
+    private final Caller caller = new Caller(new UUID(49,2),new UUID(49,3));
+    private final String body = "{\"versionNo\":1,\"grantedSeconds\":60,\"validDays\":1,\"promptVersion\":\"prompt-α-😀\",\"contentSha256\":\""+"a".repeat(64)+"\"}";
+    private byte[] bytes(String value) { return value.getBytes(StandardCharsets.UTF_8); }
+    private void invalid(Runnable action) { assertThatThrownBy(action::run).isInstanceOfSatisfying(Failure.class, failure -> assertThat(failure.code()).isEqualTo(Code.VALIDATION_FAILED)); }
+    @Test void createRequiresExactFiveFieldsAndRetainsExactMetadata() { var parsed=binder.create(bytes(body),caller); assertThat(parsed.promptVersion()).isEqualTo("prompt-α-😀"); assertThat(parsed.contentSha256()).isEqualTo("a".repeat(64)); assertThat(parsed.caller()).isSameAs(caller); assertThat(parsed.versionNo()).isEqualTo(1); }
+    @Test void replaceRequiresExactFiveFieldsAndCanonicalIdentity() { var parsed=binder.replace(id.toString(),bytes(body.replace("versionNo","expectedRevision")),caller); assertThat(parsed.policyVersionId()).isEqualTo(id); assertThat(parsed.promptVersion()).isEqualTo("prompt-α-😀"); for (String identity:List.of("1-1-1-1-1",id.toString().toUpperCase(Locale.ROOT)," "+id)) if(!identity.equals(id.toString())) invalid(() -> binder.replace(identity,bytes(body.replace("versionNo","expectedRevision")),caller)); }
+    @Test void publicationRequiresExplicitNullableExpectedEnabledIdentity() { String publication="{\"expectedRevision\":1,\"expectedEnabledPolicyVersionId\":null}"; assertThat(binder.publish(id.toString(),bytes(publication),caller).expectedEnabledPolicyVersionId()).isNull(); assertThat(binder.publish(id.toString(),bytes(publication.replace("null","\""+id+"\"")),caller).expectedEnabledPolicyVersionId()).isEqualTo(id); for(String value:List.of("{}","{\"expectedRevision\":1}",publication.replace("null","1"),publication.replace("null","\"1-1-1-1-1\""))) invalid(() -> binder.publish(id.toString(),bytes(value),caller)); }
+    @Test void disableRequiresOnlyPositiveExpectedRevision() { assertThat(binder.disable(id.toString(),bytes("{\"expectedRevision\":2147483647}"),caller).expectedRevision()).isEqualTo(Integer.MAX_VALUE); for(String value:List.of("null","0","-1","1.0","1e0","true","\"1\"","2147483648")) invalid(() -> binder.disable(id.toString(),bytes("{\"expectedRevision\":"+value+"}"),caller)); }
+    @Test void metadataRejectsMissingNullWrongTypeInvalidUnicodeAndHashes() { for(String field:List.of("promptVersion","contentSha256")) { String value=field.equals("promptVersion")?"prompt-α-😀":"a".repeat(64); invalid(() -> binder.create(bytes(body.replace(",\""+field+"\":\""+value+"\"","")),caller)); for(String replacement:List.of("null","true","42","[]","{}","\"\"")) invalid(() -> binder.create(bytes(body.replace("\""+value+"\"",replacement)),caller)); } for(String prompt:List.of(" ","\\u0000","\\ud800","\\udc00","x".repeat(65),"😀".repeat(65))) invalid(() -> binder.create(bytes(body.replace("prompt-α-😀",prompt)),caller)); for(String content:List.of("a".repeat(63),"a".repeat(65),"A".repeat(64),"g".repeat(64),"a".repeat(64)+"\\n")) invalid(() -> binder.create(bytes(body.replace("a".repeat(64),content)),caller)); }
+    @Test void integerTokensRejectCoercionFractionExponentAndOverflow() { for(String field:List.of("versionNo","grantedSeconds","validDays")) for(String value:List.of("0","-1","true","null","\"1\"","1.0","1e0","2147483648")) invalid(() -> binder.create(bytes(body.replaceAll("\""+field+"\":\\d+","\""+field+"\":"+value)),caller)); assertThat(binder.create(bytes(body.replace("\"versionNo\":1","\"versionNo\":2147483647")),caller).versionNo()).isEqualTo(Integer.MAX_VALUE); }
+    @Test void unknownImmutablePricingAndIdempotencyMembersAreRejected() { for(String field:List.of("policyCode","campaignKey","enabled","publishedAt","publishedByEmployeeId","priceCents","currency","snapshot","snapshotSha256","Idempotency-Key")) for(String value:List.of("null","false","true","1","\"x\"")) invalid(() -> binder.create(bytes(body.replace("{","{\""+field+"\":"+value+",")),caller)); }
+    @Test void malformedDuplicateTrailingAndNonUtf8BodiesAreRejected() { for(String value:List.of("", "null", "[]", "{}", body+"{}", body.replace("{","{\"versionNo\":1,"), "\ufeff"+body, body.substring(0,body.length()-1))) invalid(() -> binder.create(bytes(value),caller)); invalid(() -> binder.create(null,caller)); invalid(() -> binder.create(new byte[]{(byte)0xc3,(byte)0x28},caller)); }
+}

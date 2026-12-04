@@ -94,4 +94,23 @@ public final class OperationsProblemWriter {
         byte[] body = mapper.writeValueAsBytes(new Problem("about:blank", title, status, code.name(), traceId.toString()));
         response.setContentLength(body.length); response.getOutputStream().write(body);
     }
+    public void write(HttpServletResponse response, com.onecall.core.operations_iam.trialpolicycommand.OperationsTrialPolicyCommand.Code code, UUID traceId) throws IOException {
+        if (response.isCommitted()) return;
+        int status = switch (code) {
+            case UNAUTHENTICATED -> 401; case FORBIDDEN -> 403; case NOT_FOUND -> 404;
+            case TRIAL_POLICY_STALE_VIEW, TRIAL_POLICY_PUBLICATION_CONFLICT, TRIAL_POLICY_DRAFT_CONFLICT, TRIAL_POLICY_DRAFT_STALE_VIEW -> 409;
+            case VALIDATION_FAILED -> 422; case RATE_LIMITED -> 429; case SERVICE_UNAVAILABLE -> 503; case INTERNAL -> 500;
+        };
+        String title = switch (code) {
+            case UNAUTHENTICATED -> "Authentication required"; case FORBIDDEN -> "Access denied"; case NOT_FOUND -> "Not found";
+            case TRIAL_POLICY_STALE_VIEW -> "Trial policy stale view"; case TRIAL_POLICY_PUBLICATION_CONFLICT -> "Trial policy publication conflict";
+            case TRIAL_POLICY_DRAFT_CONFLICT -> "Trial policy draft conflict"; case TRIAL_POLICY_DRAFT_STALE_VIEW -> "Trial policy draft stale view";
+            case VALIDATION_FAILED -> "Request validation failed"; case RATE_LIMITED -> "Too many requests";
+            case SERVICE_UNAVAILABLE -> "Service unavailable"; case INTERNAL -> "Internal error";
+        };
+        response.reset(); headers(response); response.setStatus(status); response.setContentType("application/problem+json");
+        if (status == 401) response.setHeader("WWW-Authenticate", "Bearer");
+        byte[] body = mapper.writeValueAsBytes(new Problem("about:blank", title, status, code.name(), traceId.toString()));
+        response.setContentLength(body.length); response.getOutputStream().write(body);
+    }
 }

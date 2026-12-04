@@ -108,7 +108,7 @@ class CustomerCatalogOfferBoundaryTests {
                 Map.entry("src/main/resources/db/migration/V019__customer_catalog_offer_read_privileges.sql", "32fc494347cb88acca8b8f3d882cef5d357d76195e501df45cad056f9b50659e"));
         assertThat(frozen).hasSize(21);
         for (var entry : frozen.entrySet()) {
-            byte[] bytes = Files.readAllBytes(Path.of(entry.getKey()));
+            byte[] bytes = com.onecall.archtests.architecture.OperationsTrialPolicyWriteBoundaryTests.historicalBytes(Path.of(entry.getKey()), Files.readAllBytes(Path.of(entry.getKey())));
             assertFrozenBytes(bytes, entry.getValue());
             String lf = new String(bytes, StandardCharsets.UTF_8).replace("\r\n", "\n");
             for (String variant : List.of(lf, lf.replace("\n", "\r\n"))) {

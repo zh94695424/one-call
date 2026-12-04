@@ -39,9 +39,11 @@ class OperationsTrialPolicyReadWebTests {
             for (String method : List.of("GET", "POST", "HEAD", "OPTIONS", "TRACE", "PUT", "DELETE", "PATCH"))
                 graph.mvc.perform(request(org.springframework.http.HttpMethod.valueOf(method), path).with(request -> { request.setServletPath(path); return request; }))
                         .andExpect(status().isNotFound());
-        for (String method : List.of("POST", "HEAD", "OPTIONS", "TRACE", "PUT", "DELETE", "PATCH"))
+        for (String method : List.of("HEAD", "OPTIONS", "TRACE", "PUT", "DELETE", "PATCH"))
             graph.mvc.perform(request(org.springframework.http.HttpMethod.valueOf(method), BASE).servletPath(BASE))
                     .andExpect(status().isNotFound());
+        graph.mvc.perform(post(BASE).servletPath(BASE)).andExpect(status().isUnauthorized())
+                .andExpect(header().string("WWW-Authenticate", "Bearer"));
         verifyNoInteractions(graph.policies, graph.dsl);
     }
     @Test void authenticationAuthorityAndValidationPrecedenceHaveExactMappings() throws Exception {

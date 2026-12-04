@@ -148,8 +148,8 @@ final class CustomerSubjectClaimFixture implements AutoCloseable {
         try (var connection = admin()) {
             connection.setAutoCommit(false);
             execute(connection, "SELECT pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(?,0))", "subject_number.number:" + seed.hmac());
-            execute(connection, "INSERT INTO subject_number.subject_risk_state(id,caller_number_binding_id,risk_type,state,source,cleared_at) VALUES (?,?,'RECYCLED',?,'CLAIM_CHECK',?) ON CONFLICT (caller_number_binding_id,risk_type) DO UPDATE SET state=excluded.state,cleared_at=excluded.cleared_at,revision=subject_number.subject_risk_state.revision+1",
-                    UUID.randomUUID(), seed.binding(), state, state.equals("CLEARED") ? OffsetDateTime.now(ZoneOffset.UTC) : null);
+            execute(connection, "INSERT INTO subject_number.subject_risk_state(id,caller_number_binding_id,risk_type,state,source,observed_at,cleared_at) VALUES (?,?,'RECYCLED',?,'CLAIM_CHECK',clock_timestamp(),CASE WHEN ?='CLEARED' THEN clock_timestamp() ELSE NULL END) ON CONFLICT (caller_number_binding_id,risk_type) DO UPDATE SET state=excluded.state,observed_at=excluded.observed_at,cleared_at=excluded.cleared_at,revision=subject_number.subject_risk_state.revision+1",
+                    UUID.randomUUID(), seed.binding(), state, state);
             connection.commit();
         }
     }

@@ -790,6 +790,8 @@ type AssertCatalogOfferVersionTokenRetained =
 // Excess-property errors are reported on the offending property line, so the
 // TypeScript suppress directive must sit immediately above that property.
 const trialDraftCreateWithPrice: components['schemas']['TrialPolicyDraftCreateRequest'] = {
+  promptVersion: 'prompt-α-😀',
+  contentSha256: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
   versionNo: 1,
   grantedSeconds: 60,
   validDays: 7,
@@ -797,6 +799,8 @@ const trialDraftCreateWithPrice: components['schemas']['TrialPolicyDraftCreateRe
   priceCents: 100,
 };
 const trialDraftCreateWithCurrency: components['schemas']['TrialPolicyDraftCreateRequest'] = {
+  promptVersion: 'prompt-α-😀',
+  contentSha256: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
   versionNo: 1,
   grantedSeconds: 60,
   validDays: 7,
@@ -804,6 +808,8 @@ const trialDraftCreateWithCurrency: components['schemas']['TrialPolicyDraftCreat
   currency: 'USD',
 };
 const trialDraftReplaceWithPrice: components['schemas']['TrialPolicyDraftReplaceRequest'] = {
+  promptVersion: 'prompt-α-😀',
+  contentSha256: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
   expectedRevision: 1,
   grantedSeconds: 120,
   validDays: 14,
@@ -811,6 +817,8 @@ const trialDraftReplaceWithPrice: components['schemas']['TrialPolicyDraftReplace
   priceCents: 100,
 };
 const trialDraftReplaceWithCurrency: components['schemas']['TrialPolicyDraftReplaceRequest'] = {
+  promptVersion: 'prompt-α-😀',
+  contentSha256: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
   expectedRevision: 1,
   grantedSeconds: 120,
   validDays: 14,
@@ -990,12 +998,16 @@ const catalogVersionDraftCreateRequest: components['schemas']['CatalogVersionDra
 };
 
 const trialPolicyDraftCreateRequest: components['schemas']['TrialPolicyDraftCreateRequest'] = {
+  promptVersion: 'prompt-α-😀',
+  contentSha256: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
   versionNo: 1,
   grantedSeconds: 60,
   validDays: 7,
 };
 
 const trialPolicyDraftReplaceRequest: components['schemas']['TrialPolicyDraftReplaceRequest'] = {
+  promptVersion: 'prompt-α-😀',
+  contentSha256: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
   expectedRevision: 1,
   grantedSeconds: 120,
   validDays: 14,
@@ -1142,3 +1154,47 @@ export type {
   AssertCatalogOfferVersionTokenRetained,
   AssertIvrDecisionReasonCode,
 };
+
+type AssertTrialCreateExactKeys = Expect<Equal<keyof components['schemas']['TrialPolicyDraftCreateRequest'], 'versionNo' | 'grantedSeconds' | 'validDays' | 'promptVersion' | 'contentSha256'>>;
+type AssertTrialCreatePromptRequired = Expect<Equal<components['schemas']['TrialPolicyDraftCreateRequest']['promptVersion'], string>>;
+type AssertTrialCreateContentRequired = Expect<Equal<components['schemas']['TrialPolicyDraftCreateRequest']['contentSha256'], string>>;
+declare const trialCreateWithoutpromptVersion: Omit<components['schemas']['TrialPolicyDraftCreateRequest'], 'promptVersion'>;
+// @ts-expect-error Required consent metadata cannot be omitted.
+const trialCreateMissingpromptVersion: components['schemas']['TrialPolicyDraftCreateRequest'] = trialCreateWithoutpromptVersion;
+declare const trialCreateWithoutcontentSha256: Omit<components['schemas']['TrialPolicyDraftCreateRequest'], 'contentSha256'>;
+// @ts-expect-error Required consent metadata cannot be omitted.
+const trialCreateMissingcontentSha256: components['schemas']['TrialPolicyDraftCreateRequest'] = trialCreateWithoutcontentSha256;
+// @ts-expect-error Wrong type or unknown input must fail client compilation.
+const trialCreatepromptVersion48263: components['schemas']['TrialPolicyDraftCreateRequest'] = { ...trialPolicyDraftCreateRequest, promptVersion: null };
+// @ts-expect-error Wrong type or unknown input must fail client compilation.
+const trialCreatecontentSha25648494: components['schemas']['TrialPolicyDraftCreateRequest'] = { ...trialPolicyDraftCreateRequest, contentSha256: null };
+// @ts-expect-error Wrong type or unknown input must fail client compilation.
+const trialCreatepromptVersion48725: components['schemas']['TrialPolicyDraftCreateRequest'] = { ...trialPolicyDraftCreateRequest, promptVersion: 42 };
+// @ts-expect-error Wrong type or unknown input must fail client compilation.
+const trialCreatecontentSha25648954: components['schemas']['TrialPolicyDraftCreateRequest'] = { ...trialPolicyDraftCreateRequest, contentSha256: false };
+// @ts-expect-error Wrong type or unknown input must fail client compilation.
+const trialCreatepolicyCode49186: components['schemas']['TrialPolicyDraftCreateRequest'] = { ...trialPolicyDraftCreateRequest, policyCode: 'FIRST-TRIAL' };
+// @ts-expect-error Wrong type or unknown input must fail client compilation.
+const trialCreateunknown49420: components['schemas']['TrialPolicyDraftCreateRequest'] = { ...trialPolicyDraftCreateRequest, unknown: true };
+
+type AssertTrialReplaceExactKeys = Expect<Equal<keyof components['schemas']['TrialPolicyDraftReplaceRequest'], 'expectedRevision' | 'grantedSeconds' | 'validDays' | 'promptVersion' | 'contentSha256'>>;
+type AssertTrialReplacePromptRequired = Expect<Equal<components['schemas']['TrialPolicyDraftReplaceRequest']['promptVersion'], string>>;
+type AssertTrialReplaceContentRequired = Expect<Equal<components['schemas']['TrialPolicyDraftReplaceRequest']['contentSha256'], string>>;
+declare const trialReplaceWithoutpromptVersion: Omit<components['schemas']['TrialPolicyDraftReplaceRequest'], 'promptVersion'>;
+// @ts-expect-error Required consent metadata cannot be omitted.
+const trialReplaceMissingpromptVersion: components['schemas']['TrialPolicyDraftReplaceRequest'] = trialReplaceWithoutpromptVersion;
+declare const trialReplaceWithoutcontentSha256: Omit<components['schemas']['TrialPolicyDraftReplaceRequest'], 'contentSha256'>;
+// @ts-expect-error Required consent metadata cannot be omitted.
+const trialReplaceMissingcontentSha256: components['schemas']['TrialPolicyDraftReplaceRequest'] = trialReplaceWithoutcontentSha256;
+// @ts-expect-error Wrong type or unknown input must fail client compilation.
+const trialReplacepromptVersion50767: components['schemas']['TrialPolicyDraftReplaceRequest'] = { ...trialPolicyDraftReplaceRequest, promptVersion: null };
+// @ts-expect-error Wrong type or unknown input must fail client compilation.
+const trialReplacecontentSha25651001: components['schemas']['TrialPolicyDraftReplaceRequest'] = { ...trialPolicyDraftReplaceRequest, contentSha256: null };
+// @ts-expect-error Wrong type or unknown input must fail client compilation.
+const trialReplacepromptVersion51235: components['schemas']['TrialPolicyDraftReplaceRequest'] = { ...trialPolicyDraftReplaceRequest, promptVersion: 42 };
+// @ts-expect-error Wrong type or unknown input must fail client compilation.
+const trialReplacecontentSha25651467: components['schemas']['TrialPolicyDraftReplaceRequest'] = { ...trialPolicyDraftReplaceRequest, contentSha256: false };
+// @ts-expect-error Wrong type or unknown input must fail client compilation.
+const trialReplacepolicyCode51702: components['schemas']['TrialPolicyDraftReplaceRequest'] = { ...trialPolicyDraftReplaceRequest, policyCode: 'FIRST-TRIAL' };
+// @ts-expect-error Wrong type or unknown input must fail client compilation.
+const trialReplaceunknown51939: components['schemas']['TrialPolicyDraftReplaceRequest'] = { ...trialPolicyDraftReplaceRequest, unknown: true };

@@ -363,3 +363,16 @@ npm run check:s3
 - S3 残余风险：IVR wire（线路/接入号/录音格式/事件 payload/签名串/时钟与容差）仍 deferred（Q7/Q8/Q15/Q26/Q28）；`I1`-`I6` 只冻结决策 schema、事件封套与幂等边界。
 - S3 残余风险：媒体/会话 ticket TTL、时钟偏差与撤销传播窗口仍 deferred（Q22）；`P2`/`P3` 只冻结失败关闭、不重计与服务端派生 expiry 语义，不证明 Redis/媒体网关行为。
 - S3 残余风险：分享准入计数、code 轮换与录音上传完成的并发结果、`STORAGE_UNKNOWN`/`SHARE_SESSION_POLICY_UNAVAILABLE` 等 503 分支均未在真实依赖下验证；cursor 稳定排序（含 `listCustomerShares`）仍是契约声明。
+<!-- PA49 CURRENT OVERLAY -->
+
+## PA49 Current Trial-Policy Write Overlay
+
+The canonical OpenAPI request contract supersedes earlier trial-draft prose requiring enabled=false as input. Both create and replace are closed five-key objects: create requires versionNo,grantedSeconds,validDays,promptVersion,contentSha256; replace requires expectedRevision,grantedSeconds,validDays,promptVersion,contentSha256. Integers are positive int32 tokens. promptVersion is exact nonblank UTF-8, one through sixty-four Unicode code points, NUL-free and without unpaired surrogates. contentSha256 is exactly sixty-four lowercase hexadecimal characters. Neither metadata field has a default. policyCode and campaign are server-fixed FIRST-TRIAL, never inputs. Any enabled, publisher, publication, immutable identity or pricing input is rejected with 422.
+
+The four existing operation IDs, paths, response schemas and problem-code families are unchanged. Draft remains the same nine-key projection with false enabled, null publishedAt and snapshotSha256; State remains the same nine-key projection including nullable currentEnabledPolicyVersionId. Neither response nor the existing Operations list echoes promptVersion/contentSha256/policyCode or raw snapshot. No customer discovery endpoint is added.
+
+Precedence is exact route404 → authentication401 → structural body422 → current authority403 → authorized target404 → replay/state409. A malformed OPS body is 422; a valid OPS body is 403; unauthenticated malformed content is 401. Canonical create inserts201, identical never-published replay200, changed metadata409. Replace can change metadata only before publication, with exact revision; matching immediate successor content proves replay, older-by-many remains stale. Publish/disable retain exact expected-state checks and never re-enable historical versions.
+
+New stored metadata is consumed directly by the unchanged activation parser. Exact current code, decimal version, prompt and content consent tuple is still required before first-trial issuance. Changed well-formed metadata is CONSENT_REQUIRED with no issuance; prior grants/replay semantics are unchanged. Supplied content identity does not establish document provenance. PA49-CUSTOMER-DISCOVERY-01 remains accepted residual work for API/Entitlement/Product in a later customer consent-requirements projection/API work unit, not an implicit discovery capability.
+
+V022 removes the historical publisher-free-draft runtime prerequisite without inventing a creator/publisher. The actual publisher is set only at publication. Uncertain commits have one bounded no-write reconciliation, not automatic mutation resend or request-ID exactly-once semantics. M1/M2 runtime evidence and Controller acceptance are still required; this overlay is not production/live acceptance.

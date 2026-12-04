@@ -41,9 +41,18 @@ final class CustomerSubjectActivationFixture implements AutoCloseable {
     ActivationTrialService trials;
     SubjectActivationRepository repository;
     UUID subject, policy;
+    org.testcontainers.containers.Container.ExecResult provisioningCheck;
     int version, port;
-    void start() throws Exception {
-        base.start(null);
+    void start() throws Exception { start(false); }
+    void start(boolean legacyUnpublished) throws Exception {
+        base.start(legacyUnpublished ? "021" : null);
+        if (legacyUnpublished) {
+            reset(); policy("valid", true, false);
+            assertThat(org.flywaydb.core.Flyway.configure().dataSource(base.url, "fixture_admin", base.password).locations("classpath:db/migration").load().migrate().migrationsExecuted).isEqualTo(1);
+            base.provision();
+        }
+        provisioningCheck = base.psql("check");
+        assertThat(provisioningCheck.getExitCode()).as("PA25 check stdout=%s stderr=%s", provisioningCheck.getStdout(), provisioningCheck.getStderr()).isZero();
         try (var connection = admin()) {
             execute(connection, "CREATE ROLE " + login + " LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD '" + password + "'");
             execute(connection, "GRANT activation_consent_role TO " + login + " WITH ADMIN FALSE, INHERIT FALSE, SET TRUE");
@@ -66,7 +75,7 @@ final class CustomerSubjectActivationFixture implements AutoCloseable {
         assertThat(context.getBean("activationCommandTransactionManager", DataSourceTransactionManager.class).getDataSource()).isSameAs(pool);
         assertThat(transaction.getIsolationLevel()).isEqualTo(TransactionDefinition.ISOLATION_READ_COMMITTED); assertThat(transaction.isReadOnly()).isFalse();
         transaction.execute(status -> { repository.enter(dsl); String before = identity(); trials.readCurrentPolicy(); assertThat(identity()).isEqualTo(before); assertThat(dsl.fetchOne("SHOW TimeZone").get(0, String.class)).isEqualTo("UTC"); return null; });
-        reset();
+        if (!legacyUnpublished) reset();
     }
     String identity() { return dsl.fetchOne("SELECT current_user||'|'||session_user||'|'||pg_backend_pid()||'|'||txid_current()").get(0, String.class); }
     Connection admin() throws SQLException { return base.admin(); }

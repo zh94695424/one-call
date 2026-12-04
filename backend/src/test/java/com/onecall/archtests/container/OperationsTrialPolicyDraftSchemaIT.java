@@ -1,0 +1,72 @@
+package com.onecall.archtests.container;
+
+import static org.assertj.core.api.Assertions.*;
+import static com.onecall.archtests.container.CustomerBusinessNumbersFixture.*;
+import java.nio.file.*;
+import java.sql.*;
+import java.util.*;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.*;
+
+class OperationsTrialPolicyDraftSchemaIT {
+    CustomerBusinessNumbersFixture base;
+    final UUID employee=new UUID(49,1),policy=new UUID(49,2);
+    @BeforeEach void start() throws Exception {base=new CustomerBusinessNumbersFixture();base.start("021");try(var connection=base.admin()){execute(connection,"INSERT INTO operations_iam.employee_account(id,login_name_hmac,login_name_masked,auth_issuer,auth_subject_hmac,display_name,role) VALUES (?,repeat('a',64),'fixture','fixture',repeat('b',64),'fixture','ADMIN')",employee);}}
+    @AfterEach void stop(){if(base!=null)base.close();}
+    void upgrade(){assertThat(Flyway.configure().dataSource(base.url,"fixture_admin",base.password).locations("classpath:db/migration").load().migrate().migrationsExecuted).isEqualTo(1);}
+    String value(String query,Object...parameters) throws Exception {try(var connection=base.admin()){return OperationsIvrSessionReadFixture.one(connection,query,parameters);}}
+    void sql(String query,Object...parameters) throws Exception {try(var connection=base.admin()){execute(connection,query,parameters);}}
+    void draft() throws Exception {sql("INSERT INTO entitlement_metering.trial_policy_version(id,campaign_key,version_no,granted_seconds,valid_days,enabled,snapshot,snapshot_sha256,published_by_employee_id,published_at,revision) VALUES (?,'FIRST-TRIAL',1,60,1,false,'{}',repeat('a',64),NULL,NULL,1)",policy);}
+    void denied(String query,String state,Object...parameters) throws Exception {try(var connection=base.admin()){assertThatThrownBy(()->execute(connection,query,parameters)).isInstanceOfSatisfying(SQLException.class,failure -> assertThat(failure.getSQLState()).isEqualTo(state));}}
+    Map<String,Boolean> acl() throws Exception {
+        var result=new TreeMap<String,Boolean>();
+        try(var connection=base.admin();var statement=connection.createStatement();var rows=statement.executeQuery("SELECT attname,grantee::regrole::text,grantor::regrole::text,privilege_type,is_grantable FROM pg_attribute CROSS JOIN LATERAL aclexplode(attacl) WHERE attrelid='entitlement_metering.trial_policy_version'::regclass")) {
+            while(rows.next())result.put(rows.getString(1)+"|"+rows.getString(2)+"|"+rows.getString(3)+"|"+rows.getString(4),rows.getBoolean(5));
+        }
+        return result;
+    }
+    String trigger() throws Exception {return value("SELECT pg_get_triggerdef(oid)||'|'||tgtype::integer::text||'|'||tgenabled::text FROM pg_trigger WHERE tgrelid='entitlement_metering.trial_policy_version'::regclass AND tgname='trg_trial_policy_version_guard' AND NOT tgisinternal");}
+    void guardBinding() throws Exception {
+        assertThat(value("SELECT count(*) FROM pg_trigger WHERE tgrelid='entitlement_metering.trial_policy_version'::regclass AND tgname='trg_trial_policy_version_guard' AND tgtype=27 AND tgenabled='O' AND tgfoid='entitlement_metering.guard_trial_policy_version()'::regprocedure AND NOT tgisinternal")).isEqualTo("1");
+        assertThat(value("SELECT proowner::regrole::text||'|'||prosecdef::text||'|'||array_to_string(proconfig,',') FROM pg_proc WHERE oid='entitlement_metering.guard_trial_policy_version()'::regprocedure")).isEqualTo("entitlement_metering_owner|false|search_path=entitlement_metering, pg_temp");
+    }
+    String appendAcl() throws Exception {return value("SELECT jsonb_agg(jsonb_build_array(pronamespace::regnamespace::text,proname,grantor::regrole::text,grantee::regrole::text,privilege_type,is_grantable) ORDER BY pronamespace,proname,grantor,grantee,privilege_type,is_grantable)::text FROM pg_proc CROSS JOIN LATERAL aclexplode(coalesce(proacl,acldefault('f',proowner))) WHERE oid IN ('audit.append_fact(timestamptz,text,uuid,text,text,uuid,text,jsonb,jsonb,text,text)'::regprocedure,'platform.outbox_append(text,text,text,uuid,text,jsonb,text,text)'::regprocedure)");}
+    @Test void upgradeAndFreshTwentyTwoHaveExactChecksAndHistory() throws Exception {upgrade();guardBinding();assertThat(value("SELECT count(*) FROM public.flyway_schema_history WHERE success")).isEqualTo("22");assertThat(value("SELECT checksum FROM public.flyway_schema_history WHERE version='022'")).isEqualTo("533289699");assertThat(value("SELECT convalidated FROM pg_constraint WHERE conname='ck_trial_policy_draft_shape'")).isEqualTo("f");assertThat(value("SELECT convalidated FROM pg_constraint WHERE conname='ck_trial_policy_published_publisher'")).isEqualTo("t");assertThat(value("SELECT attnotnull FROM pg_attribute WHERE attrelid='entitlement_metering.trial_policy_version'::regclass AND attname='published_by_employee_id'")).isEqualTo("f");base.provision();
+        base.close();base=new CustomerBusinessNumbersFixture();base.start(null);base.provision();guardBinding();
+        assertThat(value("SELECT count(*) FROM public.flyway_schema_history WHERE success")).isEqualTo("22");
+        assertThat(value("SELECT checksum FROM public.flyway_schema_history WHERE version='022'")).isEqualTo("533289699");
+        assertThat(value("SELECT count(*) FROM pg_constraint WHERE conrelid='entitlement_metering.trial_policy_version'::regclass AND conname IN ('ck_trial_policy_published_publisher','ck_trial_policy_draft_shape')")).isEqualTo("2");
+    }
+    @Test void canonicalDraftAllowsNullPublisherAndChecksPublishedFk() throws Exception {upgrade();draft();denied("DELETE FROM entitlement_metering.trial_policy_version WHERE id=?","P0001",policy);denied("UPDATE entitlement_metering.trial_policy_version SET enabled=true,published_at=clock_timestamp(),revision=2 WHERE id=?","P0001",policy);denied("UPDATE entitlement_metering.trial_policy_version SET enabled=true,published_at=clock_timestamp(),published_by_employee_id=?,revision=2 WHERE id=?","23503",UUID.randomUUID(),policy);assertThat(value("SELECT revision FROM entitlement_metering.trial_policy_version WHERE id=?",policy)).isEqualTo("1");
+        denied("INSERT INTO entitlement_metering.trial_policy_version(id,campaign_key,version_no,granted_seconds,valid_days,enabled,snapshot,snapshot_sha256,published_by_employee_id,published_at) VALUES (gen_random_uuid(),'FIRST-TRIAL',2,60,1,true,'{}',repeat('a',64),NULL,clock_timestamp())","23514");
+    }
+    @Test void newEnabledUnpublishedAndDefaultEnabledRowsAreRejected() throws Exception {upgrade();for(String enabled:List.of(",enabled", "")){String query="INSERT INTO entitlement_metering.trial_policy_version(id,campaign_key,version_no,granted_seconds,valid_days,snapshot,snapshot_sha256,published_by_employee_id"+enabled+") VALUES (gen_random_uuid(),'FIRST-TRIAL',9,60,1,'{}',repeat('a',64),?"+(enabled.isEmpty()?"":",true")+")";for(UUID publisher:Arrays.asList(employee,null))denied(query,"23514",publisher);}assertThat(value("SELECT column_default FROM information_schema.columns WHERE table_schema='entitlement_metering' AND table_name='trial_policy_version' AND column_name='enabled'")).isEqualTo("true");}
+    @Test void legacyPseudoDraftSurvivesNotValidUpgradeButCannotBeRepaired() throws Exception {
+        for(int version=1;version<=4;version++) sql("INSERT INTO entitlement_metering.trial_policy_version(id,campaign_key,version_no,granted_seconds,valid_days,enabled,snapshot,snapshot_sha256,published_by_employee_id,published_at) VALUES (?,'FIRST-TRIAL',?,60,1,?,?::jsonb,repeat('a',64),?,?::timestamptz)",new UUID(49,version+10),version,version==1||version==3,"{\"legacy\":"+version+"}",employee,version<=2?"2026-12-04T00:00:00Z":null);
+        String census="SELECT jsonb_agg(grouped ORDER BY enabled,unpublished,publisher_missing)::text FROM (SELECT enabled,published_at IS NULL AS unpublished,published_by_employee_id IS NULL AS publisher_missing,count(*) AS count,array_agg(id ORDER BY id) AS ids FROM entitlement_metering.trial_policy_version GROUP BY 1,2,3) grouped";
+        String rows="SELECT jsonb_agg(to_jsonb(policy) ORDER BY id)::text FROM entitlement_metering.trial_policy_version policy";
+        String before=value(rows),groups=value(census),issuer=value("SELECT md5(pg_get_functiondef(oid)) FROM pg_proc WHERE pronamespace='entitlement_metering'::regnamespace AND proname='issue_first_trial'");
+        upgrade();assertThat(value(rows)).isEqualTo(before);assertThat(value(census)).isEqualTo(groups);
+        assertThat(value("SELECT md5(pg_get_functiondef(oid)) FROM pg_proc WHERE pronamespace='entitlement_metering'::regnamespace AND proname='issue_first_trial'")).isEqualTo(issuer);
+        for(int version=1;version<=4;version++)denied("DELETE FROM entitlement_metering.trial_policy_version WHERE version_no=?","P0001",version);
+        for(int version:List.of(3,4)) denied("UPDATE entitlement_metering.trial_policy_version SET enabled=false,published_by_employee_id=NULL,revision=2 WHERE version_no=?","P0001",version);
+        assertThat(value(rows)).isEqualTo(before);
+    }
+    @Test void draftContentRequiresExactRevisionIncrementAndIdentityFreeze() throws Exception {upgrade();draft();for(String assignment:List.of("granted_seconds=61","granted_seconds=61,revision=3","id=gen_random_uuid(),revision=2","campaign_key='OTHER',revision=2","version_no=2,revision=2","published_by_employee_id='"+employee+"',revision=2"))denied("UPDATE entitlement_metering.trial_policy_version SET "+assignment+" WHERE id=?","P0001",policy);sql("UPDATE entitlement_metering.trial_policy_version SET granted_seconds=61,valid_days=2,snapshot='{\"changed\":true}',snapshot_sha256=repeat('b',64),revision=2 WHERE id=?",policy);assertThat(value("SELECT granted_seconds||'|'||valid_days||'|'||revision FROM entitlement_metering.trial_policy_version WHERE id=?",policy)).isEqualTo("61|2|2");}
+    @Test void publicationIsSingleUpdateAndAllPublishedContentRemainsImmutable() throws Exception {upgrade();draft();sql("UPDATE entitlement_metering.trial_policy_version SET enabled=true,published_at=clock_timestamp(),published_by_employee_id=?,revision=2 WHERE id=?",employee,policy);for(String assignment:List.of("granted_seconds=61","valid_days=2","snapshot='{}'::jsonb||'{\"changed\":true}'::jsonb","snapshot_sha256=repeat('b',64)","published_by_employee_id=NULL","published_at=published_at+interval '1 second'","id=gen_random_uuid()"))denied("UPDATE entitlement_metering.trial_policy_version SET "+assignment+",revision=revision+1 WHERE id=?","P0001",policy);denied("DELETE FROM entitlement_metering.trial_policy_version WHERE id=?","P0001",policy);sql("UPDATE entitlement_metering.trial_policy_version SET enabled=false,revision=3 WHERE id=?",policy);}
+    @Test void onlyFourNonGrantableOwnerIssuedUpdateTuplesAreAdded() throws Exception {
+        var before=acl();String appendBefore=appendAcl();String issuer=value("SELECT md5(pg_get_functiondef(oid)) FROM pg_proc WHERE pronamespace='entitlement_metering'::regnamespace AND proname='issue_first_trial'");
+        assertThat(before.keySet().stream().filter(key -> key.endsWith("|UPDATE"))).hasSize(4);
+        upgrade();var after=acl();var expected=new TreeMap<>(before);
+        for(String column:List.of("granted_seconds","valid_days","snapshot","snapshot_sha256")) {
+            String key=column+"|entitlement_metering_role|entitlement_metering_owner|UPDATE";
+            assertThat(before).doesNotContainKey(key);expected.put(key,false);
+        }
+        assertThat(after).isEqualTo(expected);
+        assertThat(after.entrySet().stream().filter(entry -> entry.getKey().endsWith("|UPDATE")).toList()).containsExactlyInAnyOrderElementsOf(List.of("enabled","granted_seconds","published_at","published_by_employee_id","revision","snapshot","snapshot_sha256","valid_days").stream().map(column -> Map.entry(column+"|entitlement_metering_role|entitlement_metering_owner|UPDATE",false)).toList());
+        assertThat(appendAcl()).isEqualTo(appendBefore);
+        assertThat(value("SELECT md5(pg_get_functiondef(oid)) FROM pg_proc WHERE pronamespace='entitlement_metering'::regnamespace AND proname='issue_first_trial'")).isEqualTo(issuer);
+        assertThat(value("SELECT has_table_privilege('entitlement_metering_role','entitlement_metering.trial_policy_version','UPDATE,DELETE,TRUNCATE')")).isEqualTo("f");base.provision();
+    }
+    @Test void transactionalDdlFailureRollsBackSchemaGuardAndAllGrants() throws Exception {var before=acl();String triggerBefore=trigger(),appendBefore=appendAcl();String guard=value("SELECT pg_get_functiondef('entitlement_metering.guard_trial_policy_version()'::regprocedure)");try(var connection=base.admin()){connection.setAutoCommit(false);execute(connection,Files.readString(Path.of("src/main/resources/db/migration/V022__operations_trial_policy_drafts.sql")));assertThatThrownBy(()->execute(connection,"SELECT 1/0")).isInstanceOf(SQLException.class);connection.rollback();}assertThat(acl()).isEqualTo(before);assertThat(trigger()).isEqualTo(triggerBefore);assertThat(appendAcl()).isEqualTo(appendBefore);assertThat(value("SELECT pg_get_functiondef('entitlement_metering.guard_trial_policy_version()'::regprocedure)")).isEqualTo(guard);assertThat(value("SELECT count(*) FROM pg_constraint WHERE conname IN ('ck_trial_policy_draft_shape','ck_trial_policy_published_publisher')")).isEqualTo("0");}
+}

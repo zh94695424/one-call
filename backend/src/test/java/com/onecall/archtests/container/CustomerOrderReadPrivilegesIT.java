@@ -68,7 +68,7 @@ public class CustomerOrderReadPrivilegesIT {
     void upgrade() {
         var flyway = Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password)
                 .locations("classpath:db/migration").load();
-        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(2);
+        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(3);
         flyway.validate();
         assertThat(flyway.migrate().migrationsExecuted).isZero();
     }
@@ -105,14 +105,14 @@ public class CustomerOrderReadPrivilegesIT {
         fixture.close(); fixture = new CustomerBusinessNumbersFixture(); fixture.start("020");
         try (var connection = fixture.admin()) { assertV020History(connection); assertThat(acls(connection)).isEqualTo(current449Oracle()); }
         var flyway = Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password).locations("classpath:db/migration").load();
-        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(1); flyway.validate(); assertThat(flyway.migrate().migrationsExecuted).isZero();
+        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(2); flyway.validate(); assertThat(flyway.migrate().migrationsExecuted).isZero();
         try (var connection = fixture.admin()) {
             var current = acls(connection); assertThat(current).isEqualTo(OperationsAuditAccessEventRoleLeastPrivilegeIT.current450Oracle());
             var delta = new TreeSet<>(current); delta.removeAll(current449Oracle()); assertThat(delta).containsExactly(OperationsAuditAccessEventRoleLeastPrivilegeIT.TUPLE);
             var reverse = new TreeSet<>(current449Oracle()); reverse.removeAll(current); assertThat(reverse).isEmpty();
-            assertThat(one(connection, "SELECT count(*) FROM flyway_schema_history WHERE success")).isEqualTo("21");
+            assertThat(one(connection, "SELECT count(*) FROM flyway_schema_history WHERE success")).isEqualTo("22");
             assertThat(one(connection, "SELECT string_agg(version,',' ORDER BY installed_rank) FROM flyway_schema_history WHERE success"))
-                    .isEqualTo(java.util.stream.IntStream.rangeClosed(1, 21).mapToObj(version -> "%03d".formatted(version)).collect(java.util.stream.Collectors.joining(",")));
+                    .isEqualTo(java.util.stream.IntStream.rangeClosed(1, 22).mapToObj(version -> "%03d".formatted(version)).collect(java.util.stream.Collectors.joining(",")));
             for (String version : List.of("020", "021")) assertThat(one(connection, "SELECT count(*) FROM flyway_schema_history WHERE version='" + version + "'")).isEqualTo("1");
             assertThat(one(connection, "SELECT count(*) FROM audit.audit_access_event")).isEqualTo("0");
         }
@@ -143,7 +143,7 @@ public class CustomerOrderReadPrivilegesIT {
             complete.removeAll(CustomerCatalogOfferReadPrivilegesIT.current432Oracle());
             var expectedDelta = new TreeSet<>(orderReadDeltaOracle()); expectedDelta.add(OperationsAuditAccessEventRoleLeastPrivilegeIT.TUPLE);
             assertThat(complete).isEqualTo(expectedDelta);
-            assertThat(one(connection, "SELECT count(*) FROM flyway_schema_history WHERE success")).isEqualTo("21");
+            assertThat(one(connection, "SELECT count(*) FROM flyway_schema_history WHERE success")).isEqualTo("22");
             assertThat(one(connection, "SELECT count(*) FROM flyway_schema_history WHERE version='020'")).isEqualTo("1");
         }
         fixture.close(); fixture = new CustomerBusinessNumbersFixture(); fixture.start(null);

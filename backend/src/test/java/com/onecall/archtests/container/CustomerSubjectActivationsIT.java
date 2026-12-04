@@ -101,7 +101,8 @@ class CustomerSubjectActivationsIT {
     @Test
     void missingDisabledUnpublishedOrMalformedPolicyHasNoEffects() throws Exception {
         for (int state = 0; state < 4; state++) {
-            fixture.reset(); if (state == 0) fixture.sql("TRUNCATE entitlement_metering.trial_policy_version CASCADE"); else fixture.policy(state == 3 ? "invalid" : "valid", state != 1, state != 2);
+            fixture.close(); fixture = new CustomerSubjectActivationFixture(); fixture.start(state == 2);
+            if (state == 0) fixture.sql("TRUNCATE entitlement_metering.trial_policy_version CASCADE"); else if (state != 2) fixture.policy(state == 3 ? "invalid" : "valid", state != 1, true);
             denied(() -> fixture.accept("event"), Code.CONSENT_REQUIRED); exact(List.of(0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L));
         }
     }

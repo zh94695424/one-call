@@ -414,7 +414,7 @@ class SharingQueryBoundaryTests {
         assertThat(filter.split("service\\.authorizeAndOpen\\(", -1)).hasSize(2);
         String transfer = filter.substring(filter.indexOf("private void transfer("), filter.indexOf("private void safeProblem("));
         assertThat(transfer).doesNotContain("service.", "clock.", "verifier.", "state.", "evidence.");
-        byte[] publicContract = Files.readString(Path.of("../api/openapi/onecall-v1.openapi.yaml"), java.nio.charset.StandardCharsets.UTF_8)
+        byte[] publicContract = new String(com.onecall.archtests.architecture.OperationsTrialPolicyWriteBoundaryTests.historicalBytes(Path.of("../api/openapi/onecall-v1.openapi.yaml"), java.nio.file.Files.readAllBytes(Path.of("../api/openapi/onecall-v1.openapi.yaml"))), java.nio.charset.StandardCharsets.UTF_8)
                 .replace("\r\n", "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8);
         assertThat(java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(publicContract)))
                 .isEqualTo("ce8de66d9bbc3c3e2fbbc6469f146e6d7e9b58223d3fd7c2187e95c26a6e7e30");
