@@ -383,12 +383,18 @@
   restoration compares unordered maps textually; initial expected0/actual3 was
   a psql status issue plus fixture memberships; actual Outbox grantor is
   `platform_reliability_owner`.
-- Current gate / next entry point: bounded plan `fix 5`. Dispatch fresh GPT to
-  update only cumulative plan and add `plan-fix-5.md`, correct the audit/Outbox
-  role assumption using V004 evidence, specify entitlement-role same-connection
-  append and ACL oracle, and incorporate the other concrete fixture/trigger
-  corrections without changing V022 privilege scope. Stop for fresh targeted
-  A/B plan re-review. Partial implementation remains dirty/uncommitted.
+- Plan-fix-5 task `pa49-trial-policy-write-plan-fix5-gpt-20261204-01` exited
+  `0`; 71/71 JSONL valid, one completion, zero errors. Plan is 147,273 bytes /
+  SHA256 `d3a4ba6c324a2d0e0168848376c979def5465b0925d1fb0ab61d476e1e839999`;
+  fix-5 11,257 bytes / SHA256
+  `6b892d3b034bbb4727e7644de6a43ef09f4b591a11f5e18065cd1da69e2114c3`.
+  It corrects entitlement-role audit/Outbox append, actual grantors, direct
+  DELETE guard coverage and concrete fixture/query expectations.
+- Current gate / next entry point: targeted A/B plan re-review of fix 5.
+  Verify V004-based role correction, V022 unchanged scope, DELETE/UPDATE guard
+  semantics, exact ACL/fixture specifications and no regression. Commit
+  plan/fix-5/Control without partial source, freeze into two worktrees and
+  submit both reviews before intake.
 
 ## Active resume checkpoint - PA48
 
