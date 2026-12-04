@@ -422,9 +422,23 @@
   `2981a2f689b224e1a005580da9436ba825c6ecbbc003e8fa8abce93082fcdf7e`;
   fix7 7,231 bytes / SHA256
   `d49340e902a4a401cac956226dd9dbbeea7797463c484fcdb5ac782263f3c173`.
-- Current gate / next entry point: targeted A/B re-review of fix 7. Commit only
-  plan/fix7/Control and freeze exact checkpoint; verify label-only closure and
-  no content regression. Both submit before intake.
+- Fix-7 targeted re-review: A artifact
+  `plan-review-20261204-120712.md`, SHA256
+  `669aee34b5ff59fc5c3444fce5388dce9cd8260a5a72fc824c4f91815f4de09a`,
+  `pass-with-risks`; two low evidence-label notes only. B artifact
+  `plan-review-20261204-121025.md`, SHA256
+  `687716e1528f4dbc78b439a90a851d392508649843b7a5d420098802c7b9a31e`,
+  `fail`, but its only high finding claims the frozen commit violated
+  label-only author scope because Control changed. Decision:
+  `rejected-with-reason`; the author task explicitly limited writes to two
+  paths, while Controller intentionally committed Control bookkeeping with them.
+  B itself verifies design §§2-10 byte-identical and all design closures intact.
+- Plan fix 7 is accepted. A's custody-label notes are non-material evidence
+  hygiene residuals owned by Controller.
+- Current gate / next entry point: resume bounded implementation `fix 2` from
+  the dirty worktree. Apply fixed plan's entitlement-role audit/Outbox append,
+  UPDATE/DELETE trigger, and concrete fixture corrections; rerun Windows-native
+  focused56 and PostgreSQL30, then full clean verify. Stop before code review.
 
 ## Active resume checkpoint - PA48
 
