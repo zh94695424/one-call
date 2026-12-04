@@ -416,11 +416,15 @@
   `29099156c5e53526bee9e3da6c58dde81086ba815b08dfcdeea1936490c889ae`,
   `fail` on the same raw-vs-LF label issue. Append role, ACL 4-new/8-total and
   UPDATE/DELETE guard semantics are verified closed by both.
-- Current gate / next entry point: label-only plan `fix 7`. Dispatch GPT to
-  update only cumulative plan and add `plan-fix-7.md`, label measured CRLF
-  bytes/hash as actual raw in the reviewed checkout and LF-normalized as LF,
-  apply same discipline to A/B input pins and fix-6 artifact, then stop for
-  targeted A/B re-review. No design/content change.
+- Plan-fix-7 task `pa49-trial-policy-write-plan-fix7-gpt-20261204-01` exited
+  `0`; 37/37 JSONL valid, one completion, zero errors. It made only custody
+  label corrections. Plan is 149,612 bytes / SHA256
+  `2981a2f689b224e1a005580da9436ba825c6ecbbc003e8fa8abce93082fcdf7e`;
+  fix7 7,231 bytes / SHA256
+  `d49340e902a4a401cac956226dd9dbbeea7797463c484fcdb5ac782263f3c173`.
+- Current gate / next entry point: targeted A/B re-review of fix 7. Commit only
+  plan/fix7/Control and freeze exact checkpoint; verify label-only closure and
+  no content regression. Both submit before intake.
 
 ## Active resume checkpoint - PA48
 
