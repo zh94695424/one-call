@@ -441,11 +441,13 @@ public final class OperationsBoundaryFilter implements Filter {
                 .isEqualTo(delta ? EXPECTED_PROBE_REQUIRED_ERROR_DELTA_SHA256 : EXPECTED_NO_ERROR_DELTA_SHA256);
     }
     private static void operationsGuard(String source, boolean delta) throws Exception {
+        if (source.contains("boolean trialPolicy =")) source = new String(OperationsTrialPolicyWriteBoundaryTests.prePa49Source(Path.of("OperationsBoundaryFilter.java"), source.getBytes(StandardCharsets.UTF_8)), StandardCharsets.UTF_8);
         operationsRoutes(source, delta);
         operationsFrozen(source, delta);
         operationsHash(source, delta);
     }
     private static void customerGuard(String source) throws Exception {
+        if (source.contains("/(publications|disables)")) source = new String(OperationsTrialPolicyWriteBoundaryTests.prePa49Source(Path.of("CustomerBoundaryFilter.java"), source.getBytes(StandardCharsets.UTF_8)), StandardCharsets.UTF_8);
         String block = statement(source, "if (\"GET\".equals(request.getMethod()) && operationsPath != null", "UUID traceId =", true);
         assertThat(normalized(block)).as("independent complete customer GET block").isEqualTo(normalized(CUSTOMER_EXPECTED_GET));
         readSentinels(block, "operationsPath");

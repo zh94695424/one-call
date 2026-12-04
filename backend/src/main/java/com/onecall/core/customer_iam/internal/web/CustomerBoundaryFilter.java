@@ -46,6 +46,14 @@ public final class CustomerBoundaryFilter implements Filter {
         HttpServletRequest request = (HttpServletRequest) incoming;
         HttpServletResponse response = (HttpServletResponse) outgoing;
         String operationsPath = request.getServletPath();
+        if (operationsPath != null && ("POST".equals(request.getMethod())
+                && ("/api/v1/operations/trial-policies".equals(operationsPath)
+                || operationsPath.matches("/api/v1/operations/trial-policies/[^/;%]+/(publications|disables)"))
+                || "PUT".equals(request.getMethod()) && operationsPath.matches("/api/v1/operations/trial-policies/[^/;%]+/draft"))
+                && (request.getContextPath() + operationsPath).equals(request.getRequestURI())) {
+            chain.doFilter(incoming, outgoing);
+            return;
+        }
         if (operationsPath != null && ("POST".equals(request.getMethod()) && "/api/v1/operations/catalog/versions".equals(operationsPath)
                 || "PUT".equals(request.getMethod()) && operationsPath.matches("/api/v1/operations/catalog/versions/[^/;%]+/draft"))
                 && (request.getContextPath() + operationsPath).equals(request.getRequestURI())) {

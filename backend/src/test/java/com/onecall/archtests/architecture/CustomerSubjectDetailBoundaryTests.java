@@ -85,7 +85,7 @@ class CustomerSubjectDetailBoundaryTests {
         assertThat(complete).containsAll(old);
         assertThat(migration).contains("namespace.nspname = 'evidence'", "NOT IN (15, 16)", "installed_rank <= 15", "V016_RECONCILIATION_REJECTED");
         String pa25 = Files.readString(Path.of("ops/postgresql/pa25-runtime-identities.sql"));
-        assertThat(pa25).contains("expected_resolved) <> 450", "history) <> 21", "V017__customer_evidence_read_privileges.sql");
+        assertThat(pa25).contains("expected_resolved) <> 450", "history) <> 22", "V017__customer_evidence_read_privileges.sql");
     }
     private Set<String> tuples(String source, String tag) {
         String marker = "$" + tag + "$";
@@ -120,7 +120,7 @@ class CustomerSubjectDetailBoundaryTests {
                 Map.entry("src/main/resources/db/migration/V015__customer_business_number_read_privileges.sql", "1697a69fd39a61a9f8f7e0c1d2d699deda965840b58f7ff9937308f5670191c3")
         );
         for (var entry : frozen.entrySet()) {
-            byte[] bytes = Files.readAllBytes(Path.of(entry.getKey()));
+            byte[] bytes = com.onecall.archtests.architecture.OperationsTrialPolicyWriteBoundaryTests.historicalBytes(Path.of(entry.getKey()), Files.readAllBytes(Path.of(entry.getKey())));
             String lf = new String(bytes, StandardCharsets.UTF_8).replace("\r\n", "\n").replace("\r", "\n");
             for (String variant : List.of(lf, lf.replace("\n", "\r\n"), lf.replace("\n", "\r"))) {
                 assertThat(hash(variant)).as(entry.getKey()).isEqualTo(entry.getValue());

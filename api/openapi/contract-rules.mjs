@@ -1665,7 +1665,7 @@ const DRAFT_CREATE_REQUIRED_PROPERTIES = new Map([
     'benefitLines',
     'channels',
   ]],
-  ['createOperationsTrialPolicyDraft', ['versionNo', 'grantedSeconds', 'validDays']],
+  ['createOperationsTrialPolicyDraft', ['versionNo', 'grantedSeconds', 'validDays', 'promptVersion', 'contentSha256']],
 ]);
 const DRAFT_REPLACE_REQUIRED_PROPERTIES = new Map([
   ['replaceOperationsCatalogVersionDraft', [
@@ -1678,7 +1678,7 @@ const DRAFT_REPLACE_REQUIRED_PROPERTIES = new Map([
     'installments',
     'grantIntervalMonths',
   ]],
-  ['replaceOperationsTrialPolicyDraft', ['expectedRevision', 'grantedSeconds', 'validDays']],
+  ['replaceOperationsTrialPolicyDraft', ['expectedRevision', 'grantedSeconds', 'validDays', 'promptVersion', 'contentSha256']],
 ]);
 const DRAFT_CREATE_FORBIDDEN_PROPERTIES = new Set([
   'status',
@@ -1731,6 +1731,39 @@ function validateDraftCandidates(root) {
     const forbidden = isCreate
       ? DRAFT_CREATE_FORBIDDEN_PROPERTIES
       : DRAFT_REPLACE_FORBIDDEN_PROPERTIES;
+    if (id.includes('TrialPolicy')) {
+      const exact = (values) => values.length === expectedRequired.length
+        && expectedRequired.every((name) => values.includes(name));
+      if (!exact(Object.keys(properties)) || !exact(schema.required ?? []) || schema.additionalProperties !== false) {
+        problems.push(`${id}: trial DRAFT request must be closed with exactly five required properties`);
+      }
+      const prompt = properties.promptVersion;
+      const content = properties.contentSha256;
+      if (prompt?.type !== 'string' || prompt.minLength !== 1 || prompt.maxLength !== 64
+        || prompt.pattern !== '^(?![\\s\\S]*\\u0000)(?![\\u0009-\\u000D\\u001C-\\u0020\\u1680\\u2000-\\u2006\\u2008-\\u200A\\u2028\\u2029\\u205F\\u3000]*$)[\\s\\S]+$') {
+        problems.push(`${id}: promptVersion must preserve exact nonblank NUL-free 1-64 character constraints`);
+      }
+      if (content?.type !== 'string' || content.minLength !== 64 || content.maxLength !== 64
+        || content.pattern !== '^[0-9a-f]{64}$') {
+        problems.push(`${id}: contentSha256 must preserve lowercase 64-hex constraints`);
+      }
+      for (const name of isCreate ? ['versionNo', 'grantedSeconds', 'validDays'] : ['expectedRevision', 'grantedSeconds', 'validDays']) {
+        if (properties[name]?.type !== 'integer' || properties[name].minimum !== 1) {
+          problems.push(`${id}: ${name} must remain a positive integer`);
+        }
+      }
+      for (const [name, fields] of [
+        ['TrialPolicyDraft', ['policyVersionId', 'campaignKey', 'versionNo', 'grantedSeconds', 'validDays', 'enabled', 'publishedAt', 'revision', 'snapshotSha256']],
+        ['TrialPolicyState', ['policyVersionId', 'campaignKey', 'versionNo', 'grantedSeconds', 'validDays', 'enabled', 'revision', 'publishedAt', 'currentEnabledPolicyVersionId']],
+      ]) {
+        const response = root.components?.schemas?.[name];
+        if (response && (Object.keys(response.properties ?? {}).length !== fields.length
+          || (response.required ?? []).length !== fields.length
+          || fields.some((field) => response.properties?.[field] === undefined || !response.required.includes(field)))) {
+          problems.push(`${id}: ${name} must preserve exactly nine required response properties without consent metadata`);
+        }
+      }
+    }
     for (const name of expectedRequired ?? []) {
       if (!required.has(name) || properties[name] === undefined) {
         problems.push(`${id}: DRAFT request must require ${name}`);
@@ -2941,6 +2974,31 @@ function validatePrFix1ClaimResult(root) {
 // Executable positive controls and adversarial negatives for F-01..F-07.
 function validateAggregateFix1Probes(root) {
   const problems = [];
+  for (const name of ['TrialPolicyDraftCreateRequest', 'TrialPolicyDraftReplaceRequest']) {
+    for (const mutate of [
+      (schema) => { delete schema.properties.promptVersion; },
+      (schema) => { delete schema.properties.contentSha256; },
+      (schema) => { schema.required = schema.required.filter((field) => field !== 'promptVersion'); },
+      (schema) => { schema.required = schema.required.filter((field) => field !== 'contentSha256'); },
+      (schema) => { schema.additionalProperties = true; },
+      (schema) => { schema.properties.policyCode = { type: 'string' }; },
+      (schema) => { schema.properties.promptVersion.type = 'integer'; },
+      (schema) => { schema.properties.promptVersion.minLength = 0; },
+      (schema) => { schema.properties.promptVersion.maxLength = 65; },
+      (schema) => { schema.properties.promptVersion.pattern = '.*'; },
+      (schema) => { schema.properties.contentSha256.pattern = '^[0-9A-Fa-f]{64}$'; },
+      (schema) => { schema.properties.contentSha256.maxLength = 65; },
+    ]) {
+      const changed = structuredClone(root);
+      mutate(changed.components.schemas[name]);
+      if (validateDraftCandidates(changed).length === 0) problems.push(`PA49 mutation must reject ${name} metadata drift`);
+    }
+  }
+  for (const name of ['TrialPolicyDraft', 'TrialPolicyState']) {
+    const changed = structuredClone(root);
+    changed.components.schemas[name].properties.promptVersion = { type: 'string' };
+    if (validateDraftCandidates(changed).length === 0) problems.push(`PA49 mutation must reject ${name} response metadata`);
+  }
 
   // Positive controls: the canonical contract must satisfy every new rule.
   for (const [label, messages] of [

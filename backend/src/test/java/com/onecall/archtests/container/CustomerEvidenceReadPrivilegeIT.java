@@ -47,7 +47,7 @@ class CustomerEvidenceReadPrivilegeIT {
     @BeforeEach void start() throws Exception { fixture = new CustomerBusinessNumbersFixture(); fixture.start("016"); }
     @AfterEach void stop() { if (fixture != null) fixture.close(); }
     private Flyway current() { return Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password).locations("classpath:db/migration").target("017").load(); }
-    private void latest() { var latest = Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password).locations("classpath:db/migration").target("021").load(); assertThat(latest.migrate().migrationsExecuted).isEqualTo(4); latest.validate(); }
+    private void latest() { var latest = Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password).locations("classpath:db/migration").target("022").load(); assertThat(latest.migrate().migrationsExecuted).isEqualTo(5); latest.validate(); }
     private void upgrade() { assertThat(current().migrate().migrationsExecuted).isEqualTo(1); current().validate(); }
     private List<String> strings(Connection connection, String sql) throws SQLException {
         List<String> values = new ArrayList<>(); try (var statement = connection.createStatement(); var rows = statement.executeQuery(sql)) { while (rows.next()) values.add(rows.getString(1)); } return values;
@@ -689,7 +689,7 @@ class CustomerEvidenceReadPrivilegeIT {
             try (var connection = fixture.admin()) { assertThat(catalog(connection)).isEqualTo(before); }
             assertThat(acls()).isEqualTo(latestOracle());
         }
-        assertThat(current().info().applied()).hasSize(21);
+        assertThat(current().info().applied()).hasSize(22);
     }
 
     @Test

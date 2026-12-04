@@ -47,7 +47,7 @@ class ModuleBoundaryTests {
             Map.entry("ivr", Set.of("subject_number", "activation_consent",
                     "entitlement_metering", "evidence", "operations_iam::operations-subject-read")),
             Map.entry("catalog_order", Set.of("customer_iam", "subject_number", "operations_iam::operations-subject-read", "operations_iam::operations-catalog-sale-command", "operations_iam::employee-authority-read", "activation_consent::purchase-consent")),
-            Map.entry("entitlement_metering", Set.of("catalog_order", "subject_number", "operations_iam::operations-subject-read")),
+            Map.entry("entitlement_metering", Set.of("catalog_order", "subject_number", "operations_iam::operations-subject-read", "operations_iam::operations-trial-policy-command", "operations_iam::employee-authority-read")),
             Map.entry("evidence", Set.of("entitlement_metering", "operations_iam::operations-subject-read")),
             Map.entry("sharing", Set.of("evidence::share-projection", "evidence::media-read")),
             Map.entry("ai_orchestration", Set.of("evidence", "entitlement_metering")),

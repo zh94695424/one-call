@@ -14,6 +14,7 @@ import org.jooq.impl.DSL;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.json.JsonMapper;
 
 class ActivationTrialServiceTests {
     static final UUID POLICY = UUID.randomUUID(), SUBJECT = UUID.randomUUID(), TRIAL = UUID.randomUUID(), GRANT = UUID.randomUUID(), BALANCE = UUID.randomUUID();
@@ -69,6 +70,26 @@ class ActivationTrialServiceTests {
     }
     @Test
     void snapshotRequiresExactRootConsentMetadataWithoutFallback() {
+        String canonical = "{\"campaign_key\":\"FIRST-TRIAL\",\"contentSha256\":\"" + "a".repeat(64) + "\",\"granted_seconds\":60,\"policyCode\":\"FIRST-TRIAL\",\"promptVersion\":\"prompt-α-😀\",\"valid_days\":1,\"version_no\":1}";
+        String hash = "c5e766550c71f515390de789bfa000e6fdf8f633b072498e82ef087690f81307";
+        var produced = ActivationTrialPolicySnapshot.parse(POLICY, 1, canonical, hash);
+        assertThat(produced.valid()).isTrue();
+        assertThat(produced.policy().policyCode()).isEqualTo("FIRST-TRIAL");
+        assertThat(produced.policy().policyVersion()).isEqualTo("1");
+        assertThat(produced.policy().promptVersion()).isEqualTo("prompt-α-😀");
+        assertThat(produced.policy().contentSha256()).isEqualTo("a".repeat(64)).isNotEqualTo(hash);
+        assertThat(produced.policy().snapshotSha256()).isEqualTo(hash);
+        for (String field : List.of("policyCode", "promptVersion", "contentSha256")) {
+            var object = (tools.jackson.databind.node.ObjectNode) JsonMapper.builder().build().readTree(canonical);
+            object.remove(field);
+            assertThat(ActivationTrialPolicySnapshot.parse(POLICY, 1, object.toString(), hash).valid()).isFalse();
+        }
+        for (String prompt : List.of("", " ", "\u0000", "x".repeat(65), "\ud800", "\udc00")) {
+            var object = (tools.jackson.databind.node.ObjectNode) JsonMapper.builder().build().readTree(canonical);
+            object.put("promptVersion", prompt);
+            assertThat(ActivationTrialPolicySnapshot.parse(POLICY, 1, object.toString(), hash).valid()).isFalse();
+        }
+        assertThat(ActivationTrialPolicySnapshot.parse(POLICY, 1, "{\"campaign_key\":\"FIRST-TRIAL\",\"granted_seconds\":60,\"valid_days\":1,\"version_no\":1}", hash).valid()).isFalse();
         assertThat(parse(SNAPSHOT, 1).valid()).isTrue();
         for (String invalid : List.of("{}", "null", "[]", SNAPSHOT.replace("\"FIRST-TRIAL\"", "null"), SNAPSHOT.replace("\"1\"", "1"), "{\"nested\":" + SNAPSHOT + "}")) assertThat(parse(invalid, 1).valid()).isFalse();
         assertThat(parse(SNAPSHOT.replace("{", "{\"extension\":{},"), 1).valid()).isTrue();

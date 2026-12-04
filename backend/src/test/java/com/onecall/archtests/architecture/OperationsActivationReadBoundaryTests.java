@@ -94,10 +94,10 @@ class OperationsActivationReadBoundaryTests {
         assertThat(entries.stream().map(entry -> entry.group(2))).containsExactlyInAnyOrderElementsOf(hashes.keySet());
         for (var entry : entries) {
             assertThat(entry.group(1)).isEqualTo(entry.group(2).equals("docs/14-production-data-model-and-flyway-schema-spec.md") ? "0a65833d202e566e56f8c11bcd27734812a62a27e8c9c5342b42301720a17b31" : hashes.get(entry.group(2))[0]);
-            byte[] bytes = historicalBytes(entry.group(2), Files.readAllBytes(Path.of("..").resolve(entry.group(2))));
+            byte[] bytes = historicalBytes(entry.group(2), com.onecall.archtests.architecture.OperationsTrialPolicyWriteBoundaryTests.historicalBytes(Path.of("..").resolve(entry.group(2)), Files.readAllBytes(Path.of("..").resolve(entry.group(2)))));
             assertThat(HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes))).as(entry.group(2)).isIn((Object[]) hashes.get(entry.group(2)));
         }
-        try (var files = Files.list(Path.of("src/main/resources/db/migration"))) { assertThat(files.map(path -> path.getFileName().toString()).collect(java.util.stream.Collectors.toSet())).hasSize(21).containsExactlyInAnyOrderElementsOf(java.util.stream.Stream.concat(entries.stream().map(entry -> entry.group(2)).filter(path -> path.contains("/migration/")).map(path -> Path.of(path).getFileName().toString()), java.util.stream.Stream.of("V018__evidence_role_ivr_association_read_privileges.sql", "V019__customer_catalog_offer_read_privileges.sql", "V020__customer_order_read_privileges.sql", "V021__audit_access_event.sql")).toList()); }
+        try (var files = Files.list(Path.of("src/main/resources/db/migration"))) { assertThat(files.map(path -> path.getFileName().toString()).collect(java.util.stream.Collectors.toSet())).hasSize(22).containsExactlyInAnyOrderElementsOf(java.util.stream.Stream.concat(entries.stream().map(entry -> entry.group(2)).filter(path -> path.contains("/migration/")).map(path -> Path.of(path).getFileName().toString()), java.util.stream.Stream.of("V018__evidence_role_ivr_association_read_privileges.sql", "V019__customer_catalog_offer_read_privileges.sql", "V020__customer_order_read_privileges.sql", "V021__audit_access_event.sql", "V022__operations_trial_policy_drafts.sql")).toList()); }
     }
     @Test
     void employeeVerifierAndFilterLockstepStayIndependentAndExact() throws Exception {

@@ -559,7 +559,7 @@ public class EvidenceRoleIvrAssociationAclIT {
         try { pa25Rejects(); } finally { try (var connection = fixture.admin()) { execute(connection, undo); } }
     }
     private void provision() throws Exception {
-        int expected = 21 - latest().info().applied().length; assertThat(Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password).locations("classpath:db/migration").target("021").load().migrate().migrationsExecuted).isEqualTo(expected); success("apply"); success("check");
+        int expected = 22 - latest().info().applied().length; assertThat(Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password).locations("classpath:db/migration").target("022").load().migrate().migrationsExecuted).isEqualTo(expected); success("apply"); success("check");
         try (var connection = fixture.admin()) { for (String login : LOGINS) { String password = UUID.randomUUID().toString(); passwords.put(login, password); execute(connection, "ALTER ROLE " + login + " PASSWORD '" + password + "'"); } }
     }
     private Connection login(String name) throws Exception { return DriverManager.getConnection(fixture.url, name, passwords.get(name)); }
@@ -733,7 +733,7 @@ public class EvidenceRoleIvrAssociationAclIT {
     }
     @Test
     void pa25UpgradesThreeSlotsToFourAndPreservesExistingCredentialBytes() throws Exception {
-        oldGraph(); upgrade(); Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password).locations("classpath:db/migration").target("021").load().migrate();
+        oldGraph(); upgrade(); Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password).locations("classpath:db/migration").target("022").load().migrate();
         String before; try (var connection = fixture.admin()) { before = one(connection, "SELECT jsonb_agg(to_jsonb(fact) ORDER BY oid)::text FROM pg_authid fact WHERE rolname IN ('pa27_query','pa27_customer','pa27_command')"); }
         success("apply"); success("check"); success("apply");
         try (var connection = fixture.admin()) {
@@ -745,7 +745,7 @@ public class EvidenceRoleIvrAssociationAclIT {
     }
     @Test
     void pa25RejectsInvalidOperationsInputAndCollidingProvenance() throws Exception {
-        upgrade(); Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password).locations("classpath:db/migration").target("021").load().migrate();
+        upgrade(); Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password).locations("classpath:db/migration").target("022").load().migrate();
         for (String mode : List.of("apply", "check")) {
             var missing = fixture.postgres.execInContainer("psql", "-X", "-w", "-U", "fixture_admin", "-d", "pa27", "-v", "mode=" + mode, "-v", "sharing_login=pa27_query", "-v", "customer_login=pa27_customer", "-v", "command_login=pa27_command", "-f", "/tmp/pa27-identities.sql");
             assertThat(missing.getExitCode()).isNotZero(); assertThat(missing.getStdout() + missing.getStderr()).contains("PA25_INPUT_REJECTED").doesNotContain(fixture.password);
@@ -856,7 +856,7 @@ public class EvidenceRoleIvrAssociationAclIT {
     }
     @Test
     void pa25FailuresAreAtomicSanitizedAndNeverAdoptOrRestamp() throws Exception {
-        upgrade(); Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password).locations("classpath:db/migration").target("021").load().migrate();
+        upgrade(); Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password).locations("classpath:db/migration").target("022").load().migrate();
         String verifier = Files.readString(Path.of("ops/postgresql/pa25-runtime-identities.sql")).replace("\r\n", "\n");
         String anchor = "    END LOOP;\nEXCEPTION WHEN OTHERS";
         assertThat(verifier.indexOf(anchor)).isGreaterThan(0);

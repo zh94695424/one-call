@@ -121,7 +121,7 @@ class ProductionDatabaseIdentityProvisioningIT {
         postgres.start();
         url = "jdbc:postgresql://" + postgres.getHost() + ":" + postgres.getMappedPort(5432) + "/pa25";
         flyway = Flyway.configure().dataSource(url, "fixture_admin", adminPassword).locations("classpath:db/migration").load();
-        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(21);
+        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(22);
         try (Connection admin = admin()) {
             assertThat(one(admin, "SELECT current_setting('server_version_num')::integer BETWEEN 160000 AND 169999")).isEqualTo("t");
             assertThat(one(admin, "SELECT count(*) FROM pg_roles WHERE rolname !~ '^pg_' AND rolname NOT IN ('postgres','fixture_admin')")).isEqualTo("31");
@@ -663,9 +663,9 @@ class ProductionDatabaseIdentityProvisioningIT {
         try (Connection admin = admin()) { v017Predecessor = one(admin, "SELECT to_jsonb(value)::text FROM public.flyway_schema_history value WHERE installed_rank=17"); }
         contaminate("UPDATE public.flyway_schema_history SET checksum=0 WHERE installed_rank=17",
                 "DELETE FROM public.flyway_schema_history WHERE installed_rank=17; INSERT INTO public.flyway_schema_history SELECT * FROM jsonb_populate_record(NULL::public.flyway_schema_history," + literal(v017Predecessor) + "::jsonb)", "PA25_HISTORY_REJECTED");
-        String currentRow; try(Connection admin=admin()) { currentRow=one(admin,"SELECT to_jsonb(value)::text FROM public.flyway_schema_history value WHERE installed_rank=21"); }
-        for(String assignment:List.of("checksum=0","description='wrong'","script='wrong.sql'","installed_rank=1021","type='BASELINE'","success=false","version='21'")) contaminate("UPDATE public.flyway_schema_history SET "+assignment+" WHERE installed_rank=21", "DELETE FROM public.flyway_schema_history WHERE version IN ('021','21'); INSERT INTO public.flyway_schema_history SELECT * FROM jsonb_populate_record(NULL::public.flyway_schema_history,"+literal(currentRow)+"::jsonb)","PA25_HISTORY_REJECTED");
-        for(String extra:List.of("021","022")) contaminate("INSERT INTO public.flyway_schema_history SELECT 1021,"+literal(extra)+",description,type,script,checksum,installed_by,installed_on,execution_time,success FROM public.flyway_schema_history WHERE installed_rank=21", "DELETE FROM public.flyway_schema_history WHERE installed_rank=1021", "PA25_HISTORY_REJECTED");
+        String currentRow; try(Connection admin=admin()) { currentRow=one(admin,"SELECT to_jsonb(value)::text FROM public.flyway_schema_history value WHERE installed_rank=22"); }
+        for(String assignment:List.of("checksum=0","description='wrong'","script='wrong.sql'","installed_rank=1021","type='BASELINE'","success=false","version='22'")) contaminate("UPDATE public.flyway_schema_history SET "+assignment+" WHERE installed_rank=22", "DELETE FROM public.flyway_schema_history WHERE version IN ('022','22'); INSERT INTO public.flyway_schema_history SELECT * FROM jsonb_populate_record(NULL::public.flyway_schema_history,"+literal(currentRow)+"::jsonb)","PA25_HISTORY_REJECTED");
+        for(String extra:List.of("022","023")) contaminate("INSERT INTO public.flyway_schema_history SELECT 1021,"+literal(extra)+",description,type,script,checksum,installed_by,installed_on,execution_time,success FROM public.flyway_schema_history WHERE installed_rank=22", "DELETE FROM public.flyway_schema_history WHERE installed_rank=1021", "PA25_HISTORY_REJECTED");
         provision();
         for (String role : EXTERNAL) {
             String marker;
@@ -729,7 +729,7 @@ class ProductionDatabaseIdentityProvisioningIT {
         assertThat(migrationHashes().equals(entryHashes)).isTrue();
         assertThat(flyway.migrate().migrationsExecuted).isZero();
         flyway.validate();
-        assertThat(flyway.info().applied()).hasSize(21);
+        assertThat(flyway.info().applied()).hasSize(22);
         assertExactFrozenAcls();
         assertMarkers();
         try (Connection admin = admin()) {
