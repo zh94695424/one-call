@@ -390,11 +390,21 @@
   `6b892d3b034bbb4727e7644de6a43ef09f4b591a11f5e18065cd1da69e2114c3`.
   It corrects entitlement-role audit/Outbox append, actual grantors, direct
   DELETE guard coverage and concrete fixture/query expectations.
-- Current gate / next entry point: targeted A/B plan re-review of fix 5.
-  Verify V004-based role correction, V022 unchanged scope, DELETE/UPDATE guard
-  semantics, exact ACL/fixture specifications and no regression. Commit
-  plan/fix-5/Control without partial source, freeze into two worktrees and
-  submit both reviews before intake.
+- Fix-5 re-review both `fail` on one internal contradiction: cumulative plan
+  §6.2 still assigns `platform.outbox_append` to `operations_iam_role` while all
+  corrected sections require entitlement runtime. A artifacts/review:
+  `plan-review-20261204-113728.md`, SHA
+  `8161444ba2bad914b19d72ca63b55ceb3b73a7e628d42f0a33586f6e6801094d`;
+  B artifact `plan-review-20261204-113915.md`, SHA
+  `e11e4342295cb63eff170be50871235082f24e092b260c7817eb464fc94dacdf`.
+  Accepted fix: change §6.2 Outbox sentence to entitlement runtime on the same
+  enlisted connection/transaction/witness; IAM only for authority reads.
+  Also clarify ACL oracle as four new V022 column tuples / eight total including
+  V006's four, and label LF versus raw CRLF hashes accurately.
+- Current gate / next entry point: bounded plan `fix 6`. Dispatch fresh GPT to
+  update only cumulative plan and add `plan-fix-6.md`, close these three exact
+  findings, run static checks and stop for targeted A/B re-review. Partial
+  implementation remains dirty and untouched.
 
 ## Active resume checkpoint - PA48
 
