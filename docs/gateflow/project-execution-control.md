@@ -968,6 +968,26 @@
   `ready-to-open-draft-PR`. No merge, approval, mark-ready action, reviewer
   request or external comment is authorized.
 
+### PA49 draft PR intake and PR-review entry
+
+- Accepted deepreview commit `485bced6` was pushed to
+  `origin/codex/pa49-next-work-unit`.
+- Draft PR #62 was created at
+  `https://github.com/zh94695424/one-call/pull/62`, base `main`, head
+  `codex/pa49-next-work-unit`. It is Draft and has no review/merge action,
+  approval, ready transition, reviewer request or external comment.
+- The PR body records the four frozen routes, V022-only migration delta,
+  full verification, review outcomes, the rejected aggregate B finding and
+  every residual owner/destination. It does not claim production readiness or
+  hosted CI completion.
+- Current gate / next entry point: `PR review`. Record this intake in Control,
+  commit/push the resulting exact head, then freeze that head into separate
+  A/B PR-review worktrees. Both reviewers must inspect the same
+  `origin/main...PR-head` range with the `deepreview` skill, submit exactly one
+  artifact each before Controller intake and make no source or remote change.
+  No merge, approval, mark-ready action, reviewer request or external comment
+  is authorized.
+
 ## Active resume checkpoint - PA48
 
 ### PA48 CI validation layering - goal confirmation accepted
