@@ -926,6 +926,48 @@
   risks, and submit before Controller intake. No merge, approval, ready
   action, reviewer request or external comment is authorized.
 
+### PA49 aggregate deepreview intake
+
+- Aggregate candidate `a1949dbf` was frozen into separate detached worktrees
+  for A/B. Neither reviewer inspected the other current artifact.
+- Reviewer A task `pa49-aggregate-review-a-ds-20261205` used Claude/DeepSeek;
+  its result is valid success JSON with empty stderr and no permission denial.
+  Artifact `docs/reviews/aggregate-review-20261205-041205.md`, SHA256
+  `75e88abd88f8d067980fb0f8e24ead1cf68574e84e10d0159e7ca257de01cb4a`,
+  concludes `pass-with-risks`, zero material findings, correct goal/design
+  alignment, no semantic ownership drift and only classified residuals.
+- Reviewer B task `pa49-aggregate-review-b-gpt56terra-20261205` used
+  `gpt56terra`: 61 valid JSONL lines, exactly one `turn.completed`, zero
+  `turn.failed`/`error` events. Artifact
+  `docs/reviews/aggregate-review-20261205-041553.md`, SHA256
+  `86b0a7feafbc368b2bfbdedf54dad4539e4203882f855776555a6dc23a66a123`,
+  concludes `fail` with one finding, `PA49-AR-B-01`.
+- `PA49-AR-B-01` is `rejected-with-reason`. It claims V022 should reject a
+  newly inserted disabled/unpublished row carrying a publisher, but the
+  accepted user-confirmed contract permits a publisher on an unpublished row
+  and requires one only for a published row. The binding accepted plan §5.4
+  explicitly says the `false/null/placeholder` legacy shape remains
+  representable while PA49 never creates or adopts it; its schema-test matrix
+  says only enabled/unpublished and published-without-publisher shapes are
+  rejected. V022's check enforces that exact frozen invariant. The application
+  create path always writes the canonical `false/null/null` draft, and PA49
+  treats all recognized publisher-bearing unpublished placeholders as
+  conflicts rather than mutating or normalizing them. Tightening V022 would
+  change the confirmed schema contract and the deliberately retained PA44
+  legacy representability, so the finding is outside the binding scope.
+- A's zero finding and B's rejected finding leave no accepted aggregate
+  finding requiring a fix. Residual risks remain classified: legacy
+  published/noncanonical remediation and real-data census to
+  Database/Data Integrity; pool-wide quarantine eviction to Backend/Operations;
+  changed-quota HTTP replace coverage to test-maintenance/Backend;
+  `PA49-CUSTOMER-DISCOVERY-01` to the later API/Entitlement/Product customer
+  consent-requirements work unit; monitoring/scale/retention/credentials/MFA/
+  IdP/deployment to SRE/Platform/Security.
+- Current gate / next entry point: `accepted deepreview commit`. Commit this
+  Control plus both aggregate artifacts, then enter
+  `ready-to-open-draft-PR`. No merge, approval, mark-ready action, reviewer
+  request or external comment is authorized.
+
 ## Active resume checkpoint - PA48
 
 ### PA48 CI validation layering - goal confirmation accepted
