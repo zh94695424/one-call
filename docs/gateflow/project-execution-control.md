@@ -856,6 +856,46 @@
   approval, mark-ready action, reviewer request or external comment is
   authorized.
 
+### PA49 final code re-review and slice acceptance
+
+- The final candidate `52834d2d` was frozen into separate detached worktrees
+  for A3 and B2. The current A3/B2 artifacts were absent from each other's
+  worktree during review and neither reviewer inspected the other.
+- Reviewer A3 task `pa49-code-rereview-a3-ds-20261205-fix2` used Claude Code
+  / DeepSeek with explicit access to the complete Deepreview skill and
+  immutable Git metadata. Its structured result is valid success JSON with
+  empty stderr and no permission denial. Artifact
+  `docs/reviews/code-review-20261205-021624.md`, SHA256
+  `12f1c1d03c7ec95bf1a01c1d5effb627f310794dbf0e6141137e8ad675d8e3fd`,
+  records `pass-with-risks`, zero new material findings, all prior findings
+  closed, and only classified residuals.
+- Reviewer B2 task `pa49-code-rereview-b2-gpt56terra-20261205-fix2` used
+  `gpt56terra`: 66 valid JSONL lines, exactly one `turn.completed`, zero
+  `turn.failed`, and one recovered reconnect notice
+  `Reconnecting... 1/5` before successful completion. Artifact
+  `docs/reviews/code-review-20261205-022319.md`, SHA256
+  `bd20e6fef4c47df59cdcf0b7ea823599df5b6b5c2d229bb6d3abd59c6973711b`,
+  records `pass-with-risks`, zero material findings and peer isolation.
+- A3's open question that the fix2 schema-test raw pin is superseded by fix3
+  is `rejected-with-reason` as a gating issue: fix3 explicitly records the
+  single-line removal and fixes the final candidate bytes; every final code/test
+  pin matches, and no production or contract claim depends on the historical
+  intermediate pin.
+- No new finding requires another fix. `PA49-CR3-A-01..03` are `已修复`.
+  Residuals remain classified: real-data legacy census/remediation to
+  Database/Data Integrity; pool-wide quarantine churn to
+  Backend/Operations; changed-quota HTTP replace coverage to test-maintenance;
+  `PA49-CUSTOMER-DISCOVERY-01` to the later API/Entitlement/Product
+  consent-requirements work unit. No unclassified residual remains for code
+  review acceptance.
+- Current gate / next entry point: `accepted slice commit`, followed by
+  `aggregate deepreview`. Stage only this Control plus the final A3/B2 review
+  artifacts in the accepted slice commit; exclude private `.codex`, generated
+  caches and target output. Then freeze the accepted commit and dispatch fresh
+  independent aggregate reviews against the complete cumulative work unit.
+  No merge, approval, mark-ready action, reviewer request or external comment
+  is authorized.
+
 ## Active resume checkpoint - PA48
 
 ### PA48 CI validation layering - goal confirmation accepted
