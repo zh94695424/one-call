@@ -113,6 +113,41 @@
   `docs/gateflow/pa50-customer-outbound-call-task-foundation-plan.md`.
   Do not implement, review, commit, push or open a PR in the plan gate.
 
+### PA50 plan blocker - cancellation identity
+
+- Plan task `pa50-outbound-call-task-plan-gpt-20261207-01` exited 0 with 62
+  valid JSONL lines, exactly one `turn.completed`, zero `turn.failed`/`error`
+  events, and a nonempty final message. It wrote only
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-plan.md`.
+- Plan outcome is `BLOCKED — user re-confirmation required`; it is not
+  code-generation-ready and is not accepted for plan review.
+- Blocker `PA50-PLAN-B1`: frozen cancel semantics require both a
+  restart-safe replay of the original cancellation identity and a
+  `OUTBOUND_TASK_CONFLICT` for an incompatible identity. V005 has creation
+  `idempotency_key/request_fingerprint` columns, but the guard makes them
+  immutable and the runtime UPDATE grant does not expose them. Cancellation
+  has no durable key/fingerprint/result association. The exact
+  `TASK_CANCELLED` Outbox payload likewise omits request identity.
+- `platform.idempotency_record.ck_idempotency_scope` permits only
+  `IVR_CONFIRM` and `PURCHASE`; reusing either for cancellation would invent a
+  different semantic scope, and platform append does not retain the missing
+  cancellation identity.
+- Rejected workarounds: accepting/rejecting every CANCELLED row without
+  matching durable identity; in-memory cache or lock-only identity;
+  overwriting immutable creation identity; overloading timestamps/revision or
+  reason; changing the frozen Outbox payload; borrowing an existing
+  idempotency scope; owner/SECURITY DEFINER escalation.
+- Controller confirms the blocker with direct evidence. User must choose a
+  bounded cancellation-idempotency contract or narrow the goal. Recommended
+  option: authorize a minimal V023 that adds nullable
+  cancellation-idempotency fields to `ivr.outbound_call_task`, with exact
+  checks/guard/update-grant changes and an atomic persisted result
+  association, while leaving V001-V022 and the frozen Outbox payload intact.
+  Alternatives are deferring the cancel endpoint from PA50 or a separately
+  designed platform idempotency scope.
+- Current gate / next entry point: `plan`, blocked pending explicit user
+  confirmation of one option. Do not enter plan review or implementation.
+
 ## Active resume checkpoint - PA49
 
 ### PA49 merge intake and proposed goal confirmation
