@@ -4,7 +4,7 @@
 >
 > Design source: `docs/12-technology-stack-and-system-architecture.md`
 >
-> Branch: `codex/pa48-ci-validation-layering`
+> Branch: `codex/pa50-customer-outbound-call-task-foundation`
 >
 > Dispatch protocol: `sub-agents` via one-shot runner processes
 >
@@ -31,6 +31,87 @@
 > four valid JSONL events, exactly one `turn.completed`, zero `error` /
 > `turn.failed` events, empty stderr, and final message `ROUTE_OK`. It is
 > runtime-ready as Reviewer B's current primary.
+
+## Active resume checkpoint - PA50
+
+### PA50 customer outbound-call-task foundation - goal confirmed
+
+- Merge intake verified on 2026-12-07: PR #62 is `MERGED` at
+  `2026-12-07T05:31:29Z` with merge commit
+  `ada65527ca89ba34cdd057c918bfa81212f22926`. Fetched `origin/main`
+  resolves exactly that merge commit.
+- New managed worktree:
+  `C:\Users\Administrator\.codex\worktrees\post-pa49-next-work-unit\codex-call`;
+  branch `codex/pa50-customer-outbound-call-task-foundation`; clean and based
+  exactly on merged `main`. The PA49 worktree and all older worktrees/private
+  helpers remain preserved. Nothing was copied from `.codex` or `.pa8-*`.
+- Work unit: `PA50-customer-outbound-call-task-foundation`.
+  Type: customer-facing state-changing API feature.
+- Binding goal: implement the frozen
+  `createCustomerOutboundCallTask`,
+  `getCustomerOutboundCallTask`, and
+  `cancelCustomerOutboundCallTask` operations over the existing
+  `ivr.outbound_call_task` persistence foundation:
+  - `POST /api/v1/customer/outbound-call-tasks`
+  - `GET /api/v1/customer/outbound-call-tasks/{taskId}`
+  - `POST /api/v1/customer/outbound-call-tasks/{taskId}/cancellations`
+- Motivation and direct code evidence: docs13 sections 5-6 define the
+  server-authoritative 30-second task lifecycle and these exact customer
+  operations; OpenAPI defines their DTOs, errors and idempotency; V005 already
+  creates the task table, live-task uniqueness, guards and purpose-bound
+  runtime grants. Repository search finds no production
+  `OutboundCallTask` controller, service, repository or runtime wiring.
+- Binding success signals:
+  - trusted customer session is the only account/workspace authority;
+    caller-binding ownership, subject ownership, ACTIVE service activation and
+    existing ACTIVE/UNKNOWN call checks are server derived;
+  - server normalizes and purpose-encrypts the callee, returns only masked
+    caller/callee/access number, and never leaks plaintext, ciphertext keys,
+    other-account tasks or historical callees;
+  - a task freezes `ttlSeconds=30` and `expiresAt`; all lifecycle decisions use
+    PostgreSQL time; a replay never renews TTL or performs a second write;
+  - one non-terminal task per canonical caller/subject is preserved.
+    Same-key/same-fingerprint create returns the original task; a changed
+    semantic fingerprint or incompatible non-terminal task returns
+    `OUTBOUND_TASK_CONFLICT`;
+  - supported replacement atomically terminates the prior PENDING task and
+    creates the new PENDING task with the prescribed `TASK_REPLACED` event;
+  - GET is explicitly task-scoped for the authenticated account/workspace,
+    never latest-task fallback; missing/foreign tasks return unified
+    `NOT_FOUND`;
+  - cancel is owner/workspace scoped and allowed only while PENDING.
+    CLAIMED/non-PENDING returns `OUTBOUND_TASK_NOT_CANCELLABLE`; incompatible
+    concurrent identity returns `OUTBOUND_TASK_CONFLICT`;
+  - task create/replace/cancel changes and their prescribed Outbox events
+    commit atomically. No call, evidence, reservation or fake claim/completion
+    is written;
+  - unit/web/architecture/PostgreSQL16 concurrency/rollback, exact OpenAPI,
+    packaged JAR, firewall, inventory and full gate evidence pass.
+- Non-goals / scope boundary: no IVR inbound resolve/confirmation/direct
+  outbound authorization, no real telephony/provider call, callback, recording,
+  upload or evidence solidification, no entitlement reservation/usage, no
+  persistent background scheduler, no customer login/account merge, no
+  generic workflow/idempotency platform and no invented business defaults.
+  V001-V022 remain immutable by default; any required schema/ACL expansion
+  must stop for renewed user confirmation instead of silently widening scope.
+- No-over-design decision: reuse the accepted task table, exact OpenAPI
+  operations and existing customer/IVR owner seams. A provider cipher is an
+  explicit injectable dependency that fails closed when absent; it is not a
+  new key-management subsystem.
+- Slice principle: no PA50-specific override exists, so use Gateflow's default
+  behaviorally verifiable slices and avoid more than three. Mechanical
+  controller/service/repository/file splits are not slices.
+- Blocking open questions: none at goal-confirmation level. Exact module
+  ownership, file allowlist, transaction/role transitions, encryption adapter,
+  expiry housekeeping inside explicit task requests, test allocation and any
+  necessary V023 decision remain plan decisions and must stay inside this
+  binding goal.
+- The user explicitly confirmed the proposed PA50 goal, success signals,
+  non-goals and scope on 2026-12-07. Goal confirmation is now binding.
+- Current gate / next entry point: `plan`. Dispatch one fresh GPT task through
+  `sub-agents` to write a code-generation-ready plan only at
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-plan.md`.
+  Do not implement, review, commit, push or open a PR in the plan gate.
 
 ## Active resume checkpoint - PA49
 
