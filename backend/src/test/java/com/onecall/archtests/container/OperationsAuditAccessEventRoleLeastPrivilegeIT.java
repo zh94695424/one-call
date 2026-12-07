@@ -247,7 +247,7 @@ class OperationsAuditAccessEventRoleLeastPrivilegeIT {
             assertThat(one(connection, "SELECT count(*) FROM audit.audit_fact")).isEqualTo(before);
             assertThat(one(connection, "SELECT prosrc FROM pg_proc WHERE oid='audit.append_access_event(uuid,timestamptz,text,text,uuid,text,text)'::regprocedure"))
                     .doesNotContain("append_fact", "audit_fact");
-            assertThat(one(connection, "SELECT count(*) FROM flyway_schema_history WHERE success")).isEqualTo("21");
+            assertThat(one(connection, "SELECT count(*) FROM flyway_schema_history WHERE success")).isEqualTo("22");
         }
     }
 }

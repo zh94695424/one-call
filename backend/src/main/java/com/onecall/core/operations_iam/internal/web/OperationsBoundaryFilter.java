@@ -71,8 +71,12 @@ public final class OperationsBoundaryFilter implements Filter {
         boolean draft = path != null && ("POST".equals(request.getMethod()) && "/api/v1/operations/catalog/versions".equals(path)
                 || "PUT".equals(request.getMethod()) && path.matches("/api/v1/operations/catalog/versions/[^/;%]+/draft"))
                 && (request.getContextPath() + path).equals(request.getRequestURI());
+        boolean trialPolicy = path != null && ("POST".equals(request.getMethod())
+                && ("/api/v1/operations/trial-policies".equals(path)
+                || path.matches("/api/v1/operations/trial-policies/[^/;%]+/(publications|disables)"))
+                || "PUT".equals(request.getMethod()) && path.matches("/api/v1/operations/trial-policies/[^/;%]+/draft"));
         boolean auditRead = read && "/api/v1/operations/audit".equals(path);
-        if (!(read || subject || catalog || draft)
+        if (!(read || subject || catalog || draft || trialPolicy)
                 || !(request.getContextPath() + path).equals(request.getRequestURI())) {
             problems.write(response, Code.NOT_FOUND, trace); return;
         }

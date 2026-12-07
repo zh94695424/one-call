@@ -48,12 +48,13 @@ class CustomerSubjectActivationBoundaryTests {
     void openApiDataDocsAndAllSeventeenMigrationsRemainFrozen() throws Exception {
         Set<String> expected = new HashSet<>();
         for (String line : FROZEN.strip().split("\n")) {
-            String[] fields = line.split(" "); expected.add(fields[0]); byte[] raw = Files.readAllBytes(Path.of("..").resolve(fields[0]));
+            String[] fields = line.split(" "); expected.add(fields[0]); byte[] raw = com.onecall.archtests.architecture.OperationsTrialPolicyWriteBoundaryTests.historicalBytes(Path.of("..").resolve(fields[0]), Files.readAllBytes(Path.of("..").resolve(fields[0])));
             assertThat(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(raw))).isIn(fields[1], fields[2]);
             assertThat(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(new String(raw, java.nio.charset.StandardCharsets.UTF_8).replace("\r\n", "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8)))).isEqualTo(fields[2]);
         }
         assertThat(expected).hasSize(20);
-        try (var paths = Files.list(Path.of("src/main/resources/db/migration"))) { assertThat(paths.map(path -> "backend/" + path.toString().replace('\\','/'))).containsExactlyInAnyOrderElementsOf(java.util.stream.Stream.concat(expected.stream().filter(path -> path.contains("/migration/")), java.util.stream.Stream.of("backend/src/main/resources/db/migration/V018__evidence_role_ivr_association_read_privileges.sql", "backend/src/main/resources/db/migration/V019__customer_catalog_offer_read_privileges.sql", "backend/src/main/resources/db/migration/V020__customer_order_read_privileges.sql", "backend/src/main/resources/db/migration/V021__audit_access_event.sql")).toList()); }
+        try (var paths = Files.list(Path.of("src/main/resources/db/migration"))) { assertThat(paths.map(path -> "backend/" + path.toString().replace('\\','/'))).containsExactlyInAnyOrderElementsOf(java.util.stream.Stream.concat(expected.stream().filter(path -> path.contains("/migration/")), java.util.stream.Stream.of("backend/src/main/resources/db/migration/V018__evidence_role_ivr_association_read_privileges.sql", "backend/src/main/resources/db/migration/V019__customer_catalog_offer_read_privileges.sql", "backend/src/main/resources/db/migration/V020__customer_order_read_privileges.sql", "backend/src/main/resources/db/migration/V021__audit_access_event.sql",
+                "backend/src/main/resources/db/migration/V022__operations_trial_policy_drafts.sql")).toList()); }
     }
     @Test
     void commandSurfaceHasNoExtraEndpointPolicySourceOrStateTransition() throws Exception {

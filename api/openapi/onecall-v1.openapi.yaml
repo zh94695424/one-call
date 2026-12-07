@@ -6270,7 +6270,7 @@ components:
       type: object
       additionalProperties: false
       description: Natural-key DRAFT create under (FIRST-TRIAL, versionNo); no enabled/publishedAt/publisher input and no default quota.
-      required: [versionNo, grantedSeconds, validDays]
+      required: [versionNo, grantedSeconds, validDays, promptVersion, contentSha256]
       properties:
         versionNo:
           type: integer
@@ -6281,11 +6281,21 @@ components:
         validDays:
           type: integer
           minimum: 1
+        promptVersion:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: '^(?![\s\S]*\u0000)(?![\u0009-\u000D\u001C-\u0020\u1680\u2000-\u2006\u2008-\u200A\u2028\u2029\u205F\u3000]*$)[\s\S]+$'
+        contentSha256:
+          type: string
+          minLength: 64
+          maxLength: 64
+          pattern: '^[0-9a-f]{64}$'
     TrialPolicyDraftReplaceRequest:
       type: object
       additionalProperties: false
       description: Conditional replace of never-published trial policy content; campaign/version identity immutable.
-      required: [expectedRevision, grantedSeconds, validDays]
+      required: [expectedRevision, grantedSeconds, validDays, promptVersion, contentSha256]
       properties:
         expectedRevision:
           type: integer
@@ -6296,6 +6306,16 @@ components:
         validDays:
           type: integer
           minimum: 1
+        promptVersion:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: '^(?![\s\S]*\u0000)(?![\u0009-\u000D\u001C-\u0020\u1680\u2000-\u2006\u2008-\u200A\u2028\u2029\u205F\u3000]*$)[\s\S]+$'
+        contentSha256:
+          type: string
+          minLength: 64
+          maxLength: 64
+          pattern: '^[0-9a-f]{64}$'
 
     OutboundCallTask:
       type: object

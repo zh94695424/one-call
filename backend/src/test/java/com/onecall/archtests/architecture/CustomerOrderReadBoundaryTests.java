@@ -54,7 +54,7 @@ class CustomerOrderReadBoundaryTests {
         new CustomerCatalogOfferBoundaryTests().openApiAndV001ThroughV019RemainFrozenWithoutContractExpansion();
         java.util.List<String> manifest = new java.util.ArrayList<>();
         try (var files = Files.list(Path.of("src/main/resources/db/migration"))) {
-            for (Path file : files.filter(path -> !path.getFileName().toString().equals("V020__customer_order_read_privileges.sql") && !path.getFileName().toString().equals("V021__audit_access_event.sql")).toList()) {
+            for (Path file : files.filter(path -> !path.getFileName().toString().equals("V020__customer_order_read_privileges.sql") && !path.getFileName().toString().equals("V021__audit_access_event.sql") && !path.getFileName().toString().equals("V022__operations_trial_policy_drafts.sql")).toList()) {
                 byte[] bytes = Files.readString(file).replace("\r\n", "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8);
                 manifest.add(file.getFileName() + " " + java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes)));
             }
@@ -70,19 +70,19 @@ class CustomerOrderReadBoundaryTests {
     @Test void finalSourceCiPomXmlAndJarInventoriesAreExact() throws Exception {
         String ci = Files.readString(Path.of("../.github/workflows/ci.yml"));
         String pom = Files.readString(Path.of("pom.xml"));
-        assertThat(ci).contains("current_method_totals == [1304, 826]", "current_line_scan_total == 2131",
-                "exact_inventory(\"target/surefire-reports/TEST-*.xml\", unit_expected, 1304)",
-                "exact_inventory(\"target/failsafe-reports/TEST-*.xml\", container_expected, 826)",
-                "V020__customer_order_read_privileges.sql", "len(unit_expected) == 145",
-                "len(container_expected) == 54", "len(includes) == 54");
+        assertThat(ci).contains("current_method_totals == [1360, 856]", "current_line_scan_total == 2217",
+                "exact_inventory(\"target/surefire-reports/TEST-*.xml\", unit_expected, 1360)",
+                "exact_inventory(\"target/failsafe-reports/TEST-*.xml\", container_expected, 856)",
+                "V020__customer_order_read_privileges.sql", "len(unit_expected) == 151",
+                "len(container_expected) == 57", "len(includes) == 57");
         assertThat(pom).contains("<include>**/CustomerOrdersReadIT.java</include>",
                 "<include>**/CustomerOrderReadPrivilegesIT.java</include>");
         assertThat(ci).contains("source/CI inventory mismatch", "XML/CI inventory mismatch");
         try (var files = Files.walk(Path.of("src/main/java"))) {
-            assertThat(files.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(359);
+            assertThat(files.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(368);
         }
         try (var files = Files.walk(Path.of("src/test/java"))) {
-            assertThat(files.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(253);
+            assertThat(files.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(263);
         }
     }
 }

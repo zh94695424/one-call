@@ -32,6 +32,1039 @@
 > `turn.failed` events, empty stderr, and final message `ROUTE_OK`. It is
 > runtime-ready as Reviewer B's current primary.
 
+## Active resume checkpoint - PA49
+
+### PA49 merge intake and proposed goal confirmation
+
+- Merge intake verified on 2026-12-03: PR #61 is `MERGED` at
+  `2026-12-03T06:55:25Z` with merge commit
+  `7b4caa5a61570f7dd959010ecf863c4c2fcf7b90`. The merge commit parents are
+  prior `main` `39f8fdf9fcf29cfcb73c9faa2a4f025fd3b5dee9` and closeout head
+  `ea3a3e163c8bb3d1120459aad91f662fb32e873c`. Fetched `origin/main` resolves
+  the exact merge commit.
+- New managed worktree:
+  `C:\Users\Administrator\.codex\worktrees\pa49-next-work-unit\codex-call`;
+  branch `codex/pa49-next-work-unit`; clean and based exactly on merged `main`.
+  The PA48 worktree and its private `.codex` remain preserved. Nothing was
+  copied from `.codex` or other private helpers.
+- Candidate work unit: `PA49-operations-trial-policy-write-foundation`.
+  Type: employee-facing state-changing API feature.
+- Proposed binding goal: implement the four already-frozen operations
+  trial-policy write surfaces that complement the existing read endpoint:
+  `POST /api/v1/operations/trial-policies` /
+  `createOperationsTrialPolicyDraft`; `PUT
+  /api/v1/operations/trial-policies/{policyVersionId}/draft` /
+  `replaceOperationsTrialPolicyDraft`; `POST
+  /api/v1/operations/trial-policies/{policyVersionId}/publications` /
+  `publishOperationsTrialPolicy`; and `POST
+  /api/v1/operations/trial-policies/{policyVersionId}/disables` /
+  `disableOperationsTrialPolicy`.
+- Motivation and direct evidence:
+  `docs/15-production-openapi-surface-spec.md` defines these four exact
+  operations and their state-conditional semantics. PA44 delivered only
+  `GET /api/v1/operations/trial-policies`; repository search finds the read
+  controller/service and the V006 trial-policy table/guard, but no application
+  write controller or mutation service. Operators can currently inspect
+  policies but cannot create, edit, publish or disable them through the
+  production API.
+- Proposed success signals:
+  - only trusted employee session plus current ACTIVE `ADMIN` authority can
+    mutate policy state; OPS and stale/inactive identities fail closed;
+  - draft create uses the frozen natural identity and canonical projection:
+    first create is 201, identical replay is 200, changed content is
+    `TRIAL_POLICY_DRAFT_CONFLICT`; `enabled=false`, `publishedAt=null` and no
+    publisher are forced;
+  - replace is limited to never-published drafts with exact
+    `expectedRevision`; stale state is `TRIAL_POLICY_DRAFT_STALE_VIEW`, and
+    campaign/version/frozen publication facts remain immutable;
+  - publish atomically disables any prior enabled policy and publishes exactly
+    one candidate, using the trusted authenticated employee as publisher,
+    expected-enabled-id and expected-revision conflict checks;
+  - disable is idempotent for an already disabled version, rejects stale
+    revisions with the frozen code, and never rewrites existing trial grants;
+  - every successful mutation records the specified redacted audit facts and
+    required Outbox facts in the same owner transaction with exact replay
+    semantics;
+  - exact OpenAPI responses/problem codes, existing PA44 list behavior,
+    V001-V020, entitlement issuance, usage reservation and catalog/order/
+    sharing/IVR behavior remain unchanged;
+  - unit, web, architecture, PostgreSQL 16 concurrency/immutability/ACL,
+    packaged-JAR, fast and full hosted gates provide evidence.
+- Proposed non-goals: no customer/IVR/public-share operation, catalog draft/
+  publication change, payment callback, outbound-call task, front-end page,
+  new trial-policy business policy or default, renewal/refund/tax/installment
+  behavior, generic workflow/idempotency system, retention value, cloud
+  credential, production deployment or live acceptance. No V021/schema/grant/
+  role change is assumed; the plan may reuse V006/V020 only if direct owner,
+  audit and Outbox capabilities prove sufficient without privilege widening.
+- Route remains GPT for planning/fixes, GPT `gpt-6.1-sol` / high for
+  implementation, Claude Code `ds` for Reviewer A and `gpt56terra` for
+  Reviewer B. A/B review inputs will remain isolated and neither conclusion
+  will be read before both submit.
+- Blocking open questions: none for the proposed goal boundary. Exact
+  transaction ordering, audit/Outbox action identities, replay fingerprints,
+  allowed modules/files and implementation slices remain plan decisions and
+  must stay within this goal.
+- The user confirmed the proposed PA49 goal, success signals and non-goals on
+  2026-12-03. Goal confirmation is now the binding scope contract.
+- Plan task `pa49-trial-policy-write-plan-gpt-20261203-01` used Codex / GPT
+  `gpt-6.1-sol` / high; exit `0`, 91/91 JSONL events valid, exactly one
+  `turn.completed`, zero error/failed events and a nonempty final message.
+  It created only
+  `docs/gateflow/pa49-operations-trial-policy-write-plan.md`, 60,075 bytes /
+  SHA256
+  `7321d438e62787cd7fce2e99335ad873f2bb3c09c6e8ae36b3c60ed2f7609a4d`.
+  No other tracked path was changed.
+- Controller read the complete plan. It proposes one behavioral slice,
+  `Trusted ADMIN trial-policy write lifecycle`, delivering all four confirmed
+  endpoints with owner-local commands, current ADMIN authority, exact
+  replay/stale/conflict semantics, campaign serialization, atomic audit/Outbox
+  and full regression evidence.
+- Material plan discovery, not accepted yet: repository baseline already ends
+  at V021, and V006's non-null publisher plus unconditional content-immutable
+  trigger cannot represent the frozen "publisher-free draft" and
+  "replace unpublished draft" behavior. The plan therefore isolates a minimal
+  V022 schema/guard/+4-column-ACL delta and explicitly rejects fake publisher,
+  owner escalation or a security-definer workaround. Whether V022 is truly
+  necessary, minimal and safe is a primary adversarial review question; it is
+  not implementation authority.
+- Plan-review checkpoint `03c4070c78ecddb1bd4d0bfc5034c3b86002c06c` was frozen
+  into two peer-isolated worktrees. Reviewer A (`ds`) exit `0`, valid success
+  JSON, 98 turns and empty stderr; artifact
+  `docs/reviews/plan-review-20261203-152534.md`, 22,642 bytes / SHA256
+  `ce78b08c4217e1a6588476f0b7dc4175ed3144771dbaab3c86ddc946ebf3d348`,
+  conclusion `fail`. Reviewer B (`gpt56terra`) exit `0`, 91/91 valid JSONL,
+  one `turn.completed`, zero error/failed events; artifact
+  `docs/reviews/plan-review-20261203-155400.md`, 11,840 bytes / SHA256
+  `5d12ccfae948743bdb033bb491244fdfeffefca78ba6092aa475217afe943ea5`,
+  conclusion `fail`. Both submitted before Controller intake.
+- Both reviewers confirm V022 is technically necessary and broadly minimal:
+  V006's non-null publisher and unconditional draft-content immutability make
+  an application-only implementation impossible, while fake publisher, owner
+  escalation and SECURITY DEFINER would violate frozen contracts.
+- Accepted review findings:
+  - `PA49-PR-A-01` high: exact implementation allowlist omits at least
+    `OperationsTrialPolicyReadBoundaryTests`,
+    `EvidenceRoleIvrAssociationAclBoundaryTests` and
+    `CustomerEvidenceBoundaryTests`, whose current-chain/resource/history
+    assertions inevitably change; the plan must explicitly include and
+    reconcile them while preserving historical prefixes.
+  - `PA49-PR-A-02` high: the V022 schema/grant/privilege widening conflicts
+    with the vocabulary of the confirmed PA49 non-goals and requires explicit
+    user scope re-confirmation before plan fix or implementation.
+  - `PA49-PR-A-03` medium: post-lock authority reread needs an exact role reset
+    to login, IAM authority read, then entitlement-role re-entry with witness
+    assertions.
+  - `PA49-PR-A-04` medium: INSERT-side draft shape is not DB-enforced; the plan
+    must prove legacy row shapes and add a safe named check or explicitly
+    classify and reject the pseudo-draft state.
+  - `PA49-PR-A-05` medium: accept an explicit independent schema/ACL evidence
+    milestone before behavior acceptance, without claiming a schema-only
+    production capability.
+  - `PA49-PR-B-01` high: ambiguous-commit recovery is asserted, not defined;
+    specify an operation-specific bounded reconciliation and zero-duplicate
+    audit/Outbox proof for all four writes.
+  - `PA49-PR-B-02` high: create-request `enabled` authority conflicts between
+    canonical OpenAPI and docs/15; Controller must adjudicate and lock exact
+    accept/reject vectors before implementation.
+  - `PA49-PR-B-03` high: persisted audit before/after snapshot schemas,
+    canonicalization and public read-back redaction are underspecified.
+- On 2026-12-03 the user explicitly confirmed the bounded V022 extension:
+  preserve V001-V021 bytes; add only the publisher conditional-nullability/
+  named check/guard replacement and four draft-content column UPDATE grants to
+  the existing entitlement role; no owner escalation, grant option, new role,
+  table-wide mutation or SECURITY DEFINER. Application rollback retains V022;
+  no automatic down migration is promised. This confirmation resolves
+  `PA49-PR-A-02`; the technical V022 necessity/minimality findings remain
+  subject to re-review.
+- Plan-fix task `pa49-trial-policy-write-plan-fix1-gpt-20261203-01` exited `0`
+  and changed exactly the cumulative plan plus
+  `docs/gateflow/pa49-operations-trial-policy-write-plan-fix-1.md`. Its 107
+  JSONL events were valid and ended in one `turn.completed`; two provider
+  "Reconnecting..." stream errors were recovered before completion, so this is
+  recorded as an execution limitation rather than hidden. Controller verified
+  the final files and whitespace directly. The unchanged path/arithmetic audit
+  reports full plan 94,055 bytes / SHA256
+  `eafb8fe4c4c893c2b54f059ee55a367bccbe9cea2a72415e9614b37fe4e86b07`
+  and fix artifact 12,119 bytes / SHA256
+  `1bfbee8c24b130a7140f0b8eb1a9252ad3f5b9ea7278ccf0f484d86a04cf9d54`.
+- Fresh plan re-review checkpoint `82a90c00fe31fc9bdff1811e1d268fdadea7879d`
+  was reviewed independently. A (`ds`) artifact
+  `docs/reviews/plan-review-20261203-164916.md`, 15,362 bytes / SHA256
+  `76f7ccbda17467a33eb7e158ff974c0947f59cbd93667113b8ef2a2e19af5cab`,
+  conclusion `pass-with-risks` with two medium ledger-precision findings.
+  B (`gpt56terra`) artifact `docs/reviews/plan-review-20261203-165359.md`,
+  5,656 bytes / SHA256
+  `955e85dd959f12e9746651d6a54cba06b9186cc1f73b39711d4b745c4aaa9523`,
+  conclusion `fail` with one high privilege contradiction. Both submitted
+  before Controller intake.
+- Accepted findings: `PA49-RR-A-01` (PostgresContainerIT's two all-resolved
+  migration assertions must explicitly advance to 22 while applied remains 13);
+  `PA49-RR-A-02` (docs14/docs15 FROZEN hashes must become pre-PA49-overlay
+  prefix hashes while historical digests remain; runbook/README current
+  **21**/**450** sections must be preserved with a separate PA49 overlay).
+  `PA49-RR-B-01` is accepted high after Controller source verification:
+  V001 grants `platform.outbox_append` to `operations_iam_role`, V006 grants it
+  to entitlement owner only; `entitlement_metering_role` cannot append. The
+  plan must keep V022 unchanged and append both audit and Outbox under
+  `operations_iam_role` on the same connection/transaction, then restore roles.
+- Plan-fix-2 task `pa49-trial-policy-write-plan-fix2-gpt-20261203-01` exited
+  `0`; 63/63 JSONL events valid, one `turn.completed`, zero errors. It changed
+  only cumulative plan and new plan-fix-2 artifact. Final cumulative plan is
+  100,992 bytes / SHA256
+  `d2428d0dcc87c515455c32bfb8ac09662fe4f83560e6e88adeb73ae5ee743bc4`;
+  fix-2 artifact is 11,955 bytes / SHA256
+  `00fdfff3b6293acd8878d969207f13deee7e2449e1416f3fd4627fd63c7b491c`.
+  Both appends now use already-authorized `operations_iam_role`; Postgres
+  all-resolved migration assertions and docs prefix-hash/current-overlay
+  reconciliation are explicit.
+- Final plan re-review checkpoint `c2e676d0b6680e1f0f079723a49eff83351af315`
+  was reviewed independently. A (`ds`) artifact
+  `docs/reviews/plan-review-20261203-183054.md`, 18,330 bytes / SHA256
+  `d476a7fe06429aac73e7109fc458fd2895425060dcea488178d183608cd3f314`,
+  conclusion `fail`; B (`gpt56terra`) artifact
+  `docs/reviews/plan-review-20261203-183158.md`, 5,931 bytes / SHA256
+  `44e7c7666232b905360a790bee760a63f5ead50c2bec879c6a354242066fbc51`,
+  conclusion `pass-with-risks`, no material finding. Both submitted before
+  Controller intake.
+- `PA49-RR-A-01` and `PA49-RR-B-01` are closed. B independently confirms the
+  IAM audit/Outbox handoff is correct and V022 remains unchanged. A found one
+  remaining high issue, `PA49-RR2-A-01`, accepted after source verification:
+  docs14/docs15 whole-file digest oracles exist in multiple tests beyond
+  EvidenceRole (`CustomerSubjectActivationBoundaryTests`,
+  `CustomerSubjectClaimBoundaryTests`, `OperationsActivationReadBoundaryTests`,
+  `OperationsLifecycleBoundaryTests`, `OperationsActivationReadsIT`,
+  `OperationsIvrSessionReadsIT`, `OperationsIvrSessionReadBoundaryTests`).
+  Plan fix-2 assigns prefix handling too narrowly and would make the full Java
+  gate red after overlays. All such oracles must retain historical raw/LF
+  constants, compare them to bytes before the unique PA49 marker, independently
+  pin the overlay suffix, and reject missing/duplicate markers or prefix/suffix
+  tamper.
+- Plan-fix-3 task `pa49-trial-policy-write-plan-fix3-gpt-20261203-01` exited
+  `0`; 93/93 JSONL valid, one `turn.completed`, zero errors. It updated only
+  cumulative plan (111,985 bytes / SHA256
+  `ef71ebc2105b9ec94c2d7adec448af2266fc740843b55eaf2f96bf164df1ec26`)
+  and added fix-3 (11,843 bytes / SHA256
+  `25551c205001645da1345ed1eeb2e1630f44f01be470065f1bad299db019cb18`).
+  It expands prefix/suffix digest handling to eight Java owners, both IVR
+  verifier paths and five semantic readers.
+- Targeted final plan re-review checkpoint
+  `1347af4e2b02afbd80b4f7afef3e206553258364` produced two
+  `pass-with-risks` verdicts and no material finding. A artifact
+  `docs/reviews/plan-review-20261203-185446.md`, 16,853 bytes / SHA256
+  `76fc9e5749f4033791a7c14c96695ef92f0ec58b9f700340475950ac03fe0973`;
+  B artifact `docs/reviews/plan-review-20261203-185713.md`, SHA256
+  `d9c374f9393b9078b30d3b88586cbe70dc8bfb3d3f389b9f47d96005630b5fa0`.
+  Both independently confirm the eight docs14/docs15 oracle owners, prefix and
+  suffix protocol, corrected ledger and all prior closures. `PA49-RR2-A-01` is
+  `已修复`.
+- Bounded implementation note `PA49-IMPL-NOTE-01` accepted: in
+  `OperationsIvrSessionReadsIT` and `OperationsIvrSessionReadBoundaryTests`,
+  historical migration filtering must exclude V022 together with V019-V021,
+  preserving the V001-V018 18-item frozen set while latest inventories advance.
+- Plan decision: accepted. Accepted plan commit
+  `b53b674dcb72d673174e33b945125bb40620246e` contains both final review
+  artifacts and Control. First implementation task
+  `pa49-trial-policy-write-implementation-gpt-20261203-01` stopped before source
+  changes on valid blocker `PA49-IMPL-BLOCK-01`: the plan's phrase
+  `403-before-body` conflicts with its binder-first flow and the frozen sibling
+  test. It wrote only the assigned implementation and M1 evidence artifacts.
+- Controller adjudication `PA49-IMPL-DECISION-01`: preserve the existing
+  Operations sibling observable precedence and transactional authority design:
+  exact-route 404 and authentication 401 precede body parsing; structurally
+  invalid/unknown body is 422 before current employee-role lookup; after
+  structural validation, a valid but non-ACTIVE/non-ADMIN employee is 403;
+  resource/target not-found is 404 only after authority; state/replay/conflict
+  checks then use frozen 409 semantics. A valid ACTIVE OPS request with `{}`
+  therefore returns 422, while the same employee with a valid body returns 403.
+  This is a clarification constrained by the existing `VerifiedEmployeeSession`
+  contract, binder-first command flow, current authority transaction and frozen
+  `OperationsCatalogDraftWebTests`; it changes no OpenAPI, schema, role,
+  transaction or acceptance rule. Exact vectors will be enforced and reviewed.
+- Implementation continuation task
+  `pa49-trial-policy-write-implementation2-gpt-20261203-01` correctly stopped on
+  `PA49-IMPL-BLOCK-02` before source changes:
+  `backend/src/test/java/com/onecall/archtests/architecture/ModuleBoundaryTests.java`
+  pins entitlement's three dependencies, while the accepted five named-interface
+  edges require exact count 5. The path was outside the original allowlist.
+- Controller authorizes `ModuleBoundaryTests.java` solely to change that exact
+  dependency-count assertion from 3 to 5 and, if required by existing test
+  structure, name the two accepted dependencies. Keep equality exact; do not
+  weaken it to containment/inequality or alter unrelated module edges/tests.
+- Implementation continuation-2 task
+  `pa49-trial-policy-write-implementation3-gpt-20261203-01` correctly stopped
+  before source changes on `PA49-IMPL-BLOCK-03`. Runner exit `0`; 64/64 JSONL
+  valid, one `turn.completed`, zero errors. Direct source confirms
+  `OperationsTrialPolicyReadWebTests` treats canonical unauthenticated POST as
+  unsupported 404, conflicting with the accepted create route and
+  `PA49-IMPL-DECISION-01` authentication-401 precedence.
+- Controller accepts `PA49-IMPL-BLOCK-03` and authorizes only
+  `backend/src/test/java/com/onecall/archtests/OperationsTrialPolicyReadWebTests.java`
+  for exact maintenance: preserve the existing method and remove POST only from
+  the canonical unsupported-method 404 loop; add an explicit canonical
+  unauthenticated POST 401/Bearer assertion. Preserve every alias-route 404,
+  the six still-unsupported canonical methods, no-interaction checks, read/error
+  dispatch and all method identities. No production/auth behavior change.
+- Implementation continuation-3 task
+  `pa49-trial-policy-write-implementation4-gpt-20261204-01` exited `0`; 130/130
+  JSONL valid, one `turn.completed`, zero errors. It produced partial source and
+  a draft V022, then correctly stopped on `PA49-IMPL-BLOCK-04` before completing
+  M1/M2. The partial implementation also has a known wrong
+  `com.fasterxml...StreamReadFeature` import and must not be validated,
+  committed, deployed or treated as capability.
+- `PA49-IMPL-BLOCK-04` is accepted after source and executable parser proof:
+  `ActivationTrialPolicySnapshot.parse` requires nonblank `policyCode`,
+  `promptVersion` and 64-hex `contentSha256`; `DefaultActivationTrialService`
+  passes the stored trial-policy snapshot directly; the PA49 canonical snapshot
+  currently has only campaign/version/time facts. A newly published policy
+  therefore causes a fresh activation to fail closed as `CONSENT_REQUIRED`
+  before issuance. The existing parser/tests and caller chain are outside the
+  original allowlist, and no approved source for the three consent semantics is
+  defined by the frozen write request/OpenAPI.
+- On 2026-12-04 the user confirmed the bounded consent-metadata extension:
+  trial-policy draft create/replace requests add required `promptVersion` and
+  lowercase 64-hex `contentSha256`; `policyCode` is fixed `FIRST-TRIAL`; these
+  fields are stored in the existing snapshot JSON. No new database column, V022
+  privilege, consent bypass, activation parser weakening or issuance change is
+  authorized. Canonical snapshot/integrity/replay identity must include the
+  metadata, and activation must continue to verify the exact current policy.
+- Plan-fix-4 task `pa49-trial-policy-write-plan-fix4-gpt-20261204-01` exited
+  `0`; 99/99 JSONL valid, one `turn.completed`, zero errors. It changed only
+  cumulative plan (137,189 bytes / SHA256
+  `fab88a8d408ac38147f48e2cd73b9b047ec3fc9b3ab6c962ac96dd5955981815`)
+  and added fix-4 (16,783 bytes / SHA256
+  `560996be4893f7fe1ba1a62ca05a8cd9d1ac1573f7c71e7bd841f71ad912d584`).
+  The plan now adds required create/replace `promptVersion`/`contentSha256`,
+  fixes `policyCode=FIRST-TRIAL`, places metadata in canonical snapshot/replay
+  identity, preserves V022 and activation checks, and expands the future exact
+  path set to 102. Partial source remains dirty and untouched.
+- Targeted A/B re-review of checkpoint
+  `a8523b50b1081072e817d27007577b12f30b0f72` produced
+  `pass-with-risks`/`pass-with-risks`, no material finding. A artifact
+  `docs/reviews/plan-review-20261204-084015.md`, 15,883 bytes / SHA256
+  `4a17f1b3e9e68ddcce3d41d08431f5dba23532fc7e9b34995b691f5eae644f17`;
+  B artifact `docs/reviews/plan-review-20261204-084100.md`, SHA256
+  `74eea4308931c2dea8ac52661c1354d163269c416a8178ced4378bd59a3a63e5`.
+  Both confirm required metadata, canonical/replay identity, activation
+  fail-closed compatibility, OpenAPI/client ledger, V022 non-expansion and all
+  prior closures.
+- Accepted residual `PA49-CUSTOMER-DISCOVERY-01`: no current customer API
+  returns the newly published trial-policy `promptVersion`/`contentSha256`;
+  M2's harness proof does not establish client discovery. Owner/destination:
+  API/Entitlement/Product in the later customer-subject consent-requirements
+  projection/API work unit. This does not block producer-side PA49 implementation.
+- Implementation continuation
+  `pa49-trial-policy-write-implementation5-gpt-20261204-01` completed all
+  authorized source/contract/migration/test/docs changes and reports. Runner
+  exit `0`; 416 JSONL events valid, one recovered provider reconnect error,
+  exactly one `turn.completed`. WSL focused56/56 passed; offline91/91, OpenAPI,
+  packaging and116-probe firewall passed.
+- Controller Windows-native validation: focused new unit suite56/56 passed.
+  The first new-PostgreSQL command ran30 methods:24 passed, 4 failures and2
+  errors. Direct failures:
+  `OperationsTrialPolicyDraftSchemaIT.publicationIsSingleUpdateAndAllPublishedContentRemainsImmutable`
+  expected an immutable-update rejection but it succeeded;
+  `OperationsTrialPolicyWriteLifecycleIT.realHttpCreateReplacePublishActivatesOnlyExactCurrentConsentTuple`
+  queried non-existent `granted_seconds`;
+  `OperationsTrialPolicyWriteRoleLeastPrivilegeIT` has four fixture defects:
+  wrong `platform_owner` instead of `platform_reliability_owner`, unordered
+  ACL-map string comparison, entitlement role effective capability expected
+  false but observed true, and grant-option aggregate expected0 but observed3.
+- Implementation `fix 1` task
+  `pa49-trial-policy-write-implementation-fix1-gpt-20261204-01` exited `0`
+  (51 valid JSONL, one completion, zero errors) but stopped before source edits
+  on `PA49-IMPL-FIX1-BLOCK-01`. Direct source reveals V004 already grants
+  `entitlement_metering_role` platform USAGE, Outbox EXECUTE, audit USAGE and
+  `audit.append_fact` EXECUTE. The accepted plan's claim that entitlement
+  runtime lacks Outbox and must use IAM is false. No privilege expansion is
+  needed, but the accepted plan must be corrected before implementation tests.
+- Additional failure diagnostics: V022 guard currently lacks DELETE coverage;
+  lifecycle fixture queries `granted_unit`-type field incorrectly; ACL
+  restoration compares unordered maps textually; initial expected0/actual3 was
+  a psql status issue plus fixture memberships; actual Outbox grantor is
+  `platform_reliability_owner`.
+- Plan-fix-5 task `pa49-trial-policy-write-plan-fix5-gpt-20261204-01` exited
+  `0`; 71/71 JSONL valid, one completion, zero errors. Plan is 147,273 bytes /
+  SHA256 `d3a4ba6c324a2d0e0168848376c979def5465b0925d1fb0ab61d476e1e839999`;
+  fix-5 11,257 bytes / SHA256
+  `6b892d3b034bbb4727e7644de6a43ef09f4b591a11f5e18065cd1da69e2114c3`.
+  It corrects entitlement-role audit/Outbox append, actual grantors, direct
+  DELETE guard coverage and concrete fixture/query expectations.
+- Fix-5 re-review both `fail` on one internal contradiction: cumulative plan
+  §6.2 still assigns `platform.outbox_append` to `operations_iam_role` while all
+  corrected sections require entitlement runtime. A artifacts/review:
+  `plan-review-20261204-113728.md`, SHA
+  `8161444ba2bad914b19d72ca63b55ceb3b73a7e628d42f0a33586f6e6801094d`;
+  B artifact `plan-review-20261204-113915.md`, SHA
+  `e11e4342295cb63eff170be50871235082f24e092b260c7817eb464fc94dacdf`.
+  Accepted fix: change §6.2 Outbox sentence to entitlement runtime on the same
+  enlisted connection/transaction/witness; IAM only for authority reads.
+  Also clarify ACL oracle as four new V022 column tuples / eight total including
+  V006's four, and label LF versus raw CRLF hashes accurately.
+- Plan-fix-6 task `pa49-trial-policy-write-plan-fix6-gpt-20261204-01` exited
+  `0`; 57/57 JSONL valid, one completion, zero errors. Plan is 148,626 bytes /
+  raw-LF SHA256
+  `1e6b5ada52f3beb027ca3e4e493cddfbd594013a20334a707acc1908916d37c2`;
+  fix-6 9,110 bytes / SHA256
+  `23a06158fd09ad7e720d120db8980beb7b0e4640b12772d11c5eaeb9ec263a5c`.
+  Corrected Outbox to entitlement runtime same witness, clarified four-new/
+  eight-total ACL tuples, and fixed hash custody labels.
+- Fix-6 targeted review: A artifact `plan-review-20261204-115345.md`,
+  SHA256 `8c75a5278a8bc5471ea3af1c70f93380b5a5cff33b779db03b98bff57ec7730e`,
+  `pass-with-risks` with only a low custody-label finding. B artifact
+  `plan-review-20261204-115651.md`, SHA256
+  `29099156c5e53526bee9e3da6c58dde81086ba815b08dfcdeea1936490c889ae`,
+  `fail` on the same raw-vs-LF label issue. Append role, ACL 4-new/8-total and
+  UPDATE/DELETE guard semantics are verified closed by both.
+- Plan-fix-7 task `pa49-trial-policy-write-plan-fix7-gpt-20261204-01` exited
+  `0`; 37/37 JSONL valid, one completion, zero errors. It made only custody
+  label corrections. Plan is 149,612 bytes / SHA256
+  `2981a2f689b224e1a005580da9436ba825c6ecbbc003e8fa8abce93082fcdf7e`;
+  fix7 7,231 bytes / SHA256
+  `d49340e902a4a401cac956226dd9dbbeea7797463c484fcdb5ac782263f3c173`.
+- Fix-7 targeted re-review: A artifact
+  `plan-review-20261204-120712.md`, SHA256
+  `669aee34b5ff59fc5c3444fce5388dce9cd8260a5a72fc824c4f91815f4de09a`,
+  `pass-with-risks`; two low evidence-label notes only. B artifact
+  `plan-review-20261204-121025.md`, SHA256
+  `687716e1528f4dbc78b439a90a851d392508649843b7a5d420098802c7b9a31e`,
+  `fail`, but its only high finding claims the frozen commit violated
+  label-only author scope because Control changed. Decision:
+  `rejected-with-reason`; the author task explicitly limited writes to two
+  paths, while Controller intentionally committed Control bookkeeping with them.
+  B itself verifies design §§2-10 byte-identical and all design closures intact.
+- Plan fix 7 is accepted. A's custody-label notes are non-material evidence
+  hygiene residuals owned by Controller.
+- Implementation fix 2 completed six planned corrections. Controller reran
+  Windows focused56: 56/56 passed. The container-smoke command then ran full
+  Surefire1360 and stopped before Failsafe on four deterministic frozen-hash
+  guard failures:
+  `CustomerCatalogOfferReadAclBoundaryTests.migrationOnlyAddsOnePackagedResource`
+  (`2783cac6...`→`0cc7f1e3...`);
+  `OperationsCatalogDraftBoundaryTests.preservesFrozenContractsEighteenMigrationsAndProvisioning`,
+  `OperationsCatalogVersionBoundaryTests.preservesFrozenInputsAndNoV019`, and
+  `OperationsIvrSessionReadBoundaryTests` PA25 pin
+  (`1cf0b8a4...`→`e0588c5c...`). These are expected V022/resource/history22
+  latest-chain updates not yet fully reconciled; no behavior test ran after the
+  guard failure.
+- Implementation fix 3 completed only those four latest-chain guard
+  reconciliations while preserving the historical maps and tamper checks.
+  Its report is
+  `docs/gateflow/pa49-operations-trial-policy-write-implementation-fix-3.md`.
+  The Controller reran Windows focused56: 56/56 passed. The same
+  `-Pcontainer-smoke` selection then completed full Surefire and all30 selected
+  PostgreSQL methods with 29 passes, one error and zero skips:
+  `OperationsTrialPolicyDraftSchemaIT.transactionalDdlFailureRollsBackSchemaGuardAndAllGrants`
+  failed while constructing its before/after trigger observation because
+  PostgreSQL reported `operator is not unique: text || "char"` at the
+  `pg_get_triggerdef(oid)||...||tgtype||...||tgenabled` projection.
+  Lifecycle passed14/14 and RoleLeastPrivilege passed8/8. This is a test-query
+  type-resolution defect, not evidence that V022 or a production contract
+  failed.
+- Current gate / next entry point: bounded implementation `fix 4`. Dispatch one
+  fresh GPT `gpt-6.1-sol` / high task to change only
+  `backend/src/test/java/com/onecall/archtests/container/OperationsTrialPolicyDraftSchemaIT.java`
+  so the trigger fingerprint explicitly projects `tgtype::integer::text` and
+  `tgenabled::text` before concatenation, and to write one unique fix-4
+  evidence artifact. Preserve the exact before/after equality, all assertions,
+  method/class counts and V001–V022 bytes. Then rerun Windows focused56 and the
+  same 30-method PostgreSQL selection. Stop before code review.
+- Fix 4 completed with only the authorized trigger projection and its evidence
+  artifact. Controller ran Windows focused56: 56/56 passed; the identical
+  three-class PostgreSQL selection then passed30/30 with zero
+  failures/errors/skips. The fault-injection fixture's commit/rollback NPE log
+  was expected and the enclosing Lifecycle test passed14/14.
+- Controller then ran Windows-native
+  `-Pcontainer-smoke clean verify`. Surefire passed151/1360. Failsafe completed
+  all57 suites/856 methods with11 failures and1 error, zero skips. No pass is
+  claimed.
+- Deterministic V022 latest-chain maintenance failures:
+  `CustomerCatalogOfferReadPrivilegesIT` expected full-chain application2 but
+  observed3 in two methods; `CustomerOrderReadPrivilegesIT` expected
+  target019→current application2 but observed3 in four methods and expected
+  target020→current one-migration replay1 but observed2 because V022 joins
+  V021; `DatabaseRuntimeAclRbacHardeningIT` expected target014→current7 but
+  observed8 in two methods. These advance only latest execution counts.
+- `OperationsIvrSessionReadsIT.postgres16UsesExactlyFrozenEighteenMigrations`
+  still carries superseded current PA25 pin `1cf0b8a4...`; actual artifact is
+  `e0588c5c...`. Its current V022 pin likewise remains the pre-fix-2 draft
+  `423595ef...` instead of actual `f0106370...`; the current 30-entry binary
+  manifest digest must be recomputed while the historical29-entry map and
+  `e15e3323...` digest remain unchanged.
+- `OperationsTrialPoliciesReadIT.rejectedRoutesAndMethodsReturnGeneric404WithoutBusinessPorts`
+  still treats canonical `POST /api/v1/operations/trial-policies` as an
+  unsupported404. The accepted create route now correctly produces
+  unauthenticated401. Preserve every alias/malformed-path404 and add an explicit
+  canonical POST401/Bearer/no-business-port assertion.
+- `CustomerSubjectClaimsIT.clearedRiskReevaluatesAndReplaysFirstStoredOutcome`
+  deterministically fails due test-fixture clock mixing:
+  `CustomerSubjectClaimFixture.risk` supplies JVM
+  `OffsetDateTime.now` for `cleared_at` while the initial row's DB `now()`
+  observation is slightly later, violating `ck_risk_cleared_after_observed`.
+  Controller authorizes only that existing test-support file to use database
+  time for both `observed_at` and `cleared_at`; no production behavior,
+  constraint or claim semantics may change. The focused one-method rerun
+  reproduced this exact error, so it is not being dismissed as a flake.
+- Current gate / next entry point: bounded implementation `fix 5`. Dispatch one
+  fresh GPT `gpt-6.1-sol` / high task to update only the five authorized
+  latest-chain/route ITs and the one Controller-authorized test fixture above,
+  plus one unique fix-5 evidence artifact. Preserve all historical hashes,
+  migration/ACL semantics, test identities, throwaway paths and domain
+  assertions. Then Controller reruns the six affected suites, the PA49
+  three-class30-method lock, and full `clean verify`. Stop before code review.
+- Implementation fix 5 task
+  `pa49-trial-policy-write-implementation-fix5-gpt-20261204-01` completed with
+  exit `0`;89/89 JSONL lines validate, exactly one `turn.completed`, zero
+  error/failed events. It changed only the six authorized test/fixture paths
+  and added
+  `docs/gateflow/pa49-operations-trial-policy-write-implementation-fix-5.md`.
+  The current PA25/V022 pins and 30-entry aggregate are now
+  `e0588c5c...` / `f0106370...` /
+  `ee17e71e458d1773354ff5d5c4af1052302ae17fd5d7609589ecb7e88d8589b9`;
+  the historical29-entry map and `e15e3323...` digest are unchanged.
+- Controller Windows-native validation after fix5:
+  the six affected PostgreSQL suites passed93/93
+  (catalog16, order11, hardening12, IVR24, policy-read6, claims24) with zero
+  failures/errors/skips; the PA49 three-class lock again passed30/30.
+- Final Windows-native `-Pcontainer-smoke clean verify` passed:
+  Surefire151 suites/1360 tests and Failsafe57 suites/856 tests, all with zero
+  failures/errors/skips. The packaged JAR is40,386,025 bytes, SHA256
+  `5C15C1F59D0FB9F98F11332EDAFECFE4A4C273606FC5E23277D58BFA04FC4703`,
+  and contains exactly one packaged V022. Windows default and both custom-error
+  web JAR smokes passed; dependency firewall passed all116 adversarial probes.
+- Additional Controller validation passed:
+  WSL/UTF-8 CI helper91/91; OpenAPI `npm run check:s3`; exact
+  source=CI=POM=XML inventory151/1360 + 57/856 =208/2216, annotation lines2217
+  and POM57; all historical method identities retained; tracked diff whitespace
+  clean.
+- Current gate / next entry point: `code review`. Commit the verified
+  implementation and this Control as a local review-candidate checkpoint,
+  excluding private `.codex` and generated outputs. Freeze that exact commit
+  into two separate detached review worktrees. Fresh Reviewer A uses Claude Code
+  `provider=ds`; fresh Reviewer B uses `provider=gpt56terra`. Both use the
+  `deepreview` skill against the same frozen diff, may write only one unique
+  `docs/reviews/code-review-YYYYMMDD-HHMMSS.md` artifact each, and must submit
+  before the Controller reads either conclusion. They may not modify source,
+  tests, migrations, plan/Control, build/API/docs or the peer artifact; no
+  commit, push, PR, merge, approval, ready action, reviewer request or external
+  comment. Accepted residual `PA49-CUSTOMER-DISCOVERY-01` remains owned by
+  API/Entitlement/Product in the later customer consent-requirements
+  projection/API work unit.
+- Review-candidate checkpoint
+  `c9f2e97a31e7b9f663a77e01ffcffef82ec435d0` was materialized into two
+  detached worktrees. Reviewer A task
+  `pa49-code-review-a-ds-20261204-1700` used Claude/DeepSeek and completed with
+  valid success JSON, empty stderr, artifact
+  `code-review-20261204-171004.md`, SHA256
+  `5EFF5EE6A9E3F8D6EB01C4DF4155151C32D34157B9CED8864FD8065338FF6AF8`.
+  Reviewer B task `pa49-code-review-b-gpt56terra-20261204-1700` used
+  GPT56Terra and completed with68/68 valid JSONL events, one
+  `turn.completed`, zero failed events, artifact
+  `code-review-20261204-171134.md`, SHA256
+  `869C939FD2A6FD73A22F362E457F2E5DD736BB47A377400C7595919596DF191F`.
+  Both submitted before Controller read either conclusion.
+- Controller intake finding `PA49-CR-INTAKE-01` accepted as a Controller
+  error: the review prompt supplied the nonexistent base hash
+  `0e90ea93b6a25e9109f68a23c06c7668e12d4bf1`; actual accepted-plan commit
+  `0e90ea93ceb7bb521f5240e239a96695c821dd8a` is the merge-base and direct
+  parent of checkpoint `99c5ceda...`. Therefore this review round is evidence
+  only and cannot be final approval. Fresh A/B reviews must use the corrected
+  full base after fixes.
+- `PA49-CR-A-01` accepted medium: `policies()` takes `FOR UPDATE` across the
+  whole FIRST-TRIAL campaign instead of only affected rows, contrary to plan
+  §6.1 step6. It can cause bounded spurious409/503 contention with concurrent
+  issuance. Fix must preserve campaign serialization while locking only target
+  and, for publication, prior-current rows in deterministic UUID order.
+- `PA49-CR-B-03` accepted high: the published-row guard branch preserves only
+  publisher and publication time, so an entitlement runtime update can set a
+  disabled published row back to enabled with revision+1, bypassing publish
+  authorization/audit/Outbox. V022 must reject published disabled→enabled and
+  allow only exact revision+1 enabled→disabled or unchanged state updates as
+  already specified.
+- `PA49-CR-B-02` rejected-with-reason: the plan explicitly freezes a
+  successfully committed publish/disable observed with the original
+  pre-operation expectations to409 `TRIAL_POLICY_STALE_VIEW` (§6.3 lines296
+  and300). It does not claim200 recovery and the unique-write/lifecycle tests
+  assert the committed-fact inventory. No contract reversal is authorized.
+- A's low OpenAPI-description finding is rejected-with-reason: plan §4.2
+  explicitly allows only the two request properties/required entries and no
+  description change; docs15 carries the closed current runtime overlay.
+  A's git-attestation open question is resolved by Controller's direct
+  `rev-parse`/merge-base verification plus identical diff object hashes; its
+  other runtime concerns were already discharged by the recorded full gate.
+- Current gate / next entry point: bounded implementation `fix 6`. Dispatch one
+  fresh GPT/high task to implement only accepted `PA49-CR-A-01` and
+  `PA49-CR-B-03`, extend existing tests without changing class/method counts,
+  write one unique fix6 artifact, and preserve the plan, API description,
+  recovery table, V001–V021, all ACL deltas and the customer-discovery residual.
+  After focused and full verification, create a new candidate checkpoint and
+  freeze it for fresh A/B reviews using base
+  `0e90ea93ceb7bb521f5240e239a96695c821dd8a`.
+- Fix6 attempt
+  `pa49-trial-policy-write-implementation-fix6-gpt-20261204-1700` correctly
+  stopped before source edits on the exact checksum-consumer allowlist gap. It
+  produced only
+  `docs/gateflow/pa49-operations-trial-policy-write-implementation-fix-6.md`;
+ 48/48 JSONL events validate, exactly one `turn.completed`, and the three
+ `error` events are recovered provider reconnect notices with no
+ `turn.failed`. Controller confirms the five active out-of-scope latest-chain
+ consumers:
+  `pa25-runtime-identities.sql` current V022 CRC32,
+  `CustomerEvidenceBoundaryTests` history CRC32,
+  `CustomerCatalogOfferReadPrivilegesIT` inverse script V022 row,
+  `OperationsIvrSessionReadsIT` current V022 LF pin/current30-entry aggregate,
+  and `OperationsIvrSessionReadBoundaryTests` equivalent current pin/aggregate.
+- Controller authorizes only those five existing paths for latest-chain
+  checksum/pin/aggregate maintenance. Historical predecessor maps, tamper
+  semantics, V001–V021 bytes, ACL oracles and all method identities must stay
+  unchanged. `OperationsTrialPolicyDraftSchemaIT` remains in scope for its
+  current CRC32 and guard assertions.
+- Current gate / next entry point: resume bounded implementation `fix 6` with a
+  fresh GPT/high task. Apply accepted `PA49-CR-A-01` and `PA49-CR-B-03`, update
+  the exact V022 checksum consumers above, recompute only the affected current
+  aggregate digests, retain `PA49-CR-B-02` rejection and frozen OpenAPI prose,
+  and replace the blocked fix6 artifact with cumulative completion evidence.
+  Then run focused/affected/full validation, create a new candidate checkpoint
+  and freeze fresh A/B reviews against correct base
+  `0e90ea93ceb7bb521f5240e239a96695c821dd8a`.
+- Fix6A task `pa49-trial-policy-write-implementation-fix6a-gpt-20261204-1800`
+  performed a complete transitive search before retaining edits and found two
+  additional live current-PA25 SHA256 consumers outside the prior allowance:
+  `OperationsCatalogVersionBoundaryTests.preservesFrozenInputsAndNoV019` and
+  `OperationsCatalogDraftBoundaryTests.preservesFrozenContractsEighteenMigrationsAndProvisioning`.
+  It restored all partial source/test edits and correctly stopped with no
+  implementation diff; only the cumulative blocker artifact differs.
+- Controller authorizes those two exact architecture tests for current PA25
+  LF/raw digest maintenance only. The complete known current-PA25 hash consumer
+  set is now the two IVR classes plus these two architecture classes. Preserve
+  every historical predecessor digest and method identity.
+- Current gate / next entry point: resume bounded implementation `fix 6` with one
+  final fresh GPT/high task using the complete13-file source/test/migration
+  allowance (the prior12 plus these two architecture tests), with the cumulative
+  fix6 artifact retaining blocker history. Apply both accepted findings, recompute
+  V022 CRC/raw/LF, update PA25 history, update exactly the four current PA25
+  digest consumers including both IVR aggregates, and run focused validation.
+  Then Controller runs affected/full gates and freezes the next candidate for
+  fresh A/B reviews against correct base
+  `0e90ea93ceb7bb521f5240e239a96695c821dd8a`.
+- Fix6C completed the two accepted code corrections and all known literal
+  checksum consumers: affected-row locking, terminal published-state guard,
+  V022 CRC/SHA refresh, PA25 current digest, and both current30-entry IVR
+  aggregates. Compilation passed and the focused 84-test selection passed.
+  PostgreSQL execution remains blocked in WSL Docker, not accepted as a pass.
+- Controller authorizes one final transitive manifest path,
+  `CustomerCatalogOfferReadAclBoundaryTests.java`, only to update its current
+  393-entry production/resource aggregate from the superseded
+  `0cc7f1e3...` value to independently recomputed
+  `6524feda638bb7ebfc6036a01e3c5aa991b0e8381f7801712fd75ad420751670`;
+  preserve historical inverse manifest, tamper checks and method identity.
+- Fix6D task `pa49-trial-policy-write-implementation-fix6d-gpt-20261204-1900`
+  completed with 30 valid JSONL events, exactly one `turn.completed`, zero
+  `turn.failed`, and no JSON parse failure. Its 16-test targeted run passed and
+  it changed only the authorized manifest literal plus the cumulative fix6
+  artifact. Runner stderr recorded recovered Windows Git-worktree metadata
+  resolution errors; Git validation remained with the Controller.
+- Controller Windows-native validation on fix6C+fix6D:
+  - focused unit selection: `162/162`;
+  - five focused PostgreSQL classes: `70/70`
+    (`CustomerCatalogOfferReadPrivilegesIT` 16,
+    `OperationsIvrSessionReadsIT` 24, PA49 schema/lifecycle/role 8+14+8);
+  - OpenAPI `check:s3`: PASS, 49 operations and zero doc-map differences;
+  - WSL UTF-8 CI helper: `91/91`.
+- The first final Windows `-Pcontainer-smoke clean verify` completed Surefire
+  `151/1360` green and Failsafe `57/856` with exactly one error:
+  `CustomerSubjectClaimsIT.openRiskPreemptsSameAccountDuplicateAndStoredReferenceErrors`
+  violated `ck_claim_verified_after_risk`. The fixture mixed PostgreSQL
+  `clock_timestamp()` with JVM `OffsetDateTime.now(UTC).plusSeconds(1)`; the
+  observed verification time preceded the risk-check time by 0.600762 seconds.
+  This was classified as a test-fixture clock-domain defect, not a production,
+  API, migration or security failure.
+- Fix7 dispatch `pa49-trial-policy-write-implementation-fix7-gpt-20261204-2045`
+  was quarantined and not accepted: shell quoting damaged its prompt and a
+  binary diagnostic produced invalid JSONL lines even though it wrote a partial
+  fixture change. Fresh dispatch `pa49-trial-policy-write-implementation-fix7b-gpt-20261204-2045`
+  independently completed the repair: 29/29 JSONL events valid, exactly one
+  `turn.completed`, zero failed/error events, and offline test compilation
+  successful. Only `CustomerSubjectClaimFixture.historyEnvelope` and the
+  cumulative fix7 artifact were changed. The final source binds
+  `risk_checked_at=clock_timestamp()` and
+  `verified_at=CASE WHEN ? THEN clock_timestamp() + interval '1 second' ELSE NULL END`,
+  keeping both timestamps in one PostgreSQL clock domain. V001-V022 remain
+  byte-identical to the pre-fix baseline.
+- Controller verified the corrected failing class on Windows PostgreSQL 16:
+  `CustomerSubjectClaimsIT` passed `24/24`. The final clean
+  `-Pcontainer-smoke verify` then passed Surefire `151 classes/1360 tests` and
+  Failsafe `57 classes/856 tests`, with zero failures/errors/skips, in `1:41 h`.
+  The packaged JAR is 40,386,729 bytes / SHA256
+  `f4171359757c907e5d298beafeb487172f2c018b39bd970414851f65e853d779`.
+  Default and custom-error-path JAR smokes passed; dependency firewall passed
+  116 adversarial probes; exact source=CI=POM=XML inventory passed
+  `151/1360 + 57/856 = 208/2216`, annotation lines 2217 and POM includes 57.
+  Final helper `91/91` and OpenAPI `check:s3` passed again.
+- Current checksums remain V022 3,487 bytes, Flyway CRC32 `-1778894221`,
+  SHA256 `b54a022c6afd98192136c6dc47e8010614799cafc79139cde4eb118f77352f8b`;
+  PA25 98,783 bytes / SHA256
+  `5e7eab16f9d86773204323d086d8fe5062456d23ad5e2e42ed99ea9e9f9eadc`.
+  V001-V021 have no diff.
+- Current gate / next entry point: `code review`. Create a local
+  review-candidate checkpoint containing the implementation/tests, fix6/fix7
+  artifacts and this Control, excluding private `.codex` and generated caches.
+  Freeze that exact commit into two fresh detached worktrees. Reviewer A uses
+  Claude Code `provider=ds`; Reviewer B uses `provider=gpt56terra`. Both invoke
+  `deepreview` against the same diff from the correct accepted-plan base
+  `0e90ea93ceb7bb521f5240e239a96695c821dd8a`; each may write only its own unique
+  `docs/reviews/code-review-YYYYMMDD-HHMMSS.md`. Neither may read the peer
+  conclusion before submitting, and neither may modify source or remote state.
+  No merge, approval, mark-ready action, reviewer request or external comment is
+  authorized.
+
+### PA49 second code review and fix1 checkpoint
+
+- The second independent A/B code review used the identical frozen candidate
+  `40d815847154217606d890a85ceb566ec74bf4de` and the corrected accepted-plan
+  base `0e90ea93ceb7bb521f5240e239a96695c821dd8a`. Both reviewers submitted
+  before Controller intake.
+- Reviewer A used Claude Code / DeepSeek provider `ds`, task
+  `pa49-code-review-a-ds-20261204-2235`; its artifact is
+  `docs/reviews/code-review-20261204-225804.md`, SHA256
+  `fa9de66614d8dd6c291a18b2231a65ee289f00e18568a27e736c5a68974c8dcb`,
+  with verdict `fail` on documentation/evidence defects and no production
+  correctness/security/state-machine defect.
+- Reviewer B used `gpt56terra`, task
+  `pa49-code-review-b-gpt56terra-20261204-2245`; its artifact is
+  `docs/reviews/code-review-20261204-224843.md`, SHA256
+  `35d00b3d892ae5f39554a60d1fe7270abdddb786598ceeae3907d60303a01d8e`,
+  with verdict `PASS` and no finding.
+- `PA49-CR2-A-01` medium is accepted: the current operator README/runbook
+  boundary must advance to 22 migrations and expose the PA49 write surface
+  while preserving the historical pre-marker bytes and predecessor pins.
+- `PA49-CR2-A-02` medium is accepted: docs14 must identify entitlement runtime
+  as the audit/Outbox append role and the V022 trigger event-mask change to
+  `BEFORE UPDATE OR DELETE`; IAM remains authority-read-only.
+- `PA49-CR2-A-03` low is accepted: M1 evidence must receive a superseding final
+  V022 custody/append-role record while retaining earlier attempts as
+  historical evidence.
+- `PA49-CR2-A-OQ1` medium is accepted as precedence clarification: legacy
+  published state shape is checked independently from the closed PA49
+  canonical snapshot. Matching enabled/current publish and matching disabled
+  disable are no-ops; other publication/revision conflicts retain their frozen
+  precedence; every actual mutation still requires exact canonical integrity
+  before its first DML or fact append. A required noncanonical snapshot
+  therefore fails closed `503 SERVICE_UNAVAILABLE` with zero DML/facts.
+- `PA49-CR-B-02` remains `rejected-with-reason`: successfully committed
+  publish/disable replayed with the original pre-operation expectations is
+  frozen to `409 TRIAL_POLICY_STALE_VIEW`; no contract reversal is authorized.
+- Fix task `pa49-code-review-fix1-gpt-20261204-2305` completed with 117 valid
+  JSONL events, exactly one `turn.completed`, zero failed/error events, and no
+  provider/runtime failure. It changed only the 13 authorized existing paths
+  and added
+  `docs/gateflow/pa49-operations-trial-policy-write-code-review-fix-1.md`.
+- Fix checkpoint `bce0538b` contains exactly those 13 modifications and the
+  fix1 artifact. V001-V021 remain byte-identical, V022 remains 3,487 bytes /
+  Flyway CRC32 `-1778894221` / SHA256
+  `b54a022c6afd98192136c6dc47e8010614799cafc79139cde4eb118f77352f8b`,
+  and private `.codex` plus generated caches remain untracked and unstaged.
+- Controller validation on fix1 passed a clean Windows-native PostgreSQL 16
+  `-Pcontainer-smoke clean verify`: Surefire `151 classes / 1360 tests` and
+  Failsafe `57 classes / 856 tests`, with zero failures/errors/skips and
+  `BUILD SUCCESS` in 1h40m. The packaged JAR is 40,386,782 bytes / SHA256
+  `82d283ed8cf6b8edbacfd0b52968599ad665d4ad46bca580a47aa4db12179738`
+  and contains exactly one packaged V022.
+- Additional Controller validation passed: CI helper `91/91`; OpenAPI
+  `npm run check:s3` with 49 operations, 18/21/6/3/1 surface counts and zero
+  doc/A0/route/operation drift; default and custom-error-path JAR smoke
+  matrices; all 116 dependency-firewall probes; and exact
+  source=CI=POM=XML inventory
+  `151/1360 + 57/856 = 208/2216`, 2,217 annotation lines and 57 exact
+  Failsafe includes. `git diff --check` is clean. Logs containing rollback or
+  fault-injection diagnostics correspond to passing tests and are not test
+  failures.
+- Current gate / next entry point: fresh independent A/B `code re-review` of
+  the same fixed candidate. Each reviewer must inspect the complete diff from
+  accepted-plan base `0e90ea93ceb7bb521f5240e239a96695c821dd8a`, verify
+  `PA49-CR2-A-01..03` and `PA49-CR2-A-OQ1` are closed, check for any remaining
+  material defect, and write exactly one new
+  `docs/reviews/code-review-YYYYMMDD-HHMMSS.md` artifact before Controller
+  reads either conclusion. A and B remain peer-isolated; neither may modify
+  source, tests, migrations, plan/Control/build/docs or the peer artifact.
+  Reviewer A is Claude Code `ds`; Reviewer B is `gpt56terra`. No merge,
+  approval, mark-ready action, reviewer request or external comment is
+  authorized.
+
+### PA49 re-review intake and fix2/3 checkpoint
+
+- The first A attempt
+  `pa49-code-rereview-a-ds-20261205-fix1` produced an artifact but was not
+  accepted as the formal re-review: its Claude sandbox denied both the
+  Deepreview skill and immutable Git metadata reads. The artifact is retained
+  only as diagnostic evidence. Reviewer B's artifact
+  `code-review-20261205-012431.md`, SHA256
+  `044857c85b180ed4f84c250136bba0a5b9783d17190d1f9d9333f21d5645308f`,
+  is structurally valid and concludes `pass-with-risks` with zero findings.
+- Fresh A2 task `pa49-code-rereview-a2-ds-20261205-fix1` used a separate
+  worktree without the current B artifact, read the complete Deepreview skill,
+  and independently enumerated the exact base-to-candidate diff. Its result is
+  valid success JSON with no permission denials and empty stderr. Artifact
+  `code-review-20261205-014008.md`, SHA256
+  `15cf558fecb4182ed9e5a01196871862345c163357e6cfc40ea61aedc021da13`,
+  concludes `pass-with-risks` with three test/evidence findings and no new
+  production correctness/security/state-machine defect.
+- The current-round A2 and B artifacts were absent from each other's isolated
+  worktree before submission. B's caveat about historical A/B artifacts
+  present in the frozen base is not a current-peer exposure: those files were
+  already Controller-adjudicated inputs in `bd6dda26`, not either current
+  re-review conclusion. Current-round isolation is accepted.
+- `PA49-CR3-A-01` medium is accepted: the OQ1 zero-attempted-DML regression
+  must directly instrument noncanonical replace and noncanonical-candidate
+  publish, including nonempty traces and unchanged row/fact counts.
+- `PA49-CR3-A-02` low-medium is accepted: quarantine must be asserted only for
+  ambiguous outcomes; the 8192-byte body limit must have a direct `422`
+  regression; and web publish/disable wiring/value projections must be
+  distinguishable rather than value-blind.
+- `PA49-CR3-A-03` low is accepted: the fix1 artifact's README/runbook
+  full-raw rows must use the actual candidate Git-blob hashes.
+- Fix2 task `pa49-code-review-fix2-gpt-20261205-0145` used Codex/GPT with
+  `gpt-6.1-sol`/high routing intent, 96 valid JSONL lines, exactly one
+  `turn.completed`, zero JSON error/failed events, and changed only five
+  authorized paths. Its Linux unit/web run passed `22/22`; Docker was blocked
+  to the child.
+- Controller static intake rejected fix2's first schema edit because a
+  misplaced post-success `noMutation(statements)` would necessarily fail on
+  the successful publish DML. Fix3 task
+  `pa49-code-review-fix3-gpt-20261205-0210` removed only that assertion while
+  preserving every intended success/failure check. Its 40-event JSONL stream
+  has exactly one `turn.completed`, no failed/error event, and the 22 focused
+  unit/web methods passed.
+- Windows-native Controller PostgreSQL 16 verification on the final tests
+  passed complete Surefire `151/1360` plus
+  `OperationsTrialPolicyDraftSchemaIT` `8/8`, all with zero
+  failures/errors/skips and `BUILD SUCCESS`. The new noncanonical replace,
+  noncanonical-candidate publish, quarantine, body-cap and projection
+  assertions are therefore executed evidence. The earlier PostgreSQL16 full
+  `57/856` result remains prior unchanged-production evidence; a fresh full
+  Failsafe run is required after review acceptance.
+- Fix checkpoint `18be5b8b` contains the three test edits, the corrected fix1
+  pin table, and new fix2/fix3 artifacts. Production, V001-V022, OpenAPI, POM,
+  CI, fixtures outside the allowance and the accepted plan are unchanged.
+- Current gate / next entry point: fresh independent A/B `code re-review` of
+  the new checkpoint. Freeze one identical commit after recording this Control
+  update, use base `0e90ea93ceb7bb521f5240e239a96695c821dd8a`, and have new
+  Reviewer A/B tasks verify all earlier closures plus `PA49-CR3-A-01..03`.
+  A is Claude Code `ds` with explicit read access to the complete Deepreview
+  skill and Git metadata; B is `gpt56terra`. Neither may read the other's
+  current artifact before submission or modify source/remote state. No merge,
+  approval, mark-ready action, reviewer request or external comment is
+  authorized.
+
+### PA49 final code re-review and slice acceptance
+
+- The final candidate `52834d2d` was frozen into separate detached worktrees
+  for A3 and B2. The current A3/B2 artifacts were absent from each other's
+  worktree during review and neither reviewer inspected the other.
+- Reviewer A3 task `pa49-code-rereview-a3-ds-20261205-fix2` used Claude Code
+  / DeepSeek with explicit access to the complete Deepreview skill and
+  immutable Git metadata. Its structured result is valid success JSON with
+  empty stderr and no permission denial. Artifact
+  `docs/reviews/code-review-20261205-021624.md`, SHA256
+  `12f1c1d03c7ec95bf1a01c1d5effb627f310794dbf0e6141137e8ad675d8e3fd`,
+  records `pass-with-risks`, zero new material findings, all prior findings
+  closed, and only classified residuals.
+- Reviewer B2 task `pa49-code-rereview-b2-gpt56terra-20261205-fix2` used
+  `gpt56terra`: 66 valid JSONL lines, exactly one `turn.completed`, zero
+  `turn.failed`, and one recovered reconnect notice
+  `Reconnecting... 1/5` before successful completion. Artifact
+  `docs/reviews/code-review-20261205-022319.md`, SHA256
+  `bd20e6fef4c47df59cdcf0b7ea823599df5b6b5c2d229bb6d3abd59c6973711b`,
+  records `pass-with-risks`, zero material findings and peer isolation.
+- A3's open question that the fix2 schema-test raw pin is superseded by fix3
+  is `rejected-with-reason` as a gating issue: fix3 explicitly records the
+  single-line removal and fixes the final candidate bytes; every final code/test
+  pin matches, and no production or contract claim depends on the historical
+  intermediate pin.
+- No new finding requires another fix. `PA49-CR3-A-01..03` are `已修复`.
+  Residuals remain classified: real-data legacy census/remediation to
+  Database/Data Integrity; pool-wide quarantine churn to
+  Backend/Operations; changed-quota HTTP replace coverage to test-maintenance;
+  `PA49-CUSTOMER-DISCOVERY-01` to the later API/Entitlement/Product
+  consent-requirements work unit. No unclassified residual remains for code
+  review acceptance.
+- Current gate / next entry point: `accepted slice commit`, followed by
+  `aggregate deepreview`. Stage only this Control plus the final A3/B2 review
+  artifacts in the accepted slice commit; exclude private `.codex`, generated
+  caches and target output. Then freeze the accepted commit and dispatch fresh
+  independent aggregate reviews against the complete cumulative work unit.
+  No merge, approval, mark-ready action, reviewer request or external comment
+  is authorized.
+
+### PA49 accepted-slice final validation
+
+- Accepted slice commit: `544145c8`, containing the reviewed implementation,
+  tests, V022, OpenAPI/CI/docs, all accepted fix artifacts, this Control and
+  the final A3/B2 review artifacts.
+- Exact accepted-commit Windows-native PostgreSQL 16
+  `-Pcontainer-smoke clean verify` passed with `BUILD SUCCESS` in
+  approximately 1h41m. XML reconciliation is exactly Surefire
+  `151 classes / 1,360 tests` and Failsafe
+  `57 classes / 856 tests`, with zero failures/errors/skips.
+- Packaged JAR: 40,386,782 bytes / SHA256
+  `aa371f9a631bad2599a30a7fbc826cc5e70b1198efa1416fc421a353eb34374a`,
+  containing exactly one V022 migration.
+- Fresh supporting gates all passed: CI helper `91/91`; OpenAPI
+  `check:s3` with 49 operations, 18/21/6/3/1 surfaces and zero document/A0/
+  route/operation drift; default and custom-error-path JAR smoke matrices;
+  all 116 dependency-firewall probes; and exact
+  source=CI=POM=XML inventory
+  `151/1360 + 57/856 = 208/2216`, annotation lines 2217, POM 57.
+- `git diff --check` passes. Private `.codex` and generated
+  `.github/scripts/__pycache__/` remain untracked and unstaged.
+- Current gate / next entry point: `aggregate deepreview`. Commit this
+  Controller validation record, then freeze the resulting commit into fresh
+  isolated A/B aggregate-review worktrees. Aggregate reviewers must inspect
+  the complete work unit from accepted-plan base
+  `0e90ea93ceb7bb521f5240e239a96695c821dd8a`, independently challenge
+  correctness, semantic ownership, coupling, test sufficiency and residual
+  risks, and submit before Controller intake. No merge, approval, ready
+  action, reviewer request or external comment is authorized.
+
+### PA49 aggregate deepreview intake
+
+- Aggregate candidate `a1949dbf` was frozen into separate detached worktrees
+  for A/B. Neither reviewer inspected the other current artifact.
+- Reviewer A task `pa49-aggregate-review-a-ds-20261205` used Claude/DeepSeek;
+  its result is valid success JSON with empty stderr and no permission denial.
+  Artifact `docs/reviews/aggregate-review-20261205-041205.md`, SHA256
+  `75e88abd88f8d067980fb0f8e24ead1cf68574e84e10d0159e7ca257de01cb4a`,
+  concludes `pass-with-risks`, zero material findings, correct goal/design
+  alignment, no semantic ownership drift and only classified residuals.
+- Reviewer B task `pa49-aggregate-review-b-gpt56terra-20261205` used
+  `gpt56terra`: 61 valid JSONL lines, exactly one `turn.completed`, zero
+  `turn.failed`/`error` events. Artifact
+  `docs/reviews/aggregate-review-20261205-041553.md`, SHA256
+  `86b0a7feafbc368b2bfbdedf54dad4539e4203882f855776555a6dc23a66a123`,
+  concludes `fail` with one finding, `PA49-AR-B-01`.
+- `PA49-AR-B-01` is `rejected-with-reason`. It claims V022 should reject a
+  newly inserted disabled/unpublished row carrying a publisher, but the
+  accepted user-confirmed contract permits a publisher on an unpublished row
+  and requires one only for a published row. The binding accepted plan §5.4
+  explicitly says the `false/null/placeholder` legacy shape remains
+  representable while PA49 never creates or adopts it; its schema-test matrix
+  says only enabled/unpublished and published-without-publisher shapes are
+  rejected. V022's check enforces that exact frozen invariant. The application
+  create path always writes the canonical `false/null/null` draft, and PA49
+  treats all recognized publisher-bearing unpublished placeholders as
+  conflicts rather than mutating or normalizing them. Tightening V022 would
+  change the confirmed schema contract and the deliberately retained PA44
+  legacy representability, so the finding is outside the binding scope.
+- A's zero finding and B's rejected finding leave no accepted aggregate
+  finding requiring a fix. Residual risks remain classified: legacy
+  published/noncanonical remediation and real-data census to
+  Database/Data Integrity; pool-wide quarantine eviction to Backend/Operations;
+  changed-quota HTTP replace coverage to test-maintenance/Backend;
+  `PA49-CUSTOMER-DISCOVERY-01` to the later API/Entitlement/Product customer
+  consent-requirements work unit; monitoring/scale/retention/credentials/MFA/
+  IdP/deployment to SRE/Platform/Security.
+- Current gate / next entry point: `accepted deepreview commit`. Commit this
+  Control plus both aggregate artifacts, then enter
+  `ready-to-open-draft-PR`. No merge, approval, mark-ready action, reviewer
+  request or external comment is authorized.
+
+### PA49 draft PR intake and PR-review entry
+
+- Accepted deepreview commit `485bced6` was pushed to
+  `origin/codex/pa49-next-work-unit`.
+- Draft PR #62 was created at
+  `https://github.com/zh94695424/one-call/pull/62`, base `main`, head
+  `codex/pa49-next-work-unit`. It is Draft and has no review/merge action,
+  approval, ready transition, reviewer request or external comment.
+- The PR body records the four frozen routes, V022-only migration delta,
+  full verification, review outcomes, the rejected aggregate B finding and
+  every residual owner/destination. It does not claim production readiness or
+  hosted CI completion.
+- Current gate / next entry point: `PR review`. Record this intake in Control,
+  commit/push the resulting exact head, then freeze that head into separate
+  A/B PR-review worktrees. Both reviewers must inspect the same
+  `origin/main...PR-head` range with the `deepreview` skill, submit exactly one
+  artifact each before Controller intake and make no source or remote change.
+  No merge, approval, mark-ready action, reviewer request or external comment
+  is authorized.
+
+### PA49 PR review intake
+
+- PR head `9ce7398a` was frozen into two isolated worktrees. Current A/B
+  artifacts were absent from each other's worktree during review.
+- Reviewer A task `pa49-pr62-review-a-ds-20261205` exited with valid success
+  JSON, empty stderr and no permission denial. Artifact
+  `docs/reviews/pr-62-review-a-20261205-042311.md`, SHA256
+  `e345067925e4e0809955707cf3d2c8036f7a3945a4c80cf11f4c6d340868027e`,
+  concludes `pass-with-risks`, zero new material findings, and confirms the
+  aggregate-B rejection is supported by the frozen plan.
+- Reviewer B task `pa49-pr62-review-b-gpt56terra-20261205` produced 70 valid
+  JSONL lines with exactly one `turn.completed`, zero failed/error events and
+  no peer artifact exposure. Artifact
+  `docs/reviews/pr-62-review-b-20261205-042923.md`, SHA256
+  `70a7243b86d7f699a6602c7c4dd3ec295cbee9ee70ec2b77f12d3057ff744a7f`,
+  concludes `pass-with-risks` with zero material findings.
+- Both reviewers verify that the exact 142-path PR range contains only PA49
+  implementation, bounded compatibility/test/CI/doc work and accepted
+  evidence; no source/contract/migration/doc drift occurred after the accepted
+  slice; no private/generated/secret path entered the range; and the PR body
+  makes no merge, production-readiness, live-acceptance or hosted-CI-success
+  claim.
+- B's `git diff --check` note about two pre-existing Markdown hard-break
+  trailing spaces in an earlier review artifact is non-material formatting
+  evidence, not a source or contract finding.
+- Residual risks remain the same classified items from aggregate review:
+  Database/Data Integrity legacy census/remediation, Backend/Operations pool
+  eviction tuning, test-maintenance/Backend changed-quota replace coverage,
+  later API/Entitlement/Product customer discovery, and
+  SRE/Platform/Security deployment/live concerns.
+- Current gate / next entry point: `accepted PR review commit`. Commit this
+  Control and both PR-review artifacts, push, verify local/remote/PR heads,
+  then record `draft-PR-pass` and proceed immediately to final closeout.
+- Hosted CI intake observation: GitHub Actions run
+  `https://github.com/zh94695424/one-call/actions/runs/47417431052` shows
+  `classify`, `fast-contracts` and `fast-java` SUCCESS; `full-runtime` was
+  still IN_PROGRESS, so PR `mergeStateStatus` was `UNSTABLE` at intake.
+  Hosted runtime is not claimed green unless the exact final head later
+  completes successfully.
+
+### PA49 draft-PR-pass and final closeout
+
+- Accepted PR-review commit `96403582` contains this Control and the final
+  A/B PR-review artifacts. It was pushed successfully; local branch,
+  `origin/codex/pa49-next-work-unit`, and `refs/pull/62/head` all resolved to
+  `96403582f783e278504472f383a348eae5527201`.
+- PR #62 remains OPEN/Draft, base `7b4caa5a`, empty review decision, with no
+  merge, approval, ready action, reviewer request, external comment, issue
+  mutation or branch deletion. `draft-PR-pass` is therefore satisfied.
+- Final closeout summary:
+  `docs/gateflow/pa49-operations-trial-policy-write-foundation-final-closeout.md`.
+  It records the delivered four write operations, V022-only migration delta,
+  complete verification, docs/review/finding status, PR URL, residual
+  owners/destinations, issue-not-applicable status and next entry point.
+- Residual-risk reconciliation is complete. Legacy real-data
+  census/remediation and future validation/cleanup belong to Database/Data
+  Integrity; pool-wide eviction tuning to Backend/Operations; changed-quota
+  HTTP coverage to Backend/test maintenance; customer consent-requirements
+  discovery to API/Entitlement/Product; and monitoring/scale/retention/
+  credentials/MFA/IdP/deployment/live acceptance to SRE/Platform/Security.
+- Hosted CI is not represented as a closeout pass. On the accepted PR-review
+  head, public-repository Actions run `47419563477` had the classification,
+  fast-Java and fast-contract jobs IN_PROGRESS and no completed runtime result
+  was claimed. Local accepted-commit Windows PostgreSQL 16, full XML,
+  packaged-JAR, firewall, inventory and OpenAPI evidence remains authoritative
+  for this work unit.
+- PA49 is complete at `final closeout pass`. No merge, approval, mark-ready
+  transition, reviewer request, external comment, issue mutation or branch
+  deletion occurred.
+- Next entry point: after the user merges PR #62, fetch the resulting `main`
+  merge commit, create a fresh managed worktree and `codex/` branch from that
+  commit, preserve all older worktrees and private helpers, reread this
+  Control, and perform a fresh Phaseflow goal confirmation for the next
+  bounded work unit. No next work-unit scope is defined or authorized by
+  PA49; do not continue from the unmerged branch or reuse PA49 goal
+  authorization.
+
 ## Active resume checkpoint - PA48
 
 ### PA48 CI validation layering - goal confirmation accepted

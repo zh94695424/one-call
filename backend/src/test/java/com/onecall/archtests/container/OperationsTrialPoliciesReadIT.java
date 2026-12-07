@@ -147,7 +147,7 @@ class OperationsTrialPoliciesReadIT {
             @Override public void executeStart(org.jooq.ExecuteContext context) { business.incrementAndGet(); }
         });
         for (String path : List.of(BASE, BASE + "/", BASE + "//x", BASE + "/x;y", BASE + "/%2fx", BASE + "/first/second"))
-            for (String method : List.of("POST", "PUT", "PATCH", "DELETE")) {
+            for (String method : path.equals(BASE) ? List.of("PUT", "PATCH", "DELETE") : List.of("POST", "PUT", "PATCH", "DELETE")) {
                 var response = fixture.request(method, path, null);
                 assertThat(response.statusCode()).as(method + " " + path).isEqualTo(404);
                 assertThat(response.headers().firstValue("Content-Type").orElse("")).startsWith("application/problem+json");
@@ -160,7 +160,11 @@ class OperationsTrialPoliciesReadIT {
                 assertThat(response.statusCode()).as("alias GET rejected before auth " + path).isEqualTo(404);
                 assertThat(fixture.witness.drain()).isEmpty();
             }
-        assertThat(business.get()).as("zero business/employee SQL on rejected routes").isZero();
+        var response = fixture.request("POST", BASE, null);
+        problem(response, 401, "UNAUTHENTICATED");
+        assertThat(response.headers().firstValue("WWW-Authenticate")).contains("Bearer");
+        assertThat(fixture.witness.drain()).as("unauthenticated canonical POST never ERROR-dispatches").isEmpty();
+        assertThat(business.get()).as("zero business/employee SQL on rejected routes and unauthenticated canonical POST").isZero();
     }
     @Test void explainsActualPreparedQueryWithTrialScopedReadOnlyTransaction() throws Exception {
         fixture.bulk(200);
