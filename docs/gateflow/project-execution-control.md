@@ -148,6 +148,38 @@
 - Current gate / next entry point: `plan`, blocked pending explicit user
   confirmation of one option. Do not enter plan review or implementation.
 
+### PA50 renewed scope confirmation and plan restart
+
+- The user explicitly confirmed the minimal V023 cancellation-identity
+  extension on 2026-12-08. This resolves `PA50-PLAN-B1` and is part of the
+  binding PA50 scope.
+- Authorized V023 scope is limited to:
+  - add nullable `cancel_idempotency_key` and
+    `cancel_request_fingerprint` columns to
+    `ivr.outbound_call_task`;
+  - require the two fields to be both null or both non-null; key length 1-512
+    with nonblank input; fingerprint exactly 64 lowercase hex characters;
+  - add a unique partial index on
+    `(created_by_account_id, cancel_idempotency_key)` where the key is
+    non-null;
+  - extend `ivr.guard_outbound_call_task` so only the same atomic
+    `PENDING -> CANCELLED` transition may set the pair once, after which both
+    are immutable; legacy CANCELLED rows remain null and require no backfill;
+  - add only the two new cancellation-identity columns to the existing
+    `ivr_role` UPDATE grant.
+- Explicitly unchanged: V001-V022 bytes, create
+  `idempotency_key/request_fingerprint`, existing task IDs/state/TTL semantics,
+  the exact `TASK_CANCELLED` Outbox payload and frozen OpenAPI/HTTP contract.
+  No platform idempotency scope, new role, owner escalation, security-definer
+  workaround or generic idempotency framework is authorized.
+- Previous plan artifact remains historical blocker evidence. Restart the
+  `plan` gate with one fresh GPT task to replace it with a complete
+  code-generation-ready plan containing exact V023 DDL/hash impact, cancel
+  replay/conflict SQL and locking, file/test allowlists, all three behavioral
+  slices, validation and residual risks. Do not enter plan review until the
+  revised plan is complete.
+- Current gate / next entry point: `plan` restart; then `plan review`.
+
 ## Active resume checkpoint - PA49
 
 ### PA49 merge intake and proposed goal confirmation
