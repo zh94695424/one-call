@@ -456,6 +456,49 @@
   allowlist. No push, PR, merge, approval, ready action, reviewer request or
   external comment is authorized.
 
+### PA50 S1 implementation blocked - task-ID transport domain
+
+- Initial implementation dispatch task
+  `pa50-s1-implementation-gpt61sol-20261208-01` stopped at Gateflow preflight
+  because the sole dirty path was the known pre-existing zero-byte private
+  `.codex`. It made no edits, ran no tests and consumed no implementation
+  accept/reject judgment. Fresh task
+  `pa50-s1-implementation-gpt61sol-20261208-02` explicitly recorded `.codex`
+  as authorized out-of-scope metadata that must remain untouched.
+- The fresh GPT `gpt-6.1-sol` / high task exited `0` with 146/146 parseable
+  JSONL events, exactly one `turn.completed`, zero failed/error events and
+  empty stderr. It made zero production/test/build/CI edits and created one
+  blocked implementation artifact:
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-s1-implementation.md`,
+  12,819 bytes / SHA256
+  `0defd6341c4060eee79e7ee1f4cc4c2f30261b51c9780d1550a561e45115f12c`.
+- Observed baseline evidence only: Java 21.0.13, Maven 3.9.9 and
+  PostgreSQL16.16 were available; baseline `clean test` passed 151 classes /
+  1,360 methods with zero failures/errors/skips and baseline
+  `PostgresContainerIT` passed 64 methods. These are not S1 acceptance
+  evidence. Required S1 implementation, focused/regression/full verification,
+  inventory, JAR and firewall gates did not run.
+- `PA50-S1-B1` is `accepted` as a blocking contract question. Plan §2.1,
+  frozen OpenAPI and V005 admit opaque task IDs of 1-64 code points without a
+  URL-safe character restriction; this includes spaces and semicolons. Plan
+  §5 simultaneously requires retaining raw-URI, percent-encoding, encoded
+  slash and semicolon route defenses. Consequently, valid stored IDs such as
+  `legacy task` or `legacy;task` have no unambiguous frozen GET transport
+  interpretation: raw spaces are not valid request targets, percent-encoded
+  values fail the current raw/decoded path equality defense, and raw or
+  percent-encoded semicolon forms are explicitly defended. PostgreSQL16.16
+  confirms both scalar values satisfy the exact V005 CHECK.
+- The author correctly did not pick an unconfirmed compatibility limit,
+  weaken route defenses, decode ambiguous forms, rewrite legacy IDs, add a
+  lookup alias or change frozen OpenAPI/schema. Controller confirms the
+  contradiction from the plan text and direct code. A user decision is
+  required because the resolution changes the user-visible task-ID transport
+  domain and therefore the binding goal contract.
+- Current gate / next entry point: `implementation S1`, blocked pending the
+  user's task-ID transport decision. After confirmation, make a bounded plan
+  amendment, run fresh A/B plan re-review against the same frozen delta, and
+  only then redispatch S1. Do not implement or skip the review loop.
+
 ## Active resume checkpoint - PA49
 
 ### PA49 merge intake and proposed goal confirmation
