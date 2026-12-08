@@ -633,6 +633,42 @@
   push, PR, merge, approval, ready action, reviewer request or external
   comment is authorized.
 
+### PA50 S1 implementation blocked - omitted dependency consumer
+
+- Resumed S1 task `pa50-s1-implementation-gpt61sol-20261208-03` exited `0`
+  with 101/101 parseable JSONL lines, exactly one `turn.completed`, zero
+  failed/error events and empty stderr. It made no production/test/build edits
+  and updated the cumulative blocked implementation artifact:
+  25,205 bytes / SHA256
+  `a0d472bb0bc61375ede7f8da5e7906250508af4b9d5d3ed255d4ccca28675fad`.
+- `PA50-S1-B2` is `accepted` as an exact plan-inventory omission.
+  `backend/src/test/java/com/onecall/archtests/architecture/SharingQueryBoundaryTests.java`
+  line113 independently asserts the complete current `customer_iam`
+  dependency set using 15 literal target/named-interface entries. The accepted
+  S1 production change must append `ivr::customer-outbound-task` as the 16th
+  entry, so leaving this unlisted mandatory Surefire class unchanged rejects
+  the required dependency graph. The class is not present in either the
+  65-path §9 list or §10.4 matrix.
+- Controller independently confirmed the consumer, its exact 15-name
+  `containsExactlyInAnyOrder` assertion, absence from the registry, and
+  ordinary Surefire enrollment. A focused source search found no second
+  unlisted exact customer-dependency consumer: the other files containing
+  the terminal customer-order named interface are already in the registry or
+  are the same exact-set consumer. The required transform remains one append
+  inside the existing test method, preserving its identity and every unrelated
+  assertion.
+- `PA50-S1-B1` remains resolved by fix3; this is a new registry-completeness
+  issue inside the already confirmed goal, not a user-visible contract change.
+  No new product API, schema, role, test method/class, slice or future behavior
+  is authorized.
+- Current gate / next entry point: bounded plan `fix 4`, then one fresh
+  peer-isolated A/B `plan re-review`. Fix4 must add this exact path to §9 and
+  §10.4, change every authoritative existing-path count from 65 to 66,
+  specify only the 15→16 append, update registry mutation probes, and preserve
+  all prior decisions, V023 pins, 64+48 method identities and three slices.
+  No implementation is authorized until the corrected plan is re-reviewed and
+  accepted.
+
 ## Active resume checkpoint - PA49
 
 ### PA49 merge intake and proposed goal confirmation
