@@ -346,6 +346,42 @@
   historical 22/450/106 evidence and current 23/452/108 evidence. No
   implementation before re-review passes.
 
+### PA50 plan fix2 checkpoint
+
+- Fix task `pa50-plan-fix2-gpt-20261208-01` exited `0` with 68 valid JSONL
+  lines, exactly one `turn.completed`, zero failed/error events and a nonempty
+  final message. It changed only the PA50 plan and added cumulative fix2
+  evidence.
+- Revised plan:
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-plan.md`,
+  137,446 bytes / SHA256
+  `4ecfda88aa86a5139785382cd3db155844afaa8e2288365f5763d078e0bce2ae`.
+  Fix2 artifact:
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-plan-fix-2.md`,
+  17,997 bytes / SHA256
+  `7668f37b3396ece430193202ed3d3b5183df3c27a73c08e346bde90880b1ddf1`.
+- `PA50-PR3-A-02-F1` is `已修复`: the existing-test allowlist and lockstep
+  matrix now contain 65 set-equal paths, exactly the prior 58 plus the seven
+  missing current-count/history consumers identified by A. Exact stage-aware
+  transforms cover customer dependency 15→16, production/test Java
+  368/263→393/274/276, module edge sum 15→18, resources 25→26 in S3, and
+  latest history `001..022`→`001..023` for both affected ITs.
+- The fix also makes already-listed module/customer boundary rows exact,
+  preserves historical 450/106/22 oracles and target-pinned tests, and adds a
+  negative plan-registry mutation probe. Author checks report 68/68 negative
+  registry mutations rejected and static runner enrollment 57+4=61 Failsafe
+  includes. These are plan/static checks, not runtime evidence.
+- V023 remains 4,487 LF bytes / CRC32 `-572904005` / SHA256
+  `f797f04e10e7d764f63f98227b9b2b69d540f56482921e94d6815c9db032ed28`.
+  V001-V022, frozen OpenAPI/docs14/15, Control and prior review/fix artifacts
+  remain unchanged. `git diff --check` passes.
+- Current gate / next entry point: final fresh independent A/B
+  `plan re-review`. Commit this fix checkpoint, then freeze the resulting
+  commit into separate worktrees and verify the complete 65-path lockstep
+  closure plus all previously closed findings/questions. Both reviewers must
+  submit before Controller intake. No implementation or accepted plan commit
+  before adjudication.
+
 ## Active resume checkpoint - PA49
 
 ### PA49 merge intake and proposed goal confirmation

@@ -2,17 +2,19 @@
 
 ## 1. Authority, disposition and read basis
 
-- Task: `pa50-plan-fix1-gpt-20261208-01` (cumulative fix1 of original
+- Task: `pa50-plan-fix2-gpt-20261208-01` (bounded cumulative fix2 of original
   `pa50-outbound-call-task-plan-v023-gpt-20261208-01`).
-- Work unit: `PA50-customer-outbound-call-task-foundation`; gate: `plan fix`;
+- Work unit: `PA50-customer-outbound-call-task-foundation`; gate: `plan fix 2`;
   date: 2026-12-08; sole GPT author; no implementation.
 - Worktree: `C:\Users\Administrator\.codex\worktrees\post-pa49-next-work-unit\codex-call`;
   branch: `codex/pa50-customer-outbound-call-task-foundation`.
-- Base merge: `ada65527ca89ba34cdd057c918bfa81212f22926`; fix input HEAD:
-  `bd3ed3b21e90728d8b5a20ebeaa7ec9f70da8f15` (review intake); initial A/B
+- Base merge: `ada65527ca89ba34cdd057c918bfa81212f22926`; fix2 input HEAD:
+  `38039a984db411204581456bcf1c4b4ac0caa338` (re-review intake); initial A/B
   reviewed plan candidate: `7f5b60c7`. Accepted findings are binding.
 - **Outcome: COMPLETE — code-generation-ready, awaiting independent plan
-  re-review. Initial A failed (four accepted findings); B passed with risks.
+  re-review. Only accepted `PA50-PR3-A-02-F1` is addressed in fix2; the
+  other findings and open questions stay closed. Latest A failed on that
+  inventory finding; B passed with risks.
   This revision is not accepted or permission to start implementation.**
 - The complete PA50 Goal Confirmation, B1 blocker record and renewed scope
   confirmation in Control are binding. The prior contents of this artifact
@@ -20,7 +22,7 @@
   is superseded, not their explanation of why durable cancellation identity
   was necessary. User confirmation on 2026-12-08 resolves B1.
 - Only this artifact and sibling
-  `pa50-customer-outbound-call-task-foundation-plan-fix-1.md` may change in
+  `pa50-customer-outbound-call-task-foundation-plan-fix-2.md` may change in
   this turn. All paths below describe
   **future implementation scope after gate acceptance**, not current writes.
 
@@ -30,6 +32,8 @@ Read basis (repository sources, not external/current-product research):
    Goal Confirmation through accepted plan-review intake; complete PA50 plan;
    accepted reviews `docs/reviews/plan-review-20261208-142049.md` and
    `docs/reviews/plan-review-20261208-143750.md`.
+   Fix2 additionally reads fix1 evidence, Control's re-review intake and
+   `docs/reviews/plan-review-20261208-151307.md` / `151111.md` (same directory).
 2. `docs/13-ivr-call-task-and-inbound-design.md`, especially §§3–6, 8, 10–11;
    `docs/12-technology-stack-and-system-architecture.md` architecture,
    provisioning, ownership, transactions, security and delivery rules;
@@ -1146,7 +1150,9 @@ backend/src/test/java/com/onecall/archtests/container/OutboundTaskCancelIdentity
 
 Existing tests allowed **only** oracle/inventory/history/inverse/import/strict
 route enumeration maintenance, keeping every existing test identity and
-assertion intent. No unrelated business/test fix is authorized:
+assertion intent. Exactly65 existing paths below (original58 plus7 fix2
+additions), set-equal to §10.4's65 rows with no duplicates/missing/extra
+paths. No unrelated business/test fix is authorized:
 
 ```text
 backend/src/test/java/com/onecall/archtests/architecture/CustomerApiBoundaryTests.java
@@ -1165,6 +1171,11 @@ backend/src/test/java/com/onecall/archtests/architecture/CustomerBusinessNumberB
 backend/src/test/java/com/onecall/archtests/architecture/CustomerSubjectDetailBoundaryTests.java
 backend/src/test/java/com/onecall/archtests/architecture/CustomerOrderCreationBoundaryTests.java
 backend/src/test/java/com/onecall/archtests/architecture/OperationsLifecycleBoundaryTests.java
+backend/src/test/java/com/onecall/archtests/architecture/CustomerCatalogOfferBoundaryTests.java
+backend/src/test/java/com/onecall/archtests/architecture/OperationsCatalogDraftBoundaryTests.java
+backend/src/test/java/com/onecall/archtests/architecture/OperationsCatalogVersionBoundaryTests.java
+backend/src/test/java/com/onecall/archtests/architecture/OperationsAuditReadBoundaryTests.java
+backend/src/test/java/com/onecall/archtests/architecture/OperationsTrialPolicyReadBoundaryTests.java
 backend/src/test/java/com/onecall/archtests/container/CustomerBusinessNumbersFixture.java
 backend/src/test/java/com/onecall/archtests/container/PostgresContainerIT.java
 backend/src/test/java/com/onecall/archtests/container/ProductionDatabaseIdentityProvisioningIT.java
@@ -1207,6 +1218,8 @@ backend/src/test/java/com/onecall/archtests/container/OperationsActivationReadRo
 backend/src/test/java/com/onecall/archtests/container/OperationsCatalogDraftRoleLeastPrivilegeIT.java
 backend/src/test/java/com/onecall/archtests/container/OperationsSubjectReadsIT.java
 backend/src/test/java/com/onecall/archtests/container/OperationsSubjectReadRoleLeastPrivilegeIT.java
+backend/src/test/java/com/onecall/archtests/container/CustomerOrdersReadIT.java
+backend/src/test/java/com/onecall/archtests/container/OperationsCatalogDraftLifecycleIT.java
 ```
 
 Migration/CI/build/documentation future maintenance, no dependency addition:
@@ -1522,11 +1535,15 @@ CI changes, exact rather than broad waivers:
   doc-overlay tamper assertions remain byte-exact. Frozen OpenAPI LF SHA is
   `3bf14789e725f4be18014d805c69d0cb808f47bda4c6b1db8c80068d63e04c0f`.
 
-### 10.4 Exact cumulative S3 lockstep matrix (fix1)
+### 10.4 Exact cumulative S3 lockstep matrix (fix2)
 
 This matrix is part of §10 (before execution commands); no wildcard file
-permission is implied. S1/S2 retain V022/450/106; apply these cumulative
-changes in S3 with V023. Every existing @Test/class identity remains exactly
+permission is implied. The §9 existing-test/support list and this matrix
+each contain exactly **65 distinct existing paths**: the original58 plus
+exactly7 additions. Require set equality, all65 paths existing, no duplicates,
+and zero missing/extra entries; no prior path is removed. S1/S2 retain
+V022/450/106. Apply current Java/dependency transforms in S1 (retain in S2/S3),
+and latest migration/ACL/resource transforms in S3 with V023. Every existing @Test/class identity remains exactly
 unchanged, including names containing TwentyTwo, 450 or V001ThroughV018.
 New helper methods below have **no @Test**, so the §10.3 +64/+48 inventory
 and all stage counts remain unchanged. New-method case additions in §10.1/2
@@ -1562,6 +1579,38 @@ Exact transformation definitions (no global number replacement):
   explicitly promotes its provisioning helper to023, or uses exact I-produced
   V022 provisioning bytes for the historical subcase. No historical test is
   silently rebased to latest. Current resource inventories still include023.
+- **C**: current `customer_iam` allowedDependencies count15→16, adding only
+  `ivr::customer-outbound-task` to the existing exact15 names/tuples. Keep
+  all15 old entries, not merely a size check. In ModuleBoundaryTests apply C
+  to EXPECTED_ALLOWED and **both** production-customer assertion blocks
+  (`verifiesNoCyclesOrBoundaryViolations` and the production check within
+  `rejectsInternalPackageAccessFixture`); both hasSize15→16
+  and both exact tuple lists append (`ivr`,`customer-outbound-task`).
+  CustomerEvidenceBoundaryTests' existing
+  `namedOwnerInterfacesAndTenCustomerDependenciesAreExact` has an exact15-name
+  list, not a hasSize15 token: append the same single name to produce exact16
+  and preserve that historical method name.
+- **J**: current production Java368→393 from S1 onward; current test
+  Java263→274 in S1/S2, then274→276 in S3. No old manifest hash changes;
+  inverse-fed historical counts remain their original values.
+- **E**: current discovered module direct-dependency sum15→18 in S1 onward;
+  retain the original15 source→target edges and add exactly
+  `customer_iam→ivr`, `ivr→subject_number`, `ivr→activation_consent`.
+  ModuleBoundaryTests' flattened exact target multiset changes
+  `{activation_consent:2, sharing:1, evidence:2, subject_number:1,
+  catalog_order:1, entitlement_metering:1, operations_iam:7}` to
+  `{activation_consent:3, sharing:1, evidence:2, subject_number:2,
+  catalog_order:1, entitlement_metering:1, operations_iam:7, ivr:1}`.
+  Its EXPECTED_ALLOWED `ivr` entries replace broad `subject_number` with
+  `subject_number::outbound-task-binding-display` and broad
+  `activation_consent` with `activation_consent::outbound-task-activation-lock`;
+  retain `entitlement_metering`, `evidence`, `operations_iam::operations-subject-read`
+  exactly (IVR allowed-entry count stays5). No other module-name/edge delta.
+- **R**: current regular files under `src/main/resources` stay25 in S1/S2,
+  then25→26 in S3 (only V023). Historical inverse-fed resource counts stay
+  historical. Current latest successful SQL `string_agg(version, ',')` and
+  equivalent applied/history range `001..022`→`001..023` append only `023`
+  in S3; explicit target-pinned ranges never use this latest transform.
 
 | Individual existing file | Exact bounded edit and preserved evidence |
 | --- | --- |
@@ -1607,22 +1656,29 @@ Exact transformation definitions (no global number replacement):
 | `backend/src/test/java/com/onecall/archtests/container/OperationsActivationReadsIT.java` | L SQL history/full filenames22→23, add exact V023; I for frozen source/resource/overlay comparisons. |
 | `backend/src/test/java/com/onecall/archtests/container/OperationsIvrSessionReadsIT.java` | L SQL history/current expected migration names22→23, add exact V023 CRC/SHA; I for old manifests/current pins. |
 | `backend/src/test/java/com/onecall/archtests/container/OperationsCatalogVersionRoleLeastPrivilegeIT.java` | L SQL history/full names22→23 plus V023 filename; retain existing historical method identity. |
-| `backend/src/test/java/com/onecall/archtests/architecture/CustomerCatalogOfferReadAclBoundaryTests.java` | Current migration set/count22→23 plus V023; remove precisely V023 before old20/19/18 reconstruction. Latest reflective A452; I before historical PA25 and source manifests. V01922-column proof unchanged. |
+| `backend/src/test/java/com/onecall/archtests/architecture/CustomerCatalogOfferReadAclBoundaryTests.java` | Current migration set/count22→23 plus V023; current Java368→393 (J), resources25→26 in S3 (R); remove precisely V023 before old20/19/18 reconstruction. Latest reflective A452; I before historical PA25 and source manifests. V01922-column proof unchanged. |
 | `backend/src/test/java/com/onecall/archtests/architecture/EvidenceRoleIvrAssociationAclBoundaryTests.java` | Current frozen ACL450→452, history22→23 and reflective A452; exact V023 current inventory; I before frozen manifests/docs; keep V018410 and complete PA49 overlay pins. |
 | `backend/src/test/java/com/onecall/archtests/architecture/OperationsActivationReadBoundaryTests.java` | L current resource set/count plus V023; I before old source/resource/provisioning pins. |
-| `backend/src/test/java/com/onecall/archtests/architecture/OperationsIvrSessionReadBoundaryTests.java` | L current expected22→23 and exact V023; I before older manifest/resource/current-pin reconstruction. |
+| `backend/src/test/java/com/onecall/archtests/architecture/OperationsIvrSessionReadBoundaryTests.java` | L current expected22→23 and exact V023; E current direct-dependency sum15→18 in S1 onward; I before older manifest/resource/current-pin reconstruction. |
 | `backend/src/test/java/com/onecall/archtests/architecture/OperationsTrialPolicyWriteBoundaryTests.java` | Current all-migration count22→23, stage §10.3 source/test/CI totals; V022 byte/CRC/hash/schema checks untouched. I for main/CI/doc predecessor views. |
 | `backend/src/test/java/com/onecall/archtests/architecture/CustomerApiBoundaryTests.java` | Exact58→62 customer internals and four class/controller imports; literal task routes only; I before frozen source pins. |
-| `backend/src/test/java/com/onecall/archtests/architecture/ModuleBoundaryTests.java` | Exact named dependency map and15→18 edges; no new permitted cycle or foreign internal import. |
+| `backend/src/test/java/com/onecall/archtests/architecture/ModuleBoundaryTests.java` | C current customer allowedDependencies15→16 in EXPECTED_ALLOWED and both size/exact-tuple blocks; append only ivr::customer-outbound-task. E exact IVR broad→named replacements, three source→target additions and target multiset15→18 as enumerated above; update current edge-count diagnostic, no new permitted cycle or foreign internal import. |
 | `backend/src/test/java/com/onecall/archtests/architecture/CustomerSubjectClaimBoundaryTests.java` | I/new exact path filtering before old manifest proof; no risk-policy assertion change. |
 | `backend/src/test/java/com/onecall/archtests/architecture/CustomerSubjectActivationBoundaryTests.java` | I/new exact path filtering before old manifest/provisioning proof. |
-| `backend/src/test/java/com/onecall/archtests/architecture/CustomerEvidenceBoundaryTests.java` | I/new exact path filtering before frozen source/provisioning proof; old ACL counts retained after inverse. |
-| `backend/src/test/java/com/onecall/archtests/architecture/CustomerBusinessNumberBoundaryTests.java` | Raw current PA25 token assertions450→452 and history22→23; frozen source/hash assertions use I before old inverses, old V015 read delta untouched. |
-| `backend/src/test/java/com/onecall/archtests/architecture/CustomerSubjectDetailBoundaryTests.java` | Raw current PA25 token assertions450→452 and history22→23; I before old frozen source/PA25 proofs, V016 ACL unchanged. |
-| `backend/src/test/java/com/onecall/archtests/architecture/CustomerOrderCreationBoundaryTests.java` | L full migration count22→23, exact V023 only; old order command boundaries unchanged. |
+| `backend/src/test/java/com/onecall/archtests/architecture/CustomerEvidenceBoundaryTests.java` | C current customer allowed-dependency exact-name list15→16 in namedOwnerInterfacesAndTenCustomerDependenciesAreExact, append only ivr::customer-outbound-task; preserve method identity. I/new exact path filtering before frozen source/provisioning proof; old ACL counts retained after inverse. |
+| `backend/src/test/java/com/onecall/archtests/architecture/CustomerBusinessNumberBoundaryTests.java` | C current customer allowedDependencies hasSize15→16, only ivr::customer-outbound-task added. Raw current PA25 token assertions450→452 and history22→23; frozen source/hash assertions use I before old inverses, old V015 read delta untouched. |
+| `backend/src/test/java/com/onecall/archtests/architecture/CustomerSubjectDetailBoundaryTests.java` | C current customer allowedDependencies hasSize15→16, only ivr::customer-outbound-task added. Raw current PA25 token assertions450→452 and history22→23; I before old frozen source/PA25 proofs, V016 ACL unchanged. |
+| `backend/src/test/java/com/onecall/archtests/architecture/CustomerOrderCreationBoundaryTests.java` | C current customer allowedDependencies hasSize15→16, only ivr::customer-outbound-task added; E current module direct-dependency sum15→18; J current Java368→393/test263→274 (S1/S2)→276 (S3). L full migration count22→23, exact V023 only; old order command boundaries unchanged. |
 | `backend/src/test/java/com/onecall/archtests/architecture/OperationsLifecycleBoundaryTests.java` | L full SQL migration count22→23; I for historical bytes before golden hashes, old lifecycle contract unchanged. |
-| `backend/src/test/java/com/onecall/archtests/architecture/CustomerOrderReadBoundaryTests.java` | I/new exact path filtering; old order ACL449/85 remains historical. |
+| `backend/src/test/java/com/onecall/archtests/architecture/CustomerOrderReadBoundaryTests.java` | J current Java368→393/test263→274 (S1/S2)→276 (S3); I/new exact path filtering; old order ACL449/85 remains historical. |
 | `backend/src/test/java/com/onecall/archtests/architecture/OperationsOrderReadBoundaryTests.java` | Route prePa49Source/isNewProductionPath consumers through the exact PA50 inverse/filter before prior manifest proofs; retain every old golden hash. |
+| `backend/src/test/java/com/onecall/archtests/architecture/CustomerCatalogOfferBoundaryTests.java` | C current customer allowedDependencies hasSize15→16 in S1 onward; only ivr::customer-outbound-task added; existing offer boundaries unchanged. |
+| `backend/src/test/java/com/onecall/archtests/architecture/OperationsCatalogDraftBoundaryTests.java` | J current Java368→393/test263→274 (S1/S2)→276 (S3); retain exact five-file operationsdraft owner list and draft behavior. |
+| `backend/src/test/java/com/onecall/archtests/architecture/OperationsCatalogVersionBoundaryTests.java` | J current Java368→393/test263→274 (S1/S2)→276 (S3); retain catalog version boundary assertions. |
+| `backend/src/test/java/com/onecall/archtests/architecture/OperationsAuditReadBoundaryTests.java` | E current module direct-dependency sum15→18 in S1 onward; R current resources25→26 only in S3 (S1/S2 stay25); update current edge diagnostic, retain historical audit/source pins. |
+| `backend/src/test/java/com/onecall/archtests/architecture/OperationsTrialPolicyReadBoundaryTests.java` | E current module direct-dependency sum15→18 in S1 onward; R current resources25→26 only in S3 (S1/S2 stay25); update current edge diagnostic, retain historical trial-policy/source pins. |
+| `backend/src/test/java/com/onecall/archtests/container/CustomerOrdersReadIT.java` | L/R latest successful applied/history string 001..022→001..023 in S3: postgres16FullChainAndCustomerRuntimeRoleAreUsed's IntStream.rangeClosed(1, 22)→rangeClosed(1, 23), append only 023; CustomerOrdersFixture→CustomerBusinessNumbersFixture.start(null) stays latest; do not change explicit historical target tests. |
+| `backend/src/test/java/com/onecall/archtests/container/OperationsCatalogDraftLifecycleIT.java` | L/R latest successful applied/history string 001..022→001..023 in S3: postgres16RunsExactlyV001ThroughV018's IntStream.rangeClosed(1, 22)→rangeClosed(1, 23), append only 023; preserve that method name. OperationsCatalogDraftFixture→OperationsCatalogVersionLifecycleFixture→OperationsCatalogProductReadFixture→OperationsIvrSessionReadFixture.start(null) stays latest; historical targets unchanged. |
 
 For `CustomerEvidenceBoundaryTests` the raw-current portion specifically
 changes expected_resolved450→452, parsed current frozen size450→452,
@@ -1649,6 +1705,44 @@ consumer edits, stale latest22/450/106 assertions, and accidental edits to
 historical22/450/106 or the unrelated22-column catalog delta. Mutate one
 current count, old checksum, inverse input, SET edge and filename to prove
 each rejection, not just source substring presence.
+
+Fix2's **negative current-consumer inventory probe** is a required subcase
+of those same two already allocated methods (no additional @Test). Capture
+the literal65-path registry from §9 and its per-path transforms from this
+matrix as independent expected data, not expectations derived from current
+source. Require65/65 set equality, path existence, no duplicates and no
+missing/extra entries. The exact current assertion-site registry includes:
+
+- C in CustomerCatalogOfferBoundaryTests, CustomerBusinessNumberBoundaryTests,
+  CustomerOrderCreationBoundaryTests, CustomerSubjectDetailBoundaryTests;
+  both ModuleBoundaryTests size/tuple sites and EXPECTED_ALLOWED; and the
+  exact-name list in CustomerEvidenceBoundaryTests' named method.
+- J in OperationsCatalogDraftBoundaryTests, OperationsCatalogVersionBoundaryTests,
+  CustomerOrderCreationBoundaryTests, CustomerOrderReadBoundaryTests and
+  OperationsTrialPolicyWriteBoundaryTests; production Java368→393 also in
+  CustomerCatalogOfferReadAclBoundaryTests. E in ModuleBoundaryTests,
+  CustomerOrderCreationBoundaryTests, OperationsIvrSessionReadBoundaryTests,
+  OperationsAuditReadBoundaryTests and OperationsTrialPolicyReadBoundaryTests.
+- R resources25→26 in OperationsAuditReadBoundaryTests,
+  OperationsTrialPolicyReadBoundaryTests and CustomerCatalogOfferReadAclBoundaryTests;
+  L/R latest001..022→001..023 in CustomerOrdersReadIT and
+  OperationsCatalogDraftLifecycleIT, in addition to every original L/A/I/H row.
+
+For each registered site, inspect the specific assertion expression/current
+oracle call (method plus expected literal/list/multiset), not whole-file
+substring absence. Require its exact slice value and exact transform; absence
+of either path or transform fails. Independently mutate **each** current site
+back to15 customer entries,15 direct edges,368/263 Java,25 resources (S3),
+latest001..022, or current106/450/22 as applicable, and require rejection.
+Also remove each new named dependency/edge, add an unauthorized one, remove
+each of the7 added registry paths, duplicate a path and delete each transform
+in turn; each mutant must fail, including a correct total with wrong names
+or edge multiplicities. S1/S2 legitimately retain25 resources/latest022;
+only their C/J/E current sites must already advance. Historical106/450/22,
+explicit target versions/checksums and old manifest oracles must still pass
+unchanged behind the exact inverse. Reject a mutant that promotes a historical
+target or broad-replaces historical numbers. A grep for any occurrence of22
+or15 is not this probe and must not reject historical evidence.
 
 ## 11. Full validation commands and evidence requirements
 
@@ -1684,6 +1778,22 @@ run **all61 explicit Failsafe includes**, not only the four new suites. Check
 current reports are not stale, source names exactly match XML classname/name,
 all tests run once, zero skips/errors/failures. Fresh unit workspace and
 CI_UNIT_STARTED_NS checks remain unchanged.
+
+Runner enrollment rechecked against current `backend/pom.xml`: Surefire's
+configuration only excludes Flyway classpath dependencies; it has no test
+include/exclude, skip or selector restriction. Therefore full `clean test`
+executes all five added-allowlist `*Tests` classes and every already-listed
+architecture `*Tests` via default naming; focused `-Dtest` commands do not
+replace that run. The `container-smoke` profile explicitly includes both
+CustomerOrdersReadIT and OperationsCatalogDraftLifecycleIT already, and binds
+Failsafe integration-test/verify. Its baseline57 unique exact includes remain
+unchanged; the four §10.3 PA50 includes alone yield final61 unique includes
+(59 in S1/S2). Require exact set equality to baseline57 plus those4, all paths
+present in the implementation tree and zero duplicate/extra/missing includes;
+do not add an include for the two newly allowlisted IT consumers or use a
+wildcard. Final unfiltered `-Pcontainer-smoke verify` has no `-Dit.test` selector
+and must exercise both existing ITs and all other59. Static enrollment is not
+a Maven execution result; full-suite XML/source/CI proof remains mandatory.
 
 The second focused IT command exercises the accepted omitted-consumer and
 target021 fixture regressions; it does not substitute for full61-suite verify.
