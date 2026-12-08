@@ -310,6 +310,42 @@
   implementation or plan acceptance is authorized until re-review is
   adjudicated.
 
+### PA50 plan re-review intake
+
+- Candidate `494f0d83` was frozen into independent A/B worktrees. Reviewer A
+  task `pa50-plan-rereview-a-ds-20261208-01` returned valid success JSON,
+  empty stderr and artifact
+  `docs/reviews/plan-review-20261208-151307.md`, SHA256
+  `440915515716ad580151fa76d51c3fb3cee4a3ad338f83a6f74e4ef871c41659`,
+  verdict `fail` with one remaining high finding.
+- Reviewer B task `pa50-plan-rereview-b-gpt56terra-20261208-01` returned 33
+  valid JSONL lines, exactly one `turn.completed`, zero failed/error events;
+  artifact `docs/reviews/plan-review-20261208-151111.md`, SHA256
+  `36a2e23d98e88e99ca697194f3201e53c42e559f2a9d6ceb7bf4cfd852665cf5`,
+  verdict `pass-with-risks`, zero findings.
+- A confirms `PA50-PR3-A-01`, A-03 and A-04 are closed, V023/guard and the
+  exact-three-role credential are sound, and all four open questions are
+  resolved.
+- `PA50-PR3-A-02-F1` high is `accepted`: the 58-path list and matrix are
+  set-equal but incomplete. Mandatory currently-passing tests that hard-code
+  values changed by PA50 are absent:
+  - `CustomerCatalogOfferBoundaryTests` (`customer_iam` dependency count
+    15→16);
+  - `OperationsCatalogDraftBoundaryTests` and
+    `OperationsCatalogVersionBoundaryTests` (production/test Java counts
+    368/263→393/274/276);
+  - `OperationsAuditReadBoundaryTests` and
+    `OperationsTrialPolicyReadBoundaryTests` (module direct-edge sum 15→18;
+    resources 25→26);
+  - `CustomerOrdersReadIT` and `OperationsCatalogDraftLifecycleIT`
+    (`string_agg`/applied history `001..022`→`001..023`).
+  Also update already-listed consumers whose exact `customer_iam` dependency
+  count changes 15→16 and the exact module dependency names/edge multiset.
+- Current gate / next entry point: bounded plan `fix 2`, then one fresh A/B
+  `plan re-review`. Add the omitted exact files and transforms, retaining
+  historical 22/450/106 evidence and current 23/452/108 evidence. No
+  implementation before re-review passes.
+
 ## Active resume checkpoint - PA49
 
 ### PA49 merge intake and proposed goal confirmation
