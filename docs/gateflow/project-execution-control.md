@@ -763,9 +763,16 @@
   `gateflow: accept plan for PA50-customer-outbound-call-task-foundation`
   containing exactly this Control and the two re-review4 artifacts; plan,
   fix1-fix4 and prior reviews are already in parent commits.
-- Current gate / next entry point: `accepted plan commit`, then resume S1
-  from the resulting checkpoint. No push, PR, merge, approval, ready action,
-  reviewer request or external comment is authorized.
+- Accepted plan commit is
+  `caa7c366617ee63de3569d2e24f73f22ddf6b7f2`, message
+  `gateflow: accept plan for PA50-customer-outbound-call-task-foundation`.
+  It contains exactly this Control and the two final plan-review artifacts;
+  corrected plan/fix1-fix4 remain in their checkpoints.
+- Current gate / next entry point: resume `implementation S1` with a fresh
+  GPT `gpt-6.1-sol` / high author against plan SHA `35a020ce…cfa1ae` and the
+  exact 66-path registry. Replace the blocked S1 artifact only with truthful
+  completed evidence if S1 actually completes. No push, PR, merge, approval,
+  ready action, reviewer request or external comment is authorized.
 
 ## Active resume checkpoint - PA49
 
