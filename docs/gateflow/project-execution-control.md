@@ -718,6 +718,55 @@
   before Controller reads either. No implementation resumes until this
   re-review is adjudicated.
 
+### PA50 final plan re-review4 intake and acceptance
+
+- Review round 4 was frozen at candidate `0ef13926` / tree
+  `10db54376d2ae3e60c3ed141ed2d9b83cb0cf60b` in peer-isolated worktrees.
+  Both received plan 153,050 bytes / SHA `35a020ce…cfa1ae`, fix4 20,451
+  bytes / SHA `73e6ee66…a78150dc` and Control SHA `9ec64f79…e96ad5`.
+- Reviewer A task `pa50-plan-rereview4-a-ds-20261208-01` used Claude
+  Code/DeepSeek `ds`, exited `0` with valid success JSON,
+  `is_error=false`, `stop_reason=end_turn`, nonempty result and empty stderr.
+  It wrote only `docs/reviews/plan-review-20261208-175707.md`: 14,113 bytes /
+  SHA256
+  `e14a053c3d3bd17da0c485fea6b3090f0abccaa038e5163a4be4a1760062593f`.
+  Verdict `pass-with-risks`, zero material findings.
+- Reviewer B task `pa50-plan-rereview4-b-gpt56terra-20261208-01` used
+  `gpt56terra`, exited `0`, produced 61/61 parseable JSONL lines with exactly
+  one `turn.completed`, zero failed/error event types, and wrote only
+  `docs/reviews/plan-review-20261208-180023.md`: 6,736 bytes / SHA256
+  `c0e49e76002119402289d43040cf2715d01ec5acf6b0902d096dc33c704a1088`.
+  Verdict `pass-with-risks`, zero material findings. Its nonempty stderr holds
+  only known recovered Windows `.git` pointer and closed-stdin tool notices;
+  explicit Git reads, clean completion and the exact artifact establish no
+  product failure.
+- Both independently confirmed B2 closure: `SharingQueryBoundaryTests` is the
+  exact 66th path, its sole S1 transform is the single
+  `ivr::customer-outbound-task` append inside the existing exact-15 customer
+  dependency assertion, and all names/method/class/assertion intent remain.
+  Both re-derived 66/66 set equality with no missing/extra/duplicate, 22
+  architecture + 44 container/support, original58+7+1 provenance, authoritative
+  66 counts and preserved historical-65/65-character distinctions.
+- Both independently re-scanned current test sources for customer dependency
+  consumers of API/annotation/property/map/discovered-edge forms. They found
+  exactly the seven known consumers, all present in the 66 registry with the
+  correct C transform; no additional omission exists in the current tree.
+- Both confirmed B1 URL-safe taskId, A-01/A-03/A-04, four prior questions,
+  V023 pins, 64 unit + 48 IT identities, inventory, three slices and the
+  exact-three-role least-privilege credential remain closed. Neither found a
+  material issue, blocking question or new current-scope path.
+- Both worktrees retain exact HEAD/tree, zero tracked diff and only their one
+  allowed review artifact (B also has runner-private `.codex`, excluded).
+  Controller read neither until both processes exited. No fix/re-review loop
+  remains.
+- Adjudication: accept the corrected plan. Create protected local commit
+  `gateflow: accept plan for PA50-customer-outbound-call-task-foundation`
+  containing exactly this Control and the two re-review4 artifacts; plan,
+  fix1-fix4 and prior reviews are already in parent commits.
+- Current gate / next entry point: `accepted plan commit`, then resume S1
+  from the resulting checkpoint. No push, PR, merge, approval, ready action,
+  reviewer request or external comment is authorized.
+
 ## Active resume checkpoint - PA49
 
 ### PA49 merge intake and proposed goal confirmation
