@@ -1,3 +1,220 @@
+# PA50 S1 implementation — dispatch 20261208-04 incomplete
+
+## Current dispatch disposition
+
+- Work unit: `PA50-customer-outbound-call-task-foundation`.
+- Gate: `implementation S1` only; date: 2026-12-08.
+- Task label: `pa50-s1-implementation-gpt61sol-20261208-04`.
+- Controller-supplied runtime assignment: Codex runner provider `gpt`,
+  configured model `gpt-6.1-sol`, reasoning `high`. This report records the
+  assignment, not an independently queried provider/model attestation.
+- Branch: `codex/pa50-customer-outbound-call-task-foundation`.
+- Dispatch base and independently observed HEAD:
+  `a9842148750a33a355f8cc96b1674720934eb8ed`.
+- Accepted plan: 153,050 bytes, SHA256
+  `35a020ce37085c6d3b06ac605798b626bc15d0e22884a21e7c78070302cfa1ae`.
+- Dispatch Control: 3,471,817 bytes, SHA256
+  `5150286f6b4a71e31e7cf3ee561469d9f9ccffb28a77d861ed9ef0a505bc86fa`.
+- Final accepted plan-review inputs:
+  `docs/reviews/plan-review-20261208-175707.md` and
+  `docs/reviews/plan-review-20261208-180023.md`.
+- Local `gateflow` and `sub-agents` skills were read. No sub-agent was
+  launched, no implementation was delegated, and no review gate was entered.
+- **Status: BLOCKED / author dispatch incomplete. No production or test
+  implementation was produced. No new contract, allowlist, credential or
+  Docker blocker has been established. This is an incomplete implementation
+  return, not a request to reopen the accepted plan or its resolved B1/B2
+  decisions. S1 must not be accepted on this evidence.**
+
+The S1 objective remains the two exact create/explicit-GET routes, trusted
+session account/workspace authority, frozen callee/fingerprint/mask/D06
+semantics, same-connection owner seams and role witnesses, qualified opt-in
+persistence, atomic first create/TASK_CREATED, restart-safe read-only replay,
+creator/workspace-scoped GET and PostgreSQL-time effective expiry. None of
+these new production behaviors has been implemented by this dispatch.
+
+The complete previous dispatch artifact is retained unchanged below as
+historical evidence. Its earlier B1/B2 blockers are resolved by the current
+accepted plan; neither is asserted as a current blocker. Previous test
+results are not current-dispatch S1 acceptance evidence.
+
+## Current scope and preflight evidence
+
+Exactly one tracked repository path changes:
+`docs/gateflow/pa50-customer-outbound-call-task-foundation-s1-implementation.md`.
+No production, test-source, migration, provisioning, POM, CI, README,
+OpenAPI, frozen design, review, plan or Control file was edited.
+
+Ordinary `git status --short` failed on the known Windows-managed `.git`
+pointer. Subsequent Git inspections used the supplied read-only metadata
+path, without repairing the pointer or changing Git configuration:
+
+```text
+git --git-dir=/mnt/d/codex-call/.git/worktrees/codex-call17 --work-tree="$PWD" status --short
+git --git-dir=/mnt/d/codex-call/.git/worktrees/codex-call17 --work-tree="$PWD" rev-parse HEAD
+git --git-dir=/mnt/d/codex-call/.git/worktrees/codex-call17 --work-tree="$PWD" branch --show-current
+```
+
+Initial status contained only the authorized pre-existing untracked `.codex`.
+That private metadata file was not opened, copied, modified, deleted, staged
+or committed. No other dirty path was present at preflight.
+
+Independent read-only Python source probes established:
+
+- Plan §9 existing-test registry: 66 entries, 66 distinct paths.
+- Plan §10.4 matrix: 66 entries, 66 distinct paths; exact set equality with
+  §9, no missing or extra path. This verifies registry agreement, not all
+  future implementation obligations or runtime behavior.
+- Complete pre-PA50 main-Java/resource manifest: 393 files, using sorted
+  repository-relative paths and SHA256 of LF-normalized bytes; digest
+  `1039e5fce9029303a4ed70efeebb2827b67f7e98e4bfb0f58bd62f0c010d99bc`,
+  exactly matching the accepted plan's independent baseline oracle.
+- `SharingQueryBoundaryTests.java` LF SHA256:
+  `9192112831e74ee07747d4796e0896a4def4ed037368aed04393efd5d6eaf9c6`.
+  The authorized future one-literal append was not applied.
+- Frozen OpenAPI LF SHA256:
+  `3bf14789e725f4be18014d805c69d0cb808f47bda4c6b1db8c80068d63e04c0f`.
+
+These are static baseline measurements, not new Surefire methods or
+executed S1 inventory/conformance tests.
+
+## Current commands and runtime evidence
+
+Commands run from the repository root unless noted otherwise. Logs are
+outside the repository; they are local diagnostic evidence, not committed
+artifacts or independent review results. No secret values are reproduced.
+
+Runtime probes:
+
+```bash
+date -Iseconds
+java -version
+docker version
+docker run --rm --network none --entrypoint postgres postgres:16-alpine --version
+export JAVA_HOME=/opt/jdk21
+export PATH=/opt/jdk21/bin:/opt/maven-3.9.9/bin:/opt/node-v22.23.4-linux-x64/bin:$PATH
+cd backend
+./mvnw -version
+```
+
+- Inherited `java -version`: Temurin 21.0.12.1.
+- Linux Java selected for Maven: Temurin 21.0.13+9, `/opt/jdk21`.
+- Repository wrapper-selected Maven: Apache Maven 3.9.9, wrapper distribution
+  `/root/.m2/wrapper/dists/apache-maven-3.9.9/3477a4f1`.
+- Docker client/server: 29.1.3; daemon reachable. Docker unavailability is
+  **not** a blocker in this dispatch.
+- Disposable `postgres:16-alpine` version probe: PostgreSQL 16.15, exit 0.
+- Actual baseline Testcontainers database logs: PostgreSQL 16.16 using
+  `postgres:16`; Flyway validated the existing 22 migration resources.
+  These are distinct image probes, not inconsistent claims about one server.
+
+Baseline regression command, launched before any production edit:
+
+```bash
+cd backend
+./mvnw -B -ntp -Pcontainer-smoke -Dit.test=OperationsAuditAccessEventRoleLeastPrivilegeIT,OperationsAuditReadRoleLeastPrivilegeIT,OperationsCatalogProductReadRoleLeastPrivilegeIT,OperationsOrderReadRoleLeastPrivilegeIT,OperationsTrialPolicyReadRoleLeastPrivilegeIT,EvidenceRoleIvrAssociationAclIT,CustomerBusinessNumberReadPrivilegeIT,CustomerCatalogOfferReadPrivilegesIT,CustomerOrderReadPrivilegesIT,CustomerSubjectClaimsIT,OperationsTrialPolicyDraftSchemaIT,OperationsTrialPoliciesReadIT,CustomerSubjectActivationsIT verify
+```
+
+Log: `/tmp/pa50-s1-20261208-04-regression.log`.
+The command executes baseline Surefire before the selected Failsafe tests.
+The Surefire phase reports **1,360 tests, 0 failures, 0 errors, 0 skips**.
+This is the unchanged baseline, not the required S1 1,400-test gate, and it
+was not a `clean test` invocation. Container execution started successfully;
+final command exit status and complete Failsafe counts are not yet recorded
+in this section. An in-progress command is not a passing verification.
+
+Offline CI helper tests:
+
+```bash
+python3 -B -m unittest discover -s .github/scripts -p 'test_ci_validation.py'
+```
+
+Log: `/tmp/pa50-s1-20261208-04-ci-helper.log`.
+Result: **91 tests, 0 failures, 0 errors, 0 skips**, `OK`. This validates
+the unchanged helper, not PA50 enrollment or any S1 production behavior.
+
+Unexecuted S1 acceptance obligations remain explicitly unverified:
+
+- New eight-class / 40-method focused Surefire suite.
+- New two-class / 12-method focused S1 Testcontainers suite.
+- Post-implementation required regression IT subset.
+- Full `./mvnw -B -ntp clean test` with 159 classes / 1,400 methods.
+- Fresh `ci_validation.py unit-reports` gate with required timing inputs.
+- Unfiltered S1 `-Pcontainer-smoke verify` with all 59 explicit includes,
+  59 Failsafe classes / 868 methods and zero skips/errors/failures.
+- S1 source=CI=POM=XML identity equality, current 418-entry production/resource
+  manifest and per-site mutation-negative/inverse proofs.
+- Packaged JAR route smokes/firewall and cumulative non-backend gates.
+
+No baseline result substitutes for any item in that list. No stale XML is
+represented as current S1 evidence.
+
+## Frozen inputs and slice boundaries
+
+No new route, owner seam, datasource, crypto provider, task transaction or
+event writer was added. No cancellation route, replacement success,
+stale-task expiry DML, housekeeping, scheduler, risk-policy read, real call,
+IVR decision/claim, callback, recording, evidence, entitlement, login system
+or generic idempotency framework was added.
+
+V001–V022 and all other production/resources remain unchanged; V023 was not
+created. No repository/production role, privilege, ACL or provisioning delta
+was introduced. The existing Operations credential was not repurposed for
+outbound-task runtime. Testcontainers used only the existing disposable
+baseline fixtures; no new PA50 fixture credential was provisioned.
+
+Only this implementation evidence file is authorized and modified by this
+return. No change to Control or gate adjudication is made.
+
+## Residual risks and completion report
+
+| Area | Classification and owner |
+| --- | --- |
+| S1 implementation and its 40 unit / 12 IT methods are absent | Uncompleted current approved slice; implementation author/Controller. A successful implementation dispatch is still required before review. This is not deferred to S2 or a new work unit. |
+| Required S1 full validation/inventory/JAR evidence is absent | Uncompleted current approved slice; implementation author/Controller. No implementation or acceptance pass may be inferred from baseline runs. |
+| Replacement and request-local expiry DML | Covered by later approved S2; unchanged and not implemented early. |
+| Cancellation, V023 and schema/resource/ACL/provisioning deltas | Covered by later approved S3; unchanged and not implemented early. |
+| Production exact-three-role LOGIN | Existing external deployment prerequisite; Database/Security. No new missing-input finding or Operations fallback is asserted. |
+| Production D06 provider/key custody and trusted masked access line | Existing external deployment prerequisites; Security/Telephony. No production readiness claim. |
+| Pool capacity and future cooperating claim/call writers | Existing SRE/IVR operational/integration risks in plan §12; no additional scope authorized. |
+
+**One completion report:** task `pa50-s1-implementation-gpt61sol-20261208-04`
+did not complete S1. It produced baseline/preflight evidence and this
+incomplete-return report only. No newly established technical or scope
+blocker justifies a plan change. The accepted plan remains the next
+implementation authority; do not advance to code review, claim completion
+or release the unfinished PA50 surface.
+
+No stage, commit, push, branch creation, PR, merge, approval, ready action,
+reviewer request, external comment or issue modification was performed.
+
+### Final evidence snapshot
+
+At the 2026-12-08 18:23:17 local snapshot, the baseline regression Maven
+command was still running (tool session `81675`). The current completed XML
+snapshot was 151 Surefire reports / 1,360 tests and one Failsafe report /
+8 tests, each with zero failures/errors/skips. The one completed Failsafe
+class was `CustomerBusinessNumberReadPrivilegeIT`; these counts do not
+represent completion of the selected regression command. Its remaining
+tests have neither passed nor been reported as skipped. The final command
+exit code remains unknown in this report; inspect the local regression log
+and process before rerunning Maven against the same target directories.
+The process was not killed merely because it was long-running.
+
+Final read-only Git scope checks report only this tracked artifact modified,
+no staged paths and the same authorized untracked `.codex` metadata path.
+`git diff --check` exited 0. Git emitted line-ending conversion warnings,
+not whitespace failures; no line-ending or Git configuration was changed.
+Plan and Control raw SHA256 rechecks equal the dispatch hashes above.
+Since the complete tracked diff is this artifact only, production and test
+sources, V001–V022, frozen OpenAPI/design inputs, all historical review/fix
+artifacts, README, CI, POM and provisioning remain unchanged. There is no
+V023 or unlisted tracked edit.
+
+---
+
+# Historical dispatch 20261208-03 (retained unchanged)
+
 # PA50 S1 implementation — current dispatch 20261208-03
 
 ## Current authority and disposition

@@ -774,6 +774,34 @@
   completed evidence if S1 actually completes. No push, PR, merge, approval,
   ready action, reviewer request or external comment is authorized.
 
+### PA50 S1 incomplete author return and checkpoint
+
+- S1 task `pa50-s1-implementation-gpt61sol-20261208-04` exited `0` with
+  122/122 parseable JSONL lines, exactly one `turn.completed`, zero
+  failed/error events and empty stderr. It made no product/test source edits
+  and returned `blocked` without identifying any technical, scope, credential
+  or Docker blocker.
+- The return recorded redundant baseline evidence only: unchanged Surefire
+  1,360 tests passed, 91 offline CI-helper tests passed and a selected
+  regression command was still in progress at the author snapshot. None of
+  those results covers S1 behavior. No Maven process remained when Controller
+  checked, and the incomplete artifact is truthful evidence of an author
+  execution failure rather than a plan or implementation blocker.
+- The cumulative implementation artifact now preserves this incomplete return
+  above earlier B1/B2 blocker history: 37,129 bytes / SHA256
+  `8b6ebdfffd3dc86fc3c125df8236ea2166e6915e1fb6b83c783dacec99db1fc9`.
+  Only that artifact changes; no production, test, migration, OpenAPI, CI,
+  POM, README, plan, review or Control contract input changed.
+- Controller disposition: the accepted plan remains valid; do not reopen B1,
+  B2 or any prior finding. The incomplete author return is not S1 acceptance
+  and not a blocker requiring user action. Commit this artifact checkpoint,
+  then retry implementation with explicit instruction to write the S1
+  production/tests first and run full validation after the implementation
+  exists rather than returning after baseline inspection.
+- Current gate / next entry point: `implementation S1` retry, then Controller
+  intake and independent code review. No push, PR, merge, approval, ready
+  action, reviewer request or external comment is authorized.
+
 ## Active resume checkpoint - PA49
 
 ### PA49 merge intake and proposed goal confirmation
