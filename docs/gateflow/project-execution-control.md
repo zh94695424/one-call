@@ -213,6 +213,55 @@
   plan acceptance, commit of source, push, PR or external action is
   authorized.
 
+### PA50 initial plan-review intake
+
+- Candidate `7f5b60c7` was frozen into independent A/B plan-review worktrees.
+  Reviewer A task `pa50-plan-review-a-ds-20261208-01` used Claude/DeepSeek:
+  valid success JSON, empty stderr, artifact
+  `docs/reviews/plan-review-20261208-142049.md`, SHA256
+  `ad278e7c73eab83c4944bd1645e42358126496d1c01bee073ecab8d9bf7326a2`,
+  verdict `fail` with four material findings.
+- Reviewer B task `pa50-plan-review-b-gpt56terra-20261208-01` produced 64
+  valid JSONL lines with exactly one `turn.completed`, zero failed/error
+  events; artifact `docs/reviews/plan-review-20261208-143750.md`, SHA256
+  `dc6f16aa9a09693dc23e8dcc98d287a4ee76466c925168a9f105e4261abe5f4c`,
+  verdict `pass-with-risks`, zero findings.
+- `PA50-PR3-A-01` high is `accepted`: remove the proposed create-time OPEN
+  subject-risk gate. docs14 explicitly states OPEN risk is not by itself an
+  outbound-call ban, call-blocking requires a separately approved Q24 policy,
+  and the frozen OpenAPI create model/error set does not include
+  `subject_risk_state` or a risk error.
+- `PA50-PR3-A-02` high is `accepted`: expand the exact existing-test/file
+  allowlist and lockstep edits for all current-history/ACL consumers that pin
+  22→23 migrations and 450→452 or IVR 106→108 tuples, including audit/read/
+  product/order/trial-policy role fixtures, evidence-role IT, customer
+  fixtures/claims, and the 021→latest trial-policy read fixture. Enumerate
+  individual paths and exact inverse transforms; no wildcard or hidden scope
+  exception.
+- `PA50-PR3-A-03` medium is `accepted`: do not bind the customer task runtime
+  to the broad eight-SET-role Operations login. Revise the plan to require an
+  externally supplied least-privilege task credential whose SET-role set is
+  exactly the three required runtime roles; startup/transaction must fail
+  closed on insufficient or additional reachable roles, owner membership, or
+  credential ambiguity. This does not authorize a new repository role or
+  schema/ACL change; test provisioning is bounded test-only infrastructure and
+  production identity remains an explicit external deployment input.
+- `PA50-PR3-A-04` medium is `accepted` as contract reconciliation: the frozen
+  current OpenAPI and docs15 permit 200 only for same-key/same-fingerprint
+  replay and define `OUTBOUND_TASK_CONFLICT` for incompatible non-terminal
+  create; the older docs14 §9.12 same-input/different-key “return it” sentence
+  must be explicitly marked superseded by the current API contract. Preserve
+  409 for different-key equivalent create unless the user later confirms a
+  contract change.
+- Plan fix must also resolve A's open questions: pin `TASK_REPLACED`
+  aggregate ID old-vs-new, avoid unnecessary callee decryption under locks
+  when the persisted create fingerprint already proves equality, freeze exact
+  `businessType`/`clientReference` validation, and verify query/TRACE behavior
+  against the current boundary filter.
+- Current gate / next entry point: bounded plan `fix`, then fresh independent
+  A/B plan re-review. Do not implement or accept the plan before both re-review
+  outcomes are adjudicated.
+
 ## Active resume checkpoint - PA49
 
 ### PA49 merge intake and proposed goal confirmation
