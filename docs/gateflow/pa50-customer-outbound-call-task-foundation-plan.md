@@ -2,28 +2,34 @@
 
 ## 1. Authority, disposition and read basis
 
-- Task: `pa50-outbound-call-task-plan-v023-gpt-20261208-01`.
-- Work unit: `PA50-customer-outbound-call-task-foundation`; gate: `plan`;
-  date: 2026-12-08; sole fresh planner: GPT.
+- Task: `pa50-plan-fix1-gpt-20261208-01` (cumulative fix1 of original
+  `pa50-outbound-call-task-plan-v023-gpt-20261208-01`).
+- Work unit: `PA50-customer-outbound-call-task-foundation`; gate: `plan fix`;
+  date: 2026-12-08; sole GPT author; no implementation.
 - Worktree: `C:\Users\Administrator\.codex\worktrees\post-pa49-next-work-unit\codex-call`;
   branch: `codex/pa50-customer-outbound-call-task-foundation`.
-- Base merge: `ada65527ca89ba34cdd057c918bfa81212f22926`; observed planning
-  HEAD: `aa9b1716` (`gateflow: confirm PA50 minimal V023 cancel identity`),
-  following `cb160297` (blocker) and `8fcdbf3e` (Goal Confirmation).
+- Base merge: `ada65527ca89ba34cdd057c918bfa81212f22926`; fix input HEAD:
+  `bd3ed3b21e90728d8b5a20ebeaa7ec9f70da8f15` (review intake); initial A/B
+  reviewed plan candidate: `7f5b60c7`. Accepted findings are binding.
 - **Outcome: COMPLETE — code-generation-ready, awaiting independent plan
-  review. Not reviewed, accepted, or permission to start implementation.**
+  re-review. Initial A failed (four accepted findings); B passed with risks.
+  This revision is not accepted or permission to start implementation.**
 - The complete PA50 Goal Confirmation, B1 blocker record and renewed scope
   confirmation in Control are binding. The prior contents of this artifact
   were read in full as historical blocker evidence. Their BLOCKED disposition
   is superseded, not their explanation of why durable cancellation identity
   was necessary. User confirmation on 2026-12-08 resolves B1.
-- Only this artifact may change in this turn. All paths below describe
+- Only this artifact and sibling
+  `pa50-customer-outbound-call-task-foundation-plan-fix-1.md` may change in
+  this turn. All paths below describe
   **future implementation scope after gate acceptance**, not current writes.
 
 Read basis (repository sources, not external/current-product research):
 
 1. `docs/gateflow/project-execution-control.md`, complete PA50 sections from
-   Goal Confirmation through renewed V023 authorization; historical PA50 plan.
+   Goal Confirmation through accepted plan-review intake; complete PA50 plan;
+   accepted reviews `docs/reviews/plan-review-20261208-142049.md` and
+   `docs/reviews/plan-review-20261208-143750.md`.
 2. `docs/13-ivr-call-task-and-inbound-design.md`, especially §§3–6, 8, 10–11;
    `docs/12-technology-stack-and-system-architecture.md` architecture,
    provisioning, ownership, transactions, security and delivery rules;
@@ -80,12 +86,23 @@ Do not repair that pointer or alter Git configuration. Pre-existing untracked
   docs13's illustrative `calleeNumber`/`replacePending` example is not a wire
   schema: accept **`callee`**, never `calleeNumber` or `replacePending`.
 - Omitted `businessType` means the schema-approved baseline `EVIDENCE_CALL`.
-  Explicitly supplied value must equal `EVIDENCE_CALL`; no other default or
-  whitelist expansion. Explicit JSON null is invalid, not omission.
+  Explicitly supplied value must be a string of 1–64 Unicode code points and
+  equal **exactly** `EVIDENCE_CALL`; case/whitespace variants, other codes,
+  empty/overlength values, null and non-strings are422 VALIDATION_FAILED.
+  No trimming/default on explicit input. OpenAPI supplies the string envelope;
+  docs13's server whitelist and docs14 §4.23's approved baseline supply the
+  semantic restriction. This adds no OpenAPI enum or public field.
 - `clientReference` is optional, non-null when present, nonblank, 1–128 Unicode
   code points, valid UTF-8, no NUL. **Omission is permitted; JSON null is 422**
   because the frozen schema does not include null. Do not trim, normalize or
-  case-fold an accepted value.
+  case-fold an accepted value. Whitespace-only (Java String.isBlank), empty,
+  129+ code points, NUL, invalid Unicode and non-string input are also422
+  VALIDATION_FAILED on both create/cancel. This explicitly retains the bounded
+  application nonblank/no-NUL policy beyond OpenAPI's 1–128 string envelope;
+  it is not inferred from a schema pattern. Other well-formed Unicode,
+  including surrounding whitespace on a nonblank value, is retained exactly.
+  Invalid metadata is rejected after authentication but before dependencies,
+  transaction/replay lookup; no provider invocation or writes on invalid input.
 - Create `clientReference` is inert client metadata: validate and discard,
   never persist, echo or include in create fingerprint. This is necessary to
   preserve docs14's exact creation semantic field set. Changing it alone with
@@ -96,7 +113,14 @@ Do not repair that pointer or alter Git configuration. Pre-existing untracked
 - Different-key equivalent create is **409 OUTBOUND_TASK_CONFLICT**, not 200
   and not an unpersisted alias. docs13 says equivalent-input reuse *may* be
   supported; it is not mandatory. Frozen OpenAPI reserves 200 for same-key
-  replay. No extra column/table/key-alias framework is needed.
+  replay. **Normative reconciliation:** current OpenAPI
+  `createCustomerOutboundCallTask` plus docs15 §3.3 same-key replay and
+  OUTBOUND_TASK_CONFLICT rules supersede older docs14 §9.12 step 4's
+  contradictory same-input/different-key “return it” wording for this surface.
+  A different key cannot obtain200 or become an unpersisted alias. This
+  supplemental decision changes neither frozen document nor API. A different
+  outcome later requires explicit user contract confirmation.
+  No extra column/table/key-alias framework is needed.
 - Generated `id` is a random UUID; `task_id = lower(id::text)` for new tasks,
   so docs14 Outbox aggregate `task_id` maps losslessly to UUID `id`. Existing
   task IDs are never rewritten. GET/cancel accept legacy opaque IDs (1–64
@@ -250,8 +274,11 @@ in PostgreSQL16; line-ending conversion cannot change Flyway checksum.
   "outbound task cancel identity"]`, require 23 successful SQL rows, and
   change each **current** 450 cardinality assertion to 452. Seven logins,
   12 membership edges, eight Operations SET-role edges, creation markers,
-  capability topology and four name inputs remain unchanged. Reuse existing
-  Operations login SET reachability; do not add an IVR login/membership.
+  capability topology and four name inputs of **PA25 itself** remain unchanged.
+  They are not sufficient to provision the PA50 production credential: §4.2
+  requires a separately externally provisioned exact-three-role LOGIN. Do not
+  add that login, role or membership grants to repository provisioning,
+  migrations or production ACL oracles. Test-only setup is bounded in §10.2.
 - All migration/resource inventories become V001–V023, history 23, resources
   26. Targeted historical migration tests must retain their original target
   and predecessor checksums. Explicitly pin PA49's schema test to target
@@ -321,7 +348,7 @@ in PostgreSQL16; line-ending conversion cannot change Flyway checksum.
    Controller owns HTTP/binding/DTO only; no SQL, crypto or state machine.
 5. Owner-local `OutboundCallTaskRepository` has narrowly named operations:
    `begin(readOnly), discoverBinding, discoverTask, lockCaller, lockNumber,
-   lockSubject, readSubject, readBindingAndRisks, authorizeWorkspace,
+   lockSubject, readSubject, readBinding, authorizeWorkspace,
    findCreateIdentity, findCancelIdentity, findLive, findCompetingCall,
    lockTask, databaseTime, insertPending, expirePending, replacePending,
    cancelPending, appendCreated, appendReplaced, appendCancelled, restore`.
@@ -349,10 +376,21 @@ multiple classes using one edge do not add a module edge.
   `outboundTaskPhoneCipher`, `outboundTaskDisplaySettings`,
   `outboundTaskBindingDisplay`, `outboundTaskActivationLock`.
 - Credentials at `onecall.outbound-task.datasource.{url,username,password}`
-  are required only when opt-in is enabled. Username is the **existing PA25
-  Operations login** (already SET-capable for IVR/subject/activation), not an
-  owner/superuser/new login. Production provisioning stays the existing
-  four-input protocol. Secrets are external configuration; no sample secret,
+  are required only when opt-in is enabled. They identify one externally
+  provisioned least-privilege **outbound-task LOGIN**, never the existing
+  eight-SET-role Operations login or an owner/admin. Its SET-reachable
+  membership set must equal `ivr_role`, `subject_number_role`,
+  `activation_consent_role` (§6.1), not merely contain them. Production
+  identity is an explicit Database/Security deployment input outside PA25's
+  existing four-name protocol. No repository login/role/membership/ACL change
+  is authorized for this decision (only the already confirmed V023 grants).
+  Missing/partial/blank configuration, duplicate credential/pool candidates,
+  conflicting datasource identity or fallback to Operations/default/admin
+  credentials must fail closed. Validate catalog identity on enabled startup
+  before readiness and every transaction; reject unsafe startup with a
+  sanitized configuration failure, runtime drift with503 before domain reads
+  or writes. Catalog/connectivity failure is not readiness.
+  Secrets are external configuration; no sample secret,
   env-name proliferation, key value or production fake adapter is checked in.
 - Hikari uses explicit credentials, pool maximum2/minimumIdle0 and
   connectionTimeout2000ms; redacted properties/errors. jOOQ POSTGRES,
@@ -386,8 +424,13 @@ multiple classes using one edge do not add a module edge.
   must authenticate purpose/dataClass/registry/key state, not merely satisfy
   the regex. New seal must open to the exact normalized bytes before insert;
   wrong-purpose/ref/body/roundtrip fails closed. Temporary byte arrays are
-  cleared in finally. Old-task comparison opens only the exact authorized
-  candidate, not a scan/history search, and never returns its callee.
+  cleared in finally. `open` occurs **only** for the just-sealed transient new
+  input's roundtrip check, after the locked decision requires a new task and
+  before any expiry/replacement/insert DML. It uses preloaded local material,
+  never network/key fetch while locks are held. No persisted task envelope is
+  opened on create comparison, replay, GET, cancel, expiry or replacement.
+  Fingerprints prove semantic equality; incompatible/invalid legacy identity
+  fails closed, never decrypts as fallback.
 - `OutboundTaskDisplaySettings` binds
   `onecall.outbound-task.access-number-masked`: required trusted masked
   display, 1–64 code points, no controls/NUL, at least one `*`, no run of six
@@ -452,7 +495,8 @@ Boundary precedence:
 
 1. Exact raw-route/method admission, retaining existing alias/percent/encoded
    slash/semicolon/double-slash/extra-segment defenses. Noncanonical routes
-   remain existing safe404; TRACE retains the existing INTERNAL behavior.
+   remain safe404. TRACE has the two dispatch cases explicitly pinned below;
+   do not assert that CustomerBoundaryFilter itself converts TRACE to500.
    Do not accidentally authorize GET collection or POST individual-task.
 2. Authenticate exactly one bearer through existing verifier. Missing/bad
    credential401 precedes body/header/path validation; unavailable verifier503.
@@ -461,18 +505,24 @@ Boundary precedence:
    valid UTF-8, 1–512 code points, nonblank, no NUL. No trimming/casefolding.
    Duplicate headers (including two identical values), missing/513 invalid422.
    Keep all other endpoints' 128/475 limits unchanged.
-4. Validate POST Content-Type application/json and body <=8192 bytes, strict
-   UTF-8, duplicate property detection, one object/no trailing JSON, closed
-   field names, exact scalar types. Cancellation requires `{}` or its optional
-   field, **not** absent body/JSON null. UUID callerBindingId canonical lowercase
-   UUID; taskId is opaque with the limits above. Reject query parameters on
-   these routes. Preserve existing safe Accept/error/header behavior.
-5. Resolve required owner/cipher/display collaborators; unavailable503.
-   Validate semantic callee/business metadata before DB writes. Re-read
+4. Validate POST Content-Type application/json, then existing Accept policy.
+   For these three routes only,
+   reject nonempty raw query strings (including unknown/duplicate/owner-spoofing
+   parameters) with422 VALIDATION_FAILED after authentication, key/content-type
+   and Accept validation, before body/dependency resolution. No query or an
+   empty raw query is accepted. This is a **new task-only rule**, not existing
+   filter behavior; other endpoints' query behavior remains unchanged.
+   Then validate opaque taskId and POST body <=8192 bytes, strict UTF-8,
+   duplicate property detection, one object/no trailing JSON, closed field
+   names and exact scalar types. Cancellation requires `{}` or its optional
+   field, **not** absent body/JSON null. UUID callerBindingId is canonical
+   lowercase UUID. Preserve existing safe Accept/error/header behavior.
+5. Validate semantic callee/business/reference metadata per §§2.1/4.3, then
+   resolve required owner/cipher/display collaborators; unavailable503. Re-read
    authority in transaction. Current disabled account/org/membership403;
    missing/foreign create binding403 (never new create404). On GET/cancel,
    valid current workspace but absent/foreign creator/owner/task404.
-6. For create: current ownership/binding/risk checks403; ACTIVE activation
+6. For create: current ownership/ACTIVE verified-binding checks403; ACTIVE activation
    check403 ACTIVATION_NOT_ACTIVE; competing ACTIVE/UNKNOWN call409
    OUTBOUND_CALL_IN_PROGRESS; **then** create replay/fingerprint/slot conflict.
    These checks precede replay even when original task is terminal/expired.
@@ -499,6 +549,28 @@ traceId, no-store/Pragma/nosniff, Bearer challenge only401; never Set-Cookie,
 exception, stack, SQL, request body/key/bearer, JDBC URL, fingerprint or phone
 in logs/responses. 429 remains supported only through existing admission
 behavior, not an invented always-on task throttle.
+
+Source-verified boundary baseline (fix1; no runtime pass claimed):
+`CustomerBoundaryFilter.doFilter` compares contextPath+servletPath to
+requestURI (which excludes query), admits explicit method/path predicates,
+and has **no query-string check and no TRACE branch**. Current outbound
+routes are unlisted and therefore404. Add only create POST, exact-task GET,
+and exact-task cancellation POST admission. GET collection, POST individual,
+HEAD/OPTIONS/PUT/DELETE and extra segments remain404 when reaching the filter.
+Direct-filter TRACE also fails method admission with404 before authentication.
+`CustomerWebConfiguration` registers the filter for REQUEST only, not ERROR.
+`CustomerApiErrorController` maps ERROR dispatch404 to NOT_FOUND, 401/503 to
+their codes, all other container errors to500 INTERNAL. The embedded HTTP
+regression `CustomerCatalogOffersWebTests.
+unsupportedMethodsAliasesTrailingAndEncodedVariantsAre404BeforeAuth` asserts
+TRACE500: this is container/error-dispatch behavior, not filter admission.
+New task web tests cover direct-filter404 and embedded HTTP500 TRACE, no
+controller/service invocation, and no echoed body/headers. Retain current
+container rejection of TRACE; diagnose a differing runtime result rather
+than admitting TRACE or changing unrelated routes. New task query checks are
+after authentication: invalid bearer+query401, valid bearer+query422,
+alias+query404. Empty/no raw query remains accepted. No prior endpoint's
+query or method policy is changed.
 
 ## 6. Transactions, locks, witness and exact queries
 
@@ -536,7 +608,7 @@ For a discovered target, acquire exactly this order via
    activation role. PA50 does not lock/write session or call rows; competing
    call writers cooperate with rank1 and subject locking. GET/cancel skip4.
 5. Exact subject-owner read, under subject advisory.
-6. Exact binding/risk reads and subject-owner masked-display seam; no foreign
+6. Exact binding read and subject-owner masked-display seam; no foreign
    row lock. Compare authoritative binding subject/hmac to discovery; changed
    discovery aborts503, do not acquire a new earlier key in this transaction.
 7. Organization advisory `organization_access.organization:<orgId>` if org,
@@ -568,10 +640,24 @@ transaction/autocommit false/READ_COMMITTED/expected readOnly. Capture
 txid_current() AS transaction_id`. Initial role must equal login, and must be
 a provisioned runtime identity, never owner/superuser. Check the login against
 configured runtime username and `pg_roles` (`rolcanlogin=true`,
-`rolsuper/rolcreatedb/rolcreaterole/rolreplication/rolbypassrls=false`), require
-`pg_has_role(session_user,?,'SET')` for each of the three literal runtime
-roles, and reject direct owner membership. Existing PA25 provisioning is the
-deployment authority for exact membership/markers; do not provision on request.
+`rolsuper/rolcreatedb/rolcreaterole/rolreplication/rolbypassrls/rolinherit=false`).
+Enumerate **all** pg_roles except session_user and require the set for which
+`pg_has_role(session_user,oid,'SET')` is true to equal exactly the three
+literal runtime roles, resolving direct and transitive SET reachability.
+Reject missing roles, extra built-in/runtime/admin SET roles, and any owner
+or admin membership (direct or transitive, even with SET FALSE). Walk
+pg_auth_members recursively without filtering SET/INHERIT flags for that
+owner/admin check; forbid schema/object owner roles and roles with elevated
+attributes, including the login itself; reject ADMIN OPTION on any reachable
+membership edge, and membership in `operations_iam_role` even SET FALSE.
+Require the login to own no schema,
+relation or routine and have no direct application ACL grants; authority
+comes only through the three approved runtime roles. Do not confuse the
+session's implicit ability to SET itself with a membership edge. Verify the
+same conditions on enabled startup and every transaction; drift/permission/
+catalog ambiguity is503 with zero business SQL/effects. This is an assertion,
+never a CREATE/GRANT/REVOKE repair. PA25's broad Operations identity must be
+an explicit negative case, not a production fallback.
 SET LOCAL ROLE ivr_role;
 verify login, current role, same Java connection object, PID and txid.
 
@@ -624,10 +710,6 @@ FROM subject_number.caller_number_binding WHERE id=:binding;
 SELECT id,owner_account_id,owner_organization_id,revision
 FROM subject_number.business_subject WHERE id=:subject;
 
-SELECT caller_number_binding_id,risk_type,state,revision
-FROM subject_number.subject_risk_state
-WHERE caller_number_binding_id=:binding AND state='OPEN';
-
 SELECT id,status FROM customer_iam.customer_account WHERE id=:account;
 SELECT id,status FROM organization_access.organization WHERE id=:organization;
 SELECT organization_id,account_id,role,status
@@ -672,8 +754,13 @@ WHERE binding.id=:binding AND binding.subject_id=:subject
   AND subject.owner_organization_id IS NOT DISTINCT FROM :ownerOrganization;
 ```
 
-Create requires ACTIVE binding, non-null verified_at and no OPEN risk; no
-new identity-profile SELECT/real-name gate is invented. GET/cancel permit
+Create requires owned ACTIVE binding and non-null verified_at, ACTIVE
+activation, and no ACTIVE/UNKNOWN call for caller OR subject. No risk-model
+read, OPEN-risk error or call-blocking risk predicate is authorized. docs14
+§§4.6/4.15 says OPEN is not itself an outbound-call ban; a Q24 call-blocking
+policy needs separate approval. Otherwise eligible OPEN-risk bindings must
+still create/replay. No new identity-profile SELECT/real-name gate is
+invented. GET/cancel permit
 revoked/retired binding or inactive activation while current task ownership
 and workspace authority still hold: those operations must remain usable for
 status/cancellation, not inherit create eligibility. Invalid/missing masked
@@ -683,9 +770,13 @@ display is503, never decrypted caller fallback.
 
 ### 7.1 Create/replay
 
-Within §6 order: validate ownership → locked ACTIVE activation → current
-workspace/account → call exclusion → compute exact fingerprint → read account
-create key → decide. Fingerprint is lowercase SHA256 of canonical JSON with
+Within §6 acquisition order, collect/re-read the activation head at rank4 but
+do not turn that early read into an early domain denial. After access locks,
+evaluate current account/workspace → subject/binding ownership and ACTIVE
+verified binding → ACTIVE activation → call exclusion → exact fingerprint →
+account create key → slot/lifecycle decision. This is the §5 denial order;
+lock acquisition order is not error precedence. Fingerprint is lowercase
+SHA256 of canonical JSON with
 **exactly** docs14 fields:
 
 `businessType,calleeNumberNormalized,callerBindingId,callerNumberHmac,
@@ -711,8 +802,15 @@ frozen field set.
   unless earlier competing call check produced CALL_IN_PROGRESS.
   Never disclose another row's task ID, mask, expiry or callee.
 - Same-owner compatible PENDING: lock/re-read it. Fresh key and same
-  normalized callee →409 even if mask matches; compare exact decrypted
-  canonical callee (D06) if fingerprint cannot prove sameness. New key with
+  fingerprint →409 even if metadata differs. First prove equality of all
+  other fingerprint fields from the persisted row/authoritative binding:
+  business type, binding ID, caller HMAC, subject, creator, both owner fields.
+  Require a valid lowercase64 SHA256 stored fingerprint. With those seven
+  fields equal, fingerprint equality proves the same normalized callee;
+  inequality proves changed callee under the frozen hash contract. Compare
+  neither masks nor ciphertext and never open the old envelope. Incompatible
+  non-callee fields are409; malformed identity is503, not a decryption
+  fallback. New key with
   changed canonical callee and same binding/subject/owner/business is explicit
   replacement. A metadata-only change cannot replace.
 - Stale PENDING: explicit-request expiry as below, then create fresh201.
@@ -919,6 +1017,18 @@ Call existing prepared
 `SELECT platform.outbox_append('IVR_EVENT',?,'OUTBOUND_CALL_TASK',?, ?,?::jsonb,NULL,?)`
 as ivr_role on the same connection after all DML. Aggregate UUID is the
 persisted task internal id (§2.1); never hash the request to invent an ID.
+For TASK_REPLACED it is **oldTask.id**, not newTask.id: this fact records
+the old aggregate's REPLACED transition, and payload taskId/dedupe anchor
+are oldTask.task_id. The subsequent TASK_CREATED belongs to newTask.id.
+Exact append arguments are domain=`IVR_EVENT`, dedupe=table key,
+aggregateType=`OUTBOUND_CALL_TASK`, aggregateId=oldTask.id for REPLACED (the
+target task.id for CREATED/CANCELLED), eventType=table event,
+payload=table canonical JSON, payloadCiphertext=SQL NULL, payloadSha256=hash.
+REPLACED `taskId=oldTask.task_id`, `newTaskId=newTask.task_id`, subject and
+both owner fields from oldTask, `reasonCode=TASK_REPLACED`, and
+`terminalAt=oldTask.terminal_at` returned by the winning update. Assert this
+with distinct old/new internal UUIDs **and distinct opaque protocol IDs**;
+no parsing of legacy IDs, swapping aggregates, or extra payload key.
 Payloads include explicit null owner counterpart, UTC stored instants and
 only these docs14 §10.17 fields:
 
@@ -969,7 +1079,7 @@ necessary exact CI enrollment; none is a controller/service/repository split.
 
 No fourth slice, schema-only slice or generic preparatory framework. Each
 slice enters implementation and independent review only after the preceding
-required acceptance. This turn **stops before plan review**.
+required acceptance. This turn **stops before fresh plan re-review**.
 
 ## 9. Exact future file allowlist
 
@@ -1051,6 +1161,10 @@ backend/src/test/java/com/onecall/archtests/architecture/OperationsIvrSessionRea
 backend/src/test/java/com/onecall/archtests/architecture/EvidenceRoleIvrAssociationAclBoundaryTests.java
 backend/src/test/java/com/onecall/archtests/architecture/OperationsOrderReadBoundaryTests.java
 backend/src/test/java/com/onecall/archtests/architecture/OperationsTrialPolicyWriteBoundaryTests.java
+backend/src/test/java/com/onecall/archtests/architecture/CustomerBusinessNumberBoundaryTests.java
+backend/src/test/java/com/onecall/archtests/architecture/CustomerSubjectDetailBoundaryTests.java
+backend/src/test/java/com/onecall/archtests/architecture/CustomerOrderCreationBoundaryTests.java
+backend/src/test/java/com/onecall/archtests/architecture/OperationsLifecycleBoundaryTests.java
 backend/src/test/java/com/onecall/archtests/container/CustomerBusinessNumbersFixture.java
 backend/src/test/java/com/onecall/archtests/container/PostgresContainerIT.java
 backend/src/test/java/com/onecall/archtests/container/ProductionDatabaseIdentityProvisioningIT.java
@@ -1060,6 +1174,39 @@ backend/src/test/java/com/onecall/archtests/container/OperationsActivationReadsI
 backend/src/test/java/com/onecall/archtests/container/OperationsIvrSessionReadsIT.java
 backend/src/test/java/com/onecall/archtests/container/OperationsCatalogVersionRoleLeastPrivilegeIT.java
 backend/src/test/java/com/onecall/archtests/container/OperationsTrialPolicyDraftSchemaIT.java
+backend/src/test/java/com/onecall/archtests/container/OperationsAuditAccessEventRoleLeastPrivilegeIT.java
+backend/src/test/java/com/onecall/archtests/container/OperationsAuditReadRoleLeastPrivilegeIT.java
+backend/src/test/java/com/onecall/archtests/container/OperationsCatalogProductReadRoleLeastPrivilegeIT.java
+backend/src/test/java/com/onecall/archtests/container/OperationsOrderReadRoleLeastPrivilegeIT.java
+backend/src/test/java/com/onecall/archtests/container/OperationsTrialPolicyReadRoleLeastPrivilegeIT.java
+backend/src/test/java/com/onecall/archtests/container/EvidenceRoleIvrAssociationAclIT.java
+backend/src/test/java/com/onecall/archtests/container/CustomerMeFixture.java
+backend/src/test/java/com/onecall/archtests/container/CustomerCatalogOffersFixture.java
+backend/src/test/java/com/onecall/archtests/container/CustomerSubjectClaimsIT.java
+backend/src/test/java/com/onecall/archtests/container/CustomerBusinessNumberReadPrivilegeIT.java
+backend/src/test/java/com/onecall/archtests/container/OperationsTrialPolicyReadFixture.java
+backend/src/test/java/com/onecall/archtests/container/CustomerSubjectActivationFixture.java
+backend/src/test/java/com/onecall/archtests/container/CustomerOrderReadPrivilegesIT.java
+backend/src/test/java/com/onecall/archtests/container/SharingQueryFixture.java
+backend/src/test/java/com/onecall/archtests/container/SharingQueryServiceIT.java
+backend/src/test/java/com/onecall/archtests/container/SharingRoleLeastPrivilegeIT.java
+backend/src/test/java/com/onecall/archtests/container/SharingAdmissionRoleLeastPrivilegeIT.java
+backend/src/test/java/com/onecall/archtests/container/PublicShareAdmissionIT.java
+backend/src/test/java/com/onecall/archtests/container/EvidenceMediaReadIT.java
+backend/src/test/java/com/onecall/archtests/container/EvidenceMediaReadRoleLeastPrivilegeIT.java
+backend/src/test/java/com/onecall/archtests/container/SubjectClaimRoleLeastPrivilegeIT.java
+backend/src/test/java/com/onecall/archtests/container/CustomerEvidenceReadPrivilegeIT.java
+backend/src/test/java/com/onecall/archtests/container/CustomerSubjectDetailReadPrivilegeIT.java
+backend/src/test/java/com/onecall/archtests/container/CustomerOrderRoleLeastPrivilegeIT.java
+backend/src/test/java/com/onecall/archtests/container/CustomerSubjectsIT.java
+backend/src/test/java/com/onecall/archtests/container/CustomerEvidenceIT.java
+backend/src/test/java/com/onecall/archtests/container/CustomerCatalogOffersIT.java
+backend/src/test/java/com/onecall/archtests/container/CustomerBusinessNumbersIT.java
+backend/src/test/java/com/onecall/archtests/container/ActivationCommandRoleLeastPrivilegeIT.java
+backend/src/test/java/com/onecall/archtests/container/OperationsActivationReadRoleLeastPrivilegeIT.java
+backend/src/test/java/com/onecall/archtests/container/OperationsCatalogDraftRoleLeastPrivilegeIT.java
+backend/src/test/java/com/onecall/archtests/container/OperationsSubjectReadsIT.java
+backend/src/test/java/com/onecall/archtests/container/OperationsSubjectReadRoleLeastPrivilegeIT.java
 ```
 
 Migration/CI/build/documentation future maintenance, no dependency addition:
@@ -1103,7 +1250,8 @@ cover finite edge sets but must not hide missing assertions.
 - S1 `rejectsMalformedWrongPurposeAndNonRoundtrippingCipherResults` — envelope,
   base64, key_ref delimiter, missing/duplicate/throw/null provider, D06 mismatch.
 - S1 `projectsEffectiveExpiryAtEqualityButNeverExpiresClaimed` — DB time supplied.
-- S2 `changedCalleeButNotChangedMetadataExpressesReplacement` — exact callee compare.
+- S2 `changedCalleeButNotChangedMetadataExpressesReplacement` — fingerprint proof
+  with seven other fields equal; colliding masks, no persisted-envelope open.
 - S3 `cancellationFingerprintDistinguishesReferenceAndOmitsMutableState` — golden
   field set/hash, omission→canonical null, explicit input null rejected by binder.
 
@@ -1111,7 +1259,8 @@ cover finite edge sets but must not hide missing assertions.
 
 - S1 `createsOnePendingTaskAndOneCreatedFactAfterAuthorityChecks`.
 - S1 `checksActivationAndCompetingCallBeforeCreateReplay` — strict invocation order.
-- S1 `replaysOriginalIdentityWithoutRenewalWriteOrSecondSeal` — terminal/stale too.
+- S1 `replaysOriginalIdentityWithoutRenewalWriteOrSecondSeal` — terminal/stale too;
+  assert zero open calls and eligible OPEN-risk case is not rejected.
 - S1 `concealsForeignTaskAndNeverFallsBackToLatest` — absent/foreign/creator mismatch.
 - S2 `replacesOnlyCompatiblePendingSlotWithTwoAtomicFacts` — no CLAIMED overwrite.
 - S2 `expiresStalePendingOnlyForFreshExplicitRequest` — replay/GET zero writes.
@@ -1133,7 +1282,8 @@ cover finite edge sets but must not hide missing assertions.
 
 - S1 `exposesOnlyExactCreateAndExplicitGetRoutes` — status201/200/404, route aliases.
 - S1 `authenticatesBeforeBindingAndRejectsSpoofedAuthority` — safe401/503 order.
-- S1 `enforcesClosedTaskDtosAndNonNullableOptionalMetadata` — all bad JSON/types/keys.
+- S1 `enforcesClosedTaskDtosAndNonNullableOptionalMetadata` — all bad JSON/types/keys;
+  §§2.1/5 metadata edge table, whitespace/non-BMP bounds, task-only query422.
 - S1 `acceptsOneToFiveHundredTwelveCharacterTaskKeysOnly` — duplicate/missing/513,
   UTF-8, NUL; other operations retain128/475.
 - S2 `returnsReplacement201AndEquivalentFreshKey409` — exact codes/projection.
@@ -1146,12 +1296,16 @@ cover finite edge sets but must not hide missing assertions.
 
 - S1 `keepsDefaultApplicationNonWebAndWithoutOutboundTaskPool`.
 - S1 `keepsWebOnlyRoutesLazyAndUnavailableWithoutPersistence`.
-- S1 `requiresExplicitOptInAndExternalQualifiedRuntimeCredentials`.
+- S1 `requiresExplicitOptInAndExternalQualifiedRuntimeCredentials` — exact-three
+  startup success; missing/partial/duplicate/conflicting credentials fail;
+  extra/missing/direct/transitive SET, owner/admin membership and Operations
+  login fail before readiness; never default-pool fallback.
 - S1 `bindsTemplatesAndOwnerSeamsToSameQualifiedDataSource`.
 - S1 `failsClosedForMissingDuplicateOrThrowingPhoneCipher`.
 - S1 `rejectsUntrustedMissingRawOrMalformedAccessDisplay`.
 - S3 `rejectsWrongManagerPropagationReadOnlyAndWitnessConfiguration`.
-- S3 `neverCreatesOwnerEscalationOrAdditionalRuntimeRole`.
+- S3 `neverCreatesOwnerEscalationOrAdditionalRuntimeRole` — no production
+  CREATE/GRANT/REVOKE repair; test-only login absent from main/JAR/PA25 script.
 
 **CustomerOutboundCallTaskBoundaryTests** — G1–G9:
 
@@ -1190,10 +1344,22 @@ cover finite edge sets but must not hide missing assertions.
 ### 10.2 Four PostgreSQL16 IT classes, twelve methods each (+48)
 
 Fixture extends/reuses customer-number fixture behavior, not its runtime
-authority. Provision via current PA25, set separate runtime login passwords
-in memory, production repositories run the existing qualified Operations
-login and SET runtime roles. Admin is fixture setup/assertion/competing-writer
-only. Production requests must not succeed as fixture_admin/owner. Test-only
+authority. Provision baseline via current PA25. **Only in the new
+CustomerOutboundCallTaskFixture**, use admin setup to CREATE one disposable
+LOGIN with NOINHERIT, NOSUPERUSER, NOCREATEDB, NOCREATEROLE, NOREPLICATION,
+NOBYPASSRLS and an in-memory password, then GRANT exactly the three existing
+runtime roles WITH ADMIN FALSE, INHERIT FALSE, SET TRUE. No object ownership,
+direct application ACL or other membership. Production repositories use this
+qualified test credential, not Operations. Test role names/passwords are not
+in main resources/JAR, migration or PA25 SQL. Apply/check PA25 baseline before
+test-only provisioning; assert its seven-login/twelve-edge historical graph
+unchanged, then snapshot/assert only this fixture's explicit additional LOGIN
+and three edges. Never run shared PA25 graph assertions against a contaminated
+test cluster. Negative cases mutate only this disposable graph and restore it
+in finally or discard the container; transitive-edge cases may create only
+disposable test NOLOGIN intermediates, never a repository/production role.
+Admin is setup/assertion/competing-writer
+only. Requests must not succeed as fixture_admin/owner. Test-only
 cipher is authenticated deterministic-or-real AES-GCM with purpose assertions;
 never shipped in main resources/JAR. Disposable containers are PostgreSQL16;
 Docker unavailable is build failure, never skip/pass.
@@ -1202,13 +1368,16 @@ Docker unavailable is build failure, never skip/pass.
 
 - S1 `createsPersonalTaskWithExactFrozenTtlAndCreatedOutbox`.
 - S1 `createsOrganizationTaskOnlyWithCurrentMemberAndOwnedBinding`.
-- S1 `rejectsRevokedBindingOpenRiskAndInactiveActivationBeforeReplay`.
+- S1 `rejectsRevokedBindingAndInactiveActivationButAllowsOpenRiskBeforeReplay`
+  — revoked/not-owned binding403, activation403 ACTIVATION_NOT_ACTIVE; actual
+  OPEN-risk fixture still creates/replays. Assert no production risk-table SQL.
 - S1 `rejectsActiveAndUnknownCallForCallerOrSubjectBeforeReplay`.
 - S1 `replaysSameKeyAfterRestartWithNoTaskOrOutboxMutation`.
 - S1 `rejectsChangedFingerprintAndConcealsOtherWorkspaceCreateIdentity`.
 - S1 `readsOnlyExplicitCreatorWorkspaceTaskIncludingLegacyOpaqueId`.
 - S1 `projectsOverduePendingAtEqualityWithoutWriteOrClaimedExpiry`.
-- S2 `replacesChangedCalleeWithExactOldAndNewOutboxPayloads`.
+- S2 `replacesChangedCalleeWithExactOldAndNewOutboxPayloads` — §7.4 old UUID
+  REPLACED/new UUID CREATED mapping, legacy opaque ID, zero persisted opens.
 - S2 `rejectsEquivalentFreshKeyAndForeignOrClaimedReplacement`.
 - S2 `expiresStalePendingInsideFreshCreateWithoutExpiryEvent` — same/foreign
   creator and workspace, changed caller binding/subject discovery, sorted
@@ -1225,7 +1394,10 @@ Docker unavailable is build failure, never skip/pass.
 - S2 `serializesTwoReplacementsWithoutTwoLiveSlotsOrLostFacts`.
 - S2 `serializesCreateAgainstActiveAndUnknownCallWriters`.
 - S2 `resamplesDeadlineAfterCallerAndTaskLockWaits`.
-- S2 `restoresRoleWitnessAndPoolConnectionAfterFaultTimeoutOrPermissionDenial`.
+- S2 `restoresRoleWitnessAndPoolConnectionAfterFaultTimeoutOrPermissionDenial`
+  — includes post-startup missing/extra SET edges (direct/transitive), owner
+  membership even SET FALSE, elevated login and eight-role Operations login;
+  assert transaction503 before business reads/writes, no event, clean reuse.
 - S3 `serializesCancelAgainstReplacementAndCooperatingClaim`.
 - S3 `arbitratesSameCancelKeyAcrossDifferentCallerTasksWithUniqueIndex`.
 - S3 `recoversCommittedResponseLossWithoutMutationResend` — both create/cancel,
@@ -1350,6 +1522,134 @@ CI changes, exact rather than broad waivers:
   doc-overlay tamper assertions remain byte-exact. Frozen OpenAPI LF SHA is
   `3bf14789e725f4be18014d805c69d0cb808f47bda4c6b1db8c80068d63e04c0f`.
 
+### 10.4 Exact cumulative S3 lockstep matrix (fix1)
+
+This matrix is part of §10 (before execution commands); no wildcard file
+permission is implied. S1/S2 retain V022/450/106; apply these cumulative
+changes in S3 with V023. Every existing @Test/class identity remains exactly
+unchanged, including names containing TwentyTwo, 450 or V001ThroughV018.
+New helper methods below have **no @Test**, so the §10.3 +64/+48 inventory
+and all stage counts remain unchanged. New-method case additions in §10.1/2
+are subcases within the already allocated 112 methods, not extra tests.
+
+Exact transformation definitions (no global number replacement):
+
+- **L**: only assertions about untargeted latest/applied successful SQL
+  history or full current migration resource inventory move22→23, append
+  exactly V023 with §3 CRC/SHA. Fresh migrationsExecuted22→23; repeat
+  migrationsExecuted0 stays0. Preserve old target-specific checksums/counts.
+- **A**: add `cancelIdentityDeltaOracle()` and `current452Oracle()` to
+  `OperationsAuditAccessEventRoleLeastPrivilegeIT` without annotations.
+  Delta is exactly the two §3.1 tuples with trailing `|false`; current452 is
+  independent current450 plus that delta, size452/IVR108/customer92.
+  Keep `current450Oracle()` body/identity/450 assertion frozen. Latest-only
+  consumers call current452; historical450 stays current450. In reflective
+  latest callers change only literal method name current450Oracle→current452Oracle.
+  Recovery to an older oracle removes exactly the cancel delta **first**,
+  then each existing predecessor delta in its existing order.
+- **I**: before the existing historical inverse, validate complete current
+  LF hash, undo only the exact V023 history row, two ordered appended ACL
+  tuples and named current452 count tokens to recover the full pre-PA50
+  script bytes/hash. Then run prePa49Source/historicalV021Pa25Script and older
+  inverses unchanged in intent. Never replace every 452/23, filter arbitrary
+  fields, or alter literal 450/22 historical expectations. Register current
+  and predecessor full-file hashes independently after generation. For source
+  manifests filter exactly the §9 new paths and inverse exactly five changed
+  production Java files. For docs strip only a hash-pinned PA50 overlay,
+  preserving complete PA49 overlay and golden hashes. Unknown bytes fail.
+- **H**: explicit historical targets remain historical. A full-current PA25
+  provisioning check cannot run on a target022 database: either the matrix
+  explicitly promotes its provisioning helper to023, or uses exact I-produced
+  V022 provisioning bytes for the historical subcase. No historical test is
+  silently rebased to latest. Current resource inventories still include023.
+
+| Individual existing file | Exact bounded edit and preserved evidence |
+| --- | --- |
+| `backend/src/test/java/com/onecall/archtests/container/OperationsAuditAccessEventRoleLeastPrivilegeIT.java` | A helpers; latest assertions/calls use452, history22→23; keep current450Oracle and `schemaFunctionAndExactAclMatch450TupleBoundary` identity; I before historical provisioning reconstruction. |
+| `backend/src/test/java/com/onecall/archtests/container/OperationsAuditReadRoleLeastPrivilegeIT.java` | Latest hasSize450→452 and A current452 call; old privilege denials unchanged. |
+| `backend/src/test/java/com/onecall/archtests/container/OperationsCatalogProductReadRoleLeastPrivilegeIT.java` | Latest hasSize450→452 and A current452 call; product columns unchanged. |
+| `backend/src/test/java/com/onecall/archtests/container/OperationsOrderReadRoleLeastPrivilegeIT.java` | Latest hasSize450→452 and A current452 call; order fields unchanged. |
+| `backend/src/test/java/com/onecall/archtests/container/OperationsTrialPolicyReadRoleLeastPrivilegeIT.java` | Latest hasSize450→452 and A current452 call; policy read ACL unchanged. |
+| `backend/src/test/java/com/onecall/archtests/container/EvidenceRoleIvrAssociationAclIT.java` | Untargeted fresh and promoted provision calls use A452. provision helper target022→023 and `22-applied`→`23-applied`; later target022 calls immediately followed by current PA25 checks promote to023. Recovery sets subtract exact cancel delta first. **V018-only** `v018AddsExactlyTwoOwnerIssuedTuplesAndMatches410Oracle` retains IVR106,410,18 and its two-tuple delta; do not turn that historical106 into108. Current IVR split proven108 in A/new schema suite. I for historical scripts. |
+| `backend/src/test/java/com/onecall/archtests/container/CustomerCatalogOfferReadPrivilegesIT.java` | Untargeted018→latest migration counts3→4, latest A calls452; historicalV021Pa25Script first applies I so historical450/432/449 expectations and existing V019 delta22 stay exact. V019-only catalogRoleAndOperationsIdentityRetainExactCapabilitiesAndPool retains IVR106/7 historical SET edges. No broad106 replacement. |
+| `backend/src/test/java/com/onecall/archtests/container/CustomerOrderReadPrivilegesIT.java` | Untargeted019→latest3→4 and020→latest2→3; latest history22→23 and A452 calls; latest-vs432 expected delta adds exactly cancel delta. Parsed current tuples450→452, but old432/449 and target020 upgrade1 remain exact. Keep all existing names; I for historical reconstruction. |
+| `backend/src/test/java/com/onecall/archtests/container/CustomerBusinessNumberReadPrivilegeIT.java` | latest from015 migrations7→8, history22→23, latest privilege contamination loop A452; V015/current target counts and catalog delta22 unchanged. |
+| `backend/src/test/java/com/onecall/archtests/container/CustomerEvidenceReadPrivilegeIT.java` | Full-current helper latest target022→023,017→latest5→6 and applied22→23; old V017 ACL and catalog22 unchanged; I before historical PA25 reconstruction. |
+| `backend/src/test/java/com/onecall/archtests/container/CustomerSubjectDetailReadPrivilegeIT.java` | Full-current helper target022→023, applied22→23;015→latest7→8,016→latest6→7; current recovery oracle includes cancel delta where IVR is monitored, historical subject/customer column oracles unchanged; I for historical PA25 scripts. |
+| `backend/src/test/java/com/onecall/archtests/container/CustomerMeFixture.java` | L: fresh22→23 and applied22→23, no session behavior change. |
+| `backend/src/test/java/com/onecall/archtests/container/CustomerCatalogOffersFixture.java` | L: fresh22→23 only. |
+| `backend/src/test/java/com/onecall/archtests/container/CustomerBusinessNumbersFixture.java` | L: default target-null22→23; explicit Integer.parseInt(target) remains exact. |
+| `backend/src/test/java/com/onecall/archtests/container/CustomerSubjectClaimsIT.java` | L: applied22→23; claim/risk behavior untouched. |
+| `backend/src/test/java/com/onecall/archtests/container/SubjectClaimRoleLeastPrivilegeIT.java` | L: applied22→23; existing risk-policy assertions untouched. |
+| `backend/src/test/java/com/onecall/archtests/container/OperationsTrialPolicyReadFixture.java` | Preserve base.start("021") and legacy row setup; untargeted021→latest migrations1→2 before current PA25 provisioning. Latest branch remains untargeted. |
+| `backend/src/test/java/com/onecall/archtests/container/CustomerSubjectActivationFixture.java` | Preserve legacy021 input/rows; untargeted021→latest migrations1→2 before current PA25 provisioning. No activation behavior change. |
+| `backend/src/test/java/com/onecall/archtests/container/OperationsTrialPolicyDraftSchemaIT.java` | H: upgrade helper explicitly target("022"), migrations1 and both history22 assertions retained; fresh-TwentyTwo subcase base.start("022"). All PA25 provisioning calls on this historical database use I-produced exact V022 script, never current23 script. V022 DDL/checksum/NOT VALID assertions unchanged. |
+| `backend/src/test/java/com/onecall/archtests/container/SharingQueryFixture.java` | L: fresh/applied22→23. |
+| `backend/src/test/java/com/onecall/archtests/container/SharingQueryServiceIT.java` | L: applied22→23. |
+| `backend/src/test/java/com/onecall/archtests/container/SharingRoleLeastPrivilegeIT.java` | L: only latest fresh/applied22→23; targeted011 and013 upgrades and their migration1 counts unchanged. |
+| `backend/src/test/java/com/onecall/archtests/container/SharingAdmissionRoleLeastPrivilegeIT.java` | L: shared latest applied22→23. |
+| `backend/src/test/java/com/onecall/archtests/container/PublicShareAdmissionIT.java` | L: shared latest applied22→23. |
+| `backend/src/test/java/com/onecall/archtests/container/EvidenceMediaReadIT.java` | L: scratch latest fresh migrations22→23. |
+| `backend/src/test/java/com/onecall/archtests/container/EvidenceMediaReadRoleLeastPrivilegeIT.java` | L: shared latest applied22→23. |
+| `backend/src/test/java/com/onecall/archtests/container/CustomerOrderRoleLeastPrivilegeIT.java` | L: both latest SQL history string22→23; existing Operations eight SET edges remain historical negative/reference evidence, not the PA50 credential. |
+| `backend/src/test/java/com/onecall/archtests/container/CustomerSubjectsIT.java` | L: latest SQL history string22→23. |
+| `backend/src/test/java/com/onecall/archtests/container/CustomerEvidenceIT.java` | L: latest SQL history string22→23. |
+| `backend/src/test/java/com/onecall/archtests/container/CustomerCatalogOffersIT.java` | L: latest SQL history string22→23. |
+| `backend/src/test/java/com/onecall/archtests/container/CustomerBusinessNumbersIT.java` | L: latest SQL history string22→23. |
+| `backend/src/test/java/com/onecall/archtests/container/ActivationCommandRoleLeastPrivilegeIT.java` | L: latest SQL history string22→23, all activation ACLs unchanged. |
+| `backend/src/test/java/com/onecall/archtests/container/OperationsActivationReadRoleLeastPrivilegeIT.java` | L: latest SQL history string22→23. |
+| `backend/src/test/java/com/onecall/archtests/container/OperationsCatalogDraftRoleLeastPrivilegeIT.java` | L: latest SQL history string22→23; explicit019/020 history presence stays1. |
+| `backend/src/test/java/com/onecall/archtests/container/OperationsSubjectReadsIT.java` | L: latest SQL history string22→23. |
+| `backend/src/test/java/com/onecall/archtests/container/OperationsSubjectReadRoleLeastPrivilegeIT.java` | L: latest SQL history string22→23. |
+| `backend/src/test/java/com/onecall/archtests/container/DatabaseRuntimeAclRbacHardeningIT.java` | Untargeted014→latest migrations8→9, applied22→23, full resource22→23; V014 targeted upgrade1 and ACL oracle unchanged; I before predecessor script hashes. |
+| `backend/src/test/java/com/onecall/archtests/container/ProductionDatabaseIdentityProvisioningIT.java` | L fresh/applied22→23; current expected450→452 via A, exact V023 row/two tuples; recovered sets subtract cancel delta before prior deltas. I for all historical script/README/runbook hashes. Seven logins/twelve PA25 edges unchanged. |
+| `backend/src/test/java/com/onecall/archtests/container/PostgresContainerIT.java` | Full resource/all/probed22→23 with V023 ABOVE_TARGET; target013 applied13 and V005 targeted maps unchanged; I for PA25 historical reconstruction/manifest checks. |
+| `backend/src/test/java/com/onecall/archtests/container/OperationsActivationReadsIT.java` | L SQL history/full filenames22→23, add exact V023; I for frozen source/resource/overlay comparisons. |
+| `backend/src/test/java/com/onecall/archtests/container/OperationsIvrSessionReadsIT.java` | L SQL history/current expected migration names22→23, add exact V023 CRC/SHA; I for old manifests/current pins. |
+| `backend/src/test/java/com/onecall/archtests/container/OperationsCatalogVersionRoleLeastPrivilegeIT.java` | L SQL history/full names22→23 plus V023 filename; retain existing historical method identity. |
+| `backend/src/test/java/com/onecall/archtests/architecture/CustomerCatalogOfferReadAclBoundaryTests.java` | Current migration set/count22→23 plus V023; remove precisely V023 before old20/19/18 reconstruction. Latest reflective A452; I before historical PA25 and source manifests. V01922-column proof unchanged. |
+| `backend/src/test/java/com/onecall/archtests/architecture/EvidenceRoleIvrAssociationAclBoundaryTests.java` | Current frozen ACL450→452, history22→23 and reflective A452; exact V023 current inventory; I before frozen manifests/docs; keep V018410 and complete PA49 overlay pins. |
+| `backend/src/test/java/com/onecall/archtests/architecture/OperationsActivationReadBoundaryTests.java` | L current resource set/count plus V023; I before old source/resource/provisioning pins. |
+| `backend/src/test/java/com/onecall/archtests/architecture/OperationsIvrSessionReadBoundaryTests.java` | L current expected22→23 and exact V023; I before older manifest/resource/current-pin reconstruction. |
+| `backend/src/test/java/com/onecall/archtests/architecture/OperationsTrialPolicyWriteBoundaryTests.java` | Current all-migration count22→23, stage §10.3 source/test/CI totals; V022 byte/CRC/hash/schema checks untouched. I for main/CI/doc predecessor views. |
+| `backend/src/test/java/com/onecall/archtests/architecture/CustomerApiBoundaryTests.java` | Exact58→62 customer internals and four class/controller imports; literal task routes only; I before frozen source pins. |
+| `backend/src/test/java/com/onecall/archtests/architecture/ModuleBoundaryTests.java` | Exact named dependency map and15→18 edges; no new permitted cycle or foreign internal import. |
+| `backend/src/test/java/com/onecall/archtests/architecture/CustomerSubjectClaimBoundaryTests.java` | I/new exact path filtering before old manifest proof; no risk-policy assertion change. |
+| `backend/src/test/java/com/onecall/archtests/architecture/CustomerSubjectActivationBoundaryTests.java` | I/new exact path filtering before old manifest/provisioning proof. |
+| `backend/src/test/java/com/onecall/archtests/architecture/CustomerEvidenceBoundaryTests.java` | I/new exact path filtering before frozen source/provisioning proof; old ACL counts retained after inverse. |
+| `backend/src/test/java/com/onecall/archtests/architecture/CustomerBusinessNumberBoundaryTests.java` | Raw current PA25 token assertions450→452 and history22→23; frozen source/hash assertions use I before old inverses, old V015 read delta untouched. |
+| `backend/src/test/java/com/onecall/archtests/architecture/CustomerSubjectDetailBoundaryTests.java` | Raw current PA25 token assertions450→452 and history22→23; I before old frozen source/PA25 proofs, V016 ACL unchanged. |
+| `backend/src/test/java/com/onecall/archtests/architecture/CustomerOrderCreationBoundaryTests.java` | L full migration count22→23, exact V023 only; old order command boundaries unchanged. |
+| `backend/src/test/java/com/onecall/archtests/architecture/OperationsLifecycleBoundaryTests.java` | L full SQL migration count22→23; I for historical bytes before golden hashes, old lifecycle contract unchanged. |
+| `backend/src/test/java/com/onecall/archtests/architecture/CustomerOrderReadBoundaryTests.java` | I/new exact path filtering; old order ACL449/85 remains historical. |
+| `backend/src/test/java/com/onecall/archtests/architecture/OperationsOrderReadBoundaryTests.java` | Route prePa49Source/isNewProductionPath consumers through the exact PA50 inverse/filter before prior manifest proofs; retain every old golden hash. |
+
+For `CustomerEvidenceBoundaryTests` the raw-current portion specifically
+changes expected_resolved450→452, parsed current frozen size450→452,
+history22→23 and validates appended row index22 against §3's V023 pin.
+Existing row index21 V022 checksum and customer92/evidence18/other219 splits
+remain unchanged. Only historical views first apply I and retain old counts.
+This distinguishes raw-current assertions from inverse-fed historical ones.
+
+`backend/ops/postgresql/pa25-runtime-identities.sql` receives only §3.1's
+history row, two tuples and current count substitutions; inverse I restores
+its independently pinned pre-PA50 bytes. `backend/README.md` and
+`docs/operations/pa25-production-database-identity-provisioning-runbook.md`
+gain hash-pinned PA50 overlays with external credential prerequisites; old
+PA25/PA49 overlays remain byte-identical. Build/CI paths and their exact
+stage deltas remain §9/§10.3; no existing test name is deleted/renamed.
+
+Negative inventory case allocation is within
+`CustomerOutboundCallTaskBoundaryTests.enrollsExactSourceCiPomAndXmlIdentityContract`
+and `rejectsProvisioningHistoryAclAndTriggerEnrollmentDrift`: capture every
+pre-PA50 existing classname/method-name set literally, require zero removal
+or rename and exactly the112 named additions. Enumerate all current-history,
+current ACL and target021 consumers against this matrix, rejecting unlisted
+consumer edits, stale latest22/450/106 assertions, and accidental edits to
+historical22/450/106 or the unrelated22-column catalog delta. Mutate one
+current count, old checksum, inverse input, SET edge and filename to prove
+each rejection, not just source substring presence.
+
 ## 11. Full validation commands and evidence requirements
 
 These commands are the **future execution contract**, not this plan turn's
@@ -1363,6 +1663,7 @@ cd backend
 ./mvnw -B -ntp -Dtest=OutboundCallTaskSemanticsTests,CustomerOutboundCallTaskServiceTests,JooqOutboundCallTaskRepositoryTests,CustomerOutboundCallTasksWebTests,CustomerOutboundCallTaskConfigurationTests,CustomerOutboundCallTaskBoundaryTests,OutboundTaskBindingDisplayTests,OutboundTaskActivationLockTests test
 docker info
 ./mvnw -B -ntp -Pcontainer-smoke -Dit.test=CustomerOutboundCallTasksIT,CustomerOutboundCallTaskConcurrencyIT,CustomerOutboundCallTaskCancellationIT,OutboundTaskCancelIdentitySchemaIT verify
+./mvnw -B -ntp -Pcontainer-smoke -Dit.test=OperationsAuditAccessEventRoleLeastPrivilegeIT,OperationsAuditReadRoleLeastPrivilegeIT,OperationsCatalogProductReadRoleLeastPrivilegeIT,OperationsOrderReadRoleLeastPrivilegeIT,OperationsTrialPolicyReadRoleLeastPrivilegeIT,EvidenceRoleIvrAssociationAclIT,CustomerBusinessNumberReadPrivilegeIT,CustomerCatalogOfferReadPrivilegesIT,CustomerOrderReadPrivilegesIT,CustomerSubjectClaimsIT,OperationsTrialPolicyDraftSchemaIT,OperationsTrialPoliciesReadIT,CustomerSubjectActivationsIT verify
 cd ..
 python3 -B -m unittest discover -s .github/scripts -p 'test_ci_validation.py'
 export CI_UNIT_STARTED_NS="$(python3 -c 'import time; print(time.time_ns())')"
@@ -1383,6 +1684,14 @@ run **all61 explicit Failsafe includes**, not only the four new suites. Check
 current reports are not stale, source names exactly match XML classname/name,
 all tests run once, zero skips/errors/failures. Fresh unit workspace and
 CI_UNIT_STARTED_NS checks remain unchanged.
+
+The second focused IT command exercises the accepted omitted-consumer and
+target021 fixture regressions; it does not substitute for full61-suite verify.
+Before S3 execution, extract §3's SQL fence and require byte equality to the
+future V023 resource plus bytes4487/CRC-572904005/SHA-f797f04e…032ed28. Compare
+every V001–V022 blob to the base, and run `git diff --check`. Re-run §10.4
+negative current-vs-historical count/identity/filename probes and exact
+source=CI=POM=XML checks; printed grep counts are not test-pass evidence.
 
 Run the actual current CI shell blocks for inventory, JAR and firewall (no
 handwritten weaker substitute). From repository root this bounded extractor
@@ -1456,7 +1765,8 @@ no CI run or remote evidence action.
 - During implementation update only `backend/README.md` and the PA25
   provisioning runbook with a clearly labeled PA50 current overlay: V023
   path/checksum/LF SHA, 23 history rows,452 monitored ACL tuples, unchanged
-  login topology, explicit opt-in config/provider/display requirements,
+  PA25 login topology, separate external exact-three-role outbound-task
+  credential prerequisite, explicit opt-in config/provider/display requirements,
   scoped three routes, replay/expiry/recovery behavior and final inventory.
   Preserve historical text/pins through exact existing inverse helpers.
   No production-ready, independent review or hosted-pass claim without proof.
@@ -1470,11 +1780,19 @@ no CI run or remote evidence action.
   invalidate exclusion guarantees and must not be released as compatible.
 - Database/Security owns migration upgrade/ACL/provisioning and legacy
   census. Legacy CANCELLED/null tasks do not gain fabricated replay identity;
-  legacy opaque IDs remain readable/cancellable using persisted internal UUID.
+  legacy opaque IDs remain readable and, when still eligible PENDING,
+  cancellable using persisted internal UUID. CANCELLED/null is never replayable.
+  External exact-three-role LOGIN provisioning is a deployment prerequisite,
+  not repository work or a claim that PA25's four names suffice. Absent or
+  nonconforming credentials block readiness/runtime; no new schema decision
+  or fallback is pending.
 - SRE/Platform owns production pool/provider availability, lock-timeout
   tuning within accepted policy, deployment and ambiguous-commit operation.
   A503 after uncertain COMMIT means unknown outcome: retry the original
   identity after recovery, never generate a new key to force success.
+  The explicit maximum2/minimumIdle0 pool is a bounded PA50 capacity choice,
+  not a throughput claim; SRE must validate capacity before deployment.
+  Tuning beyond this plan requires Controller scope review, not a silent default.
 - Deterministic syntax normalization deliberately does not infer region or
   certify actual phone deliverability. This is an explicit bounded policy,
   not a hidden unresolved implementation default. A later broadened policy
@@ -1485,6 +1803,24 @@ no CI run or remote evidence action.
   an actual representability gap, stop with its exact counterexample and
   required user decision rather than encoding data in events/reasons.
 
+Residual classification (all known plan questions closed):
+
+| Item | Classification / owner / release condition |
+| --- | --- |
+| A-01 through A-04 | Closed by fix1 decisions in §§2/4–7/9/10; fresh A/B re-review still required, not self-acceptance. |
+| OQ-1 old replacement aggregate | Closed normative mapping in §7.4; distinct old/new UUID+opaque-ID IT required. |
+| OQ-2 unnecessary decryption | Closed: seven-field/fingerprint proof; open only fresh seal roundtrip, never stored envelopes. |
+| OQ-3 business/reference policy | Closed explicit422/type/length/whitelist/nonblank rules §2.1; metadata edge tests required. |
+| OQ-4 query/TRACE/routes | Closed by source-verified dispatch split §5; task-only query rule is additive, direct/embedded runtime tests pending. |
+| Runtime SQL/ACL/upgrade/concurrency/rollback/response loss | Implementation verification risk, IVR/Database; full §11 evidence required, not plan-turn pass. |
+| External LOGIN, D06 provider/keys and masked access line | Deployment prerequisites, Database/Security/Telephony; reject readiness or503 on missing/unsafe inputs, no production fallback. |
+| Two-connection capacity and lock budgets | Operational validation risk, SRE; capacity/load/deployment sign-off external to plan, no extra feature work. |
+| V005 guard permits other writers' PENDING→CANCELLED without pair or CLAIMED→CANCELLED | Inherited bounded DB invariant risk, Database/IVR. PA50 SQL prohibits both; do not broaden confirmed V023. Future writers require separately reviewed contracts and must not claim PA50 replay identity. |
+| Noncooperating call/claim writers | Future integration release blocker, IVR/Telephony; must follow caller/subject locks before compatible release, no future endpoints in PA50. |
+| Legacy null-cancel/opaque IDs | Compatibility/census risk, Database/Security; no backfill, fabricated replay or UUID parsing. |
+| Phone reachability/country/trunk policy | Explicit deferred non-goal, Telephony; syntax normalization is not deliverability. |
+| Concrete schema/contract/allowlist representability gap discovered later | Stop-and-escalate condition, Controller/user; no implicit widening. No such unresolved blocker is known in this plan. |
+
 Plan-turn validation is read-only source enumeration, checksum/hash
 calculation, SQL/contract comparison and artifact/scope checks only. No Java,
 PostgreSQL, npm, JAR, firewall or hosted test pass is claimed here.
@@ -1492,6 +1828,7 @@ PostgreSQL, npm, JAR, firewall or hosted test pass is claimed here.
 Forbidden actions remain: source/test/migration/OpenAPI/docs14/15/Control/
 build/CI edits in this turn; stage/commit/push/branch/PR changes; merge,
 approval/reviewer requests or external comments; implementation or plan
-review initiation. The only changed tracked path must be this artifact.
+re-review initiation. The only changed/new deliverable paths must be this
+plan and its sibling cumulative fix1 evidence artifact. Do not stage either.
 
-**STOP before plan review**
+**STOP before plan re-review**

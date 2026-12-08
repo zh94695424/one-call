@@ -262,6 +262,54 @@
   A/B plan re-review. Do not implement or accept the plan before both re-review
   outcomes are adjudicated.
 
+### PA50 plan fix1 checkpoint
+
+- Fix task `pa50-plan-fix1-gpt-20261208-01` exited `0` with 112 valid JSONL
+  lines, exactly one `turn.completed`, zero failed/error events, and a
+  nonempty final message. It changed only the PA50 plan and added cumulative
+  fix evidence.
+- Revised plan:
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-plan.md`,
+  126,814 bytes / SHA256
+  `8922b0805dc5ac0aa789999587a154f754a940703df703550621a837d8a053e6`.
+  Fix artifact:
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-plan-fix-1.md`,
+  13,633 bytes / SHA256
+  `e358c3fd104f7b55f6fc0a191da51c49a068fc3137cd0e92ce0250ed020ff5b1`.
+- `PA50-PR3-A-01` is `已修复`: OPEN-risk create gate and risk-table SQL are
+  removed; an otherwise eligible OPEN-risk binding must still create, while
+  claim-risk behavior remains unchanged.
+- `PA50-PR3-A-02` is `已修复`: the plan now names an exact 58-path existing
+  test/support allowlist and matching lockstep matrix, distinguishing current
+  23/452/108 assertions from historical 22/450/106 and preserving frozen
+  historical oracles.
+- `PA50-PR3-A-03` is `已修复` at plan level: the customer task runtime must use
+  an externally provisioned least-privilege LOGIN with SET reachability
+  exactly `ivr_role`, `subject_number_role`, and
+  `activation_consent_role`; missing/extra/transitive roles, owner/admin
+  reachability, elevated attributes, direct ACL/ownership, ambiguity or drift
+  fail closed before business SQL. The eight-role Operations login is rejected.
+- `PA50-PR3-A-04` is `已修复`: current OpenAPI + docs15 same-key replay and
+  `OUTBOUND_TASK_CONFLICT` semantics are explicitly recorded as superseding
+  older docs14 §9.12 step 4's contradictory different-key "return it"
+  wording; frozen files stay unchanged.
+- The four plan-review open questions are closed in the revised plan:
+  replacement aggregate ID is the old task, persisted callee is never
+  decrypted, exact metadata validation is pinned, and actual query/TRACE/
+  dispatch behavior is source-verified with the new task-only query rule
+  disclosed.
+- V023 remains 4,487 LF bytes / CRC32 `-572904005` / SHA256
+  `f797f04e10e7d764f63f98227b9b2b69d540f56482921e94d6815c9db032ed28`.
+  V001-V022 and frozen OpenAPI/docs14/15 are unchanged. `git diff --check`
+  passes; only the plan and fix artifact are intended authored paths.
+- Current gate / next entry point: fresh independent A/B `plan re-review`.
+  Commit this Controller checkpoint plus plan/fix evidence, freeze the
+  resulting commit into separate worktrees, and have both reviewers verify
+  `PA50-PR3-A-01..04` plus the four closed open questions against the complete
+  revised plan. They must submit before Controller reads either. No
+  implementation or plan acceptance is authorized until re-review is
+  adjudicated.
+
 ## Active resume checkpoint - PA49
 
 ### PA49 merge intake and proposed goal confirmation
