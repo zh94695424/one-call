@@ -494,10 +494,39 @@
   contradiction from the plan text and direct code. A user decision is
   required because the resolution changes the user-visible task-ID transport
   domain and therefore the binding goal contract.
-- Current gate / next entry point: `implementation S1`, blocked pending the
-  user's task-ID transport decision. After confirmation, make a bounded plan
-  amendment, run fresh A/B plan re-review against the same frozen delta, and
-  only then redispatch S1. Do not implement or skip the review loop.
+- Current gate / next entry point: bounded plan fix for `PA50-S1-B1`. Do not
+  implement or skip the plan-review loop.
+
+### PA50 task-ID transport decision confirmed
+
+- On 2026-12-08 the user confirmed the recommended fail-closed URL-safe
+  boundary. This resolves `PA50-S1-B1` and renews the binding PA50 transport
+  contract without changing frozen OpenAPI, docs12/13/14/15/17 or V001-V022.
+- GET/cancel `{taskId}` accepts exactly one raw path segment containing 1-64
+  ASCII characters from the RFC3986 unreserved set `[A-Za-z0-9._~-]`, except
+  that the segment must not be exactly `.` or `..`. New lowercase UUID task IDs
+  are in this domain; integration fixtures for legacy opaque IDs use a safe
+  value such as `legacy-task-id`.
+- Raw/percent-encoded input, percent escapes, encoded slash, raw or encoded
+  semicolon, other non-unreserved characters, non-ASCII text, double slash,
+  aliases, path parameters and extra segments are rejected as safe404 before
+  authentication. No percent decoding or normalization is permitted on this
+  task path. The existing `contextPath + servletPath == requestURI` equality
+  defense remains mandatory.
+- Existing stored task IDs outside the addressable transport subset remain
+  immutable and are not backfilled, rewritten, aliased or queried through a
+  lookup fallback; GET/cancel cannot address them. This is an explicit
+  fail-closed compatibility boundary, not permission to change V005 or the
+  frozen OpenAPI string envelope.
+- Plan fix must amend the operator-domain statement, boundary precedence and
+  exact S1 web/integration assertions to this boundary; all other accepted
+  PA50 scope, V023 pins, 65-path registry, three slices and runtime authority
+  remain unchanged. Expected sole artifacts are the plan and one cumulative
+  `pa50-...-plan-fix-3.md` evidence file.
+- Current gate / next entry point: `plan fix`, then one fresh peer-isolated A/B
+  `plan re-review` against the same frozen corrected plan. No source
+  implementation is authorized until that re-review passes and its Controller
+  checkpoint is recorded.
 
 ## Active resume checkpoint - PA49
 
