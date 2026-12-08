@@ -1,393 +1,1497 @@
-# PA50 customer outbound-call-task foundation — planning blocker
+# PA50 customer outbound-call-task foundation — executable plan
 
-## 1. Identity, authority and disposition
+## 1. Authority, disposition and read basis
 
-- Task: `pa50-outbound-call-task-plan-gpt-20261207-01`.
-- Work unit: `PA50-customer-outbound-call-task-foundation`.
-- Date: 2026-12-07; gate: `plan`; sole planner: GPT.
-- Branch: `codex/pa50-customer-outbound-call-task-foundation`.
-- Supplied merge base: `ada65527ca89ba34cdd057c918bfa81212f22926`.
-- Observed HEAD: `8fcdbf3e3b061971f0441b6af8967b277423a3df`, the direct
-  child of that base, titled `gateflow: confirm PA50 outbound-call-task goal`.
-  This is the local Goal Confirmation commit, not an implementation change.
-- Binding authority: the complete PA50 Goal Confirmation in
-  `docs/gateflow/project-execution-control.md`, followed by docs13 lifecycle,
-  docs12 ownership/architecture, docs14 persisted-data/locking contracts,
-  docs15 and the frozen OpenAPI, and docs17 security requirements.
-- **Disposition: BLOCKED — user re-confirmation required before completing a
-  code-generation-ready plan.** This document records the exact blocker and
-  preserves the scoped implementation requirements; it is not an accepted or
-  executable implementation authorization. Do not enter implementation or
-  plan review on the strength of the conditional material below.
+- Task: `pa50-outbound-call-task-plan-v023-gpt-20261208-01`.
+- Work unit: `PA50-customer-outbound-call-task-foundation`; gate: `plan`;
+  date: 2026-12-08; sole fresh planner: GPT.
+- Worktree: `C:\Users\Administrator\.codex\worktrees\post-pa49-next-work-unit\codex-call`;
+  branch: `codex/pa50-customer-outbound-call-task-foundation`.
+- Base merge: `ada65527ca89ba34cdd057c918bfa81212f22926`; observed planning
+  HEAD: `aa9b1716` (`gateflow: confirm PA50 minimal V023 cancel identity`),
+  following `cb160297` (blocker) and `8fcdbf3e` (Goal Confirmation).
+- **Outcome: COMPLETE — code-generation-ready, awaiting independent plan
+  review. Not reviewed, accepted, or permission to start implementation.**
+- The complete PA50 Goal Confirmation, B1 blocker record and renewed scope
+  confirmation in Control are binding. The prior contents of this artifact
+  were read in full as historical blocker evidence. Their BLOCKED disposition
+  is superseded, not their explanation of why durable cancellation identity
+  was necessary. User confirmation on 2026-12-08 resolves B1.
+- Only this artifact may change in this turn. All paths below describe
+  **future implementation scope after gate acceptance**, not current writes.
 
-The user explicitly requires a stop when a schema/ACL/public-contract change
-is genuinely necessary. The cancellation identity gap below triggers that
-rule. No V023, grant, role, new public field or event-payload extension is
-silently included in an implementation allowlist.
+Read basis (repository sources, not external/current-product research):
 
-## 2. B1 — durable cancellation identity is not representable
+1. `docs/gateflow/project-execution-control.md`, complete PA50 sections from
+   Goal Confirmation through renewed V023 authorization; historical PA50 plan.
+2. `docs/13-ivr-call-task-and-inbound-design.md`, especially §§3–6, 8, 10–11;
+   `docs/12-technology-stack-and-system-architecture.md` architecture,
+   provisioning, ownership, transactions, security and delivery rules;
+   `docs/11-account-identity-and-workspaces.md` authority/number distinctions.
+3. `docs/14-production-data-model-and-flyway-schema-spec.md` §§2.5, 4.23,
+   related binding/call/activation tables, 7.3, 9.0.1, guard/ACL contracts and
+   10.17; `docs/15-production-openapi-surface-spec.md` operation map and §3.3;
+   `docs/17-production-security-design-spec.md` key purposes, envelope,
+   D06, security actions, redaction and fail-closed rules.
+4. `api/openapi/onecall-v1.openapi.yaml`: all three task operations,
+   `TaskIdempotencyKeyParam`, task create/cancel/projection DTOs and referenced
+   Problems; `api/openapi/package.json`, contract/doc-map/client checks.
+5. V001 platform idempotency/Outbox; V004 role/platform ACL pattern; V005 task,
+   call, indexes, trigger and cross-owner grants; V006 entitlement/claim
+   context; V007 activation grants; V008–V022 resource/history/ACL deltas.
+   All 22 migration bytes/checksums were independently measured, not edited.
+6. Existing customer order/subject command controllers, binders, DTOs,
+   application facades, trusted session/workspace, boundary filter,
+   problem writer and web configuration; IVR/package dependencies;
+   subject-number query/claim provider and reference-cipher patterns;
+   activation purchase-consent same-connection witness/role restoration;
+   activation command lock order; qualified persistence configuration.
+7. Customer/owner unit, web, configuration and architecture tests;
+   `PostgresContainerIT`, customer-number fixture, order/activation/claim and
+   Operations tests; production identity provisioning SQL/test/runbook;
+   migration/resource/history/ACL and source-manifest guards; POM Failsafe
+   includes; CI inventories, offline helper/tests, JAR smokes and firewall.
+   Applicable ancestor AGENTS files were checked; the discovered ancestor
+   `.codex/AGENTS.md` has no instructions; no nested AGENTS was found.
 
-### Required observable behavior
+No browser, provider, external comment, remote operation or sub-agent is
+needed. Ordinary `.git` points to a Windows path; read-only inspection used
+`--git-dir=/mnt/d/codex-call/.git/worktrees/codex-call17 --work-tree="$PWD"`.
+Do not repair that pointer or alter Git configuration. Pre-existing untracked
+`.codex` is not part of this work.
 
-The frozen `cancelCustomerOutboundCallTask` operation requires:
+## 2. Frozen decisions and acceptance mapping
 
-1. A first authenticated, owner/workspace-scoped PENDING cancellation returns
-   200 and atomically commits cancellation plus `TASK_CANCELLED`.
-2. The matching retry returns 200, including after response loss or process
-   restart. The OpenAPI success description is “First or replayed cancelled
-   task projection.”
-3. An incompatible concurrent cancel identity returns exactly
-   `409 OUTBOUND_TASK_CONFLICT`.
-4. An unrelated CLAIMED/non-PENDING task returns exactly
-   `409 OUTBOUND_TASK_NOT_CANCELLABLE`; it cannot be made cancellable again.
-
-Evidence: `api/openapi/onecall-v1.openapi.yaml` operation
-`cancelCustomerOutboundCallTask`, `OutboundCallTaskCancelRequest`, and
-docs15 §3.3. Its required `Idempotency-Key` permits 1–512 characters and its
-optional `clientReference` permits 1–128 characters.
-
-### Existing storage and why it is insufficient
-
-| Existing mechanism | Exact limitation |
-| --- | --- |
-| V005 `ivr.outbound_call_task.idempotency_key` and `request_fingerprint` | Already identify creation. `uq_outbound_task_idempotency` is `(created_by_account_id,idempotency_key)`. `ivr.guard_outbound_call_task` prohibits changing either column, including during cancellation. |
-| V005 cancellation update grant | Only `status, reason_code, claimed_call_id, claimed_at, terminal_at, updated_at, revision` are updateable. There is no cancellation action key/fingerprint/result association. Terminal rows cannot subsequently change. |
-| V001 `platform.idempotency_record` | `ck_idempotency_scope` permits only `IVR_CONFIRM` and `PURCHASE`. A customer task cancellation is neither. Introducing a task scope requires a new schema contract; borrowing either existing scope would invent a semantic namespace. |
-| docs14 §10.17 `TASK_CANCELLED` | Exact payload fields are `taskId, subjectId, ownerAccountId, ownerOrganizationId, reasonCode, terminalAt`; identity is `IVR_EVENT / outbound_task:<task_id>:cancelled`. Neither request key, actor nor cancel fingerprint is present. |
-| `platform.outbox_append` | Same domain/key and same canonical payload hash returns the existing event. Different hash conflicts. The exact existing cancellation payload is identical for two different cancel request identities, so this mechanism cannot distinguish them. |
-
-The Outbox restriction is not a missing permission: V004 already grants
-`platform` USAGE and `outbox_append` EXECUTE to `ivr_role`. Adding a broad
-platform reader role would not recover facts that were never persisted.
-The docs14 registry explicitly calls its payload field list **exact** and
-requires `payload_sha256` to hash that canonical payload, not hidden request
-bytes or an unrelated cancellation digest.
-
-### Concrete indistinguishability case
-
-Take the same task T, account A and workspace W. In history H1, request
-`(key=K1, clientReference=R1)` cancels T. In H2, request
-`(key=K2, clientReference=R2)` cancels T at the same database decision time.
-With the frozen representations, both histories can have identical task
-status, stable reason, terminal time, revision and exact cancellation event
-payload. Now retry `(K1,R1)`: H1 requires replay; H2 requires incompatible
-identity handling. No persisted discriminator exists to select the result.
-Locks serialize the writes but do not supply that missing durable fact.
-
-Consequently, a task-state-only implementation cannot satisfy both replay
-and incompatible-concurrent-identity behavior, or safely recover an ambiguous
-commit. This is a blocker for a confirmed success signal, not optional
-hardening or a request for a generic idempotency platform.
-
-### Rejected workarounds
-
-- Do not return 200 for every CANCELLED task: that accepts incompatible keys.
-- Do not return NOT_CANCELLABLE for every CANCELLED task: that breaks replay.
-- Do not keep an in-memory cache or lock-only witness: restart/multiple JVMs
-  and lost commit acknowledgement defeat it.
-- Do not overwrite the immutable create fingerprint/key, encode identities in
-  timestamps/revision/claim fields, or overload the public stable reason code.
-- Do not hash request identity instead of the exact Outbox payload, add an
-  unregistered event/dedupe variant, or add fields to its exact payload.
-- Do not use `IVR_CONFIRM`/`PURCHASE` as a task-cancel idempotency scope.
-- Do not add privileged direct platform writes or a new role to evade these
-  contracts.
-
-### Required user decision — not an approved design
-
-Re-confirm a bounded durable cancellation-identity contract, or explicitly
-revise the cancellation success semantics. A decision must identify where the
-accepted cancel key, semantic fingerprint and frozen result association live;
-its account/workspace/task scope; same-key changed-body and different-key
-behavior; and restart/ambiguous-commit recovery. If that decision requires a
-new migration, ACL or persisted/public contract change, authorize its exact
-scope before the planner names or designs the change. Keep V001–V022
-immutable. This artifact does **not** select an alternative or request a
-generic workflow/idempotency platform.
-
-## 3. Goal-aligned requirements preserved for resumed planning
-
-These are bounded requirements and candidate implementation decisions, not
-permission to implement around B1.
-
-| Signal | Required implementation and verification |
-| --- | --- |
-| S1 trusted identity and access | Customer bearer/session supplies account, channel and selected workspace. Never trust request account/organization/subject ownership. Re-read ACTIVE account, ACTIVE organization/current ACTIVE membership where applicable, binding and subject ownership. Create requires ACTIVE activation and no `ivr.call_record` with `status IN ('ACTIVE','UNKNOWN')` for either canonical caller or subject, **before replay**. |
-| S2 privacy | Normalize callee server-side, mask it, and seal through an injectable D06 phone-number cipher with docs17 purpose/data-class AAD and envelope validation. Missing/ambiguous provider, malformed envelope, wrong purpose or provider failure fails closed. No fake production cipher/key, plaintext fallback or provider dialing. No callee, ciphertext, key reference, HMAC, bearer/key/body or SQL exception in response/logs. |
-| S3 frozen time | PostgreSQL `clock_timestamp()` sampled after lock waits supplies lifecycle time; insert `created_at=t, updated_at=t, ttl_seconds=30, expires_at=t+interval '30 seconds'` together. At `t >= expires_at`, PENDING is effectively EXPIRED; CLAIMED is not expired by this TTL. No Java-clock decisions or renewal. |
-| S4 create identity and uniqueness | Preserve `(created_by_account_id,idempotency_key)` identity and partial unique live-caller index. Same key/same semantics returns original task, not latest; changed semantics or foreign/incompatible live task gives `OUTBOUND_TASK_CONFLICT`. Account/workspace/canonical caller/subject must agree before any reuse/replacement. |
-| S5 replacement | Only an unexpired PENDING task owned by the same initiating account/workspace with compatible binding/subject/business identity is replaceable. A new key with an explicitly changed callee expresses replacement through the frozen create operation; no replacement endpoint or request property. Old terminalization, new task and both prescribed events are one transaction. CLAIMED is never replaced. |
-| S6 exact GET | Lookup by explicit `taskId` AND creator/owner/workspace, with current trusted account/workspace access. Missing/foreign/other-workspace task is unified NOT_FOUND. No latest fallback or historical-callee lookup. GET is read-only: project effective expiry without a write, preserving frozen expiry and original masked callee. |
-| S7 cancellation | Same scoping as GET, PENDING conditional update, database deadline check, serialized against replace/claim/cancel, and durable replay/conflict distinctions. **B1 prevents finalizing this row.** |
-| S8 atomic facts only | Create/replace/cancel and prescribed Outbox facts commit together. No call, session, reservation, entitlement, evidence, fake claim/completion or scheduler is introduced. |
-| S9 gate evidence | Unit/web/architecture/PostgreSQL16 concurrency and rollback; frozen OpenAPI/client fixtures; packaged-JAR/firewall; exact source=CI=POM=XML inventories; full local and hosted gates. No evidence is asserted without execution. |
-
-Normalization and metadata must be pinned on resume: docs14 §4.23 names
-baseline `EVIDENCE_CALL`; do not broaden the whitelist. Approve an explicit
-server interpretation for omitted businessType rather than requiring an
-OpenAPI-optional field. Callee normalization must reuse/define the approved
-business-number convention, reject ambiguous/non-dialable inputs with 422,
-and make equivalent presentations fingerprint-equivalent. A normalized
-callee must not be persisted in plaintext fingerprint input. Mask equality
-never proves callee equality. Optional `clientReference` semantics and null
-versus omitted behavior must be frozen for create and cancel.
-
-`maskedCaller` is not a task column and V005's binding projection for
-`ivr_role` lacks `number_masked`. Resolve it through a narrow subject-number
-owner seam rather than undeclared foreign SELECT. `accessNumberMasked` is
-also not a task column: require trusted configured display data/provider,
-never invent a dial/access number. Missing required projection dependencies
-return SERVICE_UNAVAILABLE. No claim details enter the customer DTO.
-
-## 4. Transaction and SQL requirements after re-confirmation
-
-The resumed plan must name exact queries and connection witnesses; these
-constraints cannot be dropped to bypass B1.
-
-1. Reuse the existing customer controller/application-to-owner-service shape.
-   IVR owns task state; customer_iam owns session/web admission; subject_number
-   owns any binding display collaborator. No controller SQL or direct imports
-   of foreign internals. Add only narrowly named Modulith interfaces.
-2. Use a qualified opt-in persistence pool, transaction manager and prepared
-   jOOQ context with execute logging disabled, READ_COMMITTED,
-   REQUIRES_NEW, bounded statement/lock/transaction timeout, and
-   rollback-on-commit-failure. GET uses a read-only transaction. Provider/key
-   loading must not cause an unbounded external operation under DB locks.
-3. Use non-locking discovery only to identify canonical caller/subject, then
-   acquire docs14 §9.0.1 ranks in order and authoritatively re-read identity:
-   `ivr.caller:<hmac>`; needed canonical-number key; subject lifecycle key;
-   rank-4 activation owner collaborator if an activation row lock is needed;
-   owner/binding/risk reads; organization then membership then account
-   lifecycle advisories and current reads; task row; Outbox. Never acquire
-   rank 1 or subject/activation/access locks after the task row.
-4. Foreign activation row locking cannot be performed by `ivr_role`.
-   Existing `PurchaseConsentService.lockServiceActivation` demonstrates a
-   same-transaction owner handoff and `(login,pid,transactionId)` witness;
-   do not turn a task into a purchase to reuse its semantic API. Determine a
-   narrow lock-only seam or demonstrate sufficient serialization under the
-   existing subject-lifecycle advisory and exact activation SELECT.
-5. At each legitimate role handoff, verify `session_user/current_user`,
-   `pg_backend_pid()` and transaction ID before/after, use the same bound
-   physical connection, restore prior role in `finally`, and roll back on
-   restoration/witness failure. No second transaction/connection performs
-   authorization or the Outbox append. No owner/superuser runtime credential.
-6. Core SQL predicates to freeze in the final executable plan:
-   - replay: `created_by_account_id=? AND idempotency_key=?`;
-   - scoped task: `task_id=? AND created_by_account_id=?` plus exact personal
-     owner or selected organization predicates and current access checks;
-   - live caller: `caller_number_hmac=? AND status IN ('PENDING','CLAIMED')`;
-   - competing call: `(caller_number_hmac=? OR subject_id=?) AND
-     status IN ('ACTIVE','UNKNOWN')`;
-   - explicit-request housekeeping: `UPDATE ... SET status='EXPIRED',
-     terminal_at=t,updated_at=t,revision=revision+1 WHERE ...
-     AND status='PENDING' AND expires_at<=t AND revision=?`;
-   - replace/cancel: condition on scoped ID, expected revision,
-     `status='PENDING' AND expires_at>t`, and assert exactly one affected row.
-7. Create replay precedes housekeeping and performs no task mutation. It
-   returns an effective-expiry projection if necessary. A fresh create may
-   terminalize stale PENDING inside the caller lock before attempting insert.
-   Do not invent TASK_EXPIRED: the frozen task registry prescribes creation,
-   replacement and cancellation facts, not an expiry event. GET writes none.
-8. Insert/replace errors roll back the entire transaction, including prior
-   expiry or terminalization. A uniqueness race is resolved only after full
-   rollback and authoritative re-read in a new correctly ordered transaction;
-   no catch-and-continue SQL in an aborted PostgreSQL transaction.
-9. Outbox domain is `IVR_EVENT`; aggregate type is `OUTBOUND_CALL_TASK` and
-   aggregate UUID is the task's internal `id`, with generated taskId kept
-   UUID-shaped for unambiguous mapping. Exact keys: create
-   `outbound_task:<task_id>:created`, replace
-   `outbound_task:<old_task_id>:replaced:<new_task_id>`, cancel
-   `outbound_task:<task_id>:cancelled`. Emit exact docs14 §10.17 payloads and
-   their canonical hashes. Replacement also emits the new TASK_CREATED.
-10. Never automatically reissue a mutation after uncertain COMMIT. Retry the
-    original identity and re-read durable truth under all required access and
-    lock checks. Create has a durable identity today; cancellation recovery
-    remains blocked by B1. A lost connection is SERVICE_UNAVAILABLE, not an
-    assertion that the transaction definitely rolled back.
-
-## 5. Exact HTTP obligations
-
-All successful bodies use only the closed `OutboundCallTask` DTO:
-`taskId,status,maskedCaller,maskedCallee,accessNumberMasked,ttlSeconds,
-serverTime,expiresAt` plus optional stable `reasonCode`. Do not add IDs,
-revision, countdown, claim fields or ciphertext. serverTime can advance on
-replay; frozen task identity and expiry cannot.
-
-| Operation | Success | Exact documented failures |
+| ID | Goal signal and exact decision | Verification |
 | --- | --- | --- |
-| POST collection / `createCustomerOutboundCallTask` | 201 first create or replacement; 200 same-key/same-fingerprint replay | 401 UNAUTHENTICATED; 403 FORBIDDEN or ACTIVATION_NOT_ACTIVE; 409 OUTBOUND_CALL_IN_PROGRESS or OUTBOUND_TASK_CONFLICT; 422 VALIDATION_FAILED; 429 RATE_LIMITED; 503 SERVICE_UNAVAILABLE; default INTERNAL (500). No invented 404. |
-| GET task / `getCustomerOutboundCallTask` | 200 explicit scoped projection | 401 UNAUTHENTICATED; 403 FORBIDDEN; 404 NOT_FOUND; 422 VALIDATION_FAILED; 429 RATE_LIMITED; 503 SERVICE_UNAVAILABLE; default INTERNAL (500). No activation/create conflict codes on GET. |
-| POST cancellations / `cancelCustomerOutboundCallTask` | 200 first or compatible replay | 401 UNAUTHENTICATED; 403 FORBIDDEN; 404 NOT_FOUND; 409 OUTBOUND_TASK_NOT_CANCELLABLE or OUTBOUND_TASK_CONFLICT; 422 VALIDATION_FAILED; 429 RATE_LIMITED; 503 SERVICE_UNAVAILABLE; default INTERNAL (500). Identity resolution blocked by B1. |
+| G1 | Trusted session is the sole account/channel/workspace authority. Current ACTIVE account, organization and membership are re-read; no body identity is trusted. | Web spoofing, owner-scoped SQL, PostgreSQL revoked-access tests. |
+| G2 | IVR owns task state. Subject-number owns masked binding display; activation-consent owns activation row locking. Cross-owner seams run on the same enlisted connection, never a new transaction. | Witness, ACL and architecture tests. |
+| G3 | Server-normalized callee is transient; D06 purpose-bound encryption stores only envelope and mask. Missing/ambiguous/invalid dependencies fail closed. | Semantics, provider, configuration and log-leak tests. |
+| G4 | Every PA50 insert freezes TTL 30 and database-time expiry. Replay never changes task, revision, TTL or event count; GET only projects expiry. | Exact-deadline, lock-wait and replay tests. |
+| G5 | One live task for canonical caller **or subject**. Account-key create identity is unchanged. Only same-key/same-fingerprint is HTTP 200. | Concurrent caller/subject, cross-account and replay tests. |
+| G6 | New key plus changed canonical callee replaces only the same creator/workspace/binding/subject's unexpired PENDING task. All replacement facts commit together. | Replacement, claim, call-exclusion and fault tests. |
+| G7 | GET is exact-task, creator and workspace scoped, never latest fallback. Missing/foreign tasks are indistinguishable 404. | Cross-space, cross-account, legacy opaque-ID tests. |
+| G8 | V023's two nullable task fields are the **only** durable cancel-result association. Same action replays; changed action conflicts before non-PENDING classification. | SQL/guard, cancel races, restart and lost-response tests. |
+| G9 | Atomic task/Outbox writes; no call/session/evidence/reservation/usage writes, scheduler or provider dialing. | Rollback, SQL inventory, architecture and complete delivery evidence. |
 
-Use existing safe Problem/no-store/header behavior; no internal exception
-message. Extend CustomerBoundaryFilter only for the three exact routes and
-methods; 512-character task keys must not inherit the existing 128/475
-limits. Reject duplicate/missing keys, unknown JSON fields, overlong values,
-malformed UTF-8/types and invalid path input consistently after authentication.
-Cancellation requires a JSON object, even though its sole field is optional.
-Keep percent/semicolon/extra-segment/method route defenses and all other
-surfaces unchanged. Do not introduce a new rate-limiting platform.
+### 2.1 Contract interpretations, not new public contract
 
-## 6. Behavioral slices — reserved, not executable
+- Public routes/methods/DTOs/errors remain the three exact frozen operations.
+  docs13's illustrative `calleeNumber`/`replacePending` example is not a wire
+  schema: accept **`callee`**, never `calleeNumber` or `replacePending`.
+- Omitted `businessType` means the schema-approved baseline `EVIDENCE_CALL`.
+  Explicitly supplied value must equal `EVIDENCE_CALL`; no other default or
+  whitelist expansion. Explicit JSON null is invalid, not omission.
+- `clientReference` is optional, non-null when present, nonblank, 1–128 Unicode
+  code points, valid UTF-8, no NUL. **Omission is permitted; JSON null is 422**
+  because the frozen schema does not include null. Do not trim, normalize or
+  case-fold an accepted value.
+- Create `clientReference` is inert client metadata: validate and discard,
+  never persist, echo or include in create fingerprint. This is necessary to
+  preserve docs14's exact creation semantic field set. Changing it alone with
+  the same key replays. It cannot signal replacement or create an alias key.
+- Cancel `clientReference` is part of the new cancellation action identity:
+  include its exact text or canonical JSON null for **omitted** in the cancel
+  fingerprint. Changed present/omitted/text conflicts under the same key.
+- Different-key equivalent create is **409 OUTBOUND_TASK_CONFLICT**, not 200
+  and not an unpersisted alias. docs13 says equivalent-input reuse *may* be
+  supported; it is not mandatory. Frozen OpenAPI reserves 200 for same-key
+  replay. No extra column/table/key-alias framework is needed.
+- Generated `id` is a random UUID; `task_id = lower(id::text)` for new tasks,
+  so docs14 Outbox aggregate `task_id` maps losslessly to UUID `id`. Existing
+  task IDs are never rewritten. GET/cancel accept legacy opaque IDs (1–64
+  code points, nonblank/no NUL/invalid Unicode); do not require UUID syntax.
+  Existing legacy task mutations use the row's internal UUID aggregate ID,
+  with the exact persisted task_id in payload/key, never a parsed legacy ID.
+- Stable PA50 reason codes: replacement `TASK_REPLACED`, cancellation
+  `TASK_CANCELLED`, expiry `TASK_EXPIRED`. New PENDING reason is null. Other
+  persisted states/reasons are projected unchanged, not reinterpreted.
+- No new rate-limiter, platform idempotency scope, role, schema, generalized
+  event/canonicalization library, owner escalation or SECURITY DEFINER is
+  introduced. Existing approved Outbox append function remains unchanged.
 
-No PA50 override permits more than three. These are behavioral acceptance
-boundaries, not controller/service/repository splits. All await B1 resolution
-and the exact file/test inventory in a resumed plan.
+## 3. Exact V023 artifact
 
-1. **Authorized create and frozen explicit read** (S1–S4, S6, S8–S9): trusted
-   context, cipher failure closure, atomic TASK_CREATED, exact DTO/errors,
-   explicit GET and database-time expiry. Demonstrate restart-safe create
-   replay and activation/call checks before replay.
-2. **Serialized replacement and request-local expiry** (S3–S5, S8–S9): two
-   connections contend for canonical caller; replacement is all-or-nothing;
-   stale PENDING cannot block new create; CLAIMED and competing ACTIVE/UNKNOWN
-   calls cannot be displaced. No second task or TTL renewal on replay.
-3. **Durable conditional cancellation and complete gate evidence**
-   (S1–S3, S6–S9): resolve B1 first; prove same-identity replay, changed-identity
-   conflict, claim/replace/deadline races, rollback and ambiguous-commit
-   recovery, then run full OpenAPI/JAR/firewall/inventory/hosted gates.
+Future path:
+`backend/src/main/resources/db/migration/V023__outbound_task_cancel_identity.sql`.
+UTF-8 without BOM, LF, exactly one final newline; copy **only** the following
+SQL fence contents. Flyway runs it transactionally; no explicit BEGIN/COMMIT.
+The existing invoker function retains its owner, OID and ACL via OR REPLACE.
+The named trigger is re-enrolled for INSERT as well as UPDATE **as part of the
+authorized guard extension**, because V005's table-level INSERT privilege
+would otherwise permit planting a cancel identity without the required
+transition. No DELETE event, extra function, privilege or lifecycle change is
+added. An INSERT with both fields null retains V005 behavior. Existing
+CANCELLED/null rows remain valid and are not backfilled.
 
-## 7. File scope and minimum allowlist
+```sql
+SET LOCAL ROLE ivr_owner;
 
-**The only currently writable/authorized path is this file:**
+ALTER TABLE ivr.outbound_call_task
+    ADD COLUMN cancel_idempotency_key text,
+    ADD COLUMN cancel_request_fingerprint text,
+    ADD CONSTRAINT ck_outbound_task_cancel_pair
+        CHECK ((cancel_idempotency_key IS NULL) = (cancel_request_fingerprint IS NULL)),
+    ADD CONSTRAINT ck_outbound_task_cancel_key
+        CHECK (cancel_idempotency_key IS NULL OR
+            (length(cancel_idempotency_key) BETWEEN 1 AND 512 AND
+             cancel_idempotency_key ~ '[^[:space:]]')),
+    ADD CONSTRAINT ck_outbound_task_cancel_fingerprint
+        CHECK (cancel_request_fingerprint IS NULL OR
+            cancel_request_fingerprint ~ '^[0-9a-f]{64}$');
 
-`docs/gateflow/pa50-customer-outbound-call-task-foundation-plan.md`
+CREATE UNIQUE INDEX uq_outbound_task_cancel_idempotency
+    ON ivr.outbound_call_task (created_by_account_id, cancel_idempotency_key)
+    WHERE cancel_idempotency_key IS NOT NULL;
 
-There is deliberately **no source implementation allowlist** yet: specifying
-one as implementation-ready would conceal B1's unresolved persistence
-decision. On re-confirmation, the plan must enumerate individual existing/new
-paths (no directory globs), including constructor/import and hardcoded
-inventory ripple. The measured existing touchpoints are:
+CREATE OR REPLACE FUNCTION ivr.guard_outbound_call_task() RETURNS trigger
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ivr, pg_temp
+AS $fn$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.cancel_idempotency_key IS NOT NULL
+            OR NEW.cancel_request_fingerprint IS NOT NULL THEN
+            RAISE EXCEPTION 'OUTBOUND_CALL_TASK_CANCEL_IDENTITY' USING ERRCODE = 'P0001';
+        END IF;
+        RETURN NEW;
+    END IF;
+    IF NEW.id IS DISTINCT FROM OLD.id
+        OR NEW.task_id IS DISTINCT FROM OLD.task_id
+        OR NEW.caller_binding_id IS DISTINCT FROM OLD.caller_binding_id
+        OR NEW.subject_id IS DISTINCT FROM OLD.subject_id
+        OR NEW.owner_account_id IS DISTINCT FROM OLD.owner_account_id
+        OR NEW.owner_organization_id IS DISTINCT FROM OLD.owner_organization_id
+        OR NEW.created_by_account_id IS DISTINCT FROM OLD.created_by_account_id
+        OR NEW.caller_number_hmac IS DISTINCT FROM OLD.caller_number_hmac
+        OR NEW.callee_ciphertext IS DISTINCT FROM OLD.callee_ciphertext
+        OR NEW.callee_masked IS DISTINCT FROM OLD.callee_masked
+        OR NEW.business_type IS DISTINCT FROM OLD.business_type
+        OR NEW.ttl_seconds IS DISTINCT FROM OLD.ttl_seconds
+        OR NEW.expires_at IS DISTINCT FROM OLD.expires_at
+        OR NEW.idempotency_key IS DISTINCT FROM OLD.idempotency_key
+        OR NEW.request_fingerprint IS DISTINCT FROM OLD.request_fingerprint
+        OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
+        RAISE EXCEPTION 'OUTBOUND_CALL_TASK_IMMUTABLE' USING ERRCODE = 'P0001';
+    END IF;
+    IF (NEW.cancel_idempotency_key, NEW.cancel_request_fingerprint)
+        IS DISTINCT FROM
+        (OLD.cancel_idempotency_key, OLD.cancel_request_fingerprint) THEN
+        IF OLD.status <> 'PENDING' OR NEW.status <> 'CANCELLED'
+            OR OLD.cancel_idempotency_key IS NOT NULL
+            OR OLD.cancel_request_fingerprint IS NOT NULL
+            OR NEW.cancel_idempotency_key IS NULL
+            OR NEW.cancel_request_fingerprint IS NULL THEN
+            RAISE EXCEPTION 'OUTBOUND_CALL_TASK_CANCEL_IDENTITY' USING ERRCODE = 'P0001';
+        END IF;
+    END IF;
+    IF OLD.status NOT IN ('PENDING','CLAIMED') AND NEW.status IN ('PENDING','CLAIMED') THEN
+        RAISE EXCEPTION 'OUTBOUND_CALL_TASK_TERMINAL' USING ERRCODE = 'P0001';
+    END IF;
+    IF OLD.status NOT IN ('PENDING','CLAIMED')
+        AND (NEW.status, NEW.reason_code, NEW.claimed_call_id, NEW.claimed_at,
+             NEW.terminal_at, NEW.updated_at, NEW.revision)
+            IS DISTINCT FROM
+            (OLD.status, OLD.reason_code, OLD.claimed_call_id, OLD.claimed_at,
+             OLD.terminal_at, OLD.updated_at, OLD.revision) THEN
+        RAISE EXCEPTION 'OUTBOUND_CALL_TASK_TERMINAL' USING ERRCODE = 'P0001';
+    END IF;
+    IF NEW.claimed_call_id IS DISTINCT FROM OLD.claimed_call_id THEN
+        IF OLD.claimed_call_id IS NOT NULL OR NEW.claimed_call_id IS NULL THEN
+            RAISE EXCEPTION 'OUTBOUND_CALL_TASK_CLAIM_IMMUTABLE' USING ERRCODE = 'P0001';
+        END IF;
+        IF NOT EXISTS (SELECT 1 FROM ivr.call_record c WHERE c.call_id = NEW.claimed_call_id) THEN
+            RAISE EXCEPTION 'OUTBOUND_CALL_TASK_CLAIM_INVALID' USING ERRCODE = 'P0001';
+        END IF;
+    END IF;
+    RETURN NEW;
+END;
+$fn$;
 
-- Customer integration: `backend/src/main/java/com/onecall/core/customer_iam/package-info.java`,
-  `backend/src/main/java/com/onecall/core/customer_iam/internal/web/CustomerBoundaryFilter.java`,
-  `backend/src/main/java/com/onecall/core/customer_iam/internal/web/CustomerProblemWriter.java`,
-  `backend/src/main/java/com/onecall/core/customer_iam/internal/web/CustomerWebConfiguration.java`.
-  New controller, strict binder/DTO and trusted-caller facade belong alongside
-  the existing customer subject/order command counterparts.
-- IVR owner: `backend/src/main/java/com/onecall/core/ivr/package-info.java`
-  and a narrowly named customer-task interface plus owner-local service,
-  repository, semantics, provider and opt-in persistence configuration. Exact
-  filenames depend on B1; no placeholder source files are authorized.
-- Owner collaborators, if needed: subject_number binding display and
-  activation_consent lock-only seams; not customer_iam foreign SQL.
-- Architecture ripple: `backend/src/test/java/com/onecall/archtests/architecture/CustomerApiBoundaryTests.java`
-  currently hardcodes 58 customer internal files and controller/import
-  inventories; `backend/src/test/java/com/onecall/archtests/architecture/ModuleBoundaryTests.java`
-  hardcodes module dependencies/named interfaces/discovered edges. Preserve
-  bans and narrowly enumerate new seams rather than weakening checks.
-- Validation allocation: new task unit/web/configuration/architecture tests,
-  PostgreSQL16 task fixture/IT classes, `backend/pom.xml` Failsafe includes,
-  and `.github/workflows/ci.yml` exact inventories and packaged-JAR scenarios.
-  No new dependency is justified for this feature.
+DROP TRIGGER trg_outbound_call_task_guard ON ivr.outbound_call_task;
+CREATE TRIGGER trg_outbound_call_task_guard
+BEFORE INSERT OR UPDATE ON ivr.outbound_call_task
+FOR EACH ROW EXECUTE FUNCTION ivr.guard_outbound_call_task();
 
-No modifications to OpenAPI, design contracts, V001–V022, build, source,
-tests, CI, Control or deployment are authorized in this planning turn.
+GRANT UPDATE (cancel_idempotency_key, cancel_request_fingerprint)
+    ON TABLE ivr.outbound_call_task TO ivr_role;
 
-## 8. Verification contract for the resumed executable plan
+RESET ROLE;
+```
 
-Each named method in the final test allocation must map to S1–S9; do not
-substitute annotation totals or mocks for behavior.
+V023 is **4,487 LF bytes**, signed Flyway CRC32 **-572904005**, LF SHA256
+**`f797f04e10e7d764f63f98227b9b2b69d540f56482921e94d6815c9db032ed28`**.
+These values were calculated from the exact fence in this plan turn, not
+from an implemented migration. Flyway checksum is signed CRC32 of
+UTF-8 lines concatenated without line terminators (not CRC32 of whole-file
+bytes). LF SHA256 includes the final LF. Validate both against Flyway history
+in PostgreSQL16; line-ending conversion cannot change Flyway checksum.
 
-- Unit/provider: callee equivalence/invalid input, approved business type,
-  fingerprint semantic changes, no plaintext in toString/errors, D06 purpose
-  mismatch and malformed envelope, absent/duplicate/throwing provider,
-  terminal immutability, effective deadline equality, no TTL renewal.
-- Web: exact three routes/methods/DTO property sets/statuses/error codes,
-  trusted sessions versus spoofed fields, personal/organization cross-scope
-  concealment, 1/512 accepted and 513 rejected task keys, duplicate headers,
-  body/unknown-field/type/path validation, no provider/SQL/body leakage.
-- Architecture: named interfaces, no module cycles, no controller SQL or
-  foreign internal imports, narrow SQL inventory and role transitions, no
-  call/evidence/reservation/scheduler/provider-network code, frozen migration
-  and OpenAPI bytes, no new dependency/firewall exception.
-- PostgreSQL16: production-role execution, real constraints/guards/grants,
-  same-key same/different-body creates, distinct keys for one canonical
-  caller across accounts/workspaces, simultaneous replacements, task-vs-call
-  ACTIVE/UNKNOWN exclusion, cancel/cancel, cancel/replace and simulated
-  owner-transaction claim races. Use barriers/latches and independent real
-  connections; no sleep-only race evidence or application-only locking.
-- Time: exact deadline, overdue PENDING, CLAIMED after TTL, lock wait crossing
-  deadline, GET effective expiry with zero writes, expired-task replay with
-  unchanged revision/expiry/event count, fresh create after stale PENDING.
-- Rollback: fail after old-task terminalization, new insert, first replacement
-  event and cancellation update; assert all-or-none task/event changes.
-  Include Outbox conflict, SQL permission denial, timeout, role-restore
-  failure and pool connection reuse. Simulate lost response after committed
-  transaction and recover by durable identity; B1 must first be solved.
+### 3.1 Inventory/history/ACL integration (S3)
 
-The existing CI declares baseline 151 Surefire classes/1360 cases plus 57
-Failsafe classes/856 cases = 208 classes/2216 cases, with 2217 annotation
-lines and 57 explicit Failsafe includes. These are repository-declared
-baselines, **not freshly executed evidence**. The resumed plan must measure
-the source identities, list exact added/changed methods, compute the delta
-and synchronize source=CI=POM=XML with zero failures/errors/skips; retain all
-historical identities. It must not guess PA50 totals while B1 is unresolved.
+- Exactly +2 nullable text columns, +3 validated checks, +1 partial unique
+  index, replacement of the existing guard body and trigger enrollment,
+  +2 column UPDATE grants. No new tables/sequences/functions/roles/FKs.
+- Existing UPDATE columns remain precisely `status,reason_code,
+  claimed_call_id,claimed_at,terminal_at,updated_at,revision`; add only the two
+  named cancel columns. SELECT/INSERT table ACLs already cover them; no new
+  SELECT grant. No grant option/PUBLIC privilege/default ACL change.
+- Function: `ivr_owner`, invoker (`prosecdef=false`),
+  `search_path=ivr, pg_temp`; unchanged EXECUTE ACL. Named trigger enabled O,
+  row BEFORE INSERT OR UPDATE, `tgtype=23` (old UPDATE-only type 19).
+- Independent PA25 monitored ACL oracle: **450 → 452**, IVR **106 → 108**;
+  customer 92, Operations, entitlement and all other roles unchanged.
+  Add exactly owner-issued non-grantable tuples
+  `[ivr_role,column,ivr.outbound_call_task,cancel_idempotency_key,UPDATE,ivr_owner]`
+  and the same tuple for `cancel_request_fingerprint`.
+- `backend/ops/postgresql/pa25-runtime-identities.sql`: append history row
+  `["023","V023__outbound_task_cancel_identity.sql",-572904005,
+  "outbound task cancel identity"]`, require 23 successful SQL rows, and
+  change each **current** 450 cardinality assertion to 452. Seven logins,
+  12 membership edges, eight Operations SET-role edges, creation markers,
+  capability topology and four name inputs remain unchanged. Reuse existing
+  Operations login SET reachability; do not add an IVR login/membership.
+- All migration/resource inventories become V001–V023, history 23, resources
+  26. Targeted historical migration tests must retain their original target
+  and predecessor checksums. Explicitly pin PA49's schema test to target
+  `022` in its upgrade and its fresh-22 subcase; do not let it accidentally
+  migrate to 23 then assert 22. Shared latest fixtures move default 22 → 23.
+- PostgresContainerIT remains target013/applied13, but all-resource23 and
+  V023 ABOVE_TARGET; add the V023 filename to its exact resource list. Its
+  historical V005 schema/ACL maps stay unchanged on target005 databases.
+- PA25 apply/check, bootstrap, repeat-migrate-zero, history tamper, resource
+  tamper, ACL contamination and packaged migration assertions include V023.
+  Pin concrete CRC/SHA, not a wildcard or dynamically trusted current hash.
+- Historical inverse helpers must first undo the exact PA50 history row,
+  452→450 assertions, and the **two exact ACL tuples**, then pass the result
+  through existing PA49/older inverses. Removing arbitrary columns/rows or
+  accepting any checksum/ACL drift is forbidden. Guard enrollment type/body
+  changes are allowed only for this named function/trigger; negative probes
+  must reject wrong owner/search_path, SECURITY DEFINER, extra grant and
+  unexpected trigger events.
+- Migration failure rolls back all DDL/grants; application rollback retains
+  V023 and null-capable fields. No down migration, cleanup/backfill, changed
+  task IDs, or V001–V022 edit. The database owner executes Flyway DDL only;
+  runtime code never SETs an owner role.
 
-Execution expectations after an accepted executable plan:
+## 4. Ownership, interfaces and runtime configuration
 
-1. Java 21/Maven wrapper: targeted new suites, then `cd backend && ./mvnw -B
-   -ntp test`, then Docker-backed `./mvnw -B -ntp -Pcontainer-smoke verify`
-   running **all** explicit IT includes, not a selected substitute.
-2. OpenAPI: `cd api/openapi && npm ci && npm run check:s3`; retain contract
-   rules' exact task error sets/key lengths and client-compat's exact
-   operation/status/non-null expiresAt assertions. No frozen YAML edit.
-3. Reuse the complete CI packaged-JAR/default-versus-web/opt-in smoke and
-   production dependency firewall, including migration inventory/hash checks.
-   Prove new routes exist only on intended web wiring and fail closed without
-   configured persistence/session/cipher/display dependencies. No telephony
-   call or plaintext in JAR smoke logs.
-4. Run the full existing hosted gate set only in its later authorized gate;
-   capture exact revision, commands, source/CI/XML/POM identity deltas,
-   provider configuration class (never secrets) and run links/results.
-   Passing local tests is not hosted success. This turn starts no CI run,
-   push, PR, approval, reviewer request or external comment.
+### 4.1 Published seams
 
-## 9. Documentation, risks and uncovered areas
+1. IVR named interface `customer-outbound-task` in
+   `ivr.customeroutboundtask`; `CustomerOutboundCallTaskService` exposes only
+   `CreateResult create(CreateCommand, Caller)`, `TaskView get(String, Caller)`
+   and `TaskView cancel(CancelCommand, Caller)` (cancel added in S3).
+   Nested immutable records:
+   - `Caller(UUID accountId,String channel,String workspaceType,UUID organizationId)`;
+   - `CreateCommand(UUID callerBindingId,String callee,String businessType,
+     String clientReference,String idempotencyKey)`;
+   - `CancelCommand(String taskId,String clientReference,String idempotencyKey)`;
+   - `CreateResult(TaskView task,boolean replayed)`;
+   - `TaskView(String taskId,String status,String maskedCaller,String maskedCallee,
+     String accessNumberMasked,int ttlSeconds,Instant serverTime,Instant expiresAt,
+     String reasonCode)`.
+   `OutboundCallTaskException.Code` contains only the task operations' union
+   of documented Problems. Constructors/records containing callee, key,
+   fingerprint, envelope or credentials have redacted toString; no record's
+   default diagnostic representation may expose those values.
+2. Subject-number named interface `outbound-task-binding-display` in
+   `subject_number.outboundtaskdisplay`; `OutboundTaskBindingDisplay.read`
+   takes bindingId, subjectId, ownerAccountId/ownerOrganizationId and its own
+   `Witness(login,pid,transactionId)` record; returns
+   `Display(bindingId,subjectId,String maskedCaller)` or unavailable.
+   This is **not** a general binding/phone reader. It reads exact owner and
+   binding identity under already-held caller/number/subject locks, using
+   `subject_number_role` to read `number_masked`. No plaintext/ciphertext/HMAC
+   is returned. It performs no lock acquisition, writes or provider call.
+3. Activation-consent named interface `outbound-task-activation-lock` in
+   `activation_consent.outboundtasklock`; `OutboundTaskActivationLock.lock`
+   takes subjectId and its own Witness and returns
+   `Activation(subjectId,activationId,status,revision)` (nullable head).
+   `Propagation.MANDATORY` on `outboundTaskTransactionManager`;
+   `activation_consent_role` runs exact
+   `SELECT id,subject_id,status,revision FROM activation_consent.service_activation
+   WHERE subject_id=? FOR UPDATE` at rank4. Missing row is serialized by
+   already-held subject advisory. It creates/updates/appends nothing.
+   Do not call PurchaseConsentService with fake PURCHASE inputs.
+4. Customer facade `CustomerOutboundCallTaskApplicationService` converts
+   `TrustedCustomerCaller` to IVR Caller, never passes a caller from JSON.
+   Uses qualified ObjectProvider for lazy unavailable owner behavior.
+   Controller owns HTTP/binding/DTO only; no SQL, crypto or state machine.
+5. Owner-local `OutboundCallTaskRepository` has narrowly named operations:
+   `begin(readOnly), discoverBinding, discoverTask, lockCaller, lockNumber,
+   lockSubject, readSubject, readBindingAndRisks, authorizeWorkspace,
+   findCreateIdentity, findCancelIdentity, findLive, findCompetingCall,
+   lockTask, databaseTime, insertPending, expirePending, replacePending,
+   cancelPending, appendCreated, appendReplaced, appendCancelled, restore`.
+   Service sequences them; Jooq repository owns fixed prepared SQL and row
+   count assertions. No generic execute/query/role-name string public API.
 
-This artifact is the only documentation change now. Control remains untouched.
-Once B1 is re-confirmed, update this plan's exact decisions/allowlist/slices
-and test inventory before any review. Frozen docs14/OpenAPI changes are not
-implicitly permitted by that update; any required contract amendment must be
-explicit in the user's decision.
+Customer module adds only `ivr::customer-outbound-task`. IVR replaces its
+unused broad `subject_number` and `activation_consent` dependency entries
+with the two named seams; retains other existing entries unchanged. No
+collaborator depends on IVR, so no cycle. Named interfaces are declared in
+their package-info files; no foreign `internal` imports or open modules.
+Modulith's currently discovered 15 module-to-module edges gain exactly
+customer_iam→ivr, ivr→subject_number and ivr→activation_consent = **18**;
+multiple classes using one edge do not add a module edge.
 
-Residuals to close in resumed planning: durable cancel identity (blocking),
-approved phone normalization and create fingerprint field set, exact
-clientReference semantics, owner display seam and trusted access mask,
-same-connection role/activation serialization choice, and precise handling of
-different-key equivalent create requests. docs13 permits equivalent-input
-reuse, but OpenAPI labels 200 specifically as same-key replay; do not invent
-an alias-key persistence scheme or silently return 200 for a fresh key.
+### 4.2 Persistence and fail-closed dependencies
 
-No runtime, PostgreSQL, OpenAPI generation, JAR, firewall or hosted tests were
-run in this plan-only turn. Production key custody, line/access number
-approval, future IVR writers' cooperation with caller locks, and provider
-availability remain deployment/integration risks, not reasons to add broad
-privileges or fake defaults. The ordinary Windows `.git` pointer is not
-Linux-resolvable here; read-only Git inspection used the existing
-`/mnt/d/codex-call/.git/worktrees/codex-call17` metadata explicitly. No pointer
-repair or repository configuration edit was performed.
+- New opt-in property `onecall.outbound-task.enabled=true`, under
+  `@Profile("persistence")`; endpoints themselves are `@Profile("web")`.
+  Default application remains non-web/no pool; web alone has lazy endpoints
+  that return existing safe 401/503, never fake tasks.
+- Qualified beans: `outboundTaskDataSource`, `outboundTaskDsl`,
+  `outboundTaskTransactionManager`, `outboundTaskWriteTransaction`,
+  `outboundTaskReadTransaction`, `customerOutboundCallTaskService`,
+  `outboundTaskPhoneCipher`, `outboundTaskDisplaySettings`,
+  `outboundTaskBindingDisplay`, `outboundTaskActivationLock`.
+- Credentials at `onecall.outbound-task.datasource.{url,username,password}`
+  are required only when opt-in is enabled. Username is the **existing PA25
+  Operations login** (already SET-capable for IVR/subject/activation), not an
+  owner/superuser/new login. Production provisioning stays the existing
+  four-input protocol. Secrets are external configuration; no sample secret,
+  env-name proliferation, key value or production fake adapter is checked in.
+- Hikari uses explicit credentials, pool maximum2/minimumIdle0 and
+  connectionTimeout2000ms; redacted properties/errors. jOOQ POSTGRES,
+  indexed PREPARED_STATEMENT, executeLogging=false, transaction-aware proxy
+  of the exact qualified DataSource. Same datasource injected into both
+  owner collaborators; no collaborator-local pool/manager.
+- Manager rollbackOnCommitFailure=true. Both templates REQUIRES_NEW,
+  READ_COMMITTED, timeout5s; write=false readOnly flag for commands and
+  readOnly=true for GET. Set LOCAL statement_timeout2000ms,
+  lock_timeout250ms, idle_in_transaction_session_timeout5000ms per request.
+  Verify template/manager/source/isolation/propagation/timeouts at wiring.
+- Provider result is sealed `Available<T>(T value)` / `Unavailable<T>()`.
+  Null, wrong result subtype/value, duplicates, throwing provider or malformed
+  output →503, no fallback. Deferred fallback beans return Unavailable.
+  Reject ambiguous candidates even if one is marked primary/qualified;
+  cardinality and explicit qualified collaborator identity must agree.
+- Phone cipher is a local injectable contract, **not** reuse of the D05
+  claim-reference cipher. `OutboundTaskPhoneCipher` exposes
+  `seal(byte[] normalizedUtf8, Purpose purpose, DataClass dataClass)` returning
+  `SealedPhone(String envelope)` and
+  `open(SealedPhone, Purpose, DataClass)` returning byte[]. The only allowed
+  call values are `PHONE_NUMBER`, `D06`; AAD is exactly
+  `onecall:v1:PHONE_NUMBER:D06`. Production adapter/registry owns K05,
+  AES256-GCM/12-byte fresh nonce/16-byte tag, key lifecycle and docs17 actions
+  `SECURITY_KEY_PURPOSE_MISMATCH` / `SECURITY_KEY_ACCESS_DENIED` on relevant
+  refusals. Do not add a key store, fake production cipher, network SDK,
+  alternate key or bypass. Provider must have preloaded approved material;
+  no external key fetch/network operation while PostgreSQL locks are held.
+- Validate v1 first delimiter, last delimiter, opaque key_ref character set,
+  unpadded canonical base64url and decoded body length >=29. The provider
+  must authenticate purpose/dataClass/registry/key state, not merely satisfy
+  the regex. New seal must open to the exact normalized bytes before insert;
+  wrong-purpose/ref/body/roundtrip fails closed. Temporary byte arrays are
+  cleared in finally. Old-task comparison opens only the exact authorized
+  candidate, not a scan/history search, and never returns its callee.
+- `OutboundTaskDisplaySettings` binds
+  `onecall.outbound-task.access-number-masked`: required trusted masked
+  display, 1–64 code points, no controls/NUL, at least one `*`, no run of six
+  digits, only ASCII digits/+/-/space/*/parentheses. No raw access number,
+  number HMAC or client-supplied display is accepted. A missing/invalid value
+  yields503 even on replay/GET; do not invent a line number. Masked caller
+  comes from the subject owner seam and callee mask from frozen task state.
+  Apply the same safe masked-display shape (mandatory `*`, no run of six
+  digits) to all three output mask fields, including legacy stored values.
+  A supposedly masked column containing a raw number is integrity503, never
+  permission to disclose it. No display fallback is allowed.
+  This display is trusted **current** configuration, not frozen identity;
+  only serverTime/access display may change on replay. Task identity,
+  callee mask, TTL, expiry, terminal reason/time do not.
+- No new audit action is invented for task mutation: exact prescribed task
+  facts are Outbox. Security provider owns its docs17 audit actions through
+  its authorized integration, never logs an envelope/key_ref/raw phone. A
+  supplied adapter unable to meet that contract is unavailable, not accepted
+  as successful encryption. Production provider/line readiness is not claimed.
 
-Out of scope remain IVR resolve/confirm/direct authorization, actual
-telephony/callbacks, recording/upload/evidence, entitlement reservation or
-usage, background scheduling, login/account merge and generic idempotency or
-workflow infrastructure. Test-only competing-call/claim fixtures must not
-become production endpoint implementations.
+### 4.3 Exact callee normalization/mask
 
-## 10. Completion report format
+There is no reusable production phone normalizer in the inspected backend.
+Use this narrow, deterministic server algorithm; **do not infer country,
+region, carrier or trunk prefix** and do not import a new phone library:
+
+1. Validate original string 1–128 code points, valid UTF-8/no NUL. Remove only
+   ASCII space, hyphen, `(` and `)`; retain all other characters for validation.
+2. Accept exactly `(?:\+[1-9][0-9]{5,14}|[1-9][0-9]{5,14}|0[1-9][0-9]{4,13})`
+   after removal. A leading `+` remains significant; a single national trunk
+   zero is retained, so ordinary fixed-line syntax is not lost. Reject
+   letters, extensions, `00` prefixes, controls, Unicode
+   digits, `*`, `#`, commas, multiple pluses and shorter/longer numbers. This
+   deliberately does not guess how a national number maps to `+country`.
+3. Canonical normalized value is those remaining ASCII characters, byte for
+   byte. Separator variants are equivalent; `+` vs no `+` is not silently
+   equated. Invalid input →422 before any task write or provider call.
+4. Mask: preserve optional plus, first three digits and last two digits,
+   replace **each** intervening digit with `*` (at least one). Never use a
+   constant mask for equality. Mask has no identity significance.
+
+This is syntax normalization, not proof of deliverability or approval of a
+telephony route. Telephony/IVR owns any later country/trunk/dialability policy;
+changing this accepted semantic algorithm requires its own confirmed scope.
+
+## 5. HTTP, binding and error precedence
+
+Exact methods only:
+
+| Operation | Success | Documented errors (only) |
+| --- | --- | --- |
+| POST `/api/v1/customer/outbound-call-tasks` | 201 first/new replacement; 200 same-key replay | 401 UNAUTHENTICATED; 403 FORBIDDEN/ACTIVATION_NOT_ACTIVE; 409 OUTBOUND_CALL_IN_PROGRESS/OUTBOUND_TASK_CONFLICT; 422 VALIDATION_FAILED; 429 RATE_LIMITED; 503 SERVICE_UNAVAILABLE; default500 INTERNAL |
+| GET `/api/v1/customer/outbound-call-tasks/{taskId}` | 200 exact projection | 401 UNAUTHENTICATED; 403 FORBIDDEN; 404 NOT_FOUND; 422 VALIDATION_FAILED; 429 RATE_LIMITED; 503 SERVICE_UNAVAILABLE; default500 INTERNAL |
+| POST `/api/v1/customer/outbound-call-tasks/{taskId}/cancellations` | 200 first or matching durable replay | 401 UNAUTHENTICATED; 403 FORBIDDEN; 404 NOT_FOUND; 409 OUTBOUND_TASK_CONFLICT/OUTBOUND_TASK_NOT_CANCELLABLE; 422 VALIDATION_FAILED; 429 RATE_LIMITED; 503 SERVICE_UNAVAILABLE; default500 INTERNAL |
+
+Closed success body: required `taskId,status,maskedCaller,maskedCallee,
+accessNumberMasked,ttlSeconds,serverTime,expiresAt`, optional non-null
+`reasonCode`; ISO UTC instants. No revision, owner IDs, cipher/key, plaintext,
+countdown, claim details or historical callee. Never nullable expiresAt.
+
+Boundary precedence:
+
+1. Exact raw-route/method admission, retaining existing alias/percent/encoded
+   slash/semicolon/double-slash/extra-segment defenses. Noncanonical routes
+   remain existing safe404; TRACE retains the existing INTERNAL behavior.
+   Do not accidentally authorize GET collection or POST individual-task.
+2. Authenticate exactly one bearer through existing verifier. Missing/bad
+   credential401 precedes body/header/path validation; unavailable verifier503.
+3. Validate trusted account/channel/workspace shape; invalid trusted context503.
+   Validate required single Idempotency-Key on create/cancel only: exact bytes,
+   valid UTF-8, 1–512 code points, nonblank, no NUL. No trimming/casefolding.
+   Duplicate headers (including two identical values), missing/513 invalid422.
+   Keep all other endpoints' 128/475 limits unchanged.
+4. Validate POST Content-Type application/json and body <=8192 bytes, strict
+   UTF-8, duplicate property detection, one object/no trailing JSON, closed
+   field names, exact scalar types. Cancellation requires `{}` or its optional
+   field, **not** absent body/JSON null. UUID callerBindingId canonical lowercase
+   UUID; taskId is opaque with the limits above. Reject query parameters on
+   these routes. Preserve existing safe Accept/error/header behavior.
+5. Resolve required owner/cipher/display collaborators; unavailable503.
+   Validate semantic callee/business metadata before DB writes. Re-read
+   authority in transaction. Current disabled account/org/membership403;
+   missing/foreign create binding403 (never new create404). On GET/cancel,
+   valid current workspace but absent/foreign creator/owner/task404.
+6. For create: current ownership/binding/risk checks403; ACTIVE activation
+   check403 ACTIVATION_NOT_ACTIVE; competing ACTIVE/UNKNOWN call409
+   OUTBOUND_CALL_IN_PROGRESS; **then** create replay/fingerprint/slot conflict.
+   These checks precede replay even when original task is terminal/expired.
+   GET/cancel never invent activation/call-conflict errors.
+7. Cancel identity vs lifecycle ordering is §7; expected domain outcomes are
+   typed, not SQL exception-message passthrough. Known constraint/index names
+   are matched from structured server fields, never substring body leakage.
+   Timeout/connectivity/permission/role/provider/commit ambiguity →503;
+   unclassified bugs →safe500. Unexpected cardinality/integrity fails closed
+   503; no speculative successful projection.
+
+Controller handlers mirror CustomerOrdersController: typed
+`@ExceptionHandler(OutboundCallTaskException.class)` calls a new enum overload
+on CustomerProblemWriter, separate CustomerContextException handler preserves
+existing boundary errors, generic handler sanitizes500. Add literal mappings
+OUTBOUND_CALL_IN_PROGRESS→409/"Outbound call in progress",
+OUTBOUND_TASK_CONFLICT→409/"Outbound task conflict",
+OUTBOUND_TASK_NOT_CANCELLABLE→409/"Outbound task not cancellable" to the string
+writer; reuse existing ACTIVATION_NOT_ACTIVE mapping. Do not add task codes
+to unrelated shared exception enums or change any old mapping.
+
+All Problems preserve current exact five-property shape, safe titles,
+traceId, no-store/Pragma/nosniff, Bearer challenge only401; never Set-Cookie,
+exception, stack, SQL, request body/key/bearer, JDBC URL, fingerprint or phone
+in logs/responses. 429 remains supported only through existing admission
+behavior, not an invented always-on task throttle.
+
+## 6. Transactions, locks, witness and exact queries
+
+### 6.1 One connection and total acquisition order
+
+Every request starts one qualified REQUIRES_NEW transaction; no nested
+independent transaction, transaction across requests or automatic mutation
+resend. Nonlocking discovery is not authority. For create discover binding
+subject/hmac; for GET/cancel discover only a creator/workspace-scoped task.
+If absent, validate current account/workspace and return404 without looking
+up the latest task. Never take an early access lock and then start the caller
+lock sequence; missing-discovery handling terminates that transaction.
+
+For GET/cancel a discovered task supplies one caller/number/subject key.
+For create, discover the requested binding and live rows for its caller OR
+subject, collecting those rows' caller HMACs and subject IDs. Acquire caller
+keys sorted by HMAC, number keys sorted by HMAC, then subject keys sorted by
+lowercase UUID. Include the requested binding's keys even if no task exists.
+This narrowly bounded multi-key case is needed to expire a stale slot from
+another account/workspace or another binding of the same subject without
+taking an earlier lock after a later one. Re-query live candidates after
+caller locks and after subject locks; any newly discovered key outside the
+held sets aborts503 with zero writes (client retries original identity),
+never dynamically takes an earlier key. Do not retry a mutation internally.
+
+For a discovered target, acquire exactly this order via
+`SELECT pg_advisory_xact_lock(pg_catalog.hashtextextended(?,0))`:
+
+1. `ivr.caller:<canonical lowercase caller hmac>`, sorted if create has more
+   than one discovered caller.
+2. `subject_number.number:<hmac>`, same sorted set.
+3. `subject_number.subject:<canonical lowercase subject UUID>`, sorted if
+   create has more than one discovered subject.
+4. Create only: activation lock-only owner collaborator under the existing
+   activation role. PA50 does not lock/write session or call rows; competing
+   call writers cooperate with rank1 and subject locking. GET/cancel skip4.
+5. Exact subject-owner read, under subject advisory.
+6. Exact binding/risk reads and subject-owner masked-display seam; no foreign
+   row lock. Compare authoritative binding subject/hmac to discovery; changed
+   discovery aborts503, do not acquire a new earlier key in this transaction.
+7. Organization advisory `organization_access.organization:<orgId>` if org,
+   exact ACTIVE organization read.
+8. Membership advisory `organization_access.membership:<orgId>:<accountId>`
+   if org, exact ACTIVE membership read. Allowed current roles are the frozen
+   customer workspace roles ADMINISTRATOR/MEMBER/EVIDENCE_MANAGER/AUDITOR;
+   do not turn AUDITOR into an Operations role or grant a new privilege.
+9. Account advisory `customer_iam.account:<accountId>`, exact ACTIVE read.
+   Re-read subject/binding ownership and membership facts after access locks.
+10. **No platform idempotency record**; task columns are action identity.
+11. Authoritative task row lock(s), only where mutation is possible; rows
+    selected for mutation are ordered by internal UUID if more than one.
+    Replacement/cancel are creator/workspace scoped. Intrinsic expiry may
+    lock an exact discovered stale candidate under all its caller/subject
+    keys, even if its creator/workspace differs, without exposing it. An
+    unexpired incompatible foreign slot is rejected, never replaced/cancelled.
+12–13. No reservation/balance/employee locks.
+14. Required Outbox appends, after all task changes. No further earlier lock.
+15. No new task audit fact; security provider integration obeys its contract.
+
+GET also uses ranks1/2/3/5–9 for a stable authorized read, but no `FOR UPDATE`
+or DML. PostgreSQL transaction advisory locks are permitted in a read-only
+transaction; never change its readOnly flag to permit a task write.
+
+At transaction start obtain exact ConnectionHolder connection, assert active
+transaction/autocommit false/READ_COMMITTED/expected readOnly. Capture
+`SELECT session_user AS login,current_user AS role,pg_backend_pid() AS pid,
+txid_current() AS transaction_id`. Initial role must equal login, and must be
+a provisioned runtime identity, never owner/superuser. Check the login against
+configured runtime username and `pg_roles` (`rolcanlogin=true`,
+`rolsuper/rolcreatedb/rolcreaterole/rolreplication/rolbypassrls=false`), require
+`pg_has_role(session_user,?,'SET')` for each of the three literal runtime
+roles, and reject direct owner membership. Existing PA25 provisioning is the
+deployment authority for exact membership/markers; do not provision on request.
+SET LOCAL ROLE ivr_role;
+verify login, current role, same Java connection object, PID and txid.
+
+Owner handoffs are literal roles only: IVR→activation_consent_role→IVR,
+IVR→subject_number_role→IVR. Each owner method is MANDATORY on the same
+manager, checks the same witness and connection before/after, and restores
+ivr_role in finally. The service finally returns to login with
+`SET LOCAL ROLE NONE`, verifies witness, and clears ThreadLocals through
+afterCompletion as well as finally. Restore/witness failure marks rollback
+only and emits sanitized503, even if there was an apparent success. On an
+aborted connection restoration may fail; never mask the primary failure or
+return success. PostgreSQL transaction rollback resets SET LOCAL; prove
+connection reuse has original role, no leaked ThreadLocal/identity/timeout.
+Never acquire a fresh datasource connection for a collaborator or event.
+
+### 6.2 Fixed SQL and scoping
+
+All SQL uses indexed prepared parameters, explicit named columns (no `*`),
+hardcoded schemas/roles and two constant owner-predicate alternatives. No
+request identifier, order, column, WHERE fragment or callee interpolation.
+Use UUID bind types and UTC timestamp binds. String concatenation is limited
+to compile-time constant column lists and these two constant scope branches.
+
+`SCOPE` is **not client SQL**; expand it to one of:
+
+```sql
+created_by_account_id = :account
+AND owner_account_id = :account AND owner_organization_id IS NULL
+```
+
+or:
+
+```sql
+created_by_account_id = :account
+AND owner_account_id IS NULL AND owner_organization_id = :organization
+```
+
+Use it on every customer task-id read/update, including cancellation and
+replay result projection. The only exception is exact intrinsic stale-slot
+housekeeping on fresh create, as explicitly constrained in §7.2. Re-read
+current subject ownership against the same frozen owner.
+Never authorize another organization member's task solely by org membership.
+
+Exact query predicates/columns (bind labels below translate to `?`):
+
+```sql
+SELECT id,subject_id,number_hmac,status,verified_at,revision
+FROM subject_number.caller_number_binding WHERE id=:binding;
+
+SELECT id,owner_account_id,owner_organization_id,revision
+FROM subject_number.business_subject WHERE id=:subject;
+
+SELECT caller_number_binding_id,risk_type,state,revision
+FROM subject_number.subject_risk_state
+WHERE caller_number_binding_id=:binding AND state='OPEN';
+
+SELECT id,status FROM customer_iam.customer_account WHERE id=:account;
+SELECT id,status FROM organization_access.organization WHERE id=:organization;
+SELECT organization_id,account_id,role,status
+FROM organization_access.organization_membership
+WHERE organization_id=:organization AND account_id=:account AND status<>'REVOKED';
+
+SELECT id,call_id,status FROM ivr.call_record
+WHERE (caller_number_hmac=:hmac OR subject_id=:subject)
+  AND status IN ('ACTIVE','UNKNOWN');
+
+SELECT <TASK_COLUMNS> FROM ivr.outbound_call_task
+WHERE created_by_account_id=:account AND idempotency_key=:key;
+
+SELECT <TASK_COLUMNS> FROM ivr.outbound_call_task
+WHERE task_id=:taskId AND <SCOPE>;
+
+SELECT <TASK_COLUMNS> FROM ivr.outbound_call_task
+WHERE (caller_number_hmac=:hmac OR subject_id=:subject)
+  AND status IN ('PENDING','CLAIMED') ORDER BY id;
+
+SELECT <TASK_COLUMNS> FROM ivr.outbound_call_task
+WHERE id=:internalId AND task_id=:taskId AND <SCOPE> FOR UPDATE;
+```
+
+`TASK_COLUMNS` is the explicit V005 column sequence `id,task_id,
+caller_binding_id,subject_id,owner_account_id,owner_organization_id,
+created_by_account_id,caller_number_hmac,callee_ciphertext,callee_masked,
+business_type,status,reason_code,ttl_seconds,expires_at,idempotency_key,
+request_fingerprint,claimed_call_id,claimed_at,terminal_at,created_at,
+updated_at,revision`, with exactly `cancel_idempotency_key,
+cancel_request_fingerprint` appended when S3 adds V023. Never select arbitrary
+task history or callee by mask; at most the requested identity/live candidates.
+
+Subject owner seam SQL (only as subject_number_role, on same connection):
+
+```sql
+SELECT binding.id AS binding_id,binding.subject_id,binding.number_masked
+FROM subject_number.caller_number_binding binding
+JOIN subject_number.business_subject subject ON subject.id=binding.subject_id
+WHERE binding.id=:binding AND binding.subject_id=:subject
+  AND subject.owner_account_id IS NOT DISTINCT FROM :ownerAccount
+  AND subject.owner_organization_id IS NOT DISTINCT FROM :ownerOrganization;
+```
+
+Create requires ACTIVE binding, non-null verified_at and no OPEN risk; no
+new identity-profile SELECT/real-name gate is invented. GET/cancel permit
+revoked/retired binding or inactive activation while current task ownership
+and workspace authority still hold: those operations must remain usable for
+status/cancellation, not inherit create eligibility. Invalid/missing masked
+display is503, never decrypted caller fallback.
+
+## 7. Exact state machines and SQL mutation predicates
+
+### 7.1 Create/replay
+
+Within §6 order: validate ownership → locked ACTIVE activation → current
+workspace/account → call exclusion → compute exact fingerprint → read account
+create key → decide. Fingerprint is lowercase SHA256 of canonical JSON with
+**exactly** docs14 fields:
+
+`businessType,calleeNumberNormalized,callerBindingId,callerNumberHmac,
+createdByAccountId,ownerAccountId,ownerOrganizationId,subjectId`.
+
+Canonical keys sorted by UTF-16 code units, UUID lowercase, absent owner
+explicit null, exact EVIDENCE_CALL, normalized callee transient only; no
+clientReference, key, channel, generated task ID, TTL/time/status/revision.
+Use local deterministic canonical serializer for this closed object (reuse
+order semantics' algorithm, not its foreign internal class). Do not persist
+the canonical preimage or substitute a callee HMAC/mask/envelope into this
+frozen field set.
+
+- Key exists: require same workspace/frozen identity AND equal fingerprint.
+  Otherwise409 conflict without exposing original task. Match returns200
+  **that task**, any state; project expired PENDING effectively EXPIRED.
+  No housekeeping, encryption seal, write, event or TTL renewal on replay.
+- Fresh key: inspect all live rows for caller OR subject under the complete
+  discovered-key lock set. No row → new201. Check expiry before treating a
+  PENDING row as an incompatible live intent: a stale foreign slot must not
+  block a fresh authorized create forever. An **unexpired** conflicting
+  account/space/binding/subject/caller or any CLAIMED →409 TASK_CONFLICT,
+  unless earlier competing call check produced CALL_IN_PROGRESS.
+  Never disclose another row's task ID, mask, expiry or callee.
+- Same-owner compatible PENDING: lock/re-read it. Fresh key and same
+  normalized callee →409 even if mask matches; compare exact decrypted
+  canonical callee (D06) if fingerprint cannot prove sameness. New key with
+  changed canonical callee and same binding/subject/owner/business is explicit
+  replacement. A metadata-only change cannot replace.
+- Stale PENDING: explicit-request expiry as below, then create fresh201.
+  Expiry is an intrinsic deadline convergence, not replacement authorization:
+  all exact stale caller/subject candidates may converge under their already
+  held caller/number/subject locks even across creators/spaces. Do not decrypt
+  their historical callees. More than one unexpired candidate conflicts.
+  A foreign unexpired slot never becomes replaceable because of this rule.
+- `CALLER_NUMBER_HMAC` comes from the authoritative binding, never recomputed
+  from untrusted input or assumed equal to session phone.
+
+Insert all columns explicitly, including frozen30 and null claim/terminal/
+cancel fields. SQL:
+
+```sql
+WITH decision AS MATERIALIZED (SELECT clock_timestamp() AS at)
+INSERT INTO ivr.outbound_call_task
+ (id,task_id,caller_binding_id,subject_id,owner_account_id,owner_organization_id,
+  created_by_account_id,caller_number_hmac,callee_ciphertext,callee_masked,
+  business_type,status,reason_code,ttl_seconds,expires_at,idempotency_key,
+  request_fingerprint,claimed_call_id,claimed_at,terminal_at,created_at,
+  updated_at,revision,cancel_idempotency_key,cancel_request_fingerprint)
+SELECT :id,:taskId,:binding,:subject,:ownerAccount,:ownerOrganization,
+ :account,:hmac,:envelope,:mask,'EVIDENCE_CALL','PENDING',NULL,30,
+ decision.at+interval '30 seconds',:key,:fingerprint,NULL,NULL,NULL,
+ decision.at,decision.at,1,NULL,NULL FROM decision
+RETURNING <TASK_COLUMNS>;
+```
+
+Before S3 the two not-yet-existing cancel columns/NULL values are omitted.
+Exactly one returned row required. New task mask/envelope are validated
+before DML, with no external operations under locks. Transaction commits
+before returning201/200. A committed response lost to the client is recovered
+by original key+fingerprint; no automatic resend after uncertain commit.
+
+Create `23505` mapping is restricted to exact structured constraint names
+`uq_outbound_task_idempotency` and `uq_outbound_task_live_caller`. Roll back
+the whole transaction, then classify with a fresh fully ordered decision
+transaction that performs no mutation: matching account/key/fingerprint plus
+current create eligibility may return200 original projection; changed identity
+or occupied slot returns409 TASK_CONFLICT. Never retry INSERT/replace
+automatically. Unknown uniqueness/check/FK errors are integrity503, not an
+invented domain success or raw SQL response.
+
+### 7.2 PostgreSQL-time expiry and replacement
+
+All lifecycle comparisons use `clock_timestamp()` sampled **after** caller,
+subject/access and task-row lock waits. No Java Clock/Instant.now/transaction
+start `now()` for eligibility. At equality PENDING is expired. CLAIMED is
+never expired because of the original deadline. GET samples database time
+after its serialized read and returns effective `EXPIRED`/`TASK_EXPIRED` for
+stale PENDING without DML, stable original expiry and no expiry event.
+
+Fresh create or first cancel may materialize expiry of an exact eligible
+PENDING task. Conditional housekeeping shown here is the **scoped cancel**
+form:
+
+```sql
+WITH decision AS MATERIALIZED (SELECT clock_timestamp() AS at)
+UPDATE ivr.outbound_call_task task
+SET status='EXPIRED',reason_code='TASK_EXPIRED',terminal_at=decision.at,
+    updated_at=decision.at,revision=task.revision+1
+FROM decision
+WHERE task.id=:internalId AND task.task_id=:taskId AND <SCOPE>
+  AND task.caller_number_hmac=:hmac AND task.subject_id=:subject
+  AND task.revision=:revision AND task.status='PENDING'
+  AND task.expires_at<=decision.at
+RETURNING <TASK_COLUMNS>;
+```
+
+Zero rows means no expiry was applied, not permission to pretend it was.
+Re-read the already locked row and sample a fresh DB decision on the next
+branch. Do not loop/resend on connection failure. A fresh create that later
+fails rolls this housekeeping back. Expired cancel returns a typed409 result
+**after committing only its expiry update**; do not throw inside a transaction
+template and inadvertently roll that intended convergence back. It emits
+no TASK_CANCELLED and stores no cancellation association. No TASK_EXPIRED
+Outbox type is invented; no scheduler is introduced.
+
+For **fresh create housekeeping only**, use the same SQL but omit `AND
+<SCOPE>`, bind `id/task_id/caller_number_hmac/subject_id/revision` from each
+exact discovered candidate, and require that candidate's caller/number/
+subject keys are in the held sets. A customer cannot submit any of those
+housekeeping identifiers. Rows are locked and expired in ascending internal
+UUID. Current requester authorization/activation/call checks must already
+have passed, and all identity/slot conflicts are decided before any expiry
+DML. If any incompatible unexpired/CLAIMED task exists, return409 with **no
+committed housekeeping**. At a final predicate crossing the deadline, re-read
+the locked candidate and converge it, not a different row. All convergences,
+new task and created/replacement facts share the one transaction; any later
+denial/fault rolls them all back. No stale foreign task projection, mask or
+callee is returned. This is not a generic cross-account update API.
+
+Replacement final predicate (after all eligibility/identity checks):
+
+```sql
+WITH decision AS MATERIALIZED (SELECT clock_timestamp() AS at)
+UPDATE ivr.outbound_call_task task
+SET status='REPLACED',reason_code='TASK_REPLACED',terminal_at=decision.at,
+    updated_at=decision.at,revision=task.revision+1
+FROM decision
+WHERE task.id=:oldId AND task.task_id=:oldTaskId AND <SCOPE>
+  AND task.caller_binding_id=:binding AND task.subject_id=:subject
+  AND task.caller_number_hmac=:hmac AND task.business_type='EVIDENCE_CALL'
+  AND task.status='PENDING' AND task.expires_at>decision.at
+  AND task.revision=:revision
+RETURNING <TASK_COLUMNS>;
+```
+
+Exactly one row is the only replacement win. Zero due to expiry is re-read
+under held locks and takes the expiry/new-create branch, **not** replacement;
+other zero-row state is409 conflict. After old termination insert new PENDING
+using the database decision time returned as old terminal_at, new frozen
+expiry that time+30, new UUID/key/fingerprint, then append old TASK_REPLACED
+and new TASK_CREATED. The exact insert SQL is §7.1 with only its first CTE
+replaced by `WITH decision AS MATERIALIZED (SELECT ?::timestamptz AS at)`,
+binding returned old terminal_at. Do not sample another timestamp per field
+or start replacement TTL from an application clock.
+This entire transaction is one atomic replacement; never upsert the old
+row, clear CLAIMED, renew a deadline or release the lock
+between termination and insertion. Any insert/event/commit failure rolls
+all effects back (uncertain commit reported503 until durable retry).
+
+### 7.3 Durable cancel: precedence, query and atomic update
+
+Cancel namespace is **`(created_by_account_id,cancel_idempotency_key)`**;
+create namespace is separate existing `(created_by_account_id,idempotency_key)`.
+The same textual key may be used once in each namespace. Cancel action
+fingerprint is lowercase SHA256 of canonical JSON with exact fields
+`action="CANCEL",taskId,createdByAccountId,ownerAccountId,
+ownerOrganizationId,clientReference`; nullable owner and omitted reference
+represented by JSON null; taskId is exact persisted opaque ID. No status,
+revision, time, reason, generated result ID, original create key or envelope.
+
+After current access checks and scoped task row lock, query (nonlocking,
+unique-index backed; do not lock another caller's task out of order):
+
+```sql
+SELECT id,task_id,cancel_request_fingerprint
+FROM ivr.outbound_call_task
+WHERE created_by_account_id=:account AND cancel_idempotency_key=:key;
+```
+
+Evaluate this order, including on expired/CLAIMED/terminal rows:
+
+1. Target missing/foreign404 first; never use a reused key to disclose that
+   some foreign target or stored cancellation exists.
+2. Key associated with a different task →409 TASK_CONFLICT. Target has a
+   stored cancel pair but **key or fingerprint differs** →409 TASK_CONFLICT.
+   This remains conflict even though target is CANCELLED/non-PENDING and
+   even when that changed key has no other row. Do not collapse into
+   NOT_CANCELLABLE or return200 for arbitrary CANCELLED tasks.
+3. Both target pair and key lookup match exact task/key/fingerprint →200
+   original CANCELLED projection, using persisted status/reason/terminal time
+   and frozen task/expiry, fresh serverTime. No update, event append or TTL
+   renewal. Pair on a non-CANCELLED row or contradictory lookup is integrity503.
+4. No stored pair: CLAIMED/REPLACED/EXPIRED/REJECTED/COMPLETED/FAILED or
+   legacy CANCELLED/null →409 OUTBOUND_TASK_NOT_CANCELLABLE, zero association
+   writes. Never claim an unrelated legacy cancellation as this request's.
+5. No stored pair, PENDING: final database-time conditional update below.
+   Expired PENDING converges as §7.2 then returns NOT_CANCELLABLE; deadline
+   equality is never cancellable. An incompatible key association still wins
+   precedence before this expiry housekeeping; conflict does not mutate.
+6. Only an update returning exactly one row permits append TASK_CANCELLED
+   and200 after commit. Zero row → authoritative re-read under held locks,
+   reapply steps2–5 once; no success inferred from zero affected rows.
+
+```sql
+WITH decision AS MATERIALIZED (SELECT clock_timestamp() AS at)
+UPDATE ivr.outbound_call_task task
+SET status='CANCELLED',reason_code='TASK_CANCELLED',terminal_at=decision.at,
+    updated_at=decision.at,revision=task.revision+1,
+    cancel_idempotency_key=:key,cancel_request_fingerprint=:fingerprint
+FROM decision
+WHERE task.id=:internalId AND task.task_id=:taskId AND <SCOPE>
+  AND task.caller_number_hmac=:hmac AND task.subject_id=:subject
+  AND task.status='PENDING' AND task.expires_at>decision.at
+  AND task.revision=:revision
+  AND task.cancel_idempotency_key IS NULL
+  AND task.cancel_request_fingerprint IS NULL
+RETURNING <TASK_COLUMNS>;
+```
+
+Caller advisory serializes same-task cancel/cancel, cancel/replace and
+cooperating claim writers; row status/revision/deadline predicates are the
+backstop. Distinct callers using the same account cancellation key can race
+outside that advisory: the new partial unique index is the arbiter. A
+`23505` specifically naming `uq_outbound_task_cancel_idempotency` rolls the
+**whole transaction back**, then returns sanitized409 TASK_CONFLICT; no
+catch-and-continue in an aborted PostgreSQL transaction. Matching same-task
+replay normally never reaches this exception because caller lock serialized
+it. A defensive classification re-read, if needed, is a fresh transaction
+with the complete lock/access order and **read/decision only**, not a resend.
+
+Do not store cancellation response JSON, task/key aliases, extra fingerprint
+metadata, an audit association, new platform row, Outbox identity extension,
+reason-code encoding of keys, or in-memory replay cache. The authorized two
+columns plus immutable terminal task projection fully determine replay;
+no further user schema decision is needed.
+
+### 7.4 Outbox exact identities and payloads
+
+Call existing prepared
+`SELECT platform.outbox_append('IVR_EVENT',?,'OUTBOUND_CALL_TASK',?, ?,?::jsonb,NULL,?)`
+as ivr_role on the same connection after all DML. Aggregate UUID is the
+persisted task internal id (§2.1); never hash the request to invent an ID.
+Payloads include explicit null owner counterpart, UTC stored instants and
+only these docs14 §10.17 fields:
+
+| Event | Dedupe key | Exact canonical redacted payload |
+| --- | --- | --- |
+| TASK_CREATED | `outbound_task:<task_id>:created` | `taskId,callerBindingId,subjectId,ownerAccountId,ownerOrganizationId,createdByAccountId,businessType,expiresAt,createdAt` |
+| TASK_REPLACED | `outbound_task:<old_task_id>:replaced:<new_task_id>` | `taskId,newTaskId,subjectId,ownerAccountId,ownerOrganizationId,reasonCode,terminalAt` |
+| TASK_CANCELLED | `outbound_task:<task_id>:cancelled` | `taskId,subjectId,ownerAccountId,ownerOrganizationId,reasonCode,terminalAt` |
+
+`payload_sha256` is SHA256 of canonical JSON of **that exact payload**; key
+sorting/null/UUID rules equal §7.1. No request key/fingerprint/clientReference,
+phone/mask/envelope/HMAC/revision/result is added. On replay skip append
+entirely; if the existing function sees same domain/key/hash it is idempotent,
+different hash is OUTBOX_DEDUPE_CONFLICT → transaction rollback and409
+TASK_CONFLICT. No ad hoc platform table read/write grant or SECURITY DEFINER
+escape hatch. Fault after any DML/event returns no partial success.
+
+## 8. Three behavioral implementation/review gates
+
+All slices include their vertical HTTP→trusted facade→owner→SQL→tests and
+necessary exact CI enrollment; none is a controller/service/repository split.
+
+1. **S1 — Authorized create and frozen explicit read.** Implement two routes,
+   trusted account/workspace/binding/activation/call checks, owner seams,
+   qualified opt-in configuration, strict normalization/D06 fail closure,
+   exact first create/TASK_CREATED, restart-safe same-key replay, explicit
+   GET and effective expiry. No replacement success yet (compatible occupied
+   slot conflicts), no cancellation route before S3. Gate independently
+   because this is the first exposed privacy/authority/transaction boundary;
+   masked-only and create replay must be proven before adding state changes
+   to an existing task. S1's deliberate incomplete surface is not PA50
+   completion and must not be released as all three operations.
+2. **S2 — Serialized replacement and request-local expiry.** Enable changed-
+   callee replacement through the same POST; converge exact stale PENDING
+   on fresh create, preserve same-key read-only replay; prove caller/subject
+   exclusion, ACTIVE/UNKNOWN call races, CLAIMED non-replacement and atomic
+   old/new/events under rollback. Separate gate because this is a
+   multi-aggregate-effect transaction that can destroy the prior usable slot
+   if incorrect; S1's insert-only/replay evidence cannot prove it.
+3. **S3 — Durable conditional cancellation and whole-goal evidence.** Add
+   exact V023 and provisioning/resource/ACL guard deltas, third route,
+   key/fingerprint precedence, cancellation and expiry convergence, replay
+   after restart/response loss, cancel/claim/replace/cross-task-key races and
+   fault recovery. Separate gate because this is the explicitly renewed
+   schema authority and durable-action invariant, requiring its own SQL/ACL
+   review, upgrade proof and full three-route contract evidence. Run the
+   complete validation set, not a selection substituted for full checks.
+
+No fourth slice, schema-only slice or generic preparatory framework. Each
+slice enters implementation and independent review only after the preceding
+required acceptance. This turn **stops before plan review**.
+
+## 9. Exact future file allowlist
+
+No directory glob authorizes edits. Paths are repository-relative. New
+production files (25 total; introduced S1, evolved only as specified in S2/S3):
 
 ```text
-Task: pa50-outbound-call-task-plan-gpt-20261207-01
-Gate: plan
-Outcome: BLOCKED — user re-confirmation required (B1)
-Artifact: docs/gateflow/pa50-customer-outbound-call-task-foundation-plan.md
-Changed paths: <exact list; this artifact only>
-Read basis: <Goal Confirmation, frozen design/OpenAPI/schema, current seams>
-Blocking decision: <durable cancellation key/fingerprint/result contract>
-Executable slices / implementation authorization: none until B1 is resolved
-Validation: <read-only checks actually performed; no unexecuted pass claims>
-Forbidden actions performed: none
-Next authorized action: user resolves B1, then resume the plan gate
+backend/src/main/java/com/onecall/core/customer_iam/internal/application/CustomerOutboundCallTaskApplicationService.java
+backend/src/main/java/com/onecall/core/customer_iam/internal/web/CustomerOutboundCallTasksController.java
+backend/src/main/java/com/onecall/core/customer_iam/internal/web/CustomerOutboundCallTaskJsonBinder.java
+backend/src/main/java/com/onecall/core/customer_iam/internal/web/CustomerOutboundCallTaskDtos.java
+backend/src/main/java/com/onecall/core/ivr/customeroutboundtask/package-info.java
+backend/src/main/java/com/onecall/core/ivr/customeroutboundtask/CustomerOutboundCallTaskService.java
+backend/src/main/java/com/onecall/core/ivr/customeroutboundtask/OutboundCallTaskException.java
+backend/src/main/java/com/onecall/core/ivr/internal/customeroutboundtask/DefaultCustomerOutboundCallTaskService.java
+backend/src/main/java/com/onecall/core/ivr/internal/customeroutboundtask/OutboundCallTaskRepository.java
+backend/src/main/java/com/onecall/core/ivr/internal/customeroutboundtask/JooqOutboundCallTaskRepository.java
+backend/src/main/java/com/onecall/core/ivr/internal/customeroutboundtask/OutboundCallTaskSemantics.java
+backend/src/main/java/com/onecall/core/ivr/internal/customeroutboundtask/OutboundTaskPhoneCipher.java
+backend/src/main/java/com/onecall/core/ivr/internal/customeroutboundtask/OutboundTaskProviderResult.java
+backend/src/main/java/com/onecall/core/ivr/internal/customeroutboundtask/OutboundTaskUnavailableProviders.java
+backend/src/main/java/com/onecall/core/ivr/internal/customeroutboundtask/OutboundTaskPersistenceProperties.java
+backend/src/main/java/com/onecall/core/ivr/internal/customeroutboundtask/OutboundTaskPersistenceConfiguration.java
+backend/src/main/java/com/onecall/core/ivr/internal/customeroutboundtask/OutboundTaskDisplaySettings.java
+backend/src/main/java/com/onecall/core/subject_number/outboundtaskdisplay/package-info.java
+backend/src/main/java/com/onecall/core/subject_number/outboundtaskdisplay/OutboundTaskBindingDisplay.java
+backend/src/main/java/com/onecall/core/subject_number/internal/outboundtaskdisplay/DefaultOutboundTaskBindingDisplay.java
+backend/src/main/java/com/onecall/core/subject_number/internal/outboundtaskdisplay/OutboundTaskBindingDisplayConfiguration.java
+backend/src/main/java/com/onecall/core/activation_consent/outboundtasklock/package-info.java
+backend/src/main/java/com/onecall/core/activation_consent/outboundtasklock/OutboundTaskActivationLock.java
+backend/src/main/java/com/onecall/core/activation_consent/internal/outboundtasklock/DefaultOutboundTaskActivationLock.java
+backend/src/main/java/com/onecall/core/activation_consent/internal/outboundtasklock/OutboundTaskActivationLockConfiguration.java
 ```
+
+Existing production files (6; only narrow dependency/wiring/filter/Problem
+dispatch deltas, no other operations' behavior change):
+
+```text
+backend/src/main/java/com/onecall/core/customer_iam/package-info.java
+backend/src/main/java/com/onecall/core/customer_iam/internal/web/CustomerWebConfiguration.java
+backend/src/main/java/com/onecall/core/customer_iam/internal/web/CustomerBoundaryFilter.java
+backend/src/main/java/com/onecall/core/customer_iam/internal/web/CustomerProblemWriter.java
+backend/src/main/java/com/onecall/core/ivr/package-info.java
+backend/ops/postgresql/pa25-runtime-identities.sql
+```
+
+New tests/support (13; package/class identities in §10):
+
+```text
+backend/src/test/java/com/onecall/core/ivr/internal/customeroutboundtask/OutboundCallTaskSemanticsTests.java
+backend/src/test/java/com/onecall/core/ivr/internal/customeroutboundtask/CustomerOutboundCallTaskServiceTests.java
+backend/src/test/java/com/onecall/core/ivr/internal/customeroutboundtask/JooqOutboundCallTaskRepositoryTests.java
+backend/src/test/java/com/onecall/archtests/CustomerOutboundCallTasksWebTests.java
+backend/src/test/java/com/onecall/archtests/CustomerOutboundCallTaskConfigurationTests.java
+backend/src/test/java/com/onecall/archtests/architecture/CustomerOutboundCallTaskBoundaryTests.java
+backend/src/test/java/com/onecall/core/subject_number/internal/outboundtaskdisplay/OutboundTaskBindingDisplayTests.java
+backend/src/test/java/com/onecall/core/activation_consent/internal/outboundtasklock/OutboundTaskActivationLockTests.java
+backend/src/test/java/com/onecall/archtests/container/CustomerOutboundCallTaskFixture.java
+backend/src/test/java/com/onecall/archtests/container/CustomerOutboundCallTasksIT.java
+backend/src/test/java/com/onecall/archtests/container/CustomerOutboundCallTaskConcurrencyIT.java
+backend/src/test/java/com/onecall/archtests/container/CustomerOutboundCallTaskCancellationIT.java
+backend/src/test/java/com/onecall/archtests/container/OutboundTaskCancelIdentitySchemaIT.java
+```
+
+Existing tests allowed **only** oracle/inventory/history/inverse/import/strict
+route enumeration maintenance, keeping every existing test identity and
+assertion intent. No unrelated business/test fix is authorized:
+
+```text
+backend/src/test/java/com/onecall/archtests/architecture/CustomerApiBoundaryTests.java
+backend/src/test/java/com/onecall/archtests/architecture/ModuleBoundaryTests.java
+backend/src/test/java/com/onecall/archtests/architecture/CustomerSubjectClaimBoundaryTests.java
+backend/src/test/java/com/onecall/archtests/architecture/CustomerSubjectActivationBoundaryTests.java
+backend/src/test/java/com/onecall/archtests/architecture/CustomerEvidenceBoundaryTests.java
+backend/src/test/java/com/onecall/archtests/architecture/CustomerOrderReadBoundaryTests.java
+backend/src/test/java/com/onecall/archtests/architecture/CustomerCatalogOfferReadAclBoundaryTests.java
+backend/src/test/java/com/onecall/archtests/architecture/OperationsActivationReadBoundaryTests.java
+backend/src/test/java/com/onecall/archtests/architecture/OperationsIvrSessionReadBoundaryTests.java
+backend/src/test/java/com/onecall/archtests/architecture/EvidenceRoleIvrAssociationAclBoundaryTests.java
+backend/src/test/java/com/onecall/archtests/architecture/OperationsOrderReadBoundaryTests.java
+backend/src/test/java/com/onecall/archtests/architecture/OperationsTrialPolicyWriteBoundaryTests.java
+backend/src/test/java/com/onecall/archtests/container/CustomerBusinessNumbersFixture.java
+backend/src/test/java/com/onecall/archtests/container/PostgresContainerIT.java
+backend/src/test/java/com/onecall/archtests/container/ProductionDatabaseIdentityProvisioningIT.java
+backend/src/test/java/com/onecall/archtests/container/DatabaseRuntimeAclRbacHardeningIT.java
+backend/src/test/java/com/onecall/archtests/container/CustomerCatalogOfferReadPrivilegesIT.java
+backend/src/test/java/com/onecall/archtests/container/OperationsActivationReadsIT.java
+backend/src/test/java/com/onecall/archtests/container/OperationsIvrSessionReadsIT.java
+backend/src/test/java/com/onecall/archtests/container/OperationsCatalogVersionRoleLeastPrivilegeIT.java
+backend/src/test/java/com/onecall/archtests/container/OperationsTrialPolicyDraftSchemaIT.java
+```
+
+Migration/CI/build/documentation future maintenance, no dependency addition:
+
+```text
+backend/src/main/resources/db/migration/V023__outbound_task_cancel_identity.sql
+backend/pom.xml
+.github/workflows/ci.yml
+.github/scripts/ci_validation.py
+.github/scripts/test_ci_validation.py
+backend/README.md
+docs/operations/pa25-production-database-identity-provisioning-runbook.md
+docs/gateflow/pa50-customer-outbound-call-task-foundation-plan.md
+```
+
+Explicit exclusions: V001–V022, OpenAPI YAML/checker/fixtures/client files,
+docs12/13/14/15/17, Control, all other source/resources, wrappers, dependency
+versions, shared/prototype/protocol/security/deployment/acceptance model
+files and historical review artifacts. A necessary unlisted file/contract
+change is a scope issue for the Controller, not permission to edit broadly.
+
+## 10. Exact tests, cases and inventory deltas
+
+All names below are ordinary `@Test void name()` with no parameters,
+parameterization, conditional skip, nested suite or dynamic count. The
+prefix S1/S2/S3 in these lists is the slice allocation, **not** part of the
+Java method name. Package identity is derived exactly from §9's test path.
+Each method includes the stated positive and negative subcases; loops may
+cover finite edge sets but must not hide missing assertions.
+
+### 10.1 Eight new Surefire classes, eight methods each (+64)
+
+**OutboundCallTaskSemanticsTests** — G3/G4/G5/G8:
+
+- S1 `normalizesOnlyApprovedAsciiSeparatorsWithoutCountryInference` — canonical
+  equivalent presentations, optional plus, six/fifteen-digit boundaries.
+- S1 `rejectsUndialableSyntaxUnicodeControlsAndOverlongCallee` — invalid set §4.3.
+- S1 `masksEveryMiddleDigitWithoutUsingMaskAsIdentity` — colliding masks remain distinct.
+- S1 `creationFingerprintHasExactlyFrozenSemanticFields` — exact golden JSON/hash,
+  owner nulls, no key/clientReference/time/TTL; metadata-only replay equality.
+- S1 `rejectsMalformedWrongPurposeAndNonRoundtrippingCipherResults` — envelope,
+  base64, key_ref delimiter, missing/duplicate/throw/null provider, D06 mismatch.
+- S1 `projectsEffectiveExpiryAtEqualityButNeverExpiresClaimed` — DB time supplied.
+- S2 `changedCalleeButNotChangedMetadataExpressesReplacement` — exact callee compare.
+- S3 `cancellationFingerprintDistinguishesReferenceAndOmitsMutableState` — golden
+  field set/hash, omission→canonical null, explicit input null rejected by binder.
+
+**CustomerOutboundCallTaskServiceTests** — G1/G4/G5/G6/G8/G9:
+
+- S1 `createsOnePendingTaskAndOneCreatedFactAfterAuthorityChecks`.
+- S1 `checksActivationAndCompetingCallBeforeCreateReplay` — strict invocation order.
+- S1 `replaysOriginalIdentityWithoutRenewalWriteOrSecondSeal` — terminal/stale too.
+- S1 `concealsForeignTaskAndNeverFallsBackToLatest` — absent/foreign/creator mismatch.
+- S2 `replacesOnlyCompatiblePendingSlotWithTwoAtomicFacts` — no CLAIMED overwrite.
+- S2 `expiresStalePendingOnlyForFreshExplicitRequest` — replay/GET zero writes.
+- S3 `resolvesCancelIdentityBeforeNonPendingClassification` — full §7.3 table.
+- S3 `returnsExpectedExpiryDenialAfterCommitAndNeverResendsAmbiguousMutation`.
+
+**JooqOutboundCallTaskRepositoryTests** — G2/G4/G8/G9:
+
+- S1 `usesPreparedExactScopeQueriesAndNoCallerSuppliedSql`.
+- S1 `takesFrozenCallerNumberSubjectAccessTaskOutboxLockOrder`.
+- S1 `verifiesSameConnectionPidTransactionAndLiteralRoleRestoration`.
+- S1 `usesPostLockPostgresTimeAndFrozenThirtySecondInsert`.
+- S2 `requiresExactlyOneUnexpiredRevisionMatchedReplacementRow`.
+- S2 `rollsBackBeforeClassifyingUniqueConstraintFailure` — no aborted-tx reuse.
+- S3 `conditionsCancellationOnScopeRevisionDeadlineAndNullPair`.
+- S3 `mapsCancelUniqueRaceWithoutContinuingAbortedTransaction`.
+
+**CustomerOutboundCallTasksWebTests** — G1/G3/G7/G8:
+
+- S1 `exposesOnlyExactCreateAndExplicitGetRoutes` — status201/200/404, route aliases.
+- S1 `authenticatesBeforeBindingAndRejectsSpoofedAuthority` — safe401/503 order.
+- S1 `enforcesClosedTaskDtosAndNonNullableOptionalMetadata` — all bad JSON/types/keys.
+- S1 `acceptsOneToFiveHundredTwelveCharacterTaskKeysOnly` — duplicate/missing/513,
+  UTF-8, NUL; other operations retain128/475.
+- S2 `returnsReplacement201AndEquivalentFreshKey409` — exact codes/projection.
+- S3 `exposesOnlyExactCancellationRouteAndRequiresObjectBody`.
+- S3 `mapsCancellationReplayConflictAndNotCancellableWithoutLeakage`.
+- S3 `keepsAllTaskProblemsAndHeadersWithinFrozenOperationSets` — 401/403/404/409/
+  422/429/503/500, unique trace/no-store/no bearer/key/body/SQL/phone leakage.
+
+**CustomerOutboundCallTaskConfigurationTests** — G2/G3/G9:
+
+- S1 `keepsDefaultApplicationNonWebAndWithoutOutboundTaskPool`.
+- S1 `keepsWebOnlyRoutesLazyAndUnavailableWithoutPersistence`.
+- S1 `requiresExplicitOptInAndExternalQualifiedRuntimeCredentials`.
+- S1 `bindsTemplatesAndOwnerSeamsToSameQualifiedDataSource`.
+- S1 `failsClosedForMissingDuplicateOrThrowingPhoneCipher`.
+- S1 `rejectsUntrustedMissingRawOrMalformedAccessDisplay`.
+- S3 `rejectsWrongManagerPropagationReadOnlyAndWitnessConfiguration`.
+- S3 `neverCreatesOwnerEscalationOrAdditionalRuntimeRole`.
+
+**CustomerOutboundCallTaskBoundaryTests** — G1–G9:
+
+- S1 `publishesOnlyThreeNarrowOwnerInterfacesWithoutModuleCycle` — S1 two routes,
+  eventual interface method count grows only at S3; exact18 module edges.
+- S1 `pinsPrePa50ProductionResourceManifestAndRejectsInverseTamper` — helper below.
+- S1 `keepsControllersFreeOfSqlCryptoAndForeignInternalImports` — exact62 customer files.
+- S1 `enrollsExactSourceCiPomAndXmlIdentityContract` — stage counts below.
+- S2 `forbidsCallEvidenceReservationSchedulerAndProviderNetworkWrites`.
+- S3 `pinsMinimalV023ChecksGuardIndexGrantAndImmutablePredecessors`.
+- S3 `keepsFrozenOpenApiAndExactOutboxPayloadRegistryUnchanged`.
+- S3 `rejectsProvisioningHistoryAclAndTriggerEnrollmentDrift`.
+
+**OutboundTaskBindingDisplayTests** — G1/G2/G3/G7:
+
+- S1 `readsOnlyExactBindingSubjectAndFrozenOwnerMask`.
+- S1 `usesSubjectOwnerRoleOnEnlistedConnectionOnly`.
+- S1 `requiresMandatoryTransactionAndMatchingWitness`.
+- S1 `restoresIvrRoleAfterSuccessfulDisplayRead`.
+- S1 `failsClosedOnMissingBlankOrMalformedStoredMask`.
+- S1 `neverReturnsCallerPlaintextCiphertextOrLookupHmac`.
+- S2 `holdsNoAdditionalLockAfterTaskMutationStarts`.
+- S3 `marksRollbackOnRestorationOrConnectionWitnessFailure`.
+
+**OutboundTaskActivationLockTests** — G1/G2/G5:
+
+- S1 `locksOnlyExactServiceActivationThroughOwnerRole`.
+- S1 `returnsMissingHeadWithoutInsertUnderHeldSubjectAdvisory`.
+- S1 `requiresMandatorySameManagerAndConnectionWitness`.
+- S1 `restoresIvrRoleAfterActiveAndInactiveHeadRead`.
+- S1 `neverWritesConsentActivationTrialOrEntitlementFacts`.
+- S1 `rejectsForeignDirectLockAndWrongRoleWitness`.
+- S2 `takesActivationBeforeAccessAndTaskRowLocks`.
+- S3 `marksRollbackWhenOwnerRoleRestorationFails`.
+
+### 10.2 Four PostgreSQL16 IT classes, twelve methods each (+48)
+
+Fixture extends/reuses customer-number fixture behavior, not its runtime
+authority. Provision via current PA25, set separate runtime login passwords
+in memory, production repositories run the existing qualified Operations
+login and SET runtime roles. Admin is fixture setup/assertion/competing-writer
+only. Production requests must not succeed as fixture_admin/owner. Test-only
+cipher is authenticated deterministic-or-real AES-GCM with purpose assertions;
+never shipped in main resources/JAR. Disposable containers are PostgreSQL16;
+Docker unavailable is build failure, never skip/pass.
+
+**CustomerOutboundCallTasksIT** — G1/G3/G4/G5/G6/G7/G9:
+
+- S1 `createsPersonalTaskWithExactFrozenTtlAndCreatedOutbox`.
+- S1 `createsOrganizationTaskOnlyWithCurrentMemberAndOwnedBinding`.
+- S1 `rejectsRevokedBindingOpenRiskAndInactiveActivationBeforeReplay`.
+- S1 `rejectsActiveAndUnknownCallForCallerOrSubjectBeforeReplay`.
+- S1 `replaysSameKeyAfterRestartWithNoTaskOrOutboxMutation`.
+- S1 `rejectsChangedFingerprintAndConcealsOtherWorkspaceCreateIdentity`.
+- S1 `readsOnlyExplicitCreatorWorkspaceTaskIncludingLegacyOpaqueId`.
+- S1 `projectsOverduePendingAtEqualityWithoutWriteOrClaimedExpiry`.
+- S2 `replacesChangedCalleeWithExactOldAndNewOutboxPayloads`.
+- S2 `rejectsEquivalentFreshKeyAndForeignOrClaimedReplacement`.
+- S2 `expiresStalePendingInsideFreshCreateWithoutExpiryEvent` — same/foreign
+  creator and workspace, changed caller binding/subject discovery, sorted
+  multi-key locking, zero foreign projection and no historical decrypt.
+- S2 `rollsBackOldTerminationNewInsertAndEitherReplacementFactOnFault`.
+
+**CustomerOutboundCallTaskConcurrencyIT** — G1/G2/G4/G5/G6/G8/G9:
+
+- S1 `serializesSameKeySameFingerprintCreatesToOneTaskAndFact`.
+- S1 `rejectsSameKeyChangedFingerprintConcurrentCreate`.
+- S1 `excludesLiveCallerAcrossAccountsAndWorkspaces`.
+- S1 `serializesCreateAgainstActivationAndWorkspaceRevocation`.
+- S2 `excludesLiveSubjectAcrossDistinctCallerBindings`.
+- S2 `serializesTwoReplacementsWithoutTwoLiveSlotsOrLostFacts`.
+- S2 `serializesCreateAgainstActiveAndUnknownCallWriters`.
+- S2 `resamplesDeadlineAfterCallerAndTaskLockWaits`.
+- S2 `restoresRoleWitnessAndPoolConnectionAfterFaultTimeoutOrPermissionDenial`.
+- S3 `serializesCancelAgainstReplacementAndCooperatingClaim`.
+- S3 `arbitratesSameCancelKeyAcrossDifferentCallerTasksWithUniqueIndex`.
+- S3 `recoversCommittedResponseLossWithoutMutationResend` — both create/cancel,
+  restart owner instances, fresh connections; also definite precommit rollback.
+
+**CustomerOutboundCallTaskCancellationIT** — G1/G4/G7/G8/G9 (all S3):
+
+- `cancelsPendingWithOneDurablePairAndExactCancelledFact`.
+- `replaysMatchingCancelAfterRestartWithoutWriteOrDuplicateFact`.
+- `rejectsSameKeyChangedReferenceBeforeTerminalStateClassification`.
+- `rejectsDifferentKeyOnAlreadyAssociatedCancellation`.
+- `rejectsCancelKeyAssociatedWithAnotherOwnedTask`.
+- `concealsMissingForeignAndOtherWorkspaceTasksBeforeKeyLookup`.
+- `rejectsClaimedReplacedCompletedFailedAndLegacyNullCancelledTasks`.
+- `expiresOverduePendingWithoutStoringCancelAssociation`.
+- `serializesSameAndDifferentIdentityConcurrentCancellations`.
+- `rollsBackCancellationPairStatusAndFactOnOutboxOrPostUpdateFault`.
+- `doesNotCancelAtExactDeadlineOrAfterLockWaitCrossesDeadline`.
+- `keepsCreateAndCancelNamespacesSeparateAndPreservesFrozenProjection`.
+
+**OutboundTaskCancelIdentitySchemaIT** — G2/G8/G9 (all S3):
+
+- `upgradesTwentyTwoToTwentyThreeWithPinnedFlywayChecksumAndLfHash`.
+- `createsFreshTwentyThreeAndRepeatsMigrationWithoutEffects`.
+- `addsOnlyTwoColumnsThreeChecksOneIndexAndTwoUpdateGrants`.
+- `rejectsHalfPairBlankOverlongAndNonLowercaseHexFingerprints`.
+- `allowsOnlyAtomicPendingToCancelledPairAssignment` — reject pair on INSERT,
+  on same-state PENDING, CLAIMED→CANCELLED, expired/replaced/other terminal.
+- `freezesCancelPairAndPreservesLegacyNullCancelledRows` — no backfill/change/clear.
+- `enforcesCreatorCancelKeyPartialUniquenessAndSeparateCreateIdentity`.
+- `preservesGuardOwnerInvokerSearchPathAclAndExactTriggerEnrollment`.
+- `runsOnlyAuthorizedRuntimeColumnUpdatesAndDeniesAllOtherWrites`.
+- `rollsBackEntireV023DdlAndGrantOnInjectedMigrationFault`.
+- `provisionsExactTwentyThreeHistoryAndFourHundredFiftyTwoAclTuples`.
+- `rejectsHistoryResourceAclGrantorGrantOptionAndTriggerTampering`.
+
+Concurrency evidence uses independent real connections, bounded executor
+futures, barriers/latches and pg_locks/statement-observer proof of actual
+blocking; release gates in finally and assert no leaked transaction/thread.
+No sleep-only races. Deadline equality uses a fixture-frozen DB timestamp in
+the SQL predicate test and a genuine clock_timestamp lock-crossing case;
+never alter production time SQL to accept a client/Java clock. Claim/call
+writers are test-only IVR transactions following the same caller/subject lock
+order and real V005 constraints, not production IVR endpoints or fake task
+completion. Inject faults after insert, old termination, new insert, first
+replacement event, cancel update and Outbox append; assert exact task,
+identity, revision, expiry and event counts before/after. Also inject
+OUTBOX_DEDUPE_CONFLICT, 42501, lock/statement timeout, provider outage,
+witness/restore failure, definite rollback and postcommit response loss.
+
+### 10.3 Source = CI = POM = XML and historical guards
+
+Read-only source measurement this turn: **368 main Java, 263 test Java,
+25 resources/22 migrations; 151 Surefire classes/1360 methods + 57 Failsafe
+classes/856 methods = 208/2216; 2217 annotation lines** (one historical
+comment). These are measured source identities, not executed test evidence.
+
+| Stage | Surefire | Failsafe | Total | Annotation lines | POM IT includes |
+| --- | --- | --- | --- | --- | --- |
+| Baseline | 151/1360 | 57/856 | 208/2216 | 2217 | 57 |
+| S1 (+40 unit,+12 IT; +8/+2 classes) | 159/1400 | 59/868 | 218/2268 | 2269 | 59 |
+| S2 (+9 unit,+9 IT) | 159/1409 | 59/877 | 218/2286 | 2287 | 59 |
+| S3 (+15 unit,+27 IT; +0/+2 classes) | 159/1424 | 61/904 | 220/2328 | 2329 | 61 |
+
+All25 production additions are in S1:393 main Java; S1/S2 test Java274
+(8 unit +2 IT +1 support); S3 test Java276 (+2 IT). S1/S2 resources25,
+production/resource manifest418; S3 resources26, manifest419.
+
+CI changes, exact rather than broad waivers:
+
+- Append exact FQCN→method-name sets above to `unit_expected` and
+  `container_expected`; add PA50 additions map, retain all historical sets
+  and predecessor reconstruction assertions. Current totals become the
+  stage's row above; final `[1424,904]`, annotation lines2329, classes159/61.
+- Update early Surefire count assertion1360→stage count, exact total/class/
+  annotation assertions, final output strings and `exact_inventory` calls.
+  Preserve zero failures/errors/skips and duplicate/missing/extra XML rejection.
+- `ci_validation.py`: UNIT_CLASSES159, UNIT_METHODS stage's count; final
+  INVENTORY `{unit_classes:159,unit_methods:1424,integration_classes:61,
+  integration_methods:904}`. Update **only current expected numeric values**
+  and corresponding assertions/mocks/messages in offline helper tests;
+  leave its event/attempt/tree/freshness/remote-evidence policy unchanged.
+- POM adds exactly these explicit includes, first two S1, last two S3:
+  `**/CustomerOutboundCallTasksIT.java`,
+  `**/CustomerOutboundCallTaskConcurrencyIT.java`,
+  `**/CustomerOutboundCallTaskCancellationIT.java`,
+  `**/OutboundTaskCancelIdentitySchemaIT.java`. Do not use `**/*IT.java`
+  as a replacement for the cumulative allowlist. No dependency/version change.
+- CustomerApiBoundaryTests: exact customer internal files58→62 (the four
+  additions); extend exact controller/import/body-binding whitelist, retaining
+  SQL/foreign-internal bans. ModuleBoundaryTests: exact named dependency map
+  and discovered edge multiset15→18, retaining negative fixtures/cycle tests.
+- Old test method identities are unchanged. Update their **current** counts,
+  oracle pins and exact-file sets only. Historical target/checksums and
+  historical method sets remain independent evidence, not rebased away.
+- Add `CustomerOutboundCallTaskBoundaryTests.prePa50Source(Path,byte[])` and
+  `isNewProductionPath(Path)` using exact §9 additions. For each of the five
+  modified Java files, validate the **complete new LF hash**, undo only the
+  exact PA50 additions to recover the measured pre-PA50 bytes, assert the
+  original full-file hash, then feed existing prePa49Source/older inverses.
+  Unchanged files are hashed whole. Unknown/tampered additions must fail.
+  The provisioning inverse additionally removes the exact V023 row/two ACL
+  tuples and current count changes. Do not strip matching arbitrary text.
+- Before implementation save the complete 393-entry pre-PA50 manifest as a
+  literal independent oracle in the new boundary test: sorted repository-
+  relative `path + " " + sha256(LF(bytes)) + "\n"` for all main Java/resources.
+  Its measured hash is
+  `1039e5fce9029303a4ed70efeebb2827b67f7e98e4bfb0f58bd62f0c010d99bc`.
+  After filtering exactly25 new Java paths and V023, inverse-transform only
+  authorized five Java edits and require that same hash. Independently hash
+  the new exact418/419-entry current manifest after code generation and pin
+  its concrete value in tests/CI; no expected hash may be computed from the
+  very bytes being tested without an independent literal oracle.
+- Existing resource/manifest tests with explicit predecessor exclusions add
+  only V023/new25 paths and run the exact inverse before historical checks;
+  keep old golden hashes. New tests include mutation-negative probes for
+  arbitrary extra source/migration, missing registered file, modified old
+  byte, overbroad regex inverse and changed OpenAPI. Follow the existing
+  multi-generation historical inverse chain, not a global blanket exclusion.
+- Existing PA49 boundary test's main/test/resource/current helper count
+  assertions move to stage counts; its V022-specific SQL/hash and OpenAPI/
+  doc-overlay tamper assertions remain byte-exact. Frozen OpenAPI LF SHA is
+  `3bf14789e725f4be18014d805c69d0cb808f47bda4c6b1db8c80068d63e04c0f`.
+
+## 11. Full validation commands and evidence requirements
+
+These commands are the **future execution contract**, not this plan turn's
+test results. Run with pinned Java21/Maven wrapper, Node22.23.4, PostgreSQL16
+Docker and approved external test/provider configuration. Never print secrets.
+
+```bash
+java -version
+cd backend
+./mvnw -version
+./mvnw -B -ntp -Dtest=OutboundCallTaskSemanticsTests,CustomerOutboundCallTaskServiceTests,JooqOutboundCallTaskRepositoryTests,CustomerOutboundCallTasksWebTests,CustomerOutboundCallTaskConfigurationTests,CustomerOutboundCallTaskBoundaryTests,OutboundTaskBindingDisplayTests,OutboundTaskActivationLockTests test
+docker info
+./mvnw -B -ntp -Pcontainer-smoke -Dit.test=CustomerOutboundCallTasksIT,CustomerOutboundCallTaskConcurrencyIT,CustomerOutboundCallTaskCancellationIT,OutboundTaskCancelIdentitySchemaIT verify
+cd ..
+python3 -B -m unittest discover -s .github/scripts -p 'test_ci_validation.py'
+export CI_UNIT_STARTED_NS="$(python3 -c 'import time; print(time.time_ns())')"
+cd backend
+./mvnw -B -ntp clean test
+cd ..
+python3 -B .github/scripts/ci_validation.py unit-reports
+cd backend
+./mvnw -B -ntp -Pcontainer-smoke verify
+cd ../api/openapi
+npm ci
+npm run check:s3
+cd ../..
+```
+
+At S1/S2 target only introduced test methods/classes; final full verify must
+run **all61 explicit Failsafe includes**, not only the four new suites. Check
+current reports are not stale, source names exactly match XML classname/name,
+all tests run once, zero skips/errors/failures. Fresh unit workspace and
+CI_UNIT_STARTED_NS checks remain unchanged.
+
+Run the actual current CI shell blocks for inventory, JAR and firewall (no
+handwritten weaker substitute). From repository root this bounded extractor
+uses only stdlib and executes the three exact backend steps locally:
+
+```bash
+python3 - <<'PY'
+from pathlib import Path
+import subprocess
+lines = Path('.github/workflows/ci.yml').read_text().splitlines()
+for name in ('assert container smoke actually ran',
+             'default and opt-in web jar smokes',
+             'production jar dependency firewall'):
+    marker = '      - name: ' + name
+    assert lines.count(marker) == 1, name
+    start = lines.index(marker) + 1
+    assert lines[start] == '        run: |', name
+    end = start + 1
+    while end < len(lines) and not lines[end].startswith('      - name:'):
+        end += 1
+    body = lines[start + 1:end]
+    assert all(not line.strip() or line.startswith('          ') for line in body)
+    command = '\n'.join(line[10:] if line else '' for line in body) + '\n'
+    subprocess.run(['bash', '-e', '-o', 'pipefail', '-c', command], cwd='backend', check=True)
+PY
+```
+
+JAR smoke delta in the existing block: add the three exact task route/method
+tuples with unauthenticated401 and absent-verifier503; add unsupported
+method/alias/percent/semicolon/extra-segment404, HEAD body-empty and existing
+TRACE behavior. Run for both standard and configured `/error` paths. Default
+non-web exits cleanly with no server/pool; web-only needs neither pool nor
+cipher; missing owner/provider/display always fails closed and creates no
+task or phone output. Opt-in configuration and available-verifier/no-owner
+cases are additionally exercised by web/configuration/IT tests, never a
+production fake verifier/cipher inside the packaged JAR.
+
+Firewall keeps exact dependency/packager/bytecode policy and all adversarial
+probes unchanged. Add exact single JAR entry for V023, 23 migrations and
+source-resource equality, check the pinned LF hash, and assert no test fake
+cipher/session/provider credentials in BOOT-INF. No exception/waiver/new SDK
+is necessary. Keep all previous packaged route probes.
+
+Run cumulative non-backend gates without editing their frozen inputs:
+
+```bash
+node protocol/ivr/validate.mjs --stage s3 --model protocol/ivr/v1/ivr-protocol-v1.json --fixtures protocol/ivr/v1/fixtures --spec docs/16-production-ivr-protocol-spec.md --a1-bundle tmp/openapi-client/onecall-v1.bundle.json --a0 docs/14-production-data-model-and-flyway-schema-spec.md
+node security/validate.mjs --stage s3 --model security/v1/security-design-v1.json --fixtures security/v1/fixtures --spec docs/17-production-security-design-spec.md --a1-bundle tmp/openapi-client/onecall-v1.bundle.json --a0 docs/14-production-data-model-and-flyway-schema-spec.md --a2-model protocol/ivr/v1/ivr-protocol-v1.json --a2-fixtures protocol/ivr/v1/fixtures
+node deployment/capacity/validate.mjs --stage s2 --template deployment/capacity/inputs.template.json --fixtures deployment/capacity/fixtures
+node acceptance/validate.mjs --stage s1 --matrix acceptance/v1/acceptance-matrix-v1.json --doc docs/19-production-acceptance-matrix.md --fixtures acceptance/fixtures --a0 docs/14-production-data-model-and-flyway-schema-spec.md --a1-bundle tmp/openapi-client/onecall-v1.bundle.json --a2-model protocol/ivr/v1/ivr-protocol-v1.json --a2-fixtures protocol/ivr/v1/fixtures --a3-model security/v1/security-design-v1.json --a3-fixtures security/v1/fixtures --a4-calc deployment/capacity/calc.mjs --a4-fixtures deployment/capacity/fixtures
+node acceptance/validate.mjs --stage s2 --matrix acceptance/v1/acceptance-matrix-v1.json --doc docs/19-production-acceptance-matrix.md --fixtures acceptance/fixtures --a0 docs/14-production-data-model-and-flyway-schema-spec.md --a1-bundle tmp/openapi-client/onecall-v1.bundle.json --a2-model protocol/ivr/v1/ivr-protocol-v1.json --a2-fixtures protocol/ivr/v1/fixtures --a3-model security/v1/security-design-v1.json --a3-fixtures security/v1/fixtures --a4-calc deployment/capacity/calc.mjs --a4-fixtures deployment/capacity/fixtures --check-doc-links
+```
+
+OpenAPI checks must retain exact operationId/status/error sets, 1–512 task
+keys, closed request/response property sets and non-null expiresAt client
+assertions. No OpenAPI/YAML/type fixture fix is authorized to make code pass.
+
+At the later authorized full gate, Controller records exact tested SHA/tree,
+commands/toolchains, suite names/source/CI/POM/XML deltas, zero-skip evidence,
+SQL/ACL/upgrade/hash findings, provider configuration **class** (no secret),
+JAR/firewall outputs and hosted run/attempt links with current evidence
+attestation. Passing local tests is not hosted acceptance. This turn starts
+no CI run or remote evidence action.
+
+## 12. Documentation decisions, residuals and stop boundary
+
+- Keep this plan as the PA50 supplemental V023/behavior decision record.
+  Do not amend frozen docs14/15 or OpenAPI: user confirmation is the precise
+  additive schema authority; the public contract and exact event registry
+  remain unchanged. Controller owns any later Control/gate entry.
+- During implementation update only `backend/README.md` and the PA25
+  provisioning runbook with a clearly labeled PA50 current overlay: V023
+  path/checksum/LF SHA, 23 history rows,452 monitored ACL tuples, unchanged
+  login topology, explicit opt-in config/provider/display requirements,
+  scoped three routes, replay/expiry/recovery behavior and final inventory.
+  Preserve historical text/pins through exact existing inverse helpers.
+  No production-ready, independent review or hosted-pass claim without proof.
+- Security owns approved PHONE_NUMBER/D06 provider/key custody, key-state and
+  security audit integration; absent provider remains503. No production key
+  or nonce policy is invented by a test fixture.
+- Telephony/IVR owns approved access-number masked configuration, later
+  country/trunk/dialability policy and future claim/call writers' cooperation
+  with rank1/subject locking. PA50 makes no real call and writes no fake
+  call/claim/reservation/usage/evidence. A noncooperating future writer would
+  invalidate exclusion guarantees and must not be released as compatible.
+- Database/Security owns migration upgrade/ACL/provisioning and legacy
+  census. Legacy CANCELLED/null tasks do not gain fabricated replay identity;
+  legacy opaque IDs remain readable/cancellable using persisted internal UUID.
+- SRE/Platform owns production pool/provider availability, lock-timeout
+  tuning within accepted policy, deployment and ambiguous-commit operation.
+  A503 after uncertain COMMIT means unknown outcome: retry the original
+  identity after recovery, never generate a new key to force success.
+- Deterministic syntax normalization deliberately does not infer region or
+  certify actual phone deliverability. This is an explicit bounded policy,
+  not a hidden unresolved implementation default. A later broadened policy
+  must preserve old fingerprint/replay semantics or obtain new confirmation.
+- The two authorized cancellation columns are sufficient: status/reason/time
+  and existing task projection retain the associated terminal result; no
+  additional field/table/framework is requested. If implementation discovers
+  an actual representability gap, stop with its exact counterexample and
+  required user decision rather than encoding data in events/reasons.
+
+Plan-turn validation is read-only source enumeration, checksum/hash
+calculation, SQL/contract comparison and artifact/scope checks only. No Java,
+PostgreSQL, npm, JAR, firewall or hosted test pass is claimed here.
+
+Forbidden actions remain: source/test/migration/OpenAPI/docs14/15/Control/
+build/CI edits in this turn; stage/commit/push/branch/PR changes; merge,
+approval/reviewer requests or external comments; implementation or plan
+review initiation. The only changed tracked path must be this artifact.
 
 **STOP before plan review**

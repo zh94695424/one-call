@@ -180,6 +180,39 @@
   revised plan is complete.
 - Current gate / next entry point: `plan` restart; then `plan review`.
 
+### PA50 executable plan checkpoint
+
+- Fresh plan task `pa50-outbound-call-task-plan-v023-gpt-20261208-01` exited
+  `0` with 99 valid JSONL lines, exactly one `turn.completed`, zero
+  `turn.failed`/`error` events and a nonempty final message. The runner stderr
+  contains only recovered Windows Git-pointer/permission notices and one
+  recovered intermediate patch-context miss; no task or provider failure is
+  present, and the final plan artifact was written successfully.
+- It replaced the historical blocked plan with an executable,
+  code-generation-ready plan at
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-plan.md`,
+  92,683 bytes / SHA256
+  `0743dafbb5a545d7d9a3ef880cbd11e4ed791e2643d21a97b1b6e22b87910ab3`.
+- Controller independently extracted the plan's exact V023 SQL fence and
+  recomputed 4,487 LF bytes, signed Flyway CRC32 `-572904005`, and LF SHA256
+  `f797f04e10e7d764f63f98227b9b2b69d540f56482921e94d6815c9db032ed28`.
+  These exactly match the plan's recorded pins.
+- The plan preserves the confirmed three-route goal and V023-only schema
+  authority. It proposes three behaviorally verifiable slices: authorized
+  create/read, serialized replacement/expiry, and durable cancellation plus
+  the complete V023/validation delta. It includes exact routes, precedences,
+  queries, lock/role witness requirements, Outbox identities, file allowlist,
+  tests/inventory deltas and validation commands; it is not yet accepted.
+- Current gate / next entry point: `plan review`. Commit this Controller
+  checkpoint and the plan artifact, freeze the resulting commit into separate
+  A/B worktrees, and dispatch fresh Planreview tasks. Reviewer A uses
+  Claude/DeepSeek `ds`; Reviewer B uses `gpt56terra`. Both must submit before
+  Controller reads either, use the same frozen base/head and identify any
+  goal drift, scope creep, incorrect V023/guard behavior, transaction/role
+  defect, test gap or over-complex slice decomposition. No implementation,
+  plan acceptance, commit of source, push, PR or external action is
+  authorized.
+
 ## Active resume checkpoint - PA49
 
 ### PA49 merge intake and proposed goal confirmation
