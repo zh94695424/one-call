@@ -570,6 +570,60 @@
   submit before Controller reads either. No implementation is authorized until
   re-review is adjudicated.
 
+### PA50 final plan re-review3 intake and acceptance
+
+- Final review round was frozen at candidate `d63f42aa` and tree
+  `30e5ceb4570ba468b9ead2eefb7294cb579517e1` in two peer-isolated worktrees.
+  Both reviewers received the identical plan (147,787 bytes / SHA
+  `c71e13d4…49c68`), fix3 (18,215 bytes / SHA `c4eafd0d…f889559`) and
+  Control SHA `6c819f0a…fb2f91`.
+- Reviewer A task `pa50-plan-rereview3-a-ds-20261208-01` used Claude
+  Code/DeepSeek `ds`, exited `0`, returned valid success JSON,
+  `is_error=false`, `stop_reason=end_turn`, nonempty result and empty stderr.
+  It wrote only `docs/reviews/plan-review-20261208-165059.md`: 11,864 bytes /
+  SHA256
+  `717201a28d8c2a858d0f008059191768b4373262b21f0d7b099c7760e49c2988`.
+  Verdict `pass-with-risks`, zero material findings. Git CLI was
+  sandbox-permission-gated; A read HEAD directly from the worktree gitdir and
+  independently reproduced the plan/fix3/Control hashes and V023 LF identity.
+- Reviewer B task `pa50-plan-rereview3-b-gpt56terra-20261208-01` used Codex
+  provider `gpt56terra`, exited `0`, and produced 68/68 parseable JSONL lines
+  with exactly one `turn.completed`, zero failed/error event types and one
+  artifact: `docs/reviews/plan-review-20261208-171345.md`, 7,588 bytes /
+  SHA256
+  `28c43564fd7b9a68ea2c9b38c4a4ad437605fe5518e71a456c39fa880b7f6133`.
+  Verdict `pass-with-risks`, zero material findings. Its nonempty stderr
+  includes only known recovered Windows `.git` pointer notices and recovered
+  invalid-process polling diagnostics; the exact Git path, final artifact and
+  clean structured completion establish that no product or provider failure
+  occurred.
+- Both reviewers confirmed B1 is closed by the raw URL-safe contract and that
+  §§2.1/5/10/11 consistently enforce safe404 before authentication for
+  nonconforming IDs. They independently verified direct-filter raw proof is
+  separated from client-representable embedded HTTP/JAR proof, out-of-domain
+  stored IDs remain immutable/unaddressable without alias/fallback, and
+  V005/OpenAPI stay byte-identical.
+- Both confirmed A-01, A-02-F1, A-03, A-04, the four prior open questions,
+  V023 pins, 65/65 existing-path registry, three slices, inventory and
+  least-privilege credential boundary remain closed. Neither found a blocking
+  or additional current-scope consumer. Runtime container/path behavior,
+  V023 DB/ACL/concurrency/rollback/recovery and external deployment inputs
+  remain explicitly owned by the implementation/deployment gates.
+- Both worktrees retain exact HEAD/tree, have zero tracked diff and contain
+  only their allowed review artifact (B also has runner-private untracked
+  `.codex`, excluded). Controller read both only after both processes exited.
+  No finding requires a fix or another review loop.
+- Adjudication: accept the corrected plan. `PA50-S1-B1` and all prior accepted
+  findings/questions are `已修复`/closed at plan level; no blocking open
+  question or unclassified current-scope residual remains. Create protected
+  local commit `gateflow: accept plan for PA50-customer-outbound-call-task-foundation`
+  containing exactly this Control and the two re-review3 artifacts; plan,
+  fix1/fix2/fix3 and all prior review evidence are already preserved in
+  parent commits.
+- Current gate / next entry point: `accepted plan commit`, then resume
+  `implementation S1` from the resulting checkpoint. No push, PR, merge,
+  approval, ready action, reviewer request or external comment is authorized.
+
 ## Active resume checkpoint - PA49
 
 ### PA49 merge intake and proposed goal confirmation
