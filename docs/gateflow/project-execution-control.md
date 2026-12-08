@@ -382,6 +382,75 @@
   submit before Controller intake. No implementation or accepted plan commit
   before adjudication.
 
+### PA50 final plan re-review intake and acceptance
+
+- Final independent review round was frozen at candidate `7bb202d0` and tree
+  `12d718aca5e68ca8dd45a5c07cd1d1a236dbb12f`; both reviewers used the same
+  complete plan, fix1/fix2 evidence, Control authority, prior review artifacts
+  and source inputs in peer-isolated worktrees.
+- Reviewer A task `pa50-plan-rereview2-a-ds-20261208-01` used Claude
+  Code/DeepSeek `ds`. It exited `0` with valid success JSON,
+  `is_error=false`, `stop_reason=end_turn`, nonempty result and empty stderr.
+  It wrote only `docs/reviews/plan-review-20261208-153529.md`: 11,532 bytes /
+  SHA256
+  `46c544650f2f5b3ef4e4d5b4e8c747430fb1100bf579d1648d60608d6e466286`.
+  Verdict `pass-with-risks`, zero material findings.
+- Reviewer B task `pa50-plan-rereview2-b-gpt56terra-20261208-01` used Codex
+  runner provider `gpt56terra`. It exited `0`; all 37 nonempty JSONL lines are
+  valid JSON, with exactly one `turn.completed`, zero `turn.failed` and zero
+  error event types. It wrote only
+  `docs/reviews/plan-review-20261208-154026.md`: 6,926 bytes / SHA256
+  `8c4814b1b1ebdc401c0daa746af9624de90e351f5ecb3c94e83105955ff96dad`.
+  Verdict `pass-with-risks`, zero material findings. Its nonempty stderr
+  contains only repeated recovered Windows worktree `.git` pointer-resolution
+  notices; the explicit read-only Git path and complete artifact/completion
+  evidence establish that these notices did not block the review or mutate a
+  frozen input.
+- Both reviewers confirmed peer isolation: neither inspected the other
+  current-round worktree, prompt or conclusion before submitting its own
+  artifact. Controller read both only after both runners completed. Each
+  worktree retained the exact frozen tree, had zero tracked diff, and added
+  only its allowed review artifact (B also has runner-private untracked
+  `.codex`, excluded from intake).
+- `PA50-PR3-A-02-F1` is `已修复`. Controller independently extracted the
+  §9 allowlist and §10.4 matrix: 65/65 unique paths, zero missing, extra or
+  duplicate members, and each of the seven prior omission paths appears once
+  in both views. The frozen sources still contain the named stale assertions,
+  and the matrix supplies the exact stage-aware 15→16, 368/263→393/274/276,
+  15→18, 25→26 and latest-history 22→23 transforms. Historical 22/450/106
+  oracles remain separate from latest/current 23/452/108 consumers.
+- Controller independently confirmed POM baseline Failsafe enrollment: 57
+  unique explicit class includes, no Surefire include/exclude filter, and
+  both previously omitted IT consumers already enrolled. The plan's four
+  additional PA50 IT includes produce the expected final 61 without a wildcard
+  or duplicate. This is static enrollment evidence; no Maven execution is
+  claimed at the plan gate.
+- Controller independently confirmed the V023 fence identity: 4,487 LF bytes
+  and LF SHA256
+  `f797f04e10e7d764f63f98227b9b2b69d540f56482921e94d6815c9db032ed28`.
+  The signed Flyway CRC32 `-572904005` is computed over UTF-8 line contents
+  without line separators, as recorded by fix1/fix2; V001-V022 and frozen
+  OpenAPI/docs14/15 remain unchanged.
+- Adjudication: `PA50-PR3-A-01..04` and `PA50-PR3-A-02-F1` are `已修复`;
+  the four prior open questions remain closed. A's low CI/POM/XML
+  literal-lockstep note is `deferred-with-owner` to the accepted PA50
+  implementation and full-validation gate because those files are already in
+  the exact allowlist and §10.3 requires source=CI=POM=XML equality. The
+  runtime DB/ACL/concurrency/recovery, external three-role credential,
+  provider/key custody, masked line, future claim-writer cooperation and
+  legacy-ID risks retain the plan's implementation/deployment owners. No
+  material finding, blocking question or unclassified residual remains.
+- Decision: accept the plan for implementation. Create protected local commit
+  `gateflow: accept plan for PA50-customer-outbound-call-task-foundation`
+  containing exactly this Control and the two new re-review artifacts; the
+  plan, fix1/fix2 and prior review artifacts are already present in parent
+  checkpoints. Do not stage `.codex`, prompts, runner output or any other path.
+- Current gate / next entry point: `accepted plan commit`, then implementation
+  S1 only. Record the resulting commit hash before dispatching one fresh GPT
+  `gpt-6.1-sol` / high task against the accepted plan and its exact S1
+  allowlist. No push, PR, merge, approval, ready action, reviewer request or
+  external comment is authorized.
+
 ## Active resume checkpoint - PA49
 
 ### PA49 merge intake and proposed goal confirmation
