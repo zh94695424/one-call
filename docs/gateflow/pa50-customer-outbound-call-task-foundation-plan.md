@@ -2,27 +2,28 @@
 
 ## 1. Authority, disposition and read basis
 
-- Task: `pa50-plan-fix2-gpt-20261208-01` (bounded cumulative fix2 of original
+- Task: `pa50-plan-fix3-gpt61sol-20261208-01` (bounded cumulative fix3 of original
   `pa50-outbound-call-task-plan-v023-gpt-20261208-01`).
-- Work unit: `PA50-customer-outbound-call-task-foundation`; gate: `plan fix 2`;
+- Work unit: `PA50-customer-outbound-call-task-foundation`; gate: `plan fix 3`;
   date: 2026-12-08; sole GPT author; no implementation.
 - Worktree: `C:\Users\Administrator\.codex\worktrees\post-pa49-next-work-unit\codex-call`;
   branch: `codex/pa50-customer-outbound-call-task-foundation`.
-- Base merge: `ada65527ca89ba34cdd057c918bfa81212f22926`; fix2 input HEAD:
-  `38039a984db411204581456bcf1c4b4ac0caa338` (re-review intake); initial A/B
+- Base merge: `ada65527ca89ba34cdd057c918bfa81212f22926`; fix3 input HEAD:
+  `a10d01d4d3179fe01f0fa749577106810289022e` (confirmed transport decision); initial A/B
   reviewed plan candidate: `7f5b60c7`. Accepted findings are binding.
 - **Outcome: COMPLETE — code-generation-ready, awaiting independent plan
-  re-review. Only accepted `PA50-PR3-A-02-F1` is addressed in fix2; the
-  other findings and open questions stay closed. Latest A failed on that
-  inventory finding; B passed with risks.
-  This revision is not accepted or permission to start implementation.**
+  re-review. Fix3 addresses only accepted `PA50-S1-B1` using the user's
+  fail-closed URL-safe transport decision. Final fix2 A/B reviews passed
+  with risks; their accepted finding closures stay intact. S1 stopped before
+  production edits on B1. This correction is not independent acceptance or
+  permission to resume implementation.**
 - The complete PA50 Goal Confirmation, B1 blocker record and renewed scope
   confirmation in Control are binding. The prior contents of this artifact
   were read in full as historical blocker evidence. Their BLOCKED disposition
   is superseded, not their explanation of why durable cancellation identity
   was necessary. User confirmation on 2026-12-08 resolves B1.
 - Only this artifact and sibling
-  `pa50-customer-outbound-call-task-foundation-plan-fix-2.md` may change in
+  `pa50-customer-outbound-call-task-foundation-plan-fix-3.md` may change in
   this turn. All paths below describe
   **future implementation scope after gate acceptance**, not current writes.
 
@@ -34,6 +35,12 @@ Read basis (repository sources, not external/current-product research):
    `docs/reviews/plan-review-20261208-143750.md`.
    Fix2 additionally reads fix1 evidence, Control's re-review intake and
    `docs/reviews/plan-review-20261208-151307.md` / `151111.md` (same directory).
+   Fix3 reads the complete current plan, all PA50 Control sections through
+   the confirmed task-ID transport decision, blocked S1 evidence
+   `docs/gateflow/pa50-customer-outbound-call-task-foundation-s1-implementation.md`,
+   and final reviews `docs/reviews/plan-review-20261208-153529.md` /
+   `154026.md`. The user's 2026-12-08 transport decision supersedes the old
+   broader addressability claim, not V005's storage domain or OpenAPI bytes.
 2. `docs/13-ivr-call-task-and-inbound-design.md`, especially §§3–6, 8, 10–11;
    `docs/12-technology-stack-and-system-architecture.md` architecture,
    provisioning, ownership, transactions, security and delivery rules;
@@ -127,8 +134,19 @@ Do not repair that pointer or alter Git configuration. Pre-existing untracked
   No extra column/table/key-alias framework is needed.
 - Generated `id` is a random UUID; `task_id = lower(id::text)` for new tasks,
   so docs14 Outbox aggregate `task_id` maps losslessly to UUID `id`. Existing
-  task IDs are never rewritten. GET/cancel accept legacy opaque IDs (1–64
-  code points, nonblank/no NUL/invalid Unicode); do not require UUID syntax.
+  task IDs are never rewritten. GET/cancel address exactly one raw path
+  segment of 1–64 ASCII characters in the RFC3986 unreserved set
+  `[A-Za-z0-9._~-]`, excluding exactly `.` and `..`; no UUID syntax is
+  required. New lowercase UUIDs and safe legacy opaque `legacy-task-id` are
+  valid. Preserve case and bytes; no percent decoding or path normalization.
+  This is an explicit **fail-closed compatibility boundary**, confirmed by
+  the user on 2026-12-08 for `PA50-S1-B1`. V005's broader stored-ID CHECK
+  and frozen OpenAPI's 1–64 string envelope remain byte-identical; neither
+  guarantees that every stored value is GET/cancel-addressable. Existing
+  stored IDs outside this transport subset remain immutable but cannot be
+  addressed by GET/cancel: no backfill, rewrite, alias or lookup fallback,
+  and no new DB CHECK. Boundary admission rejects them with safe404 before
+  authentication, including with missing/invalid bearer (§5), not422.
   Existing legacy task mutations use the row's internal UUID aggregate ID,
   with the exact persisted task_id in payload/key, never a parsed legacy ID.
 - Stable PA50 reason codes: replacement `TASK_REPLACED`, cancellation
@@ -250,8 +268,8 @@ RESET ROLE;
 
 V023 is **4,487 LF bytes**, signed Flyway CRC32 **-572904005**, LF SHA256
 **`f797f04e10e7d764f63f98227b9b2b69d540f56482921e94d6815c9db032ed28`**.
-These values were calculated from the exact fence in this plan turn, not
-from an implemented migration. Flyway checksum is signed CRC32 of
+These values were calculated from the original plan's exact fence and
+rechecked unchanged in fix3, not from an implemented migration. Flyway checksum is signed CRC32 of
 UTF-8 lines concatenated without line terminators (not CRC32 of whole-file
 bytes). LF SHA256 includes the final LF. Validate both against Flyway history
 in PostgreSQL16; line-ending conversion cannot change Flyway checksum.
@@ -498,12 +516,19 @@ countdown, claim details or historical callee. Never nullable expiresAt.
 Boundary precedence:
 
 1. Exact raw-route/method admission, retaining existing alias/percent/encoded
-   slash/semicolon/double-slash/extra-segment defenses. Noncanonical routes
-   remain safe404. TRACE has the two dispatch cases explicitly pinned below;
+   slash/semicolon/double-slash/extra-segment defenses and the exact
+   `contextPath + servletPath == requestURI` admission check. GET/cancel
+   taskId is admitted only by the raw segment contract below, including its
+   length/ASCII/dot-segment restrictions. Nonconforming IDs and noncanonical
+   routes are safe404 **before authentication**, even with a missing/invalid
+   bearer; no verifier, controller, owner, provider or task lookup is invoked.
+   TRACE has the two dispatch cases explicitly pinned below;
    do not assert that CustomerBoundaryFilter itself converts TRACE to500.
    Do not accidentally authorize GET collection or POST individual-task.
 2. Authenticate exactly one bearer through existing verifier. Missing/bad
-   credential401 precedes body/header/path validation; unavailable verifier503.
+   credential401 precedes subsequent body/header/semantic validation on an
+   admitted route; unavailable verifier503. This never overrides step1's404
+   for a nonconforming taskId. There is no later broader taskId422 domain.
 3. Validate trusted account/channel/workspace shape; invalid trusted context503.
    Validate required single Idempotency-Key on create/cancel only: exact bytes,
    valid UTF-8, 1–512 code points, nonblank, no NUL. No trimming/casefolding.
@@ -516,7 +541,8 @@ Boundary precedence:
    and Accept validation, before body/dependency resolution. No query or an
    empty raw query is accepted. This is a **new task-only rule**, not existing
    filter behavior; other endpoints' query behavior remains unchanged.
-   Then validate opaque taskId and POST body <=8192 bytes, strict UTF-8,
+   TaskId has already passed step1 unchanged. Then validate POST body
+   <=8192 bytes, strict UTF-8,
    duplicate property detection, one object/no trailing JSON, closed field
    names and exact scalar types. Cancellation requires `{}` or its optional
    field, **not** absent body/JSON null. UUID callerBindingId is canonical
@@ -537,6 +563,58 @@ Boundary precedence:
    Timeout/connectivity/permission/role/provider/commit ambiguity →503;
    unclassified bugs →safe500. Unexpected cardinality/integrity fails closed
    503; no speculative successful projection.
+
+Exact task-route admission (task-only, no general route-validation framework):
+
+- Retain the equality check above; compare the unmodified raw request URI
+  and full-match method/path predicates. GET uses
+  `/api/v1/customer/outbound-call-tasks/[A-Za-z0-9._~-]{1,64}`;
+  cancellation POST uses
+  `/api/v1/customer/outbound-call-tasks/[A-Za-z0-9._~-]{1,64}/cancellations`.
+  These are full-string matches (as with existing String.matches), not
+  substring/prefix matches. In addition, reject the exact captured taskId
+  `.` or `..` in either route. A regex match alone is insufficient.
+  Create remains POST of the exact collection literal. S1 admits only
+  create/GET; cancellation remains unlisted until S3.
+- Admit the exact segment as-is, without decoding percent escapes, Unicode
+  normalization, trimming, case folding, slash collapsing, dot-segment
+  removal, path-parameter stripping or a URL codec. Do not route a normalized
+  alias to a task. No new alias/schema/public field or reusable framework.
+- Raw `%` and every percent escape (even for an unreserved character),
+  encoded slash, raw/encoded semicolon, spaces, plus, backslash, other
+  non-unreserved ASCII, non-ASCII, double slash, path parameters, aliases,
+  trailing slash and extra segments are safe404 at step1. No task lookup or
+  authentication is used to distinguish these from a missing route.
+
+Finite route/test edge table (append each candidate segment to the exact
+collection prefix; cancellation adds only the exact `/cancellations` suffix):
+
+| Case | Examples / expected admission |
+| --- | --- |
+| Valid non-UUID and boundaries | `legacy-task-id`, `A`, 64 ASCII `a` characters, `-`, `_`, `~`, `.a`, `a.`, `...`, `a..b`, `Az09._~-` admitted unchanged; new lowercase UUID admitted. Admission is not task existence/authorization. |
+| Empty/overlength/dot | Empty segment, 65 ASCII `a` characters, exactly `.`, exactly `..` →404 before auth. A dot within another valid ID is not a dot segment. |
+| Percent/encoded slash | `legacy%task`, `legacy%`, `%ZZ`, `%6cegacy-task-id`, `legacy%20task`, `legacy%2Ftask`, `legacy%2ftask`, `legacy%252Ftask` →404 before auth; never decode once or twice. |
+| Semicolon/parameters | `legacy;task`, `legacy%3Btask`, `legacy%3btask`, `legacy-task-id;x=1`, `legacy-task-id;jsessionid=x` →404 before auth. |
+| Other characters | `legacy task`, `legacy+task`, `legacy%2Btask`, `legacy\task`, `legacy%5Ctask`, `legacy:task`, `legacy@task`, `legacy!task`, raw non-ASCII `旧任务`, `%E6%97%A7%E4%BB%BB%E5%8A%A1` →404 before auth. Exhaust the remaining non-unreserved ASCII values in direct-filter subcases. |
+| Route shape/aliases | Double slash in prefix or at task segment, trailing slash, extra segment, `legacy-task-id/../other`, percent-encoded prefix alias, wrong-case prefix or cancellation suffix, repeated `/cancellations` →404 before auth. Keep unsupported-method404 and existing TRACE dispatch split. |
+
+For each rejection test missing, invalid and valid bearer (and unavailable
+verifier) to prove route defense precedes authentication, key/query/body
+validation and dependency resolution. In particular invalid-ID+invalid-bearer
+is404, not401; invalid-ID+query or malformed/missing cancel body is404, not422.
+For admitted IDs, missing/invalid bearer is401; unavailable verifier503;
+invalid bearer+query401, valid bearer+nonempty query422, alias+query404.
+Retain the exact safe Problem/header shape, no Bearer challenge on404, zero
+verifier/service/provider interactions and zero writes on admission rejection.
+Use direct-filter request doubles with independently set servletPath and raw
+requestURI for raw spaces, raw percent, raw backslash/non-ASCII and all ASCII
+negatives a normal HTTP client cannot preserve. Include decoded-servletPath
+vs encoded-requestURI and normalized-servletPath vs original-requestURI
+mismatch probes: equality must reject, never repair. Embedded HTTP tests use
+the transportable raw/encoded variants and verify the client does not
+normalize dot segments before sending; a client-rejected/normalized request
+is not server rejection evidence. Container-level limitations are reported,
+not a reason to decode/normalize, weaken the contract or claim a runtime pass.
 
 Controller handlers mirror CustomerOrdersController: typed
 `@ExceptionHandler(OutboundCallTaskException.class)` calls a new enum overload
@@ -559,7 +637,9 @@ Source-verified boundary baseline (fix1; no runtime pass claimed):
 requestURI (which excludes query), admits explicit method/path predicates,
 and has **no query-string check and no TRACE branch**. Current outbound
 routes are unlisted and therefore404. Add only create POST, exact-task GET,
-and exact-task cancellation POST admission. GET collection, POST individual,
+and exact-task cancellation POST admission using the full-match unreserved
+segment plus explicit `.`/`..` exclusion above, never copy another route's
+broader `[^/;%]+` identifier domain. GET collection, POST individual,
 HEAD/OPTIONS/PUT/DELETE and extra segments remain404 when reaching the filter.
 Direct-filter TRACE also fails method admission with404 before authentication.
 `CustomerWebConfiguration` registers the filter for REQUEST only, not ERROR.
@@ -1293,14 +1373,27 @@ cover finite edge sets but must not hide missing assertions.
 
 **CustomerOutboundCallTasksWebTests** — G1/G3/G7/G8:
 
-- S1 `exposesOnlyExactCreateAndExplicitGetRoutes` — status201/200/404, route aliases.
-- S1 `authenticatesBeforeBindingAndRejectsSpoofedAuthority` — safe401/503 order.
+- S1 `exposesOnlyExactCreateAndExplicitGetRoutes` — status201/200/404; all §5
+  route-table positives/negatives, 1/64/65 ASCII boundaries, explicit dot
+  exclusion and raw-URI equality mismatch defenses. Safe opaque
+  `legacy-task-id` and lowercase UUID pass admission without UUID-only parsing;
+  percent/semicolon/encoded-slash/non-ASCII/dot variants never reach service.
+  Direct-filter raw cases and unnormalized embedded HTTP cases are distinct
+  evidence; no client-side URI normalization is counted as a server404.
+- S1 `authenticatesBeforeBindingAndRejectsSpoofedAuthority` — §5 step1 first:
+  invalid taskId with missing/invalid/valid bearer or unavailable verifier404,
+  zero authentication/service calls. Only admitted routes apply safe401/503
+  before body/header/semantic validation; invalid-ID+query404 vs admitted-ID
+  invalid-bearer+query401 and valid-bearer+query422. No authority spoofing.
 - S1 `enforcesClosedTaskDtosAndNonNullableOptionalMetadata` — all bad JSON/types/keys;
   §§2.1/5 metadata edge table, whitespace/non-BMP bounds, task-only query422.
 - S1 `acceptsOneToFiveHundredTwelveCharacterTaskKeysOnly` — duplicate/missing/513,
   UTF-8, NUL; other operations retain128/475.
 - S2 `returnsReplacement201AndEquivalentFreshKey409` — exact codes/projection.
-- S3 `exposesOnlyExactCancellationRouteAndRequiresObjectBody`.
+- S3 `exposesOnlyExactCancellationRouteAndRequiresObjectBody` — same §5 raw-ID
+  table and pre-auth404 as GET, including missing/invalid bearer plus bad key,
+  query or absent/malformed body; admitted route retains existing body/key
+  policy. Safe legacy opaque ID is not parsed as UUID.
 - S3 `mapsCancellationReplayConflictAndNotCancellableWithoutLeakage`.
 - S3 `keepsAllTaskProblemsAndHeadersWithinFrozenOperationSets` — 401/403/404/409/
   422/429/503/500, unique trace/no-store/no bearer/key/body/SQL/phone leakage.
@@ -1377,6 +1470,19 @@ cipher is authenticated deterministic-or-real AES-GCM with purpose assertions;
 never shipped in main resources/JAR. Disposable containers are PostgreSQL16;
 Docker unavailable is build failure, never skip/pass.
 
+All addressable legacy-task fixtures use safe opaque `legacy-task-id` (or
+another distinct §2.1-conforming value), not UUID-only IDs or a broader
+Unicode scalar assumption. Separately, admin setup may insert V005-valid
+out-of-transport IDs such as `legacy task`, `legacy;task`, `legacy%task`,
+`旧任务`, `.` and `..` to prove the fail-closed compatibility boundary.
+Snapshot their exact IDs/rows/revisions/Outbox counts: GET/cancel cannot
+address them through raw/encoded/normalized aliases, cannot fall back to a
+latest/safe task, and must not rewrite/backfill them. This is not a new DB
+constraint, migration or requirement to reject their storage. Wire negatives
+use §5's transportable variants; direct-filter tests cover raw cases that the
+HTTP client cannot send unchanged. Subcases remain within the named methods
+below; no added @Test/class, method rename or inventory delta.
+
 **CustomerOutboundCallTasksIT** — G1/G3/G4/G5/G6/G7/G9:
 
 - S1 `createsPersonalTaskWithExactFrozenTtlAndCreatedOutbox`.
@@ -1387,7 +1493,14 @@ Docker unavailable is build failure, never skip/pass.
 - S1 `rejectsActiveAndUnknownCallForCallerOrSubjectBeforeReplay`.
 - S1 `replaysSameKeyAfterRestartWithNoTaskOrOutboxMutation`.
 - S1 `rejectsChangedFingerprintAndConcealsOtherWorkspaceCreateIdentity`.
-- S1 `readsOnlyExplicitCreatorWorkspaceTaskIncludingLegacyOpaqueId`.
+- S1 `readsOnlyExplicitCreatorWorkspaceTaskIncludingLegacyOpaqueId` — authorized
+  GET200 of exact `legacy-task-id` with distinct internal UUID; absent/foreign
+  creator/workspace404, no UUID parsing or latest-task fallback. Exercise §5
+  percent/semicolon/encoded-slash/non-ASCII/dot-segment wire variants with
+  missing/invalid/valid bearer: boundary404, not401/422, before verifier/task
+  lookup, no cipher call/write/event. For safe admitted ID, missing/invalid
+  bearer401 and valid query422 remain unchanged. Assert out-of-transport
+  stored fixtures remain byte-exact and no safe task is returned as an alias.
 - S1 `projectsOverduePendingAtEqualityWithoutWriteOrClaimedExpiry`.
 - S2 `replacesChangedCalleeWithExactOldAndNewOutboxPayloads` — §7.4 old UUID
   REPLACED/new UUID CREATED mapping, legacy opaque ID, zero persisted opens.
@@ -1423,13 +1536,17 @@ Docker unavailable is build failure, never skip/pass.
 - `rejectsSameKeyChangedReferenceBeforeTerminalStateClassification`.
 - `rejectsDifferentKeyOnAlreadyAssociatedCancellation`.
 - `rejectsCancelKeyAssociatedWithAnotherOwnedTask`.
-- `concealsMissingForeignAndOtherWorkspaceTasksBeforeKeyLookup`.
+- `concealsMissingForeignAndOtherWorkspaceTasksBeforeKeyLookup` — also assert
+  §5's invalid-ID404 before missing/invalid bearer, cancel-key/body validation
+  or lookup; out-of-transport stored IDs remain untouched/unaddressable.
 - `rejectsClaimedReplacedCompletedFailedAndLegacyNullCancelledTasks`.
 - `expiresOverduePendingWithoutStoringCancelAssociation`.
 - `serializesSameAndDifferentIdentityConcurrentCancellations`.
 - `rollsBackCancellationPairStatusAndFactOnOutboxOrPostUpdateFault`.
 - `doesNotCancelAtExactDeadlineOrAfterLockWaitCrossesDeadline`.
-- `keepsCreateAndCancelNamespacesSeparateAndPreservesFrozenProjection`.
+- `keepsCreateAndCancelNamespacesSeparateAndPreservesFrozenProjection` — include
+  eligible safe legacy `legacy-task-id` cancellation200 and durable replay,
+  using the distinct persisted internal UUID; no parsed-ID aggregate or alias.
 
 **OutboundTaskCancelIdentitySchemaIT** — G2/G8/G9 (all S3):
 
@@ -1463,7 +1580,8 @@ witness/restore failure, definite rollback and postcommit response loss.
 
 ### 10.3 Source = CI = POM = XML and historical guards
 
-Read-only source measurement this turn: **368 main Java, 263 test Java,
+Retained pre-implementation source measurement (not transport-addressability
+or runtime evidence): **368 main Java, 263 test Java,
 25 resources/22 migrations; 151 Surefire classes/1360 methods + 57 Failsafe
 classes/856 methods = 208/2216; 2217 annotation lines** (one historical
 comment). These are measured source identities, not executed test evidence.
@@ -1830,9 +1948,13 @@ PY
 ```
 
 JAR smoke delta in the existing block: add the three exact task route/method
-tuples with unauthenticated401 and absent-verifier503; add unsupported
-method/alias/percent/semicolon/extra-segment404, HEAD body-empty and existing
-TRACE behavior. Run for both standard and configured `/error` paths. Default
+tuples using §5-conforming IDs with unauthenticated401 and absent-verifier503;
+add §5's transportable invalid-ID/method/alias/percent/semicolon/encoded-slash/
+non-ASCII/dot-segment/double-slash/extra-segment404, including invalid bearer
+precedence and no normalization to a safe task. Raw cases not representable
+by the HTTP client remain direct-filter obligations, not fabricated JAR
+evidence. Retain HEAD body-empty and existing TRACE behavior. Run for both
+standard and configured `/error` paths. Default
 non-web exits cleanly with no server/pool; web-only needs neither pool nor
 cipher; missing owner/provider/display always fails closed and creates no
 task or phone output. Opt-in configuration and available-verifier/no-owner
@@ -1870,14 +1992,18 @@ no CI run or remote evidence action.
 
 - Keep this plan as the PA50 supplemental V023/behavior decision record.
   Do not amend frozen docs14/15 or OpenAPI: user confirmation is the precise
-  additive schema authority; the public contract and exact event registry
-  remain unchanged. Controller owns any later Control/gate entry.
+  additive schema authority and fix3's explicit fail-closed GET/cancel
+  compatibility boundary, not a change to the stored-ID CHECK or public
+  string envelope. Frozen files and exact event registry remain unchanged.
+  Controller owns any later Control/gate entry.
 - During implementation update only `backend/README.md` and the PA25
   provisioning runbook with a clearly labeled PA50 current overlay: V023
   path/checksum/LF SHA, 23 history rows,452 monitored ACL tuples, unchanged
   PA25 login topology, separate external exact-three-role outbound-task
   credential prerequisite, explicit opt-in config/provider/display requirements,
-  scoped three routes, replay/expiry/recovery behavior and final inventory.
+  scoped three routes, §2.1/§5's raw unreserved-ID admission and explicit
+  unaddressable-legacy compatibility boundary, replay/expiry/recovery behavior
+  and final inventory.
   Preserve historical text/pins through exact existing inverse helpers.
   No production-ready, independent review or hosted-pass claim without proof.
 - Security owns approved PHONE_NUMBER/D06 provider/key custody, key-state and
@@ -1890,8 +2016,12 @@ no CI run or remote evidence action.
   invalidate exclusion guarantees and must not be released as compatible.
 - Database/Security owns migration upgrade/ACL/provisioning and legacy
   census. Legacy CANCELLED/null tasks do not gain fabricated replay identity;
-  legacy opaque IDs remain readable and, when still eligible PENDING,
-  cancellable using persisted internal UUID. CANCELLED/null is never replayable.
+  only §2.1-conforming legacy opaque IDs remain GET-readable and, when still
+  eligible PENDING, cancellable using persisted internal UUID. Outside-subset
+  IDs remain immutable but GET/cancel-unaddressable, with no rewrite/backfill,
+  alias, normalization or lookup fallback. This intentional fail-closed
+  compatibility boundary does not narrow V005's storage CHECK or frozen
+  OpenAPI bytes. CANCELLED/null is never replayable.
   External exact-three-role LOGIN provisioning is a deployment prerequisite,
   not repository work or a claim that PA25's four names suffice. Absent or
   nonconforming credentials block readiness/runtime; no new schema decision
@@ -1927,18 +2057,21 @@ Residual classification (all known plan questions closed):
 | Two-connection capacity and lock budgets | Operational validation risk, SRE; capacity/load/deployment sign-off external to plan, no extra feature work. |
 | V005 guard permits other writers' PENDING→CANCELLED without pair or CLAIMED→CANCELLED | Inherited bounded DB invariant risk, Database/IVR. PA50 SQL prohibits both; do not broaden confirmed V023. Future writers require separately reviewed contracts and must not claim PA50 replay identity. |
 | Noncooperating call/claim writers | Future integration release blocker, IVR/Telephony; must follow caller/subject locks before compatible release, no future endpoints in PA50. |
-| Legacy null-cancel/opaque IDs | Compatibility/census risk, Database/Security; no backfill, fabricated replay or UUID parsing. |
+| PA50-S1-B1 transport domain | Fixed in current plan fix3 by the user's 2026-12-08 decision (§§2.1/5/10/11/12); independent re-review and S1/S3 runtime proof pending, no author self-acceptance. |
+| Legacy null-cancel/opaque IDs | Compatibility/census risk, Database/Security; GET/cancel support only §2.1's raw unreserved subset excluding `.`/`..`; outside-subset IDs immutable/unaddressable, no backfill/rewrite/alias/fallback, fabricated replay or UUID parsing. |
 | Phone reachability/country/trunk policy | Explicit deferred non-goal, Telephony; syntax normalization is not deliverability. |
 | Concrete schema/contract/allowlist representability gap discovered later | Stop-and-escalate condition, Controller/user; no implicit widening. No such unresolved blocker is known in this plan. |
 
-Plan-turn validation is read-only source enumeration, checksum/hash
-calculation, SQL/contract comparison and artifact/scope checks only. No Java,
+Fix3 plan-turn validation is bounded text/extraction, checksum/hash,
+SQL/contract comparison and artifact/scope checks only, recorded in cumulative
+fix3 evidence. The broader V005/OpenAPI scalar envelope is storage/schema
+evidence, not proof of GET/cancel addressability. No Java,
 PostgreSQL, npm, JAR, firewall or hosted test pass is claimed here.
 
 Forbidden actions remain: source/test/migration/OpenAPI/docs14/15/Control/
 build/CI edits in this turn; stage/commit/push/branch/PR changes; merge,
 approval/reviewer requests or external comments; implementation or plan
 re-review initiation. The only changed/new deliverable paths must be this
-plan and its sibling cumulative fix1 evidence artifact. Do not stage either.
+plan and its sibling cumulative fix3 evidence artifact. Do not stage either.
 
 **STOP before plan re-review**

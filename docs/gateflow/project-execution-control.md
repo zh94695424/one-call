@@ -528,6 +528,48 @@
   implementation is authorized until that re-review passes and its Controller
   checkpoint is recorded.
 
+### PA50 plan fix3 checkpoint
+
+- Plan-fix task `pa50-plan-fix3-gpt61sol-20261208-01` used Codex runner
+  provider `gpt`, configured model `gpt-6.1-sol`, reasoning `high`. It exited
+  `0` with 93/93 parseable JSONL lines, exactly one `turn.completed`, zero
+  failed/error events and empty stderr.
+- Revised plan:
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-plan.md`,
+  147,787 bytes / SHA256
+  `c71e13d40dee4e6892ec16a07090253c8b43ee0dcc06ced2cd6efa8849c34968`.
+  Cumulative evidence:
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-plan-fix-3.md`,
+  18,215 bytes / SHA256
+  `c4eafd0d88872e06c00ae803a58cbc55ee8ef21e14f40bf3c70645e04f889559`.
+- `PA50-S1-B1` is `已修复` at plan level by the user-confirmed boundary:
+  GET/cancel accept one raw 1-64-character segment from
+  `[A-Za-z0-9._~-]`, excluding exactly `.` and `..`; raw equality, no
+  decoding/normalization, and every other/encoded/alias form is safe404
+  before authentication. Existing stored IDs outside the subset remain
+  immutable and unaddressable; there is no backfill, rewrite, alias, lookup
+  fallback or DB CHECK change. New lowercase UUIDs and the safe legacy fixture
+  `legacy-task-id` remain admitted.
+- Plan now makes the task-specific transport domain explicit in §§2.1/5 and
+  places the exact positive/negative/bearer-precedence cases inside existing
+  S1 web, S1 IT and later S3 method identities. It separates direct-filter raw
+  evidence from client-representable embedded HTTP evidence and does not
+  invent an extra test/class, route codec, schema field or fourth slice.
+- Author static checks report 344 route-model assertions, 65/65 set-equal
+  existing paths, unchanged 112 unit/IT method identities, exact V023 pins
+  (4,487 bytes / CRC32 `-572904005` / SHA `f797f04e…032ed28`), unchanged
+  §§4/6/7/8/9 and unchanged frozen-input/Control inputs. These are static plan
+  checks, not runtime evidence; no Maven/Docker/PostgreSQL implementation test
+  was run in fix3.
+- Only the plan and new fix3 artifact are authored; Control and historical
+  evidence remain unchanged. `git diff --check` passes and the index is empty.
+- Current gate / next entry point: final fresh independent A/B
+  `plan re-review`. Commit this fix checkpoint, freeze the resulting commit
+  into separate peer-isolated worktrees, and verify B1 plus all prior accepted
+  findings/questions against the same corrected plan. Both reviewers must
+  submit before Controller reads either. No implementation is authorized until
+  re-review is adjudicated.
+
 ## Active resume checkpoint - PA49
 
 ### PA49 merge intake and proposed goal confirmation
