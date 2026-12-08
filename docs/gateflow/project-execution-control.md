@@ -669,6 +669,55 @@
   No implementation is authorized until the corrected plan is re-reviewed and
   accepted.
 
+### PA50 plan fix4 checkpoint
+
+- Plan-fix task `pa50-plan-fix4-gpt61sol-20261208-01-retry1` used Codex
+  provider `gpt`, configured model `gpt-6.1-sol`, reasoning `high`. The first
+  fresh attempt failed before a turn with provider `429 Too Many Requests`
+  and no artifact mutation. After 60 seconds, the one justified same-provider
+  fresh retry exited `0` with 138/138 parseable JSONL lines, exactly one
+  `turn.completed`, zero failed/error event types and only one recovered
+  closed-stdin tool diagnostic in stderr.
+- Revised plan:
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-plan.md`,
+  153,050 bytes / SHA256
+  `35a020ce37085c6d3b06ac605798b626bc15d0e22884a21e7c78070302cfa1ae`.
+  Cumulative evidence:
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-plan-fix-4.md`,
+  20,451 bytes / SHA256
+  `73e6ee664c13b9c41c5a27c4150946293edd5de9c706da6e97095ea6a78150dc`.
+- `PA50-S1-B2` is `已修复` at plan level. The existing-test registry and
+  lockstep matrix are now exactly **66 unique existing paths**: the former
+  65 plus `SharingQueryBoundaryTests.java`. Controller independently extracted
+  66/66 set-equal paths with zero missing, extra or duplicate members and
+  confirmed the new path appears once in each view.
+- The sole future S1 edit to that test is pinned: append only
+  `ivr::customer-outbound-task` to its existing exact 15-name customer
+  dependency expectation, producing 16, while preserving method/class
+  identity, all 15 old names, the separate two-entry sharing dependency
+  assertion and every unrelated byte/assertion. The plan requires whole-file
+  inverse/hash proof and rejects missing/duplicate/substituted names,
+  wrong/extra seam, weakened exactness and unrelated changes.
+- Fix4 reports an exhaustive scan of 264 current test files and no additional
+  exact customer-dependency consumer. It changes B2-related authoritative
+  counts/probes from 65 to 66 while preserving genuine historical 65 reports
+  and the unrelated 65-character taskId boundary. Static negative probes are
+  author evidence, not runtime tests.
+- All prior decisions remain intact: B1 URL-safe transport, A-01/A-03/A-04,
+  all four questions, V023 pins (4,487 bytes / CRC32 `-572904005` / SHA
+  `f797f04e…032ed28`), 64 unit + 48 IT identities, inventory arithmetic,
+  three slices, least-privilege exact-three-role credential and S2/S3
+  boundaries. Only the plan and new fix4 artifact were written; Control and
+  implementation blocker remained unchanged during the author task.
+- `git diff --check` passes and the index is empty. The current unpublished S1
+  implementation remains blocked; no source/test/product code was started.
+- Current gate / next entry point: final fresh independent A/B
+  `plan re-review`. Commit this fix checkpoint, freeze the resulting commit
+  into separate peer-isolated worktrees, and verify B2 plus B1 and every prior
+  closure against the corrected 66-path plan. Both reviewers must submit
+  before Controller reads either. No implementation resumes until this
+  re-review is adjudicated.
+
 ## Active resume checkpoint - PA49
 
 ### PA49 merge intake and proposed goal confirmation
