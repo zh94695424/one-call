@@ -620,9 +620,18 @@
   containing exactly this Control and the two re-review3 artifacts; plan,
   fix1/fix2/fix3 and all prior review evidence are already preserved in
   parent commits.
-- Current gate / next entry point: `accepted plan commit`, then resume
-  `implementation S1` from the resulting checkpoint. No push, PR, merge,
-  approval, ready action, reviewer request or external comment is authorized.
+- Accepted plan commit is
+  `642034396ba448205ea80d369d859d8bdb6697b7`, message
+  `gateflow: accept plan for PA50-customer-outbound-call-task-foundation`.
+  It contains exactly this Control and the two final plan-review artifacts;
+  the corrected plan and cumulative fix evidence remain in
+  `d63f42aaeb5f67572f40f1fc3c1017dbdeb794a3`.
+- Current gate / next entry point: resume `implementation S1` with a fresh
+  GPT `gpt-6.1-sol` / high author against the corrected plan and exact
+  allowlist. The prior blocked S1 artifact is historical evidence to replace
+  with completed implementation evidence only if S1 itself completes. No
+  push, PR, merge, approval, ready action, reviewer request or external
+  comment is authorized.
 
 ## Active resume checkpoint - PA49
 
