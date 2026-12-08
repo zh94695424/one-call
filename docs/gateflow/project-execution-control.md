@@ -445,8 +445,13 @@
   containing exactly this Control and the two new re-review artifacts; the
   plan, fix1/fix2 and prior review artifacts are already present in parent
   checkpoints. Do not stage `.codex`, prompts, runner output or any other path.
-- Current gate / next entry point: `accepted plan commit`, then implementation
-  S1 only. Record the resulting commit hash before dispatching one fresh GPT
+- Accepted plan commit is
+  `166c6b4f190cd4afb9f742e03312c393360c82f5`, message
+  `gateflow: accept plan for PA50-customer-outbound-call-task-foundation`.
+  It contains exactly this Control and the two final plan-review artifacts;
+  cached whitespace checks passed and no source, test, migration, OpenAPI,
+  build, CI or documentation-contract path was included.
+- Current gate / next entry point: `implementation S1`. Dispatch one fresh GPT
   `gpt-6.1-sol` / high task against the accepted plan and its exact S1
   allowlist. No push, PR, merge, approval, ready action, reviewer request or
   external comment is authorized.
