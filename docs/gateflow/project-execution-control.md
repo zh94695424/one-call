@@ -802,6 +802,40 @@
   intake and independent code review. No push, PR, merge, approval, ready
   action, reviewer request or external comment is authorized.
 
+### PA50 S1 provider-budget interruption with implementation candidate
+
+- S1 retry task `pa50-s1-implementation-gpt61sol-20261208-06` completed the
+  first substantial implementation candidate but the provider terminated with
+  `403 Forbidden` after retry limit: the account reported remaining balance
+  CNY 0.072740 against a required precharge of CNY 0.074772. The 153-line
+  JSONL has 153/153 parseable lines, eight provider errors and one
+  `turn.failed`; stderr is empty. No final-message/artifact completion exists
+  for this task.
+- Candidate authored scope is present in the shared worktree and deliberately
+  preserved, not reverted: 25 new production files, the expected production
+  boundary wiring, eight S1 unit classes, the two S1 IT classes plus fixture,
+  the 66-path existing-test lockstep edits, POM's first two IT includes and
+  initial S1 CI inventory/client updates. The known private `.codex` remains
+  untouched. This candidate is not accepted or considered complete.
+- Controller diagnostics: main Java compile succeeds on Java21/Maven3.9.9.
+  Current test compilation fails only in the newly generated
+  `CustomerOutboundCallTaskBoundaryTests.java` at lines14,17,18 with three
+  Java generic inference errors involving `String[]` elements. The previous
+  focused seven-class run had 34/36 passing; its two Mockito lambda-spy errors
+  were already revised by the author but the focused rerun stopped first at
+  test compilation. No production-test acceptance claim is made.
+- The provider budget failure is external to PA50 and does not reopen the
+  accepted plan. The dirty implementation candidate must remain intact for a
+  fresh implementation/fix author; it must not be discarded, partially
+  committed as an accepted slice, or treated as code-review ready.
+- Current gate / next entry point: `implementation S1` blocked on provider
+  routing/budget. User must either replenish the configured GPT account or
+  explicitly authorize a replacement implementation/fix provider. Once
+  authorized, dispatch a fresh author to fix/complete the existing candidate,
+  run the exact S1 focused/full validation and produce truthful completion
+  evidence. No push, PR, merge, approval, ready action, reviewer request or
+  external comment is authorized.
+
 ## Active resume checkpoint - PA49
 
 ### PA49 merge intake and proposed goal confirmation
