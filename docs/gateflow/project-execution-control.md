@@ -836,6 +836,40 @@
   evidence. No push, PR, merge, approval, ready action, reviewer request or
   external comment is authorized.
 
+### PA50 S1 continued implementation candidate - README inverse blocker
+
+- On 2026-12-09 the user replenished the GPT route. Fresh task
+  `pa50-s1-implementation-gpt61sol-20261209-07` continued the preserved
+  candidate from `e341970b`. It exited `0` with 325/325 parseable JSONL lines,
+  exactly one `turn.completed`, zero `turn.failed`, one recovered stream-
+  disconnect error event and 7,416 bytes of recovered `OutputTextDelta`
+  diagnostics. The final message is `blocked`, not an implementation pass.
+- The author produced the substantive S1 candidate: 25 new production
+  Java files; the five intended existing Java boundary edits; eight S1
+  Surefire classes; the two S1 PostgreSQL IT classes and fixture; 66-path
+  lockstep edits; POM/CI inventory changes; and the README runtime overlay.
+  All remain uncommitted in the shared worktree and must be preserved.
+- Passing evidence: main Java compile; focused eight-class Surefire 40/40
+  with zero failures/errors/skips; offline CI helper 91/91. Earlier focused
+  seven-class Mockito failures and boundary-test Java generic errors were
+  repaired during this candidate.
+- Remaining blocker: the focused PostgreSQL lifecycle command did not reach
+  Failsafe because prior Surefire `OperationsIvrSessionReadBoundaryTests`
+  failed its historical README projection. The PA50 README overlay interacts
+  incorrectly with the pre-existing PA42/PA36 historical-body projection,
+  producing positions `10679` versus `30332`. The task has not yet proved the
+  12 S1 IT methods or the remaining full S1 inventory/JAR/firewall gates.
+- This is an implementation-evidence ordering/hash issue inside the accepted
+  S1 scope, not a new product, contract or user choice. No plan change is
+  required. Preserve the candidate and dispatch a fresh GPT S1 fix focused on
+  restoring exact historical README reconstruction before PA50 overlay,
+  without weakening PA35/PA42 assertions or editing frozen historical inputs.
+- Current gate / next entry point: continue `implementation S1` from the dirty
+  candidate; after the historical reconstruction passes, run the focused 12
+  PG16 task methods and all required S1 validations, then return complete
+  evidence for code review. No commit, stage, push, PR, merge, approval,
+  ready action, reviewer request or external comment is authorized.
+
 ## Active resume checkpoint - PA49
 
 ### PA49 merge intake and proposed goal confirmation
