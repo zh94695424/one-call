@@ -300,6 +300,30 @@ Final source inventory is 368 production Java files, 263 test Java files and 25 
 
 Application rollback retains V022; no automatic down migration, legacy cleanup or global VALIDATE is authorized. The existing FIRST-TRIAL issuance/activation implementation and existing grants remain unchanged. This foundation and its documentation do not establish deployment readiness, live acceptance, independent M1/M2 acceptance or real-data validation; Database/Security own census/ACL evidence and SRE/Platform own operational readiness.
 
+## PA50 S1 Current Outbound-Task Runtime Boundary — 2026-12-09
+
+PA50 S1 adds only `POST /api/v1/customer/outbound-call-tasks` and explicit
+creator/workspace-scoped `GET /api/v1/customer/outbound-call-tasks/{taskId}`.
+It adds no migration, database role, grant or provisioning change. The
+default application remains non-web and creates no outbound-task pool; web
+routes are enabled separately and fail closed until their verifier and
+customer session are available.
+
+Persistence is an explicit `persistence`-profile opt-in with
+`onecall.outbound-task.enabled=true` and externally supplied
+`onecall.outbound-task.datasource.url`, `.username` and `.password`. The
+credential must be a separately provisioned LOGIN whose SET-reachable role
+set is exactly `ivr_role`, `subject_number_role` and
+`activation_consent_role`; the Operations credential is not a fallback.
+Catalog identity is checked on startup and before each transaction. Phone
+encryption provider/key material and the trusted masked
+`onecall.outbound-task.access-number-masked` setting are external deployment
+inputs; missing, ambiguous or invalid dependencies fail closed. No
+production-readiness claim is made. Same-key replay is read-only; GET expiry
+is projected using database time without task DML. Only the raw 1–64 ASCII
+unreserved taskId segment is addressable; legacy IDs outside that transport
+remain immutable and unaddressable.
+
 <!-- PA36 HISTORICAL BODY -->
 
 # onecall-runtime（PA0–PA9 foundations / PA10-S1 query / PA11-S1 and PA12 customer API）

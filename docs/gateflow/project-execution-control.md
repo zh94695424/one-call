@@ -870,6 +870,70 @@
   evidence for code review. No commit, stage, push, PR, merge, approval,
   ready action, reviewer request or external comment is authorized.
 
+### PA50 S1 implementation evidence complete - code review pending
+
+- On 2026-12-10 the Controller captured the prior final-run failure in
+  `OperationsIvrSessionReadsIT`: the temporary historical README snapshot was
+  incorrectly passed through `prePa50Source` a second time. Fresh GPT task
+  `pa50-s1-testlockstep-fix1-gpt61sol-20261209-08` completed with exit `0`,
+  40/40 valid JSONL events, exactly one `turn.completed`, zero failed/error
+  events and a nonempty final message. It changed only
+  `backend/src/test/java/com/onecall/archtests/container/OperationsIvrSessionReadsIT.java`
+  and the implementation evidence. Temporary README bytes are now checked
+  directly against their frozen historical hashes, while the formal current
+  root still applies the exact PA50 inverse before prior overlays. No frozen
+  hash, tamper assertion or other test was weakened.
+- Controller focused rerun after the fix passed BUILD SUCCESS:
+  `CustomerOutboundCallTaskBoundaryTests` 4/4,
+  `OperationsIvrSessionReadBoundaryTests` 8/8 and
+  `OperationsIvrSessionReadsIT` 24/24, with zero failures/errors/skips.
+- The final unfiltered `./mvnw -B -ntp -Pcontainer-smoke verify` on the exact
+  current candidate passed BUILD SUCCESS in 1:28h: Surefire 159 classes /
+  1,400 methods plus Failsafe 59 classes / 868 methods, 218/2,268 total, with
+  zero failures/errors/skips. Log:
+  `/tmp/pa50-final-full-container-controller.log`.
+- Offline CI helper passed 91/91. The fresh report validator passed
+  `159/1400`, and independent XML recount confirmed
+  `159/1400/0/0/0 + 59/868/0/0/0`. The actual workflow inventory block passed
+  exact source=CI=POM=XML `218/2268`, POM 59 and the historical identity set.
+  Both `/error` and `/internal/pa34-error` default/web packaged-JAR smokes
+  passed all route/security probes with no Hikari/DB creep; the actual
+  dependency-firewall block passed all 116 adversarial probes. The exact
+  extracted blocks were fed to `bash -e -o pipefail -s` over stdin only to
+  avoid Linux E2BIG from passing the large inventory script as argv; the
+  workflow shell bodies were unchanged. The first JAR attempt selected
+  Windows Java and is environment evidence only; the passing run used pinned
+  Temurin 21.0.13 from `/opt/jdk21`.
+- Fresh GPT task
+  `pa50-s1-evidence-finalize-gpt61sol-20261210-09` completed with exit `0`,
+  20/20 valid JSONL events, exactly one `turn.completed`, zero failed/error
+  events and a nonempty final message. It changed only
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-s1-implementation.md`;
+  the evidence artifact is 50,629 bytes / SHA256
+  `db8f282d705f8d68d95fcc9be13b0f03edacdf90b820d843a232b8f220f52a9e`.
+- Accepted plan remains 153,050 bytes / SHA256
+  `35a020ce37085c6d3b06ac605798b626bc15d0e22884a21e7c78070302cfa1ae`.
+  V001-V022, frozen OpenAPI/docs12/13/14/15/17 and `.codex` are unchanged;
+  no V023 exists. All 64 candidate files other than the implementation
+  evidence appear verbatim in the accepted plan; including that evidence,
+  the exact checkpoint scope is 65 files (29 modified, 36 untracked files).
+  `git diff --check` passes.
+- Residual risks remain classified: external exact-three-role production
+  LOGIN, D06 provider/key custody and trusted masked access display are
+  Database/Security/Telephony prerequisites; replacement/stale-task DML and
+  races belong to approved S2; cancellation/V023 belong to approved S3;
+  capacity, timeout tuning and future cooperating call/claim writers remain
+  SRE/Platform/IVR work. No production-readiness claim is made.
+- Current gate / next entry point: create the local implementation checkpoint
+  commit, then enter `code review`. Reviewer A is Claude Code / DeepSeek
+  `ds`; Reviewer B is `codex-agent-run --provider gpt56terra`. Both reviewers
+  must receive isolated snapshots of the same checkpoint commit and the same
+  accepted-plan/control evidence, must use `deepreview`, and must write
+  separate `docs/reviews/code-review-YYYYMMDD-HHMMSS.md` artifacts. Neither
+  reviewer may read the peer's artifact or conclusion before both have
+  submitted. No push, PR, merge, approval, ready action, reviewer request or
+  external comment is authorized.
+
 ## Active resume checkpoint - PA49
 
 ### PA49 merge intake and proposed goal confirmation

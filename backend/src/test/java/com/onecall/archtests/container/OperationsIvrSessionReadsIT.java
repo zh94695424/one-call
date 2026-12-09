@@ -148,7 +148,11 @@ class OperationsIvrSessionReadsIT {
                 for (var entry : map.entrySet()) {
                     String path = entry.getKey();
                     String raw = entry.getValue().get(0), canonical = entry.getValue().get(1);
-                    byte[] bytes = root.equals(java.nio.file.Path.of("..")) ? historicalBytes.apply(path) : com.onecall.archtests.architecture.OperationsTrialPolicyWriteBoundaryTests.historicalBytes(root.resolve(path), java.nio.file.Files.readAllBytes(root.resolve(path)));
+                    // Temporary README bytes have already crossed the PA50/PA42/PA36 inverse boundary.
+                    // Keep their frozen hash check below; do not reapply a current-source inverse.
+                    byte[] bytes = root.equals(java.nio.file.Path.of("..")) ? historicalBytes.apply(path)
+                            : path.equals("backend/README.md") ? java.nio.file.Files.readAllBytes(root.resolve(path))
+                            : com.onecall.archtests.architecture.OperationsTrialPolicyWriteBoundaryTests.historicalBytes(root.resolve(path), java.nio.file.Files.readAllBytes(root.resolve(path)));
                     String actualRaw = sha256.apply(bytes);
                     String actualLf = sha256.apply(new String(bytes, charset).replace("\r\n", "\n").getBytes(charset));
                     assertThat(actualRaw.equals(raw) || actualRaw.equals(canonical) || actualLf.equals(canonical)).isTrue();

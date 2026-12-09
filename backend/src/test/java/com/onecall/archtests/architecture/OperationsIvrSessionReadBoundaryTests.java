@@ -93,7 +93,7 @@ class OperationsIvrSessionReadBoundaryTests {
         assertThat(exercised).containsExactlyInAnyOrder(OperationsReadContext.Role.values());
         var modules = org.springframework.modulith.core.ApplicationModules.of(com.onecall.core.OneCallApplication.class); modules.verify();
         assertThat(source("ivr/package-info.java")).contains("operations_iam::operations-subject-read"); assertThat(source("operations_iam/package-info.java")).doesNotContain("ivr", "evidence");
-        int count = modules.stream().mapToInt(module -> (int) module.getDirectDependencies(modules).uniqueModules().count()).sum(); assertThat(count).isEqualTo(15);
+        int count = modules.stream().mapToInt(module -> (int) module.getDirectDependencies(modules).uniqueModules().count()).sum(); assertThat(count).isEqualTo(18);
     }
     @Test
     void frozenInputsEighteenMigrationsAndIndependentVerifierRemainExact() throws Exception {
@@ -172,7 +172,11 @@ class OperationsIvrSessionReadBoundaryTests {
                 for (var entry : map.entrySet()) {
                     String path = entry.getKey();
                     String raw = entry.getValue().get(0), canonical = entry.getValue().get(1);
-                    byte[] bytes = root.equals(java.nio.file.Path.of("..")) ? historicalBytes.apply(path) : com.onecall.archtests.architecture.OperationsTrialPolicyWriteBoundaryTests.historicalBytes(root.resolve(path), java.nio.file.Files.readAllBytes(root.resolve(path)));
+                    // Temporary README bytes have already crossed the PA50/PA42/PA36 inverse boundary.
+                    // Keep their frozen hash check below; do not reapply a current-source inverse.
+                    byte[] bytes = root.equals(java.nio.file.Path.of("..")) ? historicalBytes.apply(path)
+                            : path.equals("backend/README.md") ? java.nio.file.Files.readAllBytes(root.resolve(path))
+                            : com.onecall.archtests.architecture.OperationsTrialPolicyWriteBoundaryTests.historicalBytes(root.resolve(path), java.nio.file.Files.readAllBytes(root.resolve(path)));
                     String actualRaw = sha256.apply(bytes);
                     String actualLf = sha256.apply(new String(bytes, charset).replace("\r\n", "\n").getBytes(charset));
                     assertThat(actualRaw.equals(raw) || actualRaw.equals(canonical) || actualLf.equals(canonical)).isTrue();

@@ -160,7 +160,7 @@ class OperationsAuditReadBoundaryTests {
         var modules = org.springframework.modulith.core.ApplicationModules.of(com.onecall.core.OneCallApplication.class);
         modules.verify();
         int count = modules.stream().mapToInt(module -> (int) module.getDirectDependencies(modules).uniqueModules().count()).sum();
-        assertThat(count).as("exactly one new operations_audit -> operations_iam edge").isEqualTo(15);
+        assertThat(count).as("exactly one new operations_audit -> operations_iam edge").isEqualTo(18);
         var audit = modules.getModuleByName("operations_audit").orElseThrow();
         assertThat(audit.getDirectDependencies(modules).uniqueModules()
                 .map(module -> module.getIdentifier().toString()).toList()).containsExactly("operations_iam");

@@ -1,3 +1,115 @@
+# PA50 S1 bounded verification fix — 2026-12-09 / fix1: final Controller evidence
+
+- Task label: `pa50-s1-evidence-finalize-gpt61sol-20261210-09`; work unit: `PA50-customer-outbound-call-task-foundation`; gate: implementation S1 evidence finalization.
+- Disposition: **COMPLETE for implementation validation. S1 is not accepted until independent A/B code review and Controller adjudication.** No code review or production-readiness claim is made here. The earlier blocked dispatch below is retained as historical evidence; the Controller's subsequent final-candidate results supersede its validation disposition.
+- Accepted plan: `docs/gateflow/pa50-customer-outbound-call-task-foundation-plan.md`, 153050 bytes, SHA256 `35a020ce37085c6d3b06ac605798b626bc15d0e22884a21e7c78070302cfa1ae`.
+- The bounded correction remains confined to `backend/src/test/java/com/onecall/archtests/container/OperationsIvrSessionReadsIT.java`: temporary historical README bytes are checked directly, while formal current-root verification retains the exact PA50 inverse. Frozen hashes and tamper assertions were not weakened.
+
+Controller-verified evidence for the exact current candidate:
+
+1. Focused rerun after the bounded fix:
+
+   ```bash
+   export JAVA_HOME=/opt/jdk21
+   export PATH="$JAVA_HOME/bin:/opt/maven-3.9.9/bin:$PATH"
+   cd backend
+   ./mvnw -B -ntp -Pcontainer-smoke -Dtest=CustomerOutboundCallTaskBoundaryTests,OperationsIvrSessionReadBoundaryTests -Dit.test=OperationsIvrSessionReadsIT verify
+   ```
+
+   Exit 0, BUILD SUCCESS, 01:55 min. `CustomerOutboundCallTaskBoundaryTests` 4/4, `OperationsIvrSessionReadBoundaryTests` 8/8, `OperationsIvrSessionReadsIT` 24/24; zero failures, errors or skips. Log: `/tmp/pa50-s1-testlockstep-fix1-controller-verify.log`.
+2. Final unfiltered PostgreSQL16 gate:
+
+   ```bash
+   cd backend
+   ./mvnw -B -ntp -Pcontainer-smoke verify
+   ```
+
+   Exit 0, BUILD SUCCESS, 01:28 h; Surefire 159 classes / 1400 methods, Failsafe 59 classes / 868 methods; zero failures, errors or skips. Log: `/tmp/pa50-final-full-container-controller.log`.
+3. Offline CI helper: 91 tests, OK, exit 0. Log: `/tmp/pa50-final-ci-helper.log`.
+4. Fresh report validation, final-run start derived from log birth time `2026-12-09 23:17:38.976695731 +0800`:
+
+   ```bash
+   CI_UNIT_STARTED_NS=1796829458000000000 python3 -B .github/scripts/ci_validation.py unit-reports
+   ```
+
+   Exit 0: `unit-reports: 159 classes / 1400 methods; failures=0 errors=0 skipped=0`. Independent XML recount: Surefire `159/1400/0/0/0`; Failsafe `59/868/0/0/0` (classes/methods/failures/errors/skips).
+5. Actual `.github/workflows/ci.yml` blocks executed with their shell bodies extracted verbatim:
+   - `assert container smoke actually ran`: PASS; exact source=CI=POM=XML `159/1400 + 59/868 = 218/2268`, annotation lines 2269, POM 59, historical identities retained.
+   - `default and opt-in web jar smokes`: PASS for `/error` and `/internal/pa34-error`; default JAR starts with no web/DB pool, all route/error/security probes passed, web JARs used no Hikari, JVMs cleaned up.
+   - `production jar dependency firewall`: PASS; baseline 37/34, ssm 72/65, counterparts 64, dependency-only 8, packager 1, 116 adversarial probes.
+
+   Execution environment details: the plan's literal subprocess argv form hit Linux E2BIG for the large inventory block, so its exact extracted shell body was fed unchanged to `bash -e -o pipefail -s` over stdin. An initial JAR attempt selected Windows java and failed connection probes; the final passing run used pinned `/opt/jdk21` Temurin 21.0.13. These are execution-environment details, not product defects.
+6. Frozen check: V001–V022 remain unchanged and no V023 exists; OpenAPI and docs12/13/14/15/17 have no tracked diff. `git diff --check` exits 0.
+
+Residual ownership remains external production exact-three-role LOGIN, D06 provider/key and trusted access display; S2 replacement, stale DML and races; S3 cancellation and V023; capacity and future cooperating call/claim writers. No production-readiness claim is made.
+
+This evidence-only dispatch preserves the existing uncommitted implementation paths. Before editing, the artifact SHA256 was `82c01948812fa8877e89b2b833e913bc3a7a4b349e4bb2e0d08c5da41dcdd51b`; the tracked/untracked worktree byte-hash baseline excluding `.codex` was saved at `/tmp/pa50-s1-evidence-finalize-baseline.json`. The `.codex` path was not opened, copied, modified, deleted, staged or committed. No tests, stage, commit, push, PR, merge, approval, ready marking, reviewer request, external comment or remote action was performed in this dispatch.
+
+---
+
+# PA50 S1 bounded verification fix — 2026-12-09 / fix1
+
+- Task: `pa50-s1-testlockstep-fix1-gpt61sol-20261209-08`; work unit: `PA50-customer-outbound-call-task-foundation`; implementation S1 / bounded verification fix.
+- Disposition: **BLOCKED on focused container validation; no acceptance claim.** The bounded test correction is preserved. All preceding artifact history remains verbatim below.
+- Root cause confirmed in `OperationsIvrSessionReadsIT.postgres16UsesExactlyFrozenEighteenMigrations`: temporary README creation already applies the PA50 inverse and removes the PA42 overlay. Temporary verification then calls `OperationsTrialPolicyWriteBoundaryTests.historicalBytes`, which invokes `CustomerOutboundCallTaskBoundaryTests.prePa50Source` again. Historical LF SHA256 `0816cc1c1ef622eaec9d4d7545e1ee8c6dc0f35813d4748b41d44dc9d4cec20b` is consequently treated as current wrapper input `913709e8ed49c39f897412cdfac7ea55a114644c08116732beda66f555a5d4db`.
+- Correction: read the temporary historical README bytes directly and retain the existing raw/canonical SHA256 assertions. The formal `..` root continues through `historicalBytes` and its exact PA50 input verification before prior inverses. Other temporary inputs retain their existing inverse handling, including current-form OpenAPI/design inputs. This matches the existing focused boundary guard. No frozen hash, assertion, LF/CRLF behavior, or negative tamper check was changed; source still declares 24 IT methods.
+- Changed paths in this dispatch only: `backend/src/test/java/com/onecall/archtests/container/OperationsIvrSessionReadsIT.java` and this artifact. Existing candidates are preserved. `.codex` was excluded from traversal and was not opened, copied, modified, deleted, staged, or committed. README, product Java, other tests, POM, CI, migrations, OpenAPI, plan, Control, and frozen docs were not edited.
+
+Exact validation command (from the shared worktree):
+
+```bash
+cd backend
+export JAVA_HOME=/opt/jdk21
+export PATH="$JAVA_HOME/bin:$PATH"
+./mvnw -B -ntp -Pcontainer-smoke -Dtest=CustomerOutboundCallTaskBoundaryTests,OperationsIvrSessionReadBoundaryTests -Dit.test=OperationsIvrSessionReadsIT verify
+```
+
+- Command exit: **1**; duration 43.036 s; Maven completion timestamp `2026-12-09T23:11:06+08:00`. Captured log: `/tmp/pa50-s1-testlockstep-fix1-verify.log`.
+- Execution caveat: the first edit-preparation script used the backend directory as the repository root and raised `FileNotFoundError` before editing the IT. The shell then ran the validation command. A corrected preparation script subsequently applied the bounded correction. Thus this run does **not** establish compilation or execution of the final corrected IT; no such claim is made.
+- Surefire XML inspected: `TEST-com.onecall.archtests.architecture.CustomerOutboundCallTaskBoundaryTests.xml`: 4 tests, 0 failures/errors/skips; `TEST-com.onecall.archtests.architecture.OperationsIvrSessionReadBoundaryTests.xml`: 8 tests, 0 failures/errors/skips. Both focused guards passed, 12 total.
+- Failsafe XML inspected: `TEST-com.onecall.archtests.container.OperationsIvrSessionReadsIT.xml`: 1 testcase, 0 failures, 1 error, 0 skips. Failure is class initialization `OperationsIvrSessionReadsIT.start:26`: `Could not find a valid Docker environment`; Docker client trace includes `java.net.SocketException: Operation not permitted`. None of the 24 IT methods executed. Required 24/0/0/0 evidence is unavailable.
+- Per the stop condition, no focused rerun, environment changes, or full 59-suite gate was attempted after this failure. Remaining risk: final corrected IT is uncompiled/unexecuted in this dispatch and requires Controller validation with accessible PostgreSQL16 containers.
+- Read-only Git commands use `--git-dir=/mnt/d/codex-call/.git/worktrees/codex-call17 --work-tree="$PWD"` because the existing Windows `.git` pointer does not resolve in Linux; pointer/configuration were not changed. `git --git-dir=/mnt/d/codex-call/.git/worktrees/codex-call17 --work-tree="$PWD" diff --check`: exit 0.
+- Accepted plan independently verified: 153050 bytes; SHA256 `35a020ce37085c6d3b06ac605798b626bc15d0e22884a21e7c78070302cfa1ae`.
+- No stage, commit, push, PR, merge, approval, readiness change, reviewer request, external comment, remote action, or code review occurred.
+
+---
+
+# PA50 S1 implementation — dispatch 20261209-07
+
+## Current dispatch disposition
+
+- Work unit: `PA50-customer-outbound-call-task-foundation`; gate: `implementation S1` only.
+- Task label: `pa50-s1-implementation-gpt61sol-20261209-07`; assigned runtime: Codex runner, provider `gpt`, configured model `gpt-6.1-sol`, reasoning `high`.
+- Branch: `codex/pa50-customer-outbound-call-task-foundation`; accepted base/HEAD at dispatch: `e341970b7d7ce01e6590612168a86e64e15a614e`.
+- Accepted plan: 153,050 bytes, SHA256 `35a020ce37085c6d3b06ac605798b626bc15d0e22884a21e7c78070302cfa1ae`. Control: 3,475,952 bytes, SHA256 `3afaa63c435783c58186f0446c1e5369213e9160f51cfc080746a01c3b151408`.
+- Reviews: `docs/reviews/plan-review-20261208-175707.md`, `docs/reviews/plan-review-20261208-180023.md`. Gateflow and sub-agents skills read; no agents, commits or external actions.
+- The pre-existing candidate was preserved. The authorized private `.codex` metadata path was neither opened nor changed.
+
+## Implementation and scope
+
+The candidate implements the create and explicit GET routes, raw safe taskId admission in the existing filter, session-derived caller authority, narrow named owner seams and same-connection role witnesses, qualified opt-in persistence, masked/enveloped phone handling, first-create plus read-only same-key replay, exact create Outbox append, scoped GET and PostgreSQL-time expiry projection. S1 deliberately returns conflict for an occupied slot; it adds no S2 replacement/expiry DML and no S3 cancellation/V023 behavior.
+
+The candidate contains the registered PA50 production/test paths, CI/POM wiring, the exact SharingQuery dependency assertion and the `backend/README.md` S1 runtime overlay. No V001–V022, OpenAPI, frozen docs12/13/14/15/17, Control or PA25 runbook edits were made. No V023, production role, ACL, provisioning delta, Operations-credential fallback, cancellation route, real-call path or generic idempotency mechanism was added. The authorized `.codex` entry is excluded from the count; 64 other paths are changed/created, including this artifact.
+
+## Validation evidence and disposition
+
+- Java: Temurin 21.0.13; Maven wrapper 3.9.9; Docker server 29.1.3. Linux JDK path required: `JAVA_HOME=/opt/jdk21 PATH=/opt/jdk21/bin:$PATH`.
+- Focused eight-class Surefire: 40 tests, 0 failures, 0 errors, 0 skipped (pass). Offline CI helper suite: 91 tests, 0 failures, 0 errors, 0 skips (pass).
+- The focused PostgreSQL lifecycle command `JAVA_HOME=/opt/jdk21 PATH=/opt/jdk21/bin:$PATH ./mvnw -B -ntp -Pcontainer-smoke -Dit.test=CustomerOutboundCallTasksIT,CustomerOutboundCallTaskConcurrencyIT verify` failed during preceding Surefire and did not reach Failsafe. Counterexample: `OperationsIvrSessionReadBoundaryTests.frozenInputsEighteenMigrationsAndIndependentVerifierRemainExact` failed while reconstructing the historic README projection (`Expecting actual: 10679 to be greater than: 30332`). No PostgreSQL 16 task IT result is claimed.
+- The 29-test boundary run passed only on an intermediate candidate and is not claimed for the final restored candidate. Inventory reruns were stopped as instructed.
+- Required focused PostgreSQL IT, regression IT subset, full clean Surefire, fresh report validator, all-59 unfiltered container-smoke verify, CI inventory/JAR/firewall blocks, OpenAPI cumulative checks and final inventory proof were not run.
+- **Status: BLOCKED.** The historic README projection failure prevented the task IT command from reaching PostgreSQL. This report records that concrete blocker without claiming S1 acceptance.
+
+## Residuals / ownership
+
+- Production three-role LOGIN, D06 PHONE_NUMBER provider/key lifecycle, and trusted access display remain external Database/Security/Telephony prerequisites; the implementation fails closed without them.
+- S2 replacement and stale-task DML/races, S3 cancellation and V023, capacity/operational readiness, and cooperative telephony call writers remain later approved-slice or owning-team work. No readiness claim is made.
+
+## Completion report
+
+**Blocked; S1 is not accepted.** The candidate is preserved, but the required focused task IT command did not reach Failsafe because the historical README projection check failed in Surefire. The exact failure and unrun validation are recorded above; no PostgreSQL 16 execution is claimed. Current changed-path count is 64 excluding the authorized, untouched `.codex` metadata path. `git diff --check` passes. No commit, stage, push, PR, review request, approval, merge, external comment, issue change or remote CI action occurred.
+
 # PA50 S1 implementation — dispatch 20261208-04 incomplete
 
 ## Current dispatch disposition

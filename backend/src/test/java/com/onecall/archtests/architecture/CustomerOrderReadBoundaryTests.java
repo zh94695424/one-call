@@ -70,19 +70,19 @@ class CustomerOrderReadBoundaryTests {
     @Test void finalSourceCiPomXmlAndJarInventoriesAreExact() throws Exception {
         String ci = Files.readString(Path.of("../.github/workflows/ci.yml"));
         String pom = Files.readString(Path.of("pom.xml"));
-        assertThat(ci).contains("current_method_totals == [1360, 856]", "current_line_scan_total == 2217",
-                "exact_inventory(\"target/surefire-reports/TEST-*.xml\", unit_expected, 1360)",
-                "exact_inventory(\"target/failsafe-reports/TEST-*.xml\", container_expected, 856)",
-                "V020__customer_order_read_privileges.sql", "len(unit_expected) == 151",
-                "len(container_expected) == 57", "len(includes) == 57");
+        assertThat(ci).contains("current_method_totals == [1400, 868]", "current_line_scan_total == 2269",
+                "exact_inventory(\"target/surefire-reports/TEST-*.xml\", unit_expected, 1400)",
+                "exact_inventory(\"target/failsafe-reports/TEST-*.xml\", container_expected, 868)",
+                "V020__customer_order_read_privileges.sql", "len(unit_expected) == 159",
+                "len(container_expected) == 59", "len(includes) == 59");
         assertThat(pom).contains("<include>**/CustomerOrdersReadIT.java</include>",
                 "<include>**/CustomerOrderReadPrivilegesIT.java</include>");
         assertThat(ci).contains("source/CI inventory mismatch", "XML/CI inventory mismatch");
         try (var files = Files.walk(Path.of("src/main/java"))) {
-            assertThat(files.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(368);
+            assertThat(files.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(393);
         }
         try (var files = Files.walk(Path.of("src/test/java"))) {
-            assertThat(files.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(263);
+            assertThat(files.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(274);
         }
     }
 }

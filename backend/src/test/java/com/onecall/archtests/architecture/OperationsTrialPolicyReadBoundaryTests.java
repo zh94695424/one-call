@@ -140,7 +140,7 @@ class OperationsTrialPolicyReadBoundaryTests {
         var modules = org.springframework.modulith.core.ApplicationModules.of(com.onecall.core.OneCallApplication.class);
         modules.verify();
         int count = modules.stream().mapToInt(module -> (int) module.getDirectDependencies(modules).uniqueModules().count()).sum();
-        assertThat(count).as("PA45 adds exactly one operations_audit -> operations_iam edge").isEqualTo(15);
+        assertThat(count).as("PA45 adds exactly one operations_audit -> operations_iam edge").isEqualTo(18);
         assertThat(source("entitlement_metering/package-info.java")).contains("operations_iam::operations-subject-read");
         assertThat(source("operations_iam/subjectread/package-info.java")).contains("operations-subject-read");
         try (var resources = Files.walk(BACKEND.resolve("src/main/resources"))) {

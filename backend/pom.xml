@@ -237,6 +237,8 @@
                 <include>**/OperationsAuditAccessEventRoleLeastPrivilegeIT.java</include>
                 <include>**/OperationsAuditAccessEventsIT.java</include>
                 <include>**/OperationsAuditReadRoleLeastPrivilegeIT.java</include>
+                <include>**/CustomerOutboundCallTasksIT.java</include>
+                <include>**/CustomerOutboundCallTaskConcurrencyIT.java</include>
               </includes>
               <failIfNoTests>true</failIfNoTests>
             </configuration>

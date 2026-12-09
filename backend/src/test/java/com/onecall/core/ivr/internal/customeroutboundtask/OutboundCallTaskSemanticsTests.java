@@ -1,0 +1,69 @@
+package com.onecall.core.ivr.internal.customeroutboundtask;
+
+import static org.assertj.core.api.Assertions.*;
+import com.onecall.core.ivr.customeroutboundtask.CustomerOutboundCallTaskService.*;
+import com.onecall.core.ivr.internal.customeroutboundtask.OutboundCallTaskRepository.Task;
+import java.time.Instant;
+import java.util.*;
+import org.junit.jupiter.api.Test;
+
+class OutboundCallTaskSemanticsTests {
+    @Test void normalizesOnlyApprovedAsciiSeparatorsWithoutCountryInference() {
+        assertThat(OutboundCallTaskSemantics.normalize("+1 (234)-567 8901")).isEqualTo("+12345678901");
+        for (String number : List.of("123456", "123456789012345", "+123456", "012345", "01012345678"))
+            assertThat(OutboundCallTaskSemantics.normalize(number)).isEqualTo(number);
+        assertThat(OutboundCallTaskSemantics.normalize("123456")).isNotEqualTo(OutboundCallTaskSemantics.normalize("+123456"));
+    }
+    @Test void rejectsUndialableSyntaxUnicodeControlsAndOverlongCallee() {
+        for (String number : List.of("", " ", "12345", "1234567890123456", "00123456", "01234", "000000", "1\t23456", "1\n23456", "１２３４５６", "123456x1", "123456#", "123456*", "+012345", "++123456", "123,456", "123\0"))
+            assertThatThrownBy(() -> OutboundCallTaskSemantics.normalize(number)).isInstanceOf(com.onecall.core.ivr.customeroutboundtask.OutboundCallTaskException.class).hasMessage("VALIDATION_FAILED").hasNoCause();
+        assertThatThrownBy(() -> OutboundCallTaskSemantics.normalize(" ".repeat(129))).hasMessage("VALIDATION_FAILED");
+    }
+    @Test void masksEveryMiddleDigitWithoutUsingMaskAsIdentity() {
+        assertThat(OutboundCallTaskSemantics.mask("+12345678901")).isEqualTo("+123******01");
+        assertThat(OutboundCallTaskSemantics.mask("123456")).isEqualTo("123*56");
+        assertThat(OutboundCallTaskSemantics.mask("12345678901")).isEqualTo(OutboundCallTaskSemantics.mask("12300000001"));
+    }
+    @Test void creationFingerprintHasExactlyFrozenSemanticFields() {
+        UUID account = new UUID(0, 1), binding = new UUID(0, 2), subject = new UUID(0, 3);
+        var caller = new Caller(account, "WEB", "PERSONAL", null);
+        var command = new CreateCommand(binding, "123456", null, "first", "key");
+        String json = "{\"businessType\":\"EVIDENCE_CALL\",\"calleeNumberNormalized\":\"123456\",\"callerBindingId\":\"00000000-0000-0000-0000-000000000002\",\"callerNumberHmac\":\"" + "a".repeat(64) + "\",\"createdByAccountId\":\"00000000-0000-0000-0000-000000000001\",\"ownerAccountId\":\"00000000-0000-0000-0000-000000000001\",\"ownerOrganizationId\":null,\"subjectId\":\"00000000-0000-0000-0000-000000000003\"}";
+        assertThat(OutboundCallTaskSemantics.fingerprint(command, caller, subject, "a".repeat(64))).isEqualTo(OutboundCallTaskSemantics.sha256(json));
+        assertThat(OutboundCallTaskSemantics.fingerprint(new CreateCommand(binding, "123-456", "EVIDENCE_CALL", "changed", "other"), caller, subject, "a".repeat(64))).isEqualTo(OutboundCallTaskSemantics.sha256(json));
+        assertThat(command.toString()).doesNotContain("123456", "first", "key");
+    }
+    @Test void rejectsMalformedWrongPurposeAndNonRoundtrippingCipherResults() {
+        for (String envelope : List.of("plain", "v2.k.AAAA", "v1.k.AA==", "v1..AAAA", "v1.k.____", "v1.k." + Base64.getUrlEncoder().withoutPadding().encodeToString(new byte[28])))
+            assertThatThrownBy(() -> OutboundCallTaskSemantics.seal("123456", cipher(envelope, "123456"))).hasMessage("SERVICE_UNAVAILABLE").hasNoCause();
+        String envelope = "v1.k05.ref:/1." + Base64.getUrlEncoder().withoutPadding().encodeToString(new byte[34]);
+        assertThat(OutboundCallTaskSemantics.seal("123456", cipher(envelope, "123456"))).isEqualTo(envelope);
+        assertThatThrownBy(() -> OutboundCallTaskSemantics.seal("123456", cipher(envelope, "654321"))).hasMessage("SERVICE_UNAVAILABLE");
+        assertThatThrownBy(() -> OutboundCallTaskSemantics.seal("123456", null)).hasMessage("SERVICE_UNAVAILABLE");
+        assertThatThrownBy(() -> OutboundCallTaskSemantics.seal("123456", new OutboundTaskUnavailableProviders.UnavailableCipher())).hasMessage("SERVICE_UNAVAILABLE");
+    }
+    @Test void projectsEffectiveExpiryAtEqualityButNeverExpiresClaimed() {
+        Instant deadline = Instant.parse("2026-12-08T00:00:30Z");
+        var pending = task("PENDING", deadline);
+        assertThat(DefaultCustomerOutboundCallTaskService.view(pending, "123***45", deadline.minusNanos(1), "400***12").status()).isEqualTo("PENDING");
+        var expired = DefaultCustomerOutboundCallTaskService.view(pending, "123***45", deadline, "400***12");
+        assertThat(expired.status()).isEqualTo("EXPIRED"); assertThat(expired.reasonCode()).isEqualTo("TASK_EXPIRED");
+        assertThat(expired.expiresAt()).isEqualTo(deadline);
+        assertThat(DefaultCustomerOutboundCallTaskService.view(task("CLAIMED", deadline), "123***45", deadline.plusSeconds(1), "400***12").status()).isEqualTo("CLAIMED");
+    }
+    private static Task task(String status, Instant expiry) {
+        return new Task(UUID.randomUUID(), "legacy-task-id", UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), null, UUID.randomUUID(), "a".repeat(64), "123***45", "EVIDENCE_CALL", status, null, 30, expiry, "key", "b".repeat(64), expiry.minusSeconds(30));
+    }
+    static OutboundTaskPhoneCipher cipher(String envelope, String opened) {
+        return new OutboundTaskPhoneCipher() {
+            public OutboundTaskProviderResult<SealedPhone> seal(byte[] input, Purpose purpose, DataClass dataClass) {
+                assertThat(purpose).isEqualTo(Purpose.PHONE_NUMBER); assertThat(dataClass).isEqualTo(DataClass.D06);
+                return new OutboundTaskProviderResult.Available<>(new SealedPhone(envelope));
+            }
+            public OutboundTaskProviderResult<byte[]> open(SealedPhone phone, Purpose purpose, DataClass dataClass) {
+                assertThat(purpose).isEqualTo(Purpose.PHONE_NUMBER); assertThat(dataClass).isEqualTo(DataClass.D06);
+                return new OutboundTaskProviderResult.Available<>(opened.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+        };
+    }
+}

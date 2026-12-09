@@ -91,6 +91,11 @@ public final class CustomerBoundaryFilter implements Filter {
         request.setAttribute(TRACE_ATTRIBUTE, traceId);
         problems.headers(response);
         String servletPath = request.getServletPath();
+        boolean outboundCreate = "POST".equals(request.getMethod()) && "/api/v1/customer/outbound-call-tasks".equals(servletPath);
+        boolean outboundGet = "GET".equals(request.getMethod()) && servletPath != null
+                && servletPath.matches("/api/v1/customer/outbound-call-tasks/[A-Za-z0-9._~-]{1,64}")
+                && !servletPath.endsWith("/.") && !servletPath.endsWith("/..");
+        boolean outbound = outboundCreate || outboundGet;
         boolean admittedPath = "/api/v1/customer/me".equals(servletPath)
                 || "/api/v1/customer/evidence".equals(servletPath)
                 || servletPath != null && servletPath.matches("/api/v1/customer/evidence/[^/;%]+")
@@ -115,7 +120,7 @@ public final class CustomerBoundaryFilter implements Filter {
                 && servletPath.matches("/api/v1/public/shares/[^/;%]+/admissions");
         boolean publicMediaAuthorization = "POST".equals(request.getMethod())
                 && servletPath.matches("/api/v1/public/shares/[^/;%]+/admissions/[^/;%]+/media-authorizations");
-        if (!("GET".equals(request.getMethod()) && admittedPath || order || create || claim || activation || revoke || rotate || publicRead || publicAdmission || publicMediaAuthorization)
+        if (!("GET".equals(request.getMethod()) && admittedPath || outbound || order || create || claim || activation || revoke || rotate || publicRead || publicAdmission || publicMediaAuthorization)
                 || !(request.getContextPath() + servletPath).equals(request.getRequestURI())) {
             problems.notFound(response, traceId);
             return;
@@ -124,7 +129,7 @@ public final class CustomerBoundaryFilter implements Filter {
             var authorization = request.getHeaders("Authorization");
             var principal = (publicRead || publicAdmission || publicMediaAuthorization) && (authorization == null || !authorization.hasMoreElements()) ? null
                     : new CustomerRequestPrincipal(authenticator.authenticate(authorization));
-            if (activation || order) {
+            if (activation || order || outbound) {
                 var caller = principal.caller();
                 if (caller == null || caller.accountId() == null || caller.channel() == null || caller.selectedWorkspace() == null
                         || caller.selectedWorkspace().workspaceType() == null
@@ -132,16 +137,16 @@ public final class CustomerBoundaryFilter implements Filter {
                         != (caller.selectedWorkspace().organizationId() == null))
                     throw new CustomerContextException(CustomerContextException.Code.SERVICE_UNAVAILABLE);
             }
-            if (claim || revoke || rotate || order) {
+            if (claim || revoke || rotate || order || outboundCreate) {
                 var keys = java.util.Collections.list(request.getHeaders("Idempotency-Key"));
                 if (keys.size() != 1) throw new CustomerContextException(CustomerContextException.Code.VALIDATION_FAILED);
                 String key = keys.getFirst();
-                if (key.isBlank() || key.codePointCount(0, key.length()) > (order ? 475 : 128) || key.indexOf('\0') >= 0
+                if (key.isBlank() || key.codePointCount(0, key.length()) > (outboundCreate ? 512 : order ? 475 : 128) || key.indexOf('\0') >= 0
                         || !StandardCharsets.UTF_8.newEncoder().canEncode(key))
                     throw new CustomerContextException(CustomerContextException.Code.VALIDATION_FAILED);
                 request.setAttribute(CustomerBoundaryFilter.class.getName() + ".idempotencyKey", key);
             }
-            if (order || activation || claim || create || revoke || rotate || publicAdmission || publicMediaAuthorization) {
+            if (outboundCreate || order || activation || claim || create || revoke || rotate || publicAdmission || publicMediaAuthorization) {
                 try {
                     var types = java.util.Collections.list(request.getHeaders("Content-Type"));
                     if (types.size() != 1) throw new IllegalArgumentException();
@@ -163,6 +168,8 @@ public final class CustomerBoundaryFilter implements Filter {
             if (!accepted.isEmpty() && (compatible.isEmpty() || compatible.get().getQualityValue() == 0)) {
                 throw new CustomerContextException(CustomerContextException.Code.INTERNAL);
             }
+            if (outbound && request.getQueryString() != null && !request.getQueryString().isEmpty())
+                throw new CustomerContextException(CustomerContextException.Code.VALIDATION_FAILED);
             HttpServletRequestWrapper trusted = new HttpServletRequestWrapper(request) {
                 @Override
                 public Principal getUserPrincipal() { return principal; }

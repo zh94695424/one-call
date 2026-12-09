@@ -11,6 +11,9 @@ import java.util.UUID;
 import tools.jackson.databind.json.JsonMapper;
 
 public final class CustomerProblemWriter {
+    public void write(HttpServletResponse response, com.onecall.core.ivr.customeroutboundtask.OutboundCallTaskException.Code code, UUID traceId) throws IOException {
+        write(response, code.name(), traceId);
+    }
     private final JsonMapper mapper = JsonMapper.builder().build();
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -112,6 +115,7 @@ public final class CustomerProblemWriter {
             case "REAL_NAME_REQUIRED" -> 422;
             case "ACTIVATION_NOT_ACTIVE" -> 403;
             case "IDEMPOTENCY_CONFLICT", "ORDER_UNKNOWN_PAYMENT_PENDING", "PURCHASE_CONSENT_REQUIRED", "PURCHASE_CONSENT_STALE", "PURCHASE_CONSENT_DECLINED" -> 409;
+            case "OUTBOUND_CALL_IN_PROGRESS", "OUTBOUND_TASK_CONFLICT", "OUTBOUND_TASK_NOT_CANCELLABLE" -> 409;
             case "CURSOR_INVALID", "CURSOR_FILTER_MISMATCH" -> 400;
             case "CONSENT_REQUIRED", "ACTIVATION_CONSENT_DECLINED" -> 409;
             case "RATE_LIMITED" -> 429;
@@ -136,6 +140,9 @@ public final class CustomerProblemWriter {
             case "PURCHASE_CONSENT_REQUIRED" -> "Purchase consent required";
             case "PURCHASE_CONSENT_STALE" -> "Purchase consent stale";
             case "PURCHASE_CONSENT_DECLINED" -> "Purchase consent declined";
+            case "OUTBOUND_CALL_IN_PROGRESS" -> "Outbound call in progress";
+            case "OUTBOUND_TASK_CONFLICT" -> "Outbound task conflict";
+            case "OUTBOUND_TASK_NOT_CANCELLABLE" -> "Outbound task not cancellable";
             case "CURSOR_INVALID" -> "Invalid cursor";
             case "CURSOR_FILTER_MISMATCH" -> "Cursor filter mismatch";
             case "CONSENT_REQUIRED" -> "Current consent required";
