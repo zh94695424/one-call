@@ -1295,13 +1295,45 @@
   `14f644c75794bf03732322abe0aea31e69014747`, containing exactly the two
   final re-review artifacts and this acceptance record. The working index is
   clean after commit; only private `.codex` remains untracked and excluded.
-- Current gate / next entry point: `aggregate deepreview`. Freeze the accepted
-  S2 slice at the bookkeeping commit immediately following
-  `14f644c75794bf03732322abe0aea31e69014747`, then dispatch fresh isolated
-  A=`ds` and B=`gpt56terra` full-work-unit deepreviews over the accepted
-  S1-to-S2 state, followed by automatic fix and dual re-review if material
-  findings exist. No push, PR, merge, approval, ready action, reviewer request,
-  external comment or S3 work is authorized.
+- Accepted S2 bookkeeping head
+  `a88404854de15bb1de94f6853535c292233c2803` was frozen into fresh isolated
+  aggregate-deepreview worktrees. Each reviewer's workspace removed the peer's
+  prior artifacts; A read no B reference and B encountered no A conclusion.
+- Aggregate Deepreview A task
+  `pa50-s2-aggregate-deepreview-a-ds-20261210-22` succeeded with valid JSON
+  success, `is_error=false`, `end_turn`, empty stderr and no peer reference.
+  Artifact `docs/reviews/code-review-20261210-134946.md`, 22,887 bytes /
+  SHA256 `47bd59a5b6ce76287c7556392732e29afa46a4a986b3c4876ca913ae77f1df90`,
+  verdict `PASS-WITH-RISKS`, zero Blocker/High/Medium/Low findings.
+- Aggregate Deepreview B task
+  `pa50-s2-aggregate-deepreview-b-gpt56terra-20261210-23` succeeded with 67
+  valid JSONL events, one `turn.completed`, zero failed/error events and no peer
+  reference. Artifact `docs/reviews/code-review-20261210-134522.md`, 5,813
+  bytes / SHA256
+  `f20404315ef92f8ce471e7c7b9037216a235dc6432c37bf85a303396c2504700`,
+  verdict `PASS-WITH-RISKS`, zero Blocker/High/Medium/Low/Informational
+  findings. B independently passed `git diff --check` on the exact range and
+  91/91 CI-helper tests; both reviewers' local runtime limits are recorded.
+- Aggregate findings are zero, so no aggregate fix or re-review is required.
+  Residuals are classified with owners/destinations: mock-backed defensive
+  23505 coverage and retry timing to later bounded PostgreSQL/performance
+  evidence; external exact-three-role LOGIN, D06/key, access line, SRE capacity
+  and hosted CI/PR to their existing owners; protocol/acceptance validator/spec
+  mismatches to later frozen-input reconciliation. No unclassified S2 risk
+  remains. Decision: create the protected local
+  `gateflow: accept deepreview for PA50-customer-outbound-call-task-foundation`
+  commit with the two aggregate artifacts and this record.
+- Ready-to-open-draft-PR criteria are complete: all approved S1/S2 slices have
+  accepted commits and dual review; focused/full tests, CI shell blocks,
+  OpenAPI, security, capacity, frozen inputs and diff checks have recorded
+  results; docs evidence is complete; deferred/residual findings have
+  owners/destinations; the branch contains only the current PA50 work unit.
+- Current gate / next entry point: `ready-to-open-draft-PR -> push -> create
+  draft PR -> PR review`. After the accepted deepreview bookkeeping commit,
+  verify the exact branch diff and upstream/PR metadata, push
+  `codex/pa50-customer-outbound-call-task-foundation`, create a draft PR to
+  `main`, then immediately enter PR review. No merge, approval, mark-ready,
+  reviewer request, external comment or issue mutation is authorized.
 
 ## Active resume checkpoint - PA49
 
