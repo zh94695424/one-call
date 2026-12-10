@@ -1291,11 +1291,17 @@
   only this Control update and the two re-review artifacts on top of the
   already committed fix checkpoint. Then proceed immediately to aggregate
   deepreview over the accepted S1-to-S2 range.
+- Accepted S2 slice commit:
+  `14f644c75794bf03732322abe0aea31e69014747`, containing exactly the two
+  final re-review artifacts and this acceptance record. The working index is
+  clean after commit; only private `.codex` remains untracked and excluded.
 - Current gate / next entry point: `aggregate deepreview`. Freeze the accepted
-  S2 slice and dispatch fresh isolated A=`ds` and B=`gpt56terra` full-work-unit
-  deepreviews over the accepted S1-to-S2 state, followed by automatic fix and
-  dual re-review if material findings exist. No push, PR, merge, approval,
-  ready action, reviewer request, external comment or S3 work is authorized.
+  S2 slice at the bookkeeping commit immediately following
+  `14f644c75794bf03732322abe0aea31e69014747`, then dispatch fresh isolated
+  A=`ds` and B=`gpt56terra` full-work-unit deepreviews over the accepted
+  S1-to-S2 state, followed by automatic fix and dual re-review if material
+  findings exist. No push, PR, merge, approval, ready action, reviewer request,
+  external comment or S3 work is authorized.
 
 ## Active resume checkpoint - PA49
 
