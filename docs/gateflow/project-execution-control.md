@@ -1344,11 +1344,37 @@
   `main`, head branch `codex/pa50-customer-outbound-call-task-foundation`,
   state OPEN, draft true. GitHub reported `mergeStateStatus=UNSTABLE`; no
   hosted-CI-green claim is made.
-- Current gate / next entry point: `PR review`. Commit and push the PR-created
-  bookkeeping update, then freeze the resulting final PR head into fresh
-  isolated A=`ds` and B=`gpt56terra` worktrees. Both PR reviewers must use
-  `deepreview` PR/current-diff mode over the same base/head, submit before the
-  Controller reads either conclusion, and keep the PR draft. No merge,
+- PR-created bookkeeping committed and pushed as
+  `fc37b5e91afd7b3d198040c6a6dc463dfdc0febd`; GitHub again resolved the branch,
+  PR head and `refs/pull/63/head` to that exact commit while the PR remained
+  OPEN/draft. This final head was frozen into separate PR-review worktrees;
+  each removed the peer's prior artifacts before dispatch.
+- PR Reviewer A task `pa50-pr63-review-a-ds-20261210-24` succeeded with JSON
+  `subtype=success`, `is_error=false`, `end_turn`, and no peer reference.
+  Artifact `docs/reviews/pr-63-review-20261210-140737.md`, 21,556 bytes /
+  SHA256 `b23324ab073cdab6655a2276910b0851d445406e4d24fabb32a9bc62fe743423`,
+  verdict `PASS-WITH-RISKS`, zero new material findings.
+- PR Reviewer B task `pa50-pr63-review-b-gpt56terra-20261210-25` succeeded with
+  63 valid JSONL events, one `turn.completed`, zero failed/error events and no
+  peer reference. Artifact `docs/reviews/pr-63-review-20261210-140258.md`,
+  6,338 bytes / SHA256
+  `e590bacd2c96105baf2c30c435d5264a1eee4d87569dec3d10a6094c3765c687`,
+  verdict `PASS-WITH-RISKS`, zero material findings. B independently passed
+  exact-range `git diff --check` and 91/91 CI-helper tests.
+- Both PR reviews agree the exact `main...#63` diff contains only accepted
+  S1/S2 work, no S3/cancellation/V023 leakage, no frozen-input change and no
+  material PR-introduced defect. Their residuals are classified: Controller/
+  hosted evidence observability, defensive-branch test durability, external
+  deployment prerequisites, pre-existing validator/spec reconciliation, and
+  later S3 scope. No PR fix is required.
+- `draft-PR-pass` is accepted after the protected accepted-PR-review commit and
+  final push: both PR review artifacts exist, all findings are adjudicated,
+  every accepted finding was fixed and re-reviewed, no blocking open question
+  remains, and final PR head equality will be rechecked after push.
+- Current gate / next entry point: `final closeout`. Create the PA50 final
+  closeout summary, reconcile every remaining risk with owner/destination,
+  record completed status and next entry point, perform one final closeout
+  bookkeeping commit/push, and verify local/origin/PR heads. No merge,
   approval, mark-ready action, reviewer request, external comment, issue
   mutation or branch deletion is authorized.
 
