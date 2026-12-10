@@ -1622,6 +1622,23 @@
   conclusion before artifact submission. No merge, approval, mark-ready action,
   reviewer request, external comment or PR mutation is authorized.
 
+### PA50 S3 code re-review accepted
+
+- Fixed checkpoint `68ded9dc` was frozen into new isolated worktrees. A
+  `ds` re-review artifact `docs/reviews/code-review-20261211-004800.md`
+  (SHA256 `adea88efe216083ca520bfe079e7b53e59805dda2963273757ebb3f690a31004`)
+  returned PASS; B `gpt56terra` artifact
+  `docs/reviews/code-review-20261211-004801.md` (SHA256
+  `e799c9d0bdcd5fcb2a8456a97e3b9eb268805268ba15ad820395ada5fc9dabb4`)
+  returned PASS with no new finding. Both closed F-01–F-04.
+- Controller validation after fix: architecture 8/8, V023 schema 12/12, CI
+  helper 91/91, actual inventory/JAR/firewall blocks pass (116 probes), and
+  fresh full verify passes 1424 Surefire + 904 Failsafe with zero skips.
+- S3 is accepted. Current gate / next entry point: `aggregate deepreview` over
+  the full PA50 S1-to-S3 range, followed by any required fix/re-review and
+  accepted deepreview commit. No merge, approval, ready action, reviewer
+  request, external comment or PR mutation occurred.
+
 ## Active resume checkpoint - PA49
 
 ### PA49 merge intake and proposed goal confirmation
