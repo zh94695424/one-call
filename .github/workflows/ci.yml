@@ -4027,7 +4027,7 @@ jobs:
               assert entries.count('BOOT-INF/classes/db/migration/V021__audit_access_event.sql') == 1
               assert entries.count('BOOT-INF/classes/db/migration/V022__operations_trial_policy_drafts.sql') == 1
               assert entries.count('BOOT-INF/classes/db/migration/V023__outbound_task_cancel_identity.sql') == 1
-              assert hashlib.sha256(product.read('BOOT-INF/classes/db/migration/V023__outbound_task_cancel_identity.sql')).hexdigest() == 'f797f04e10e7d764f63f98227b9b2b69d540f56482921e94d6815c9db032ed28'
+              assert hashlib.sha256(product.read('BOOT-INF/classes/db/migration/V023__outbound_task_cancel_identity.sql').replace(b'\r\n', b'\n')).hexdigest() == 'f797f04e10e7d764f63f98227b9b2b69d540f56482921e94d6815c9db032ed28'
               packaged_migrations = {entry for entry in entries if entry.startswith('BOOT-INF/classes/db/migration/') and entry.endswith('.sql')}
               assert packaged_migrations == {'BOOT-INF/classes/db/migration/' + path.name for path in Path('src/main/resources/db/migration').glob('V*.sql')}
               assert len(packaged_migrations) == 23

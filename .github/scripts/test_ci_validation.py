@@ -436,7 +436,7 @@ class WorkflowContractTests(OfflineTests):
             "73c31634e01787727e3abbb00c3d7568e4052da5c68ceb5aec3e9b4d6221d54b",
             "52acbde8ebed4ab60168c6f2fac8284049d6c19e132437febb17cfe47f6274d7",
             "a37476b8afbec4d983ada3c4291aed8dbbc258c7309caee9fbccf7a4a903b078",
-            "d6bacbbd1c5b56c9ef31c8eb091b128e1c5819e7e9b9105552eaed19aa8184c6",
+            "dbd60522910326eff1a18ad0d93bac1490f9304003444aebb6f154180ce58e92",
         ])
         self.assertEqual(len(self.decoded_runs("full-runtime")), 7)
 

@@ -1570,6 +1570,58 @@
   approval, mark-ready action, reviewer request or external comment is
   authorized in the review tasks.
 
+### PA50 S3 initial code review and bounded fix
+
+- Candidate `b93af3e830e97db5bfe82ca2f126e50ad28d4bad` was frozen into two
+  isolated worktrees at the same base/head
+  `5a19304b..b93af3e8`. Reviewer A (`ds`) and Reviewer B (`gpt56terra`) wrote
+  their artifacts before the Controller read either conclusion.
+- A task `pa50-s3-code-review-a-ds-20261211-01` succeeded with valid JSON
+  success, artifact `docs/reviews/code-review-20261211-004353.md`, SHA256
+  `a9ffa9f9a93a97fd7de3a17f4a7084ca179d8ae8ba63e0eb0ddb767b1e1a686e`,
+  verdict FAIL with High/Medium/Low/Low findings. One same-provider retry was
+  required before model execution because root prohibited `bypassPermissions`;
+  the retry used `acceptEdits`.
+- B task `pa50-s3-code-review-b-gpt56terra-20261211-01` succeeded with 65
+  valid JSONL events, one `turn.completed`, artifact
+  `docs/reviews/code-review-20261211-004354.md`, SHA256
+  `29269f560030a0bad7c1c3443376153517c704780934f85332897dc3ff7a4024`,
+  verdict CHANGES REQUIRED with one blocking EOL/pin finding.
+- Accepted findings:
+  - `F-01` High accepted: clean-checkout PA25 bytes were compared to a
+    mixed-workspace hash instead of the committed LF identity.
+  - `F-02` Medium accepted: docs14 raw bytes were CRLF-dependent and would
+    fail the LF CI checkout.
+  - `F-03` Low accepted: V023 raw byte/SHA and JAR firewall could not pass a
+    clean CRLF checkout despite the committed LF blob.
+  - `F-04` Low accepted: evidence/README/runbook claimed an expiry Outbox
+    event that the frozen contract and implementation deliberately omit.
+  Production cancellation semantics, V023 semantics, ownership and forbidden
+  writes passed both reviewers' static review; no production behavior defect
+  was accepted.
+- Fix task `pa50-s3-code-review-fix-gpt61sol-20261211-52` changed exactly seven
+  paths. PA25/docs14/V023 assertions now normalize CRLF to LF before the
+  committed pins; the JAR firewall hashes normalized V023 while retaining
+  packaged/source byte equality; expiry wording now states no expiry Outbox
+  event. README/runbook current/overlay/firewall body pins were updated
+  together, with predecessor bytes preserved.
+- Durable fix artifact:
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-s3-code-review-fix-1.md`.
+  Controller validation after the fix: architecture class 8/8, V023 schema IT
+  12/12, CI helper 91/91, actual inventory/JAR/firewall blocks pass with 116
+  firewall probes, and fresh full unfiltered verify passes Surefire 1424/1424
+  plus Failsafe 904/904 with zero failures/errors/skips in 1h33.
+- Residuals remain classified: protocol/acceptance frozen-input reconciliation,
+  external deployment credentials/keys/TLS/policy/SRE, later telephony/evidence/
+  reservation work, and hosted CI/PR metadata ownership. No unclassified
+  current-scope risk remains.
+- Current gate / next entry point: `re-review`. Commit this bounded fix and both
+  initial review artifacts, freeze the resulting head into two new isolated
+  worktrees, and dispatch fresh A/B re-review against the exact fix range. Both
+  must verify F-01–F-04 closure and regressions without reading each other's
+  conclusion before artifact submission. No merge, approval, mark-ready action,
+  reviewer request, external comment or PR mutation is authorized.
+
 ## Active resume checkpoint - PA49
 
 ### PA49 merge intake and proposed goal confirmation

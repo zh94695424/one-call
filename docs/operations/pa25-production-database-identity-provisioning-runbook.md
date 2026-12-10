@@ -194,7 +194,8 @@ CANCELLED/null return 409 OUTBOUND_TASK_NOT_CANCELLABLE.
 Only unexpired PENDING can become CANCELLED: the database-time conditional
 update writes the pair and terminal projection, increments revision once,
 and atomically appends one TASK_CANCELLED Outbox event. Expired PENDING
-converges to EXPIRED with its expiry event, then returns NOT_CANCELLABLE;
+converges to EXPIRED without storing a cancel association and without
+emitting an expiry Outbox event, then returns NOT_CANCELLABLE;
 deadline equality is not cancellable. GET expiry is projected without DML.
 Unique-index cancellation races roll back the whole transaction and return
 sanitized conflict. Uncertain-commit recovery rechecks authority and durable

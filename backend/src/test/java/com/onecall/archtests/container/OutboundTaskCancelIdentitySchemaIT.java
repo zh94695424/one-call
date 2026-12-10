@@ -179,7 +179,7 @@ class OutboundTaskCancelIdentitySchemaIT {
                 assertThat(one(connection, "SELECT (to_jsonb(task)-'cancel_idempotency_key'-'cancel_request_fingerprint')::text FROM ivr.outbound_call_task task")).isEqualTo(legacy);
                 assertThat(one(connection, "SELECT count(*) FROM ivr.outbound_call_task WHERE status='CANCELLED' AND cancel_idempotency_key IS NULL AND cancel_request_fingerprint IS NULL")).isEqualTo("1");
             }
-            byte[] bytes = Files.readAllBytes(MIGRATION);
+            byte[] bytes = Files.readString(MIGRATION, StandardCharsets.UTF_8).replace("\r\n", "\n").getBytes(StandardCharsets.UTF_8);
             assertThat(bytes).hasSize(4487);
             assertThat(java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes)))
                     .isEqualTo("f797f04e10e7d764f63f98227b9b2b69d540f56482921e94d6815c9db032ed28");
