@@ -1077,6 +1077,51 @@
   No push, PR, merge, approval, ready action, reviewer request or external
   comment is authorized.
 
+### PA50 S1 accepted after final dual re-review
+
+- Fix2 checkpoint `9d701e6c1bbd6d345197a4ad7c6eb70dcea575e2` froze the two
+  existing test/helper edits, fix2 evidence, prior re-review artifacts and
+  Control. Fresh detached A/B reviewers inspected the same exact checkpoint.
+- Final Reviewer A task
+  `pa50-s1-code-rereview-a2-ds-20261210-04` completed JSON success,
+  `is_error=false`, one completed turn, empty stderr and artifact
+  `docs/reviews/code-review-20261210-094414.md`, SHA256
+  `f8aeb3f27a86a84fab54fc5f75267c39bf14148a248256f722534a273e6f62cd`.
+  It independently re-ran the focused gate: Configuration 6/6, Repository 4/4,
+  PostgreSQL16 `CustomerOutboundCallTasksIT` 8/8, zero
+  failures/errors/skips, BUILD SUCCESS. Verdict PASS.
+- Final Reviewer B task
+  `pa50-s1-code-rereview-b2-gpt56terra-20261210-04` completed exit `0`,
+  51/51 valid JSONL events, exactly one `turn.completed`, zero failed/error
+  events, nonempty final message and artifact
+  `docs/reviews/code-review-20261210-094740.md`, SHA256
+  `28cb5eb9bb27656bc8790471d7b141fea2083fd0a0bfe6883b0e6347bbb3fc71`.
+  Verdict PASS; B's local non-container tests passed and its Docker-socket
+  limitation is documented, with Controller PostgreSQL16 evidence independently
+  checked.
+- A1 final status `已修复`; A2 final status `已修复`; B1 final status
+  `已修复`. Zero new material findings. Both reviewers verified no
+  production/schema/frozen change and exact test identity preservation.
+- Remaining risks are classified and non-blocking for accepted S1:
+  mock-catalog A1 does not replace live production role/ACL provisioning;
+  service-boundary legacy tests are complemented by existing HTTP web tests;
+  full 159/1400 + 59/868 was established before the review fixes while the
+  review-fix delta changed only existing test bodies/helpers/docs; external
+  exact-three LOGIN, D06 key custody and trusted access display retain
+  Database/Security/Telephony ownership. S2 replacement/stale-expiry and S3
+  cancellation/V023 remain later approved slices.
+- Accepted slice commit: recorded immediately after this Control update as
+  `gateflow: accept PA50-customer-outbound-call-task-foundation S1`. The commit
+  contains the two final re-review artifacts and this acceptance record; all S1
+  implementation and review artifacts remain under the same branch history.
+- Current gate / next entry point: `implementation S2`. Dispatch GPT
+  `gpt-6.1-sol` / high for the accepted plan's replacement and stale-PENDING
+  expiry/housekeeping slice only. S2 must not implement cancellation, V023,
+  real call/evidence/entitlement/fake-claim behavior or widen the accepted plan.
+  After implementation and validation, freeze the slice for fresh independent
+  A=`ds` / B=`gpt56terra` review. No push, PR, merge, approval, ready action,
+  reviewer request or external comment is authorized.
+
 ## Active resume checkpoint - PA49
 
 ### PA49 merge intake and proposed goal confirmation
