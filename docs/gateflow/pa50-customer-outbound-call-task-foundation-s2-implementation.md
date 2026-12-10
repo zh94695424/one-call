@@ -32,7 +32,14 @@ Tests and exact CI inventory:
 - `backend/src/test/java/com/onecall/core/ivr/internal/customeroutboundtask/OutboundCallTaskSemanticsTests.java`
 - `backend/src/test/java/com/onecall/core/subject_number/internal/outboundtaskdisplay/OutboundTaskBindingDisplayTests.java`
 
-This file is the only new evidence artifact.
+This file is the only new evidence artifact in the S1-to-S2 implementation baseline. Current cumulative S1-to-S2 changed-path accounting (including fix2) is **3 CI + 4 production Java + 14 existing test/support + 1 S2 evidence + 1 Control = 23 paths**, not 12 existing test/support paths. The 14 test/support paths comprise the 10 listed above and these four fix2 paths:
+
+- `backend/src/test/java/com/onecall/archtests/architecture/CustomerCatalogOfferReadAclBoundaryTests.java`
+- `backend/src/test/java/com/onecall/archtests/architecture/CustomerOrderReadBoundaryTests.java`
+- `backend/src/test/java/com/onecall/archtests/architecture/EvidenceRoleIvrAssociationAclBoundaryTests.java`
+- `backend/src/test/java/com/onecall/archtests/architecture/OperationsTrialPolicyWriteBoundaryTests.java`
+
+The separate S2 code-review fix1 artifact is outside that 23-path implementation-baseline accounting. This annotation corrects classification only; it makes no new full-gate claim and does not change Control.
 
 ## Behavior and SQL/state trace
 

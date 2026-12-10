@@ -1197,8 +1197,8 @@
   tooling reconciliation; no frozen input or validator changed in S2.
 - S2 evidence artifact:
   `docs/gateflow/pa50-customer-outbound-call-task-foundation-s2-implementation.md`,
-  31,323 bytes / SHA256
-  `d64990b7322f4085090c26e59812a8a034872bed6869043f9f113990677fe60b`.
+  32,279 bytes / SHA256
+  `6cd1beae897d5eaa5035b7e5c97d48c606762641efd10ade4f071ac2fb466ef5`.
   The Controller checkpoint consists only of the accepted-plan-authorized S2
   production/test/CI paths, that evidence artifact, and Controller bookkeeping;
   `.codex`, `.pa8-*`, frozen inputs and unrelated paths are excluded.
@@ -1206,16 +1206,67 @@
   `25c8a11b4b8a0e362c840de2909f1ac8e66d430b`
   (`gateflow: checkpoint PA50 S2 implementation candidate`). It contains
   exactly 23 intended paths: 3 CI inventory files, 4 production Java files,
-  12 existing test/support files, the new S2 evidence artifact and this Control
+  14 existing test/support files, the new S2 evidence artifact and this Control
   section. The index was clean after commit; only private `.codex` remains
   untracked and excluded.
-- Current gate / next entry point: `code review`. Freeze
-  `25c8a11b4b8a0e362c840de2909f1ac8e66d430b` into independent A/B worktrees,
-  then dispatch fresh A=`claude-agent-run --provider ds` and
-  B=`codex-agent-run --provider gpt56terra` deepreviews over the same frozen
-  S1-to-S2 diff. Both must submit their durable artifacts before the Controller
-  reads either conclusion. No push, PR, merge, approval, ready action, reviewer
-  request, external comment or S3 work is authorized.
+- Initial code-review snapshot
+  `be3644c222917504f0a666ccf04feff16a3ebdb8` froze the implementation
+  checkpoint plus Controller bookkeeping into separate A/B worktrees. A used
+  Claude/DeepSeek `ds`; B used Codex `gpt56terra`; both submitted before the
+  Controller read either conclusion. A's event/artifact had no reference to B;
+  B only encountered historical review-A filenames in the repository and no
+  command read A's current worktree or artifact.
+- Reviewer A task `pa50-s2-code-review-a-ds-20261210-17` succeeded
+  (`subtype=success`, `is_error=false`, `stop_reason=end_turn`, empty stderr).
+  Artifact `docs/reviews/code-review-20261210-130826.md`, 21,836 bytes /
+  SHA256 `4eedcf4536c369701e59bcff701b7376f390a82c12ece8b9467262be0eef88c8`,
+  verdict `PASS-WITH-RISKS`: zero blocker/high/medium, two low findings.
+  A's Git/Docker sandbox limitation is recorded as evidence limitation, not a
+  code defect.
+- Reviewer B task `pa50-s2-code-review-b-gpt56terra-20261210-18` succeeded with
+  61 valid JSONL events, exactly one `turn.completed`, zero failed/error events
+  and a nonempty final message. Artifact
+  `docs/reviews/code-review-20261210-130534.md`, 4,469 bytes / SHA256
+  `67a400d253021513bd13a1e59dd7154838c06583a86a2002d41b4160579d4d19`,
+  verdict `PASS-WITH-RISKS`, zero material findings. B independently inspected
+  the exact commit range; local Maven was blocked by its WSL socket limitation.
+- `PA50-S2-A-F1` low is `accepted`: the S2 path accounting used 12 test/support
+  paths although the correct current total is 14 and `3+4+14+1+1=23`.
+  `PA50-S2-A-F2` low is `accepted`: second-missing-key fail-closed and 23505
+  rollback-then-classify behavior lacked durable repository tests. Other A open
+  questions are resolved as follows: the PostgreSQL16 positive
+  `restoresRoleWitnessAndPoolConnectionAfterFaultTimeoutOrPermissionDenial`
+  case proves the owner/guard consequence; the expiry/replacement zero-row
+  paths sample database time and fail closed as plan requires; and
+  `readLockedTask` is a narrow owner operation rather than a generic query or
+  ownership drift. No additional production defect was accepted from B.
+- Fix task `pa50-s2-code-review-fix1-gpt61sol-20261210-19` succeeded with one
+  completion and no failure. It changed only the existing service test class,
+  corrected S2 evidence path accounting, and added the fix artifact
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-s2-code-review-fix-1.md`,
+  4,567 bytes / SHA256
+  `293b154d6c901404078b3af5650b41214cc8083f8523d9121b658adb72da0498`.
+  Existing test methods now drive two missing-candidate attempts and two
+  recognized SQLState 23505 constraints through the real service catch path,
+  asserting rollback before classification, exactly one initial insert/seal,
+  read-only replay or conflict as appropriate, no second insert/event, and no
+  ciphertext reopen of a persisted task.
+- Controller re-ran fresh `clean test`: 159/1409 = 1409 methods, zero
+  failures/errors/skips, BUILD SUCCESS; fresh `unit-reports` passed exactly
+  159/1409. Fix1 cannot change the already-passing 59/877 Failsafe result
+  because no production/schema/runtime file changed; the full 1h28m result and
+  its evidence remain recorded above. CI helper remains 91/91, test identity
+  count remains 2286 with SHA256
+  `531292ad2f9e346b9547019c7a248cf94cf6c2f55c88ed4e83c24fa4b3854e5b`,
+  and `git diff --check` passes.
+- Initial findings have complete fix evidence but have not yet been
+  independently re-reviewed. Current gate / next entry point: commit this
+  bounded review/fix checkpoint, then freeze it into fresh independent A/B
+  re-review worktrees. Both re-reviewers must inspect the same updated
+  S1-to-fix1 diff, decide A-F1/A-F2 final state and check for regression, and
+  submit before the Controller reads either conclusion. No push, PR, merge,
+  approval, ready action, reviewer request, external comment or S3 work is
+  authorized.
 
 ## Active resume checkpoint - PA49
 

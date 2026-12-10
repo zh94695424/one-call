@@ -7,9 +7,11 @@ import com.onecall.core.ivr.customeroutboundtask.CustomerOutboundCallTaskService
 import com.onecall.core.ivr.internal.customeroutboundtask.OutboundCallTaskRepository.*;
 import com.onecall.core.subject_number.outboundtaskdisplay.OutboundTaskBindingDisplay;
 import com.onecall.core.activation_consent.outboundtasklock.OutboundTaskActivationLock;
+import java.sql.SQLException;
 import java.time.Instant;
 import java.util.*;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.*;
 
 class CustomerOutboundCallTaskServiceTests {
@@ -24,6 +26,9 @@ class CustomerOutboundCallTaskServiceTests {
     private DefaultCustomerOutboundCallTaskService service() {
         var template = mock(TransactionTemplate.class);
         when(template.execute(any())).thenAnswer(invocation -> ((TransactionCallback<?>) invocation.getArgument(0)).doInTransaction(new SimpleTransactionStatus()));
+        return service(template);
+    }
+    private DefaultCustomerOutboundCallTaskService service(TransactionTemplate template) {
         when(repository.begin(anyBoolean())).thenReturn(new Witness("task_fixture", 1, 2));
         var row = new Binding(binding, subject, "a".repeat(64), "ACTIVE", true);
         when(repository.discoverBinding(binding)).thenReturn(Optional.of(row)); when(repository.readBinding(binding)).thenReturn(Optional.of(row));
@@ -59,6 +64,42 @@ class CustomerOutboundCallTaskServiceTests {
         when(repository.findCompetingCall(any(), any())).thenReturn(true);
         assertThatThrownBy(() -> service.create(command, caller)).hasMessage("OUTBOUND_CALL_IN_PROGRESS");
         verify(repository, never()).findCreateIdentity(any(), any()); verifyNoInteractions(cipher);
+        for (boolean missingCaller : List.of(true, false)) {
+            reset(repository, displays, activations, cipher);
+            var manager = mock(PlatformTransactionManager.class);
+            var first = new SimpleTransactionStatus();
+            var second = new SimpleTransactionStatus();
+            when(manager.getTransaction(any())).thenReturn(first, second).thenThrow(new AssertionError("third transaction"));
+            var retrying = service(new TransactionTemplate(manager));
+            Task original = task("PENDING", caller);
+            Task discovered = new Task(original.id(), original.taskId(), binding,
+                    missingCaller ? subject : UUID.randomUUID(), account, null, account,
+                    missingCaller ? "b".repeat(64) : original.hmac(), original.mask(), original.businessType(),
+                    original.status(), null, 30, original.expiresAt(), original.key(), original.fingerprint(), time);
+            when(repository.findLive("a".repeat(64), subject)).thenReturn(List.of(), List.of(discovered), List.of(), List.of(discovered));
+            assertThatThrownBy(() -> retrying.create(command, caller)).hasMessage("SERVICE_UNAVAILABLE");
+            verify(manager, times(2)).getTransaction(any());
+            verify(manager).rollback(first); verify(manager).rollback(second); verify(manager, never()).commit(any());
+            verify(repository, times(2)).begin(false);
+            verify(repository, times(2)).lockCaller("a".repeat(64));
+            verify(repository, times(2)).lockCaller(anyString());
+            verify(repository, times(4)).findLive("a".repeat(64), subject);
+            var order = inOrder(manager, repository);
+            order.verify(manager).getTransaction(any()); order.verify(repository).begin(false);
+            order.verify(repository).findLive("a".repeat(64), subject); order.verify(repository).lockCaller("a".repeat(64));
+            order.verify(repository).findLive("a".repeat(64), subject); order.verify(repository).restore(any());
+            order.verify(manager).rollback(first); order.verify(manager).getTransaction(any());
+            order.verify(repository).begin(false); order.verify(repository).findLive("a".repeat(64), subject);
+            order.verify(repository).lockCaller("a".repeat(64)); order.verify(repository).findLive("a".repeat(64), subject);
+            order.verify(repository).restore(any()); order.verify(manager).rollback(second); order.verifyNoMoreInteractions();
+            verify(repository, never()).lockNumber(anyString()); verify(repository, never()).lockSubject(any());
+            verify(repository, never()).lockTask(any()); verify(repository, never()).expirePending(any());
+            verify(repository, never()).replacePending(any(), any());
+            verify(repository, never()).insertPending(any(), any(), any(), any(), any(), any());
+            verify(repository, never()).insertPending(any(), any(), any(), any(), any(), any(), any());
+            verify(repository, never()).appendCreated(any()); verify(repository, never()).appendReplaced(any(), any());
+            verifyNoInteractions(activations, displays, cipher);
+        }
     }
     @Test void replaysOriginalIdentityWithoutRenewalWriteOrSecondSeal() {
         var service = service();
@@ -69,6 +110,61 @@ class CustomerOutboundCallTaskServiceTests {
             assertThat(result.replayed()).isTrue(); assertThat(result.task().expiresAt()).isEqualTo(task.expiresAt());
         }
         verifyNoInteractions(cipher); verify(repository, never()).insertPending(any(), any(), any(), any(), any(), any()); verify(repository, never()).appendCreated(any());
+        for (String constraint : List.of("uq_outbound_task_idempotency", "uq_outbound_task_live_caller")) {
+            for (boolean replay : constraint.equals("uq_outbound_task_idempotency") ? List.of(true, false) : List.of(false)) {
+                reset(repository, displays, activations, cipher);
+                var manager = mock(PlatformTransactionManager.class);
+                var first = new SimpleTransactionStatus();
+                var second = new SimpleTransactionStatus();
+                var events = new ArrayList<String>();
+                when(manager.getTransaction(any())).thenAnswer(invocation -> {
+                    events.add("begin");
+                    assertThat(events.stream().filter("begin"::equals).count()).isLessThanOrEqualTo(2);
+                    return events.size() == 1 ? first : second;
+                });
+                doAnswer(invocation -> { events.add("rollback"); return null; }).when(manager).rollback(any());
+                doAnswer(invocation -> { events.add("commit"); return null; }).when(manager).commit(any());
+                var recovering = service(new TransactionTemplate(manager));
+                Task original = task("PENDING", caller);
+                when(repository.findCreateIdentity(caller, "key")).thenReturn(Optional.empty(), replay ? Optional.of(original) : Optional.empty());
+                var unique = new CreateUniqueFailure(constraint, () -> {
+                    verify(manager).rollback(first); verify(repository).restore(any());
+                    verify(repository, times(1)).begin(false); verify(manager, times(1)).getTransaction(any());
+                    verify(cipher, times(1)).seal(any(), any(), any()); verify(cipher, times(1)).open(any(), any(), any());
+                    events.add("classify");
+                });
+                when(repository.insertPending(eq(command), eq(caller), any(), anyString(), anyString(), anyString()))
+                        .thenThrow(new IllegalStateException(unique));
+                if (replay) {
+                    var result = recovering.create(command, caller);
+                    assertThat(result.replayed()).isTrue(); assertThat(result.task().taskId()).isEqualTo(original.taskId());
+                    assertThat(result.task().expiresAt()).isEqualTo(original.expiresAt());
+                    verify(manager).commit(second);
+                } else {
+                    assertThatThrownBy(() -> recovering.create(command, caller)).hasMessage("OUTBOUND_TASK_CONFLICT");
+                    verify(manager).rollback(second); verify(manager, never()).commit(any());
+                }
+                assertThat(events).containsExactly("begin", "rollback", "classify", "begin", replay ? "commit" : "rollback");
+                verify(manager, times(2)).getTransaction(any()); verify(repository, times(2)).begin(false);
+                verify(repository, times(2)).findCreateIdentity(caller, "key");
+                verify(repository, times(1)).insertPending(any(), any(), any(), any(), any(), any());
+                verify(repository, never()).insertPending(any(), any(), any(), any(), any(), any(), any());
+                verify(cipher, times(1)).seal(any(), any(), any());
+                verify(cipher, times(1)).open(eq(new OutboundTaskPhoneCipher.SealedPhone(
+                        "v1.k." + Base64.getUrlEncoder().withoutPadding().encodeToString(new byte[34]))),
+                        eq(OutboundTaskPhoneCipher.Purpose.PHONE_NUMBER), eq(OutboundTaskPhoneCipher.DataClass.D06));
+                verify(repository, never()).expirePending(any()); verify(repository, never()).replacePending(any(), any());
+                verify(repository, never()).appendCreated(any()); verify(repository, never()).appendReplaced(any(), any());
+                var order = inOrder(manager, repository);
+                order.verify(manager).getTransaction(any()); order.verify(repository).begin(false);
+                order.verify(repository).insertPending(any(), any(), any(), any(), any(), any());
+                order.verify(repository).restore(any()); order.verify(manager).rollback(first);
+                order.verify(manager).getTransaction(any()); order.verify(repository).begin(false);
+                order.verify(repository).findCreateIdentity(caller, "key"); order.verify(repository).restore(any());
+                if (replay) order.verify(manager).commit(second); else order.verify(manager).rollback(second);
+                order.verifyNoMoreInteractions();
+            }
+        }
     }
     @Test void concealsForeignTaskAndNeverFallsBackToLatest() {
         var service = service();
@@ -127,4 +223,20 @@ class CustomerOutboundCallTaskServiceTests {
         verify(repository, never()).appendReplaced(any(), any());
     }
 
+    public static final class CreateUniqueFailure extends SQLException {
+        private final CreateUniqueServerError server;
+        private final Runnable beforeClassification;
+        CreateUniqueFailure(String constraint, Runnable beforeClassification) {
+            super("synthetic unique violation", "23505");
+            this.server = new CreateUniqueServerError(constraint);
+            this.beforeClassification = beforeClassification;
+        }
+        public CreateUniqueServerError getServerErrorMessage() {
+            beforeClassification.run();
+            return server;
+        }
+    }
+    public record CreateUniqueServerError(String constraint) {
+        public String getConstraint() { return constraint; }
+    }
 }
