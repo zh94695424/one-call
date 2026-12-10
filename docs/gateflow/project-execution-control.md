@@ -1019,6 +1019,64 @@
   No push, PR, merge, approval, ready action, reviewer request or external
   comment is authorized.
 
+### PA50 S1 re-review intake and final test-evidence fix
+
+- Review-fix checkpoint
+  `f98cacdb101f748a0da537eef859ea94e240b780` froze the first round reviews,
+  fix1, the two test edits and Control. Fresh detached A/B re-review snapshots
+  reviewed exactly `d7295eb3..f98cacdb`.
+- Reviewer A task
+  `pa50-s1-code-rereview-a-ds-20261210-03` completed JSON success,
+  `is_error=false`, 22 turns, empty stderr, and artifact
+  `docs/reviews/code-review-20261210-092629.md`, SHA256
+  `8f48b746ea3c836c4ceacbbb77909eb66c8c36d5daee6ee8bc8ad71c945c1caa`.
+  It independently reran Configuration 6/6 + Repository 4/4 + PostgreSQL16 IT
+  8/8, all green, and returned PASS: A1/A2 both `已修复`.
+- Reviewer B task
+  `pa50-s1-code-rereview-b-gpt56terra-20261210-03` completed exit `0`, 49/49
+  valid JSONL events, exactly one `turn.completed`, zero failed/error events,
+  nonempty final message and artifact
+  `docs/reviews/code-review-20261210-092702.md`, SHA256
+  `c7d76eda65d4bf333b6df5c9ffe907d93de734b8d5f90fd5f3181f96b0b837c2`.
+  It returned conditional pass with one low finding.
+- Controller adjudication: accept B1. The IT now inserts each
+  out-of-transport row, but it did not also keep a readable transport-domain
+  task present. Therefore the test could not detect an implementation that
+  fell back to a valid safe task specifically for invalid aliases. The plan
+  explicitly requires proving that no safe task is returned as an alias.
+- Bounded GPT task
+  `pa50-s1-code-review-fix2-gpt61sol-20261210-11` completed exit `0`, 45/45
+  valid JSONL events, exactly one `turn.completed`, zero failed/error events.
+  It changed only the existing IT method and fixture helper, plus fix2 artifact
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-s1-code-review-fix2.md`.
+  Each invalid stored row now coexists with a readable CANCELLED
+  `legacy-task-id` under a distinct idempotency key. The safe task is queried
+  positively before and after every invalid alias probe; invalid
+  raw/percent/URI/dot aliases must return `NOT_FOUND`; both full task rows,
+  revisions, safe projection, Outbox count and cipher opens remain unchanged.
+- Controller first PostgreSQL run caught a test-only assertion defect: the
+  repeated safe read compared the full `TaskView`, whose dynamic `serverTime`
+  legitimately changes. Bounded GPT task
+  `pa50-s1-code-review-fix2a-gpt61sol-20261210-12` changed only that assertion
+  to compare all eight stable TaskView fields while retaining DB/Outbox
+  snapshots. It completed exit `0`, 22/22 valid JSONL events, one
+  `turn.completed`, no failed/error events.
+- Final Controller focused validation passed BUILD SUCCESS in 1:04:
+  Configuration 6/6, Repository 4/4, PostgreSQL16 `CustomerOutboundCallTasksIT`
+  8/8, zero failures/errors/skips. Log:
+  `/tmp/pa50-s1-code-review-fix2a-controller.log`. B1 final status is
+  `已修复 pending fresh re-review`; A1 remains `已修复`.
+- The complete pre-review gate remains applicable because fix2/fix2a change only
+  two existing test method/helper bodies with no new test identity or
+  production/schema change: 159/1400 Surefire + 59/868 Failsafe previously
+  passed, and the changed methods were independently re-executed above.
+- Current gate / next entry point: create the fix2 checkpoint containing the
+  submitted re-review artifacts, fix2 evidence, two test paths and this Control
+  update, then dispatch one final fresh isolated A/B re-review of that exact
+  checkpoint. They must submit before either re-review conclusion is read.
+  No push, PR, merge, approval, ready action, reviewer request or external
+  comment is authorized.
+
 ## Active resume checkpoint - PA49
 
 ### PA49 merge intake and proposed goal confirmation

@@ -76,24 +76,58 @@ class CustomerOutboundCallTasksIT {
         }
         assertThat(fixture.snapshot()).isEqualTo(before);
         assertThat(fixture.cipher.opens).hasValue(0); assertThat(fixture.count("platform.outbox_event")).isZero();
-        // V005 accepts these stored IDs; transport admission must never address or rewrite them.
+        // V005 accepts these stored IDs; transport admission must never address, rewrite or alias them to a readable task.
         for (String storedId : List.of("legacy task", "legacy;task", "legacy%task", "旧任务", ".", "..")) {
             fixture.reset();
+            // Terminal status avoids the live-caller unique index; the creator's keys must also differ.
+            fixture.insertLegacy("legacy-task-id", "CANCELLED", Instant.now().minusSeconds(1), "safe-legacy-key");
             fixture.insertLegacy(storedId, "PENDING", Instant.now().plusSeconds(30));
+            String storedIdHex = java.util.HexFormat.of().formatHex(storedId.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             try (var connection = fixture.admin()) {
-                assertThat(one(connection, "SELECT task_id FROM ivr.outbound_call_task")).isEqualTo(storedId);
+                assertThat(one(connection, "SELECT encode(convert_to(task_id,'UTF8'),'hex') FROM ivr.outbound_call_task WHERE idempotency_key='legacy-key'"))
+                        .isEqualTo(storedIdHex);
             }
             String storedBefore = fixture.snapshot();
-            var requests = new LinkedHashSet<>(List.of(storedId, "legacy-task-id", "legacytask", "legacy_task", "absent",
+            var safeTask = fixture.service.get("legacy-task-id", fixture.caller());
+            assertThat(safeTask.taskId()).isEqualTo("legacy-task-id");
+            assertThat(safeTask.status()).isEqualTo("CANCELLED");
+            assertThat(fixture.snapshot()).isEqualTo(storedBefore);
+            assertThat(fixture.count("ivr.outbound_call_task")).isEqualTo(2);
+            assertThat(fixture.count("platform.outbox_event")).isZero();
+            assertThat(fixture.cipher.opens).hasValue(0);
+            var requests = new LinkedHashSet<>(List.of(storedId, "legacytask", "legacy_task", "legacy%2Dtask-id", "absent",
                     storedId.replace(" ", "%20").replace(";", "%3B"),
                     storedId.replace("%", "%25"),
+                    storedId.replace(".", "%2E"),
                     java.net.URLEncoder.encode(storedId, java.nio.charset.StandardCharsets.UTF_8)));
             for (String request : requests) {
+                String requestBefore = fixture.snapshot();
+                assertThat(requestBefore).isEqualTo(storedBefore);
                 assertThatThrownBy(() -> fixture.service.get(request, fixture.caller()))
-                        .as("stored ID %s requested as %s", storedId, request).hasMessage("NOT_FOUND");
-                assertThat(fixture.snapshot()).as("task and Outbox unchanged for %s", request).isEqualTo(storedBefore);
+                        .as("stored ID %s requested as %s must not return safe task %s", storedId, request, safeTask.taskId())
+                        .hasMessage("NOT_FOUND");
+                assertThat(fixture.snapshot()).as("both full rows, revisions and Outbox unchanged for %s", request).isEqualTo(requestBefore);
+                try (var connection = fixture.admin()) {
+                    assertThat(one(connection, "SELECT encode(convert_to(task_id,'UTF8'),'hex') FROM ivr.outbound_call_task WHERE idempotency_key='legacy-key'"))
+                            .isEqualTo(storedIdHex);
+                }
+                String safeReadBefore = fixture.snapshot();
+                assertThat(safeReadBefore).isEqualTo(storedBefore);
+                var repeatedSafeTask = fixture.service.get("legacy-task-id", fixture.caller());
+                assertThat(repeatedSafeTask.taskId()).isEqualTo(safeTask.taskId());
+                assertThat(repeatedSafeTask.status()).isEqualTo(safeTask.status());
+                assertThat(repeatedSafeTask.maskedCaller()).isEqualTo(safeTask.maskedCaller());
+                assertThat(repeatedSafeTask.maskedCallee()).isEqualTo(safeTask.maskedCallee());
+                assertThat(repeatedSafeTask.accessNumberMasked()).isEqualTo(safeTask.accessNumberMasked());
+                assertThat(repeatedSafeTask.ttlSeconds()).isEqualTo(safeTask.ttlSeconds());
+                assertThat(repeatedSafeTask.expiresAt()).isEqualTo(safeTask.expiresAt());
+                assertThat(repeatedSafeTask.reasonCode()).isEqualTo(safeTask.reasonCode());
+                assertThat(fixture.snapshot()).isEqualTo(safeReadBefore);
+                assertThat(fixture.count("ivr.outbound_call_task")).isEqualTo(2);
+                assertThat(fixture.count("platform.outbox_event")).isZero();
+                assertThat(fixture.cipher.opens).hasValue(0);
             }
-            assertThat(fixture.count("ivr.outbound_call_task")).isEqualTo(1);
+            assertThat(fixture.count("ivr.outbound_call_task")).isEqualTo(2);
             assertThat(fixture.count("platform.outbox_event")).isZero();
             assertThat(fixture.cipher.opens).hasValue(0);
         }

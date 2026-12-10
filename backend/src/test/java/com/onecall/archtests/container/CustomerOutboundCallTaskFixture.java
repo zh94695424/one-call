@@ -101,8 +101,11 @@ final class CustomerOutboundCallTaskFixture implements AutoCloseable {
     }
     int count(String table) throws Exception { try (var connection = admin()) { return Integer.parseInt(one(connection, "SELECT count(*) FROM " + table)); } }
     void insertLegacy(String taskId, String status, Instant expiry) throws Exception {
+        insertLegacy(taskId, status, expiry, "legacy-key");
+    }
+    void insertLegacy(String taskId, String status, Instant expiry, String idempotencyKey) throws Exception {
         try (var connection = admin()) {
-            execute(connection, "INSERT INTO ivr.outbound_call_task(id,task_id,caller_binding_id,subject_id,owner_account_id,created_by_account_id,caller_number_hmac,callee_ciphertext,callee_masked,business_type,status,ttl_seconds,expires_at,idempotency_key,request_fingerprint,created_at,updated_at,terminal_at) VALUES (?,?,?,?,?,?,?,'v1.fixture.AAAA','123*56','EVIDENCE_CALL',?,30,?::timestamptz,'legacy-key',?,?::timestamptz,?::timestamptz,?::timestamptz)", UUID.randomUUID(), taskId, binding, subject, account, account, hmac, status, expiry.toString(), OutboundCallTaskSemantics.fingerprint(command("legacy-key", "123456"), caller(), subject, hmac), expiry.minusSeconds(30).toString(), expiry.minusSeconds(30).toString(), Set.of("PENDING", "CLAIMED").contains(status) ? null : expiry.toString());
+            execute(connection, "INSERT INTO ivr.outbound_call_task(id,task_id,caller_binding_id,subject_id,owner_account_id,created_by_account_id,caller_number_hmac,callee_ciphertext,callee_masked,business_type,status,ttl_seconds,expires_at,idempotency_key,request_fingerprint,created_at,updated_at,terminal_at) VALUES (?,?,?,?,?,?,?,'v1.fixture.AAAA','123*56','EVIDENCE_CALL',?,30,?::timestamptz,?,?,?::timestamptz,?::timestamptz,?::timestamptz)", UUID.randomUUID(), taskId, binding, subject, account, account, hmac, status, expiry.toString(), idempotencyKey, OutboundCallTaskSemantics.fingerprint(command(idempotencyKey, "123456"), caller(), subject, hmac), expiry.minusSeconds(30).toString(), expiry.minusSeconds(30).toString(), Set.of("PENDING", "CLAIMED").contains(status) ? null : expiry.toString());
         }
     }
     void call(String status, boolean sameCaller) throws Exception {
