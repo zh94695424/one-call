@@ -1202,12 +1202,20 @@
   The Controller checkpoint consists only of the accepted-plan-authorized S2
   production/test/CI paths, that evidence artifact, and Controller bookkeeping;
   `.codex`, `.pa8-*`, frozen inputs and unrelated paths are excluded.
-- Current gate / next entry point: create the local S2 implementation
-  checkpoint commit, then dispatch fresh isolated A=`claude-agent-run --provider
-  ds` and B=`codex-agent-run --provider gpt56terra` deepreviews over the same
-  frozen S1-to-S2 diff. Both must submit their durable artifacts before the
-  Controller reads either conclusion. No push, PR, merge, approval, ready
-  action, reviewer request, external comment or S3 work is authorized.
+- S2 implementation candidate checkpoint:
+  `25c8a11b4b8a0e362c840de2909f1ac8e66d430b`
+  (`gateflow: checkpoint PA50 S2 implementation candidate`). It contains
+  exactly 23 intended paths: 3 CI inventory files, 4 production Java files,
+  12 existing test/support files, the new S2 evidence artifact and this Control
+  section. The index was clean after commit; only private `.codex` remains
+  untracked and excluded.
+- Current gate / next entry point: `code review`. Freeze
+  `25c8a11b4b8a0e362c840de2909f1ac8e66d430b` into independent A/B worktrees,
+  then dispatch fresh A=`claude-agent-run --provider ds` and
+  B=`codex-agent-run --provider gpt56terra` deepreviews over the same frozen
+  S1-to-S2 diff. Both must submit their durable artifacts before the Controller
+  reads either conclusion. No push, PR, merge, approval, ready action, reviewer
+  request, external comment or S3 work is authorized.
 
 ## Active resume checkpoint - PA49
 
