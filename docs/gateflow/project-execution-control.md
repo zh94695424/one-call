@@ -1378,6 +1378,34 @@
   approval, mark-ready action, reviewer request, external comment, issue
   mutation or branch deletion is authorized.
 
+### PA50 S3 scope correction before final closeout
+
+- Controller correction on 2026-12-10: the accepted PA50 plan contains three
+  approved behavioral slices. S1 and S2 are accepted, but S3 durable
+  conditional cancellation plus exact V023/provisioning/resource/ACL deltas
+  has not been implemented. The intervening S1/S2 aggregate deepreview and PR
+  review are valid intermediate checkpoints, but they cannot constitute the
+  final whole-work-unit review because the accepted plan is not complete.
+- The prior tentative `draft-PR-pass`/`final closeout` entry is withdrawn and
+  superseded. PR #63 remains OPEN/draft and is an intermediate S1/S2
+  foundation review surface, not PA50 completion. Its existing reviews remain
+  historically valid for that frozen subset but will require final PR
+  re-review after S3.
+- Accepted V023 authority remains exactly the user-confirmed PA50 delta:
+  two nullable cancellation-identity fields, checks/index, same atomic
+  PENDING->CANCELLED guard transition with immutable set-once identity, and
+  only those two columns added to `ivr_role` UPDATE. V001-V022, existing
+  create identity, exact Outbox payloads and frozen OpenAPI remain unchanged.
+  No platform idempotency scope, role escalation, generic workflow, real call,
+  evidence/reservation or scheduler behavior is authorized.
+- Current gate / next entry point: `implementation S3`. Dispatch one fresh GPT
+  `gpt-6.1-sol` / high implementation task for the accepted plan's durable
+  conditional cancellation and exact V023/whole-goal evidence only. Do not
+  enter the earlier PR/final-closeout chain until S3 implementation, dual code
+  review/fix/re-review, accepted S3 commit and the final aggregate deepreview
+  complete. Keep PR #63 draft; no merge, approval, mark-ready action, reviewer
+  request, external comment, issue mutation or branch deletion is authorized.
+
 ## Active resume checkpoint - PA49
 
 ### PA49 merge intake and proposed goal confirmation
