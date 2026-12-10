@@ -66,4 +66,21 @@ class OutboundCallTaskSemanticsTests {
             }
         };
     }
+    @Test void changedCalleeButNotChangedMetadataExpressesReplacement() {
+        UUID account = UUID.randomUUID(), binding = UUID.randomUUID(), subject = UUID.randomUUID();
+        var caller = new Caller(account, "WEB", "PERSONAL", null);
+        var first = new CreateCommand(binding, "123456", null, "first", "first-key");
+        String fingerprint = OutboundCallTaskSemantics.fingerprint(first, caller, subject, "a".repeat(64));
+        var task = new Task(UUID.randomUUID(), "opaque-old", binding, subject, account, null, account, "a".repeat(64), "123*56", "EVIDENCE_CALL", "PENDING", null, 30, Instant.EPOCH.plusSeconds(30), "first-key", fingerprint, Instant.EPOCH);
+        var metadata = new CreateCommand(binding, "123-456", "EVIDENCE_CALL", "different", "fresh-key");
+        var changed = new CreateCommand(binding, "123956", "EVIDENCE_CALL", "different", "fresh-key");
+        assertThat(OutboundCallTaskSemantics.replacementCompatible(task, changed, caller, subject, task.hmac())).isTrue();
+        assertThat(OutboundCallTaskSemantics.fingerprint(metadata, caller, subject, task.hmac())).isEqualTo(fingerprint);
+        assertThat(OutboundCallTaskSemantics.fingerprint(changed, caller, subject, task.hmac())).isNotEqualTo(fingerprint);
+        assertThat(OutboundCallTaskSemantics.mask(changed.callee())).isEqualTo(task.mask());
+        assertThat(OutboundCallTaskSemantics.replacementCompatible(task, changed, caller, UUID.randomUUID(), task.hmac())).isFalse();
+        assertThat(OutboundCallTaskSemantics.replacementCompatible(task, changed, new Caller(UUID.randomUUID(), "WEB", "PERSONAL", null), subject, task.hmac())).isFalse();
+        assertThat(OutboundCallTaskSemantics.replacementCompatible(task, new CreateCommand(UUID.randomUUID(), changed.callee(), null, null, "fresh"), caller, subject, task.hmac())).isFalse();
+    }
+
 }

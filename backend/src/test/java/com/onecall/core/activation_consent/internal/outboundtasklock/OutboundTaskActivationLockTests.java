@@ -17,4 +17,14 @@ class OutboundTaskActivationLockTests {
     @Test void restoresIvrRoleAfterActiveAndInactiveHeadRead() throws Exception { assertThat(source()).contains("finally", "SET LOCAL ROLE ivr_role", "verify(connection, witness, \"ivr_role\")", "setRollbackOnly()"); }
     @Test void neverWritesConsentActivationTrialOrEntitlementFacts() throws Exception { assertThat(source()).doesNotContain("INSERT INTO", "UPDATE activation_consent", "DELETE FROM", "outbox_append", "audit.", "entitlement_metering.", "trial_policy"); }
     @Test void rejectsForeignDirectLockAndWrongRoleWitness() throws Exception { assertThat(source()).contains("verify(connection, witness, \"ivr_role\")", "witness == null", "witness.login()", "witness.pid()", "witness.transactionId()", "connection.getAutoCommit()", "Connection.TRANSACTION_READ_COMMITTED"); }
+    @Test void takesActivationBeforeAccessAndTaskRowLocks() throws Exception {
+        String service = Files.readString(Path.of("src/main/java/com/onecall/core/ivr/internal/customeroutboundtask/DefaultCustomerOutboundCallTaskService.java"));
+        int activation = service.indexOf("var activation = activations.lock(");
+        int access = service.indexOf("repository.authorizeWorkspace(caller)", activation);
+        int task = service.indexOf("repository.lockTask(candidate)");
+        assertThat(activation).isLessThan(access); assertThat(access).isLessThan(task);
+        assertThat(task).isLessThan(service.indexOf("Instant decision = repository.databaseTime()"));
+        assertThat(source()).contains("FOR UPDATE", "SET LOCAL ROLE ivr_role", "witness.transactionId()");
+    }
+
 }

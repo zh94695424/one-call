@@ -70,9 +70,9 @@ class CustomerOrderReadBoundaryTests {
     @Test void finalSourceCiPomXmlAndJarInventoriesAreExact() throws Exception {
         String ci = Files.readString(Path.of("../.github/workflows/ci.yml"));
         String pom = Files.readString(Path.of("pom.xml"));
-        assertThat(ci).contains("current_method_totals == [1400, 868]", "current_line_scan_total == 2269",
-                "exact_inventory(\"target/surefire-reports/TEST-*.xml\", unit_expected, 1400)",
-                "exact_inventory(\"target/failsafe-reports/TEST-*.xml\", container_expected, 868)",
+        assertThat(ci).contains("current_method_totals == [1409, 877]", "current_line_scan_total == 2287",
+                "exact_inventory(\"target/surefire-reports/TEST-*.xml\", unit_expected, 1409)",
+                "exact_inventory(\"target/failsafe-reports/TEST-*.xml\", container_expected, 877)",
                 "V020__customer_order_read_privileges.sql", "len(unit_expected) == 159",
                 "len(container_expected) == 59", "len(includes) == 59");
         assertThat(pom).contains("<include>**/CustomerOrdersReadIT.java</include>",

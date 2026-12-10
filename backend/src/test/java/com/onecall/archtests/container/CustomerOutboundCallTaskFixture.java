@@ -104,16 +104,21 @@ final class CustomerOutboundCallTaskFixture implements AutoCloseable {
         insertLegacy(taskId, status, expiry, "legacy-key");
     }
     void insertLegacy(String taskId, String status, Instant expiry, String idempotencyKey) throws Exception {
+        insertLegacy(taskId, status, expiry, idempotencyKey, binding, subject, hmac, caller());
+    }
+    void insertLegacy(String taskId, String status, Instant expiry, String key, UUID taskBinding, UUID taskSubject, String taskHmac, Caller creator) throws Exception {
+        var command = new CreateCommand(taskBinding, "123456", "EVIDENCE_CALL", null, key);
         try (var connection = admin()) {
-            execute(connection, "INSERT INTO ivr.outbound_call_task(id,task_id,caller_binding_id,subject_id,owner_account_id,created_by_account_id,caller_number_hmac,callee_ciphertext,callee_masked,business_type,status,ttl_seconds,expires_at,idempotency_key,request_fingerprint,created_at,updated_at,terminal_at) VALUES (?,?,?,?,?,?,?,'v1.fixture.AAAA','123*56','EVIDENCE_CALL',?,30,?::timestamptz,?,?,?::timestamptz,?::timestamptz,?::timestamptz)", UUID.randomUUID(), taskId, binding, subject, account, account, hmac, status, expiry.toString(), idempotencyKey, OutboundCallTaskSemantics.fingerprint(command(idempotencyKey, "123456"), caller(), subject, hmac), expiry.minusSeconds(30).toString(), expiry.minusSeconds(30).toString(), Set.of("PENDING", "CLAIMED").contains(status) ? null : expiry.toString());
+            execute(connection, "INSERT INTO ivr.outbound_call_task(id,task_id,caller_binding_id,subject_id,owner_account_id,owner_organization_id,created_by_account_id,caller_number_hmac,callee_ciphertext,callee_masked,business_type,status,ttl_seconds,expires_at,idempotency_key,request_fingerprint,created_at,updated_at,terminal_at) VALUES (?,?,?,?,?,?,?,?,'v1.fixture.AAAA','123*56','EVIDENCE_CALL',?,30,?::timestamptz,?,?,?::timestamptz,?::timestamptz,?::timestamptz)", UUID.randomUUID(), taskId, taskBinding, taskSubject, creator.organizationId() == null ? creator.accountId() : null, creator.organizationId(), creator.accountId(), taskHmac, status, expiry.toString(), key, OutboundCallTaskSemantics.fingerprint(command, creator, taskSubject, taskHmac), expiry.minusSeconds(30).toString(), expiry.minusSeconds(30).toString(), Set.of("PENDING", "CLAIMED").contains(status) ? null : expiry.toString());
         }
     }
     void call(String status, boolean sameCaller) throws Exception {
-        try (var connection = admin()) {
+        try (var connection = admin()) { call(connection, status, sameCaller); }
+    }
+    void call(Connection connection, String status, boolean sameCaller) throws Exception {
             UUID session = UUID.randomUUID(); String call = UUID.randomUUID().toString();
             execute(connection, "INSERT INTO ivr.inbound_session(id,call_id,subject_id,status,trusted_caller,caller_ciphertext,caller_number_hmac,caller_masked,access_number_masked,node_id,protocol_version,prompt_version,confirmed_at,confirmed_subject_id) VALUES (?,?,?,'CONFIRMED',true,'v1.fixture.AAAA',?,'123***45','400***12','test','v1','v1',clock_timestamp(),?)", session, call, subject, sameCaller ? hmac : "b".repeat(64), subject);
             execute(connection, "INSERT INTO ivr.call_record(id,call_id,session_id,subject_id,caller_ciphertext,caller_number_hmac,caller_masked,access_number_masked,status,node_id,protocol_version) VALUES (?,?,?,?,'v1.fixture.AAAA',?,'123***45','400***12',?,'test','v1')", UUID.randomUUID(), call, session, subject, sameCaller ? hmac : "b".repeat(64), status);
-        }
     }
     void awaitBlocked() throws Exception {
         long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(2);

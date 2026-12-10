@@ -61,6 +61,14 @@ public final class OutboundCallTaskSemantics {
         fields.put("subjectId", subject.toString());
         return sha256(canonical(fields));
     }
+    public static boolean replacementCompatible(OutboundCallTaskRepository.Task task, CreateCommand command,
+            Caller caller, UUID subject, String hmac) {
+        return command.callerBindingId().equals(task.bindingId()) && subject.equals(task.subjectId())
+                && hmac.equals(task.hmac()) && "EVIDENCE_CALL".equals(task.businessType())
+                && caller.accountId().equals(task.creator())
+                && java.util.Objects.equals(caller.organizationId(), task.ownerOrganizationId())
+                && java.util.Objects.equals(caller.organizationId() == null ? caller.accountId() : null, task.ownerAccountId());
+    }
     public static String seal(String normalized, OutboundTaskPhoneCipher cipher) {
         byte[] input = normalized.getBytes(StandardCharsets.UTF_8);
         byte[] opened = null;

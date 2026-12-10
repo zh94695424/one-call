@@ -1122,6 +1122,93 @@
   A=`ds` / B=`gpt56terra` review. No push, PR, merge, approval, ready action,
   reviewer request or external comment is authorized.
 
+### PA50 S2 implementation complete - code review pending
+
+- S2 implementation remains based on accepted S1
+  `e69abf714ca37849d06e98d3010a2cd6b7a707a3`. It implements only the
+  accepted replacement/stale-PENDING slice: same-key replay stays read-only;
+  a compatible changed-callee PENDING task is atomically replaced and emits
+  the frozen old `TASK_REPLACED` plus new `TASK_CREATED` facts; a fresh
+  explicit create may converge exact stale PENDING rows without an expiry
+  Outbox event. No cancellation, V023, scheduler, real call, evidence,
+  entitlement or provider network behavior is present.
+- Author tasks were GPT `gpt-6.1-sol` / high:
+  `pa50-s2-implementation-gpt61sol-20261210-13`,
+  `pa50-s2-fix1-gpt61sol-20261210-14`, and
+  `pa50-s2-fix2-gpt61sol-20261210-15`. Their one-shot runs completed with
+  valid structured output and no unrecovered turn failure. Fix2 had one
+  recovered provider reconnect event followed by exactly one
+  `turn.completed`.
+- Fix1 closed the Controller-discovered shared-subject race. A loser that
+  discovers a live caller key absent from its initial held set now exits the
+  no-DML transaction, restores role/witness state, releases locks, and permits
+  exactly one complete rediscovery/ordered-relock attempt. A second missing
+  key fails closed as `SERVICE_UNAVAILABLE`; a stable incompatible shared
+  subject reaches `OUTBOUND_TASK_CONFLICT`. No retry loop or lock carry-over
+  was added.
+- Fix2 reconciled existing current S2 inventory consumers only. Current truth
+  is 159/1409 Surefire, 59/877 Failsafe, 218/2286 total, 2287 annotation lines,
+  and 59 POM IT includes. Current 418-entry resource manifest SHA256 is
+  `c4f53a3c80ae5c6a94619be607fe17ee14204f9b6e55c3364a271ab19314e447`;
+  current test identity SHA256 is
+  `531292ad2f9e346b9547019c7a248cf94cf6c2f55c88ed4e83c24fa4b3854e5b`.
+  Historical counts, hashes, inverse/tamper assertions and all 2286 test
+  identities were retained.
+- Controller focused PostgreSQL16.16 gate passed: 49/49 focused Surefire and
+  21/21 `CustomerOutboundCallTasksIT` + `CustomerOutboundCallTaskConcurrencyIT`,
+  zero failures/errors/skips. The previously failing
+  `excludesLiveSubjectAcrossDistinctCallerBindings` now passes.
+- Fresh full `clean test` passed `159/1409`, zero failures/errors/skips, and
+  `ci_validation.py unit-reports` revalidated the fresh XML. Unfiltered
+  `-Pcontainer-smoke verify` then passed BUILD SUCCESS in 1h28m:
+  Surefire 159/1409 plus Failsafe 59/877 = 218/2286, zero
+  failures/errors/skips. Full verify log:
+  `/tmp/pa50-s2-controller-full-verify.log`.
+- The actual three workflow blocks were extracted unchanged and executed
+  under `bash -e -o pipefail`: inventory passed `159/1409 + 59/877`, POM59 and
+  historical identities; default/opt-in packaged-JAR smokes passed with JVM
+  cleanup and no DB/verifier adapter; the firewall passed all 116 adversarial
+  probes and exact dependency/packager policy. The inventory body was
+  transported via stdin because argv hit Linux E2BIG; no workflow assertion
+  was changed. Logs:
+  `/tmp/pa50-s2-controller-full-verify.log` and
+  `/tmp/pa50-s2-ci-blocks.log`.
+- OpenAPI `npm run check:s3` passed lint, bundle, generated types, typecheck,
+  doc-map and media-gateway lint for the current frozen 49-operation contract
+  (18/21/6/3/1 surface counts). `check:s2` was also invoked, but its static
+  checks passed and its historical stage filter correctly rejected the current
+  49 operations as 32-expected; it is recorded as a wrong-stage diagnostic,
+  not a passing or regression gate.
+- Security validation s3 passed, capacity validation s2 passed 113 cases plus
+  471 nonfinite probes, and both made no production/procurement/cloud-readiness
+  claim. Frozen-path equality against accepted S1 HEAD passed for V001-V022,
+  OpenAPI, docs12/13/14/15/17, accepted plan and S1 evidence. Exactly 22
+  migrations remain. Plan LF SHA256 remains
+  `35a020ce37085c6d3b06ac605798b626bc15d0e22884a21e7c78070302cfa1ae`;
+  OpenAPI LF SHA256 remains
+  `3bf14789e725f4be18014d805c69d0cb808f47bda4c6b1db8c80068d63e04c0f`;
+  `git diff --check` passes with line-ending warnings only.
+- Two cumulative validator/spec mismatches are classified as pre-existing
+  residual risks, not current S2 findings: protocol/IVR s3 expects A0 named
+  CHECK/column-dictionary text that the frozen docs14 does not expose to the
+  validator, and acceptance s1/s2 reject the existing docs19 section 7.1
+  header. Every validator input path is byte-identical to accepted S1 HEAD.
+  Owner/destination: later protocol/acceptance specification and validation
+  tooling reconciliation; no frozen input or validator changed in S2.
+- S2 evidence artifact:
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-s2-implementation.md`,
+  31,323 bytes / SHA256
+  `d64990b7322f4085090c26e59812a8a034872bed6869043f9f113990677fe60b`.
+  The Controller checkpoint consists only of the accepted-plan-authorized S2
+  production/test/CI paths, that evidence artifact, and Controller bookkeeping;
+  `.codex`, `.pa8-*`, frozen inputs and unrelated paths are excluded.
+- Current gate / next entry point: create the local S2 implementation
+  checkpoint commit, then dispatch fresh isolated A=`claude-agent-run --provider
+  ds` and B=`codex-agent-run --provider gpt56terra` deepreviews over the same
+  frozen S1-to-S2 diff. Both must submit their durable artifacts before the
+  Controller reads either conclusion. No push, PR, merge, approval, ready
+  action, reviewer request, external comment or S3 work is authorized.
+
 ## Active resume checkpoint - PA49
 
 ### PA49 merge intake and proposed goal confirmation

@@ -82,4 +82,49 @@ class CustomerOutboundCallTaskServiceTests {
     private Task task(String status, Caller owner) {
         return new Task(UUID.randomUUID(), "legacy-task-id", binding, subject, owner.accountId(), null, owner.accountId(), "a".repeat(64), "123*56", "EVIDENCE_CALL", status, null, 30, time.plusSeconds(30), "key", OutboundCallTaskSemantics.fingerprint(command, caller, subject, "a".repeat(64)), time);
     }
+    @Test void replacesOnlyCompatiblePendingSlotWithTwoAtomicFacts() {
+        var service = service();
+        Task old = task("PENDING", caller), next = task("PENDING", caller);
+        Task terminated = new Task(old.id(), old.taskId(), binding, subject, account, null, account, old.hmac(), old.mask(), old.businessType(), "REPLACED", "TASK_REPLACED", 30, old.expiresAt(), old.key(), old.fingerprint(), old.createdAt(), 2, time);
+        var changed = new CreateCommand(binding, "123456", null, "metadata", "fresh");
+        // The new request uses the fixture callee; the old stored fingerprint represents a different callee.
+        old = new Task(old.id(), old.taskId(), binding, subject, account, null, account, old.hmac(), old.mask(), old.businessType(), "PENDING", null, 30, old.expiresAt(), old.key(), "b".repeat(64), old.createdAt());
+        when(repository.findLive(anyString(), any())).thenReturn(List.of(old));
+        when(repository.lockTask(old)).thenReturn(Optional.of(old));
+        when(repository.replacePending(old, caller)).thenReturn(Optional.of(terminated));
+        when(repository.insertPending(eq(changed), eq(caller), any(), anyString(), anyString(), anyString(), eq(time))).thenReturn(next);
+        assertThat(service.create(changed, caller).replayed()).isFalse();
+        var order = inOrder(repository, displays);
+        order.verify(repository).lockTask(old); order.verify(repository).databaseTime();
+        order.verify(displays).read(any(), any(), any(), any(), any());
+        order.verify(repository).replacePending(old, caller);
+        order.verify(repository).insertPending(eq(changed), eq(caller), any(), anyString(), anyString(), anyString(), eq(time));
+        order.verify(repository).appendReplaced(terminated, next); order.verify(repository).appendCreated(next);
+        clearInvocations(repository, cipher);
+        Task equivalent = task("PENDING", caller);
+        when(repository.findLive(anyString(), any())).thenReturn(List.of(equivalent)); when(repository.lockTask(equivalent)).thenReturn(Optional.of(equivalent));
+        assertThatThrownBy(() -> service.create(changed, caller)).hasMessage("OUTBOUND_TASK_CONFLICT");
+        verify(repository, never()).replacePending(any(), any()); verify(repository, never()).expirePending(any()); verifyNoInteractions(cipher);
+        for (Task denied : List.of(task("CLAIMED", caller), task("PENDING", new Caller(UUID.randomUUID(), "WEB", "PERSONAL", null)))) {
+            when(repository.findLive(anyString(), any())).thenReturn(List.of(denied)); when(repository.lockTask(denied)).thenReturn(Optional.of(denied));
+            assertThatThrownBy(() -> service.create(changed, caller)).hasMessage("OUTBOUND_TASK_CONFLICT");
+        }
+        verify(repository, never()).replacePending(any(), any());
+    }
+    @Test void expiresStalePendingOnlyForFreshExplicitRequest() {
+        var service = service(); Task initial = task("PENDING", caller);
+        Task stale = new Task(initial.id(), initial.taskId(), binding, subject, account, null, account, initial.hmac(), initial.mask(), "EVIDENCE_CALL", "PENDING", null, 30, time, "old", initial.fingerprint(), time.minusSeconds(30));
+        when(repository.findCreateIdentity(caller, "key")).thenReturn(Optional.of(stale));
+        assertThat(service.create(command, caller).task().status()).isEqualTo("EXPIRED");
+        verify(repository, never()).expirePending(any()); verify(repository, never()).lockTask(any()); verifyNoInteractions(cipher);
+        when(repository.findCreateIdentity(caller, "key")).thenReturn(Optional.empty());
+        when(repository.findLive(anyString(), any())).thenReturn(List.of(stale)); when(repository.lockTask(stale)).thenReturn(Optional.of(stale));
+        when(repository.expirePending(stale)).thenReturn(Optional.of(stale));
+        when(repository.insertPending(eq(command), eq(caller), any(), anyString(), anyString(), anyString())).thenReturn(initial);
+        assertThat(service.create(command, caller).replayed()).isFalse();
+        var order = inOrder(repository); order.verify(repository).lockTask(stale); order.verify(repository).databaseTime();
+        order.verify(repository).expirePending(stale); order.verify(repository).insertPending(any(), any(), any(), anyString(), anyString(), anyString()); order.verify(repository).appendCreated(initial);
+        verify(repository, never()).appendReplaced(any(), any());
+    }
+
 }

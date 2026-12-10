@@ -15,7 +15,13 @@ public interface OutboundCallTaskRepository {
     record Task(UUID id, String taskId, UUID bindingId, UUID subjectId, UUID ownerAccountId,
             UUID ownerOrganizationId, UUID creator, String hmac, String mask, String businessType,
             String status, String reason, int ttl, Instant expiresAt, String key, String fingerprint,
-            Instant createdAt) {
+            Instant createdAt, long revision, Instant terminalAt) {
+        public Task(UUID id, String taskId, UUID bindingId, UUID subjectId, UUID ownerAccountId,
+                UUID ownerOrganizationId, UUID creator, String hmac, String mask, String businessType,
+                String status, String reason, int ttl, Instant expiresAt, String key, String fingerprint, Instant createdAt) {
+            this(id, taskId, bindingId, subjectId, ownerAccountId, ownerOrganizationId, creator, hmac, mask,
+                    businessType, status, reason, ttl, expiresAt, key, fingerprint, createdAt, 1, null);
+        }
         @Override public String toString() { return "Task[redacted]"; }
     }
     Witness begin(boolean readOnly);
@@ -29,9 +35,15 @@ public interface OutboundCallTaskRepository {
     void authorizeWorkspace(Caller caller);
     Optional<Task> findCreateIdentity(Caller caller, String key);
     List<Task> findLive(String hmac, UUID subjectId);
+    Optional<Task> lockTask(Task candidate);
+    Optional<Task> readLockedTask(Task candidate);
+    Optional<Task> expirePending(Task candidate);
+    Optional<Task> replacePending(Task candidate, Caller caller);
     boolean findCompetingCall(String hmac, UUID subjectId);
     Instant databaseTime();
     Task insertPending(CreateCommand command, Caller caller, Binding binding, String fingerprint, String envelope, String mask);
+    Task insertPending(CreateCommand command, Caller caller, Binding binding, String fingerprint, String envelope, String mask, Instant decision);
+    void appendReplaced(Task oldTask, Task newTask);
     void appendCreated(Task task);
     void restore(Witness witness);
 }

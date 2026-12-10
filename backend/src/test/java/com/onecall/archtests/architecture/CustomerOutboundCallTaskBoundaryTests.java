@@ -411,7 +411,7 @@ Map.entry("src/main/java/com/onecall/core/ivr/package-info.java", new Inverse("d
 "backend/src/main/resources/db/migration/V020__customer_order_read_privileges.sql 804c46dda94cdfdf609b16057200fe5a9a526f288ef291ad82fc71edeeaf19dd",
 "backend/src/main/resources/db/migration/V021__audit_access_event.sql 03085c9eb7e1c667fd96237088cdcd4f2c7946024b321425efdb87fa30eadd75",
 "backend/src/main/resources/db/migration/V022__operations_trial_policy_drafts.sql b54a022c6afd98192136c6dc47e8010614799cafc79139cde4eb118f77352f8b")) + "\n";
-    private static final String CURRENT_MANIFEST_HASH = "d1d990f5982d0fee418f408cbe1aa4b0a51c528310bac4c4d727e12a5edd4fdf";
+    private static final String CURRENT_MANIFEST_HASH = "43c3aed00e8fcb3f0ab21a93f979f96358e747f9f54f6866114ab92e3a9f3988";
     public static boolean isNewTestIdentity(String identity) {
         return List.of(
                 "com.onecall.core.ivr.internal.customeroutboundtask.OutboundCallTaskSemanticsTests#",
@@ -496,9 +496,18 @@ Map.entry("src/main/java/com/onecall/core/ivr/package-info.java", new Inverse("d
         assertThat(hash(original.getBytes(StandardCharsets.UTF_8))).isEqualTo("9192112831e74ee07747d4796e0896a4def4ed037368aed04393efd5d6eaf9c6");
         String pom = Files.readString(Path.of("pom.xml"));
         assertThat(java.util.regex.Pattern.compile("<include>\\*\\*/[A-Za-z0-9]+IT\\.java</include>").matcher(pom).results().count()).isEqualTo(59);
-        assertThat(Files.readString(Path.of("../.github/scripts/ci_validation.py"))).contains("UNIT_CLASSES = 159", "UNIT_METHODS = 1400");
+        assertThat(Files.readString(Path.of("../.github/scripts/ci_validation.py"))).contains("UNIT_CLASSES = 159", "UNIT_METHODS = 1409");
     }
     private static void registry(List<String> values) { assertThat(values).hasSize(66).doesNotHaveDuplicates().containsExactlyElementsOf(REGISTRY); }
     private static byte[] lf(byte[] bytes) { return new String(bytes,StandardCharsets.UTF_8).replace("\r\n","\n").getBytes(StandardCharsets.UTF_8); }
     private static String hash(byte[] bytes) { return OperationsTrialPolicyWriteBoundaryTests.sha(bytes); }
+    @Test void forbidsCallEvidenceReservationSchedulerAndProviderNetworkWrites() throws Exception {
+        for (String path : NEW_PRODUCTION) {
+            String source = Files.readString(Path.of(path));
+            assertThat(source).doesNotContain("INSERT INTO ivr.call_record", "UPDATE ivr.call_record", "INSERT INTO ivr.inbound_session", "UPDATE ivr.inbound_session", "INSERT INTO evidence.", "UPDATE evidence.", "INSERT INTO entitlement_metering.", "UPDATE entitlement_metering.", "@Scheduled", "ScheduledExecutor", "java.net.http", "java.net.Socket", "WebClient", "RestClient");
+        }
+        String repository = Files.readString(Path.of("src/main/java/com/onecall/core/ivr/internal/customeroutboundtask/JooqOutboundCallTaskRepository.java"));
+        assertThat(repository).contains("task.status='PENDING'", "task.expires_at<=decision.at", "task.expires_at>decision.at", "TASK_REPLACED").doesNotContain("SET status='CLAIMED'", "SET status='COMPLETED'", "cancel_idempotency", "TASK_CANCELLED", "appendExpired", "event_type='TASK_EXPIRED'");
+    }
+
 }

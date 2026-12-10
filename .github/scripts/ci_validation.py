@@ -23,7 +23,7 @@ import zipfile
 
 
 UNIT_CLASSES = 159
-UNIT_METHODS = 1400
+UNIT_METHODS = 1409
 TEST_METHOD = re.compile(r"@Test\s+(?:public\s+)?void\s+(\w+)\s*\(")
 UNSUPPORTED_TEST = re.compile(
     r"@(?:[\w.]+\.)?(?:ParameterizedTest|RepeatedTest|TestFactory|TestTemplate|"
@@ -111,8 +111,8 @@ def validate_unit_reports(source_root, report_dir, started_ns,
 
 WORKFLOW = ".github/workflows/ci.yml"
 PR_ACTIONS = {"opened", "reopened", "synchronize", "ready_for_review", "converted_to_draft"}
-INVENTORY = {"unit_classes": 159, "unit_methods": 1400,
-             "integration_classes": 59, "integration_methods": 868}
+INVENTORY = {"unit_classes": 159, "unit_methods": 1409,
+             "integration_classes": 59, "integration_methods": 877}
 OUTPUTS = {"full_required", "runtime_tree", "tested_sha", "reason",
            "origin_run", "origin_attempt", "origin_artifact"}
 

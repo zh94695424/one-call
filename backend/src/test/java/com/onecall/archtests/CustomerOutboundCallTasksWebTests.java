@@ -118,4 +118,13 @@ class CustomerOutboundCallTasksWebTests {
         if (response.getStatus() == 404) { verifyNoInteractions(verifier); assertThat(response.getHeader("WWW-Authenticate")).isNull(); }
         assertThat(response.getHeader("Cache-Control")).isEqualTo("no-store"); return response.getStatus();
     }
+    @Test void returnsReplacement201AndEquivalentFreshKey409() throws Exception {
+        var created = request("POST", PATH, "ok", body().replace("123456", "654321"), "Idempotency-Key", "replacement");
+        assertThat(created.statusCode()).isEqualTo(201); assertThat(created.headers().firstValue("Cache-Control")).contains("no-store");
+        assertThat(created.body()).contains("legacy-task-id", "PENDING").doesNotContain("654321", "fingerprint", "ciphertext");
+        when(owner.create(any(), any())).thenThrow(new com.onecall.core.ivr.customeroutboundtask.OutboundCallTaskException(com.onecall.core.ivr.customeroutboundtask.OutboundCallTaskException.Code.OUTBOUND_TASK_CONFLICT));
+        var conflict = request("POST", PATH, "ok", body(), "Idempotency-Key", "equivalent-fresh");
+        assertThat(conflict.statusCode()).isEqualTo(409); assertThat(conflict.body()).contains("OUTBOUND_TASK_CONFLICT").doesNotContain("legacy-task-id", "123456");
+    }
+
 }

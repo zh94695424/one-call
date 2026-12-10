@@ -43,8 +43,36 @@ class JooqOutboundCallTaskRepositoryTests {
     }
     @Test void usesPostLockPostgresTimeAndFrozenThirtySecondInsert() throws Exception {
         String source = source();
-        assertThat(source).contains("clock_timestamp()", "decision.at+interval '30 seconds'", "'PENDING',NULL,30", "UUID.randomUUID()", "identity.toString()", "RETURNING ", "platform.outbox_append('IVR_EVENT',?,'OUTBOUND_CALL_TASK',?,?,?::jsonb,NULL,?)").doesNotContain("Instant.now(", "SELECT now()", "UPDATE ivr.outbound_call_task", "DELETE FROM");
+        assertThat(source).contains("clock_timestamp()", "decision.at+interval '30 seconds'", "'PENDING',NULL,30", "UUID.randomUUID()", "identity.toString()", "RETURNING ", "platform.outbox_append('IVR_EVENT',?,'OUTBOUND_CALL_TASK',?,?,?::jsonb,NULL,?)").doesNotContain("Instant.now(", "SELECT now()", "DELETE FROM");
         assertThat(JooqOutboundCallTaskRepository.TASK_COLUMNS.split(",")).hasSize(23);
     }
     private static String source() throws Exception { return Files.readString(Path.of("src/main/java/com/onecall/core/ivr/internal/customeroutboundtask/JooqOutboundCallTaskRepository.java")); }
+    @Test void requiresExactlyOneUnexpiredRevisionMatchedReplacementRow() throws Exception {
+        var statements = new ArrayList<MockExecuteContext>();
+        var connection = new MockConnection(context -> { statements.add(context); return new MockResult[] {new MockResult(0, DSL.using(SQLDialect.POSTGRES).newResult(DSL.field("id", UUID.class)))}; });
+        var repository = new JooqOutboundCallTaskRepository(mock(javax.sql.DataSource.class), DSL.using(connection, SQLDialect.POSTGRES), "fixture");
+        UUID account = UUID.randomUUID(), binding = UUID.randomUUID(), subject = UUID.randomUUID();
+        var caller = new com.onecall.core.ivr.customeroutboundtask.CustomerOutboundCallTaskService.Caller(account, "WEB", "PERSONAL", null);
+        var task = new OutboundCallTaskRepository.Task(UUID.randomUUID(), "old-opaque", binding, subject, account, null, account, "a".repeat(64), "123*56", "EVIDENCE_CALL", "PENDING", null, 30, java.time.Instant.EPOCH.plusSeconds(30), "old", "b".repeat(64), java.time.Instant.EPOCH, 7, null);
+        assertThat(repository.replacePending(task, caller)).isEmpty();
+        assertThat(statements.getFirst().sql()).contains("WITH decision AS MATERIALIZED (SELECT clock_timestamp() AS at)", "task.id=? AND task.task_id=?", "task.created_by_account_id=?", "task.owner_account_id=? AND task.owner_organization_id IS NULL", "task.caller_binding_id=? AND task.subject_id=?", "task.caller_number_hmac=?", "task.status='PENDING' AND task.expires_at>decision.at AND task.revision=?", "revision=task.revision+1", "RETURNING ");
+        assertThat(statements.getFirst().bindings()).containsExactly(task.id(), task.taskId(), account, account, binding, subject, task.hmac(), 7L);
+        assertThat(repository.expirePending(task)).isEmpty();
+        assertThat(statements.get(1).sql()).contains("task.expires_at<=decision.at", "task.revision=?").doesNotContain("created_by_account_id=?", "owner_account_id=?");
+        assertThat(statements.get(1).bindings()).containsExactly(task.id(), task.taskId(), task.hmac(), subject, 7L);
+        var two = mock(DSLContext.class);
+        var rows = DSL.using(SQLDialect.POSTGRES).newResult(DSL.field("id", UUID.class));
+        rows.add(DSL.using(SQLDialect.POSTGRES).newRecord(DSL.field("id", UUID.class)).values(UUID.randomUUID()));
+        rows.add(DSL.using(SQLDialect.POSTGRES).newRecord(DSL.field("id", UUID.class)).values(UUID.randomUUID()));
+        doReturn(rows).when(two).fetch(anyString(), any(Object[].class));
+        assertThatThrownBy(() -> new JooqOutboundCallTaskRepository(mock(javax.sql.DataSource.class), two, "fixture").replacePending(task, caller)).hasMessage("SERVICE_UNAVAILABLE");
+    }
+    @Test void rollsBackBeforeClassifyingUniqueConstraintFailure() throws Exception {
+        String service = Files.readString(Path.of("src/main/java/com/onecall/core/ivr/internal/customeroutboundtask/DefaultCustomerOutboundCallTaskService.java"));
+        assertThat(service).contains("knownCreateUnique(failure)", "createDecision(command, caller, witness, false)", "uq_outbound_task_idempotency", "uq_outbound_task_live_caller", "getServerErrorMessage", "getConstraint", "if (!insert) throw error(Code.OUTBOUND_TASK_CONFLICT)");
+        // Classification is outside the first TransactionTemplate.execute boundary, so an aborted SQL transaction cannot be reused.
+        assertThat(service.indexOf("catch (RuntimeException failure)")).isGreaterThan(service.indexOf("transaction(write, false, witness -> createDecision(command, caller, witness, true))"));
+        assertThat(source()).doesNotContain("ON CONFLICT", "SAVEPOINT", "ROLLBACK TO");
+    }
+
 }

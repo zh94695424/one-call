@@ -29,9 +29,16 @@ public final class DefaultCustomerOutboundCallTaskService implements CustomerOut
         requireCaller(caller);
         OutboundCallTaskSemantics.validate(command);
         dependencies();
-        try { return transaction(write, false, witness -> createDecision(command, caller, witness, true)); }
+        try {
+            try { return transaction(write, false, witness -> createDecision(command, caller, witness, true)); }
+            catch (MissingCandidateKeys retry) {
+                // Rollback released every lock; rediscover and reacquire in order exactly once.
+                return transaction(write, false, witness -> createDecision(command, caller, witness, true));
+            }
+        }
         catch (OutboundCallTaskException known) { throw known; }
         catch (RuntimeException failure) {
+            if (outboxConflict(failure)) throw error(Code.OUTBOUND_TASK_CONFLICT);
             if (knownCreateUnique(failure)) {
                 try { return transaction(write, false, witness -> createDecision(command, caller, witness, false)); }
                 catch (OutboundCallTaskException known) { throw known; }
@@ -40,6 +47,7 @@ public final class DefaultCustomerOutboundCallTaskService implements CustomerOut
             throw error(Code.SERVICE_UNAVAILABLE);
         }
     }
+    private static final class MissingCandidateKeys extends RuntimeException {}
     private CreateResult createDecision(CreateCommand command, Caller caller, Witness witness, boolean insert) {
         var discovered = repository.discoverBinding(command.callerBindingId());
         if (discovered.isEmpty()) { repository.authorizeWorkspace(caller); throw error(Code.FORBIDDEN); }
@@ -70,17 +78,58 @@ public final class DefaultCustomerOutboundCallTaskService implements CustomerOut
             if (!scoped(task, caller) || !fingerprint.equals(task.fingerprint())) throw error(Code.OUTBOUND_TASK_CONFLICT);
             return new CreateResult(project(task, caller, witness), true);
         }
-        if (!insert || !repository.findLive(binding.hmac(), binding.subjectId()).isEmpty()) throw error(Code.OUTBOUND_TASK_CONFLICT);
+        if (!insert) throw error(Code.OUTBOUND_TASK_CONFLICT);
+        var candidates = repository.findLive(binding.hmac(), binding.subjectId());
+        for (Task candidate : candidates)
+            if (!callers.contains(candidate.hmac()) || !subjects.contains(candidate.subjectId())) throw new MissingCandidateKeys();
+        var locked = new ArrayList<Task>();
+        for (Task candidate : candidates.stream().sorted(Comparator.comparing(task -> task.id().toString())).toList())
+            locked.add(repository.lockTask(candidate).orElseThrow(() -> error(Code.OUTBOUND_TASK_CONFLICT)));
+        Instant decision = repository.databaseTime();
+        var stale = new ArrayList<Task>();
+        Task replacement = null;
+        for (Task candidate : locked) {
+            if ("PENDING".equals(candidate.status()) && !candidate.expiresAt().isAfter(decision)) { stale.add(candidate); continue; }
+            if (!"PENDING".equals(candidate.status()) || replacement != null
+                    || !OutboundCallTaskSemantics.replacementCompatible(candidate, command, caller, binding.subjectId(), binding.hmac()))
+                throw error(Code.OUTBOUND_TASK_CONFLICT);
+            if (candidate.fingerprint() == null || !candidate.fingerprint().matches("[0-9a-f]{64}")) throw error(Code.SERVICE_UNAVAILABLE);
+            if (fingerprint.equals(candidate.fingerprint())) throw error(Code.OUTBOUND_TASK_CONFLICT);
+            replacement = candidate;
+        }
         String maskedCaller = display(binding.id(), subject, witness);
         String normalized = OutboundCallTaskSemantics.normalize(command.callee());
         String envelope = OutboundCallTaskSemantics.seal(normalized, cipher);
-        Task task = repository.insertPending(command, caller, binding, fingerprint, envelope, OutboundCallTaskSemantics.mask(normalized));
+        for (Task candidate : stale) expireExact(candidate);
+        Task replaced = null;
+        if (replacement != null) {
+            var winning = repository.replacePending(replacement, caller);
+            if (winning.isPresent()) {
+                replaced = winning.get();
+                if (!"REPLACED".equals(replaced.status()) || replaced.terminalAt() == null) throw error(Code.SERVICE_UNAVAILABLE);
+            } else {
+                Task currentTask = repository.readLockedTask(replacement).orElseThrow(() -> error(Code.OUTBOUND_TASK_CONFLICT));
+                if (!"PENDING".equals(currentTask.status()) || currentTask.revision() != replacement.revision()
+                        || currentTask.expiresAt().isAfter(repository.databaseTime())) throw error(Code.OUTBOUND_TASK_CONFLICT);
+                expireExact(currentTask);
+            }
+        }
+        Task task = replaced == null
+                ? repository.insertPending(command, caller, binding, fingerprint, envelope, OutboundCallTaskSemantics.mask(normalized))
+                : repository.insertPending(command, caller, binding, fingerprint, envelope, OutboundCallTaskSemantics.mask(normalized), replaced.terminalAt());
+        if (replaced != null) repository.appendReplaced(replaced, task);
         repository.appendCreated(task);
         return new CreateResult(view(task, maskedCaller, repository.databaseTime()), false);
     }
+    private void expireExact(Task candidate) {
+        if (repository.expirePending(candidate).isEmpty()) {
+            Task current = repository.readLockedTask(candidate).orElseThrow(() -> error(Code.OUTBOUND_TASK_CONFLICT));
+            if (!"EXPIRED".equals(current.status())) throw error(Code.OUTBOUND_TASK_CONFLICT);
+        }
+    }
     private void requireHeld(Binding binding, Set<String> callers, Set<UUID> subjects) {
         for (var task : repository.findLive(binding.hmac(), binding.subjectId()))
-            if (!callers.contains(task.hmac()) || !subjects.contains(task.subjectId())) throw error(Code.SERVICE_UNAVAILABLE);
+            if (!callers.contains(task.hmac()) || !subjects.contains(task.subjectId())) throw new MissingCandidateKeys();
     }
     @Override public TaskView get(String taskId, Caller caller) {
         requireCaller(caller);
@@ -152,6 +201,17 @@ public final class DefaultCustomerOutboundCallTaskService implements CustomerOut
         if (caller == null || caller.accountId() == null || caller.channel() == null || !Set.of("WEB", "MINIAPP").contains(caller.channel())
                 || !("PERSONAL".equals(caller.workspaceType()) && caller.organizationId() == null
                 || "ORGANIZATION".equals(caller.workspaceType()) && caller.organizationId() != null)) throw error(Code.SERVICE_UNAVAILABLE);
+    }
+    private static boolean outboxConflict(Throwable failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof java.sql.SQLException sql && "P0001".equals(sql.getSQLState())) {
+                try {
+                    Object server = cause.getClass().getMethod("getServerErrorMessage").invoke(cause);
+                    return "OUTBOX_DEDUPE_CONFLICT".equals(server.getClass().getMethod("getMessage").invoke(server));
+                } catch (ReflectiveOperationException unavailable) { return false; }
+            }
+        }
+        return false;
     }
     private static boolean knownCreateUnique(Throwable failure) {
         for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
