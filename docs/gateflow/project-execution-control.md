@@ -1323,6 +1323,10 @@
   remains. Decision: create the protected local
   `gateflow: accept deepreview for PA50-customer-outbound-call-task-foundation`
   commit with the two aggregate artifacts and this record.
+- Accepted deepreview commit:
+  `9e23755b667460cbd72e6da1e452a8a17b6bc512`, containing exactly the two
+  aggregate-deepreview artifacts and the acceptance record. The index is clean
+  after commit; only private `.codex` remains untracked and excluded.
 - Ready-to-open-draft-PR criteria are complete: all approved S1/S2 slices have
   accepted commits and dual review; focused/full tests, CI shell blocks,
   OpenAPI, security, capacity, frozen inputs and diff checks have recorded
