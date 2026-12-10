@@ -1332,12 +1332,25 @@
   OpenAPI, security, capacity, frozen inputs and diff checks have recorded
   results; docs evidence is complete; deferred/residual findings have
   owners/destinations; the branch contains only the current PA50 work unit.
-- Current gate / next entry point: `ready-to-open-draft-PR -> push -> create
-  draft PR -> PR review`. After the accepted deepreview bookkeeping commit,
-  verify the exact branch diff and upstream/PR metadata, push
-  `codex/pa50-customer-outbound-call-task-foundation`, create a draft PR to
-  `main`, then immediately enter PR review. No merge, approval, mark-ready,
-  reviewer request, external comment or issue mutation is authorized.
+- Draft-PR gate: `origin/main` was fetched at
+  `ada65527ca89ba34cdd057c918bfa81212f22926`; local and origin both resolved
+  `0a374c06163eb8eca47b7c9be89627b5600a700c` before creation, no remote branch
+  existed, and the exact `origin/main...HEAD` diff had no migration, OpenAPI or
+  frozen docs12/13/14/15/17 change. `git diff --check` passed.
+- Push succeeded to
+  `origin/codex/pa50-customer-outbound-call-task-foundation`; GitHub verified
+  `refs/heads/codex/...` and `refs/pull/63/head` at the same commit. Draft PR
+  #63 was created: `https://github.com/zh94695424/one-call/pull/63`, base
+  `main`, head branch `codex/pa50-customer-outbound-call-task-foundation`,
+  state OPEN, draft true. GitHub reported `mergeStateStatus=UNSTABLE`; no
+  hosted-CI-green claim is made.
+- Current gate / next entry point: `PR review`. Commit and push the PR-created
+  bookkeeping update, then freeze the resulting final PR head into fresh
+  isolated A=`ds` and B=`gpt56terra` worktrees. Both PR reviewers must use
+  `deepreview` PR/current-diff mode over the same base/head, submit before the
+  Controller reads either conclusion, and keep the PR draft. No merge,
+  approval, mark-ready action, reviewer request, external comment, issue
+  mutation or branch deletion is authorized.
 
 ## Active resume checkpoint - PA49
 
