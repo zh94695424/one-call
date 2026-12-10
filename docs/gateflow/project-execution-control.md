@@ -934,6 +934,91 @@
   submitted. No push, PR, merge, approval, ready action, reviewer request or
   external comment is authorized.
 
+### PA50 S1 code review intake and accepted test-evidence findings
+
+- Local implementation checkpoint
+  `d7295eb3840ad53006dcbbd6f6d1f3622cb53837`
+  (`gateflow: checkpoint PA50 S1 implementation candidate`) froze the 66-path
+  implementation/evidence/Control candidate. Fresh detached snapshots were
+  created for independent review. Earlier Reviewer A startup attempts used an
+  unsafe root `bypassPermissions` mode and executed no review; A3 switched to
+  `acceptEdits` with explicit read/test/edit tools. An earlier B run produced
+  an artifact but lost structured completion evidence in a session transition;
+  it was quarantined and unread. Fresh B2 reviewed the same commit.
+- Reviewer A task
+  `pa50-s1-code-review-a3-ds-20261210-02` completed Codex/Claude runner exit
+  `0`, JSON success, `is_error=false`, 79 turns, empty stderr and artifact
+  `docs/reviews/code-review-20261210-090513.md`, SHA256
+  `448745277f996148e05cbee42e7f7271735311e2dd3920a8b4ac89e2ef31f002`.
+  Verdict was conditional pass with one medium and one low test-evidence
+  finding.
+- Reviewer B task
+  `pa50-s1-code-review-b2-gpt56terra-20261210-02` completed exit `0`, 68/68
+  valid JSONL events, exactly one `turn.completed`, zero failed/error events,
+  nonempty final message and artifact
+  `docs/reviews/code-review-20261210-090501.md`, SHA256
+  `ed8cbfb063e39b970d91af9836699240293a7abf0be61293dd9bd925d9434bee`.
+  Verdict was pass with zero material findings and one residual
+  outbox-failure coverage risk.
+- Both reviewers submitted before either conclusion was read. A and B
+  independently confirmed target `d7295eb3`, base `ada65527`, plan hash
+  `35a020ce...cfa1ae`, exact changed scope and absence of S2/S3 behavior.
+- Controller adjudication:
+  - Finding A1, medium: `accepted`. The accepted plan's S1
+    `requiresExplicitOptInAndExternalQualifiedRuntimeCredentials` requires
+    behavioral exact-three runtime identity/ACL negatives, but the reviewed
+    test checked primitive property validation and production source strings
+    only. This is a real S1 trust-boundary evidence gap, not a style concern.
+  - Finding A2, low: `accepted`. The accepted plan explicitly requires
+    V005-valid out-of-transport stored IDs to be inserted and snapshot-tested;
+    the reviewed IT only inserted a safe `legacy-task-id`.
+  - B's no-finding verdict does not outweigh direct plan/code evidence for
+    these two missing methods; B's outbox post-insert rollback gap remains
+    residual follow-up coverage and is not a current material defect because
+    the task/outbox path is one transaction and the schema/function
+    constraints are covered.
+- Bounded GPT fix task
+  `pa50-s1-code-review-fix1b-gpt61sol-20261210-10` completed exit `0`, 49/49
+  valid JSONL events, exactly one `turn.completed`, zero failed/error events
+  and nonempty final message. It changed only
+  `CustomerOutboundCallTaskConfigurationTests.java`,
+  `CustomerOutboundCallTasksIT.java` and new fix artifact
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-s1-code-review-fix1.md`.
+- A1 status `已修复 pending re-review`: the existing configuration method now
+  calls the real `validateStartup`/`validateIdentity` through a jOOQ
+  `MockConnection` over 32 good/bad catalog graphs: all eight SET-role subsets,
+  session/current mismatch, missing/non-LOGIN/INHERIT, direct and transitive
+  extra SET, ADMIN, owner and SET-FALSE owner membership, Operations login and
+  membership, all five elevated attributes on LOGIN/member, and direct object
+  ACL. Only exact-three succeeds; rejection stage, sanitized error and
+  connection closure are asserted. No test identity was added.
+- A2 status `已修复 pending re-review`: the existing IT method now inserts each
+  of `legacy task`, `legacy;task`, `legacy%task`, `旧任务`, `.` and `..` under
+  admin setup, asserts exact stored ID, probes direct/encoded/fallback aliases,
+  and compares full ordered task/Outbox JSON snapshots after every request.
+  Exactly one stored task remains, no Outbox row or cipher open is added, and
+  the safe `legacy-task-id` positive path remains.
+- Controller focused validation on the fixed candidate passed BUILD SUCCESS:
+  `CustomerOutboundCallTaskConfigurationTests` 6/6 and
+  `JooqOutboundCallTaskRepositoryTests` 4/4; focused PostgreSQL16
+  `CustomerOutboundCallTasksIT` 8/8; all zero failures/errors/skips. Log:
+  `/tmp/pa50-s1-code-review-fix1-controller.log`. The earlier complete
+  59-suite/868-IT and 159-class/1400-unit gate remains valid because production,
+  schema and all test identities are unchanged; the two changed test methods
+  were re-executed here.
+- Both review artifacts and the fix artifact are imported into the main
+  worktree. The fix checkpoint will include exactly those three artifacts, the
+  two test edits and this Control update. The 65-path reviewed candidate is
+  otherwise unchanged; V001-V022/OpenAPI/docs remain frozen, no V023 exists,
+  and `.codex` is excluded.
+- Current gate / next entry point: create the local review-fix checkpoint, then
+  dispatch fresh isolated re-reviewers A=`ds` and B=`gpt56terra` against the
+  exact checkpoint/fix diff and the original accepted findings. They must not
+  read any peer fix/re-review artifact until both submit. Re-review findings
+  require Controller adjudication before any accepted S1 commit or S2 work.
+  No push, PR, merge, approval, ready action, reviewer request or external
+  comment is authorized.
+
 ## Active resume checkpoint - PA49
 
 ### PA49 merge intake and proposed goal confirmation

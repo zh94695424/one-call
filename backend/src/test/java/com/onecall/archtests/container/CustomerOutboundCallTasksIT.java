@@ -64,12 +64,39 @@ class CustomerOutboundCallTasksIT {
     }
     @Test void readsOnlyExplicitCreatorWorkspaceTaskIncludingLegacyOpaqueId() throws Exception {
         fixture.insertLegacy("legacy-task-id", "PENDING", Instant.now().plusSeconds(30));
+        String before = fixture.snapshot();
         assertThat(fixture.service.get("legacy-task-id", fixture.caller()).taskId()).isEqualTo("legacy-task-id");
+        assertThat(fixture.snapshot()).isEqualTo(before);
         var foreign = new com.onecall.core.ivr.customeroutboundtask.CustomerOutboundCallTaskService.Caller(fixture.other, "WEB", "PERSONAL", null);
         assertThatThrownBy(() -> fixture.service.get("legacy-task-id", foreign)).hasMessage("NOT_FOUND");
         assertThatThrownBy(() -> fixture.service.get("absent", fixture.caller())).hasMessage("NOT_FOUND");
-        for (String taskId : List.of(".", "..", "legacy%2Dtask-id", "legacy-task-id;x=1", "旧任务")) assertThatThrownBy(() -> fixture.service.get(taskId, fixture.caller())).hasMessage("NOT_FOUND");
+        for (String taskId : List.of(".", "..", "legacy%2Dtask-id", "legacy-task-id;x=1", "旧任务")) {
+            assertThatThrownBy(() -> fixture.service.get(taskId, fixture.caller())).hasMessage("NOT_FOUND");
+            assertThat(fixture.snapshot()).isEqualTo(before);
+        }
+        assertThat(fixture.snapshot()).isEqualTo(before);
         assertThat(fixture.cipher.opens).hasValue(0); assertThat(fixture.count("platform.outbox_event")).isZero();
+        // V005 accepts these stored IDs; transport admission must never address or rewrite them.
+        for (String storedId : List.of("legacy task", "legacy;task", "legacy%task", "旧任务", ".", "..")) {
+            fixture.reset();
+            fixture.insertLegacy(storedId, "PENDING", Instant.now().plusSeconds(30));
+            try (var connection = fixture.admin()) {
+                assertThat(one(connection, "SELECT task_id FROM ivr.outbound_call_task")).isEqualTo(storedId);
+            }
+            String storedBefore = fixture.snapshot();
+            var requests = new LinkedHashSet<>(List.of(storedId, "legacy-task-id", "legacytask", "legacy_task", "absent",
+                    storedId.replace(" ", "%20").replace(";", "%3B"),
+                    storedId.replace("%", "%25"),
+                    java.net.URLEncoder.encode(storedId, java.nio.charset.StandardCharsets.UTF_8)));
+            for (String request : requests) {
+                assertThatThrownBy(() -> fixture.service.get(request, fixture.caller()))
+                        .as("stored ID %s requested as %s", storedId, request).hasMessage("NOT_FOUND");
+                assertThat(fixture.snapshot()).as("task and Outbox unchanged for %s", request).isEqualTo(storedBefore);
+            }
+            assertThat(fixture.count("ivr.outbound_call_task")).isEqualTo(1);
+            assertThat(fixture.count("platform.outbox_event")).isZero();
+            assertThat(fixture.cipher.opens).hasValue(0);
+        }
     }
     @Test void projectsOverduePendingAtEqualityWithoutWriteOrClaimedExpiry() throws Exception {
         fixture.insertLegacy("legacy-task-id", "PENDING", Instant.now().minusSeconds(1)); String before = fixture.snapshot();
