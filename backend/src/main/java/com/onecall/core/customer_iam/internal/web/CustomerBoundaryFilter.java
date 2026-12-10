@@ -95,7 +95,10 @@ public final class CustomerBoundaryFilter implements Filter {
         boolean outboundGet = "GET".equals(request.getMethod()) && servletPath != null
                 && servletPath.matches("/api/v1/customer/outbound-call-tasks/[A-Za-z0-9._~-]{1,64}")
                 && !servletPath.endsWith("/.") && !servletPath.endsWith("/..");
-        boolean outbound = outboundCreate || outboundGet;
+        boolean outboundCancel = "POST".equals(request.getMethod()) && servletPath != null
+                && servletPath.matches("/api/v1/customer/outbound-call-tasks/[A-Za-z0-9._~-]{1,64}/cancellations")
+                && !servletPath.endsWith("/./cancellations") && !servletPath.endsWith("/../cancellations");
+        boolean outbound = outboundCreate || outboundGet || outboundCancel;
         boolean admittedPath = "/api/v1/customer/me".equals(servletPath)
                 || "/api/v1/customer/evidence".equals(servletPath)
                 || servletPath != null && servletPath.matches("/api/v1/customer/evidence/[^/;%]+")
@@ -137,16 +140,16 @@ public final class CustomerBoundaryFilter implements Filter {
                         != (caller.selectedWorkspace().organizationId() == null))
                     throw new CustomerContextException(CustomerContextException.Code.SERVICE_UNAVAILABLE);
             }
-            if (claim || revoke || rotate || order || outboundCreate) {
+            if (claim || revoke || rotate || order || outboundCreate || outboundCancel) {
                 var keys = java.util.Collections.list(request.getHeaders("Idempotency-Key"));
                 if (keys.size() != 1) throw new CustomerContextException(CustomerContextException.Code.VALIDATION_FAILED);
                 String key = keys.getFirst();
-                if (key.isBlank() || key.codePointCount(0, key.length()) > (outboundCreate ? 512 : order ? 475 : 128) || key.indexOf('\0') >= 0
+                if (key.isBlank() || key.codePointCount(0, key.length()) > (outboundCreate || outboundCancel ? 512 : order ? 475 : 128) || key.indexOf('\0') >= 0
                         || !StandardCharsets.UTF_8.newEncoder().canEncode(key))
                     throw new CustomerContextException(CustomerContextException.Code.VALIDATION_FAILED);
                 request.setAttribute(CustomerBoundaryFilter.class.getName() + ".idempotencyKey", key);
             }
-            if (outboundCreate || order || activation || claim || create || revoke || rotate || publicAdmission || publicMediaAuthorization) {
+            if (outboundCreate || outboundCancel || order || activation || claim || create || revoke || rotate || publicAdmission || publicMediaAuthorization) {
                 try {
                     var types = java.util.Collections.list(request.getHeaders("Content-Type"));
                     if (types.size() != 1) throw new IllegalArgumentException();

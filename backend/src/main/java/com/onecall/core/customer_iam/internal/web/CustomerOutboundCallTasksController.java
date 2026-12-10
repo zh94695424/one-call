@@ -3,6 +3,7 @@ package com.onecall.core.customer_iam.internal.web;
 import com.onecall.core.customer_iam.internal.application.CustomerContextException;
 import com.onecall.core.customer_iam.internal.application.CustomerOutboundCallTaskApplicationService;
 import com.onecall.core.ivr.customeroutboundtask.CustomerOutboundCallTaskService.CreateCommand;
+import com.onecall.core.ivr.customeroutboundtask.CustomerOutboundCallTaskService.CancelCommand;
 import com.onecall.core.ivr.customeroutboundtask.OutboundCallTaskException;
 import com.onecall.core.ivr.customeroutboundtask.OutboundCallTaskException.Code;
 import jakarta.servlet.http.*;
@@ -43,6 +44,16 @@ public class CustomerOutboundCallTasksController {
     private CustomerOutboundCallTaskApplicationService service() {
         try { return services.getObject(); }
         catch (RuntimeException failure) { throw new OutboundCallTaskException(Code.SERVICE_UNAVAILABLE); }
+    }
+    @PostMapping(path = "/api/v1/customer/outbound-call-tasks/{taskId}/cancellations", produces = "application/json")
+    public CustomerOutboundCallTaskDtos.Task cancel(@PathVariable("taskId") String taskId, Principal principal, HttpServletRequest request) {
+        if (!(principal instanceof CustomerRequestPrincipal customer)) throw new OutboundCallTaskException(Code.UNAUTHENTICATED);
+        CustomerOutboundCallTaskDtos.CancelRequest body;
+        try { body = binder.bindCancellation(request.getInputStream().readNBytes(8193)); }
+        catch (IllegalArgumentException invalid) { throw new OutboundCallTaskException(Code.VALIDATION_FAILED); }
+        catch (IOException unavailable) { throw new OutboundCallTaskException(Code.SERVICE_UNAVAILABLE); }
+        return CustomerOutboundCallTaskDtos.Task.from(service().cancel(customer.caller(),
+                new CancelCommand(taskId, body.clientReference(), CustomerBoundaryFilter.idempotencyKey(request))));
     }
     @ExceptionHandler(OutboundCallTaskException.class)
     public void known(OutboundCallTaskException failure, HttpServletRequest request, HttpServletResponse response) throws IOException { problems.write(response, failure.code(), CustomerBoundaryFilter.trace(request)); }

@@ -173,6 +173,101 @@ class CustomerOutboundCallTaskConcurrencyIT {
             }
         }
     }
+    @Test void serializesCancelAgainstReplacementAndCooperatingClaim() throws Exception {
+        for (boolean claim : List.of(false, true)) {
+            fixture.reset();
+            String taskId = fixture.create("initial", "123456").task().taskId();
+            if (claim) fixture.call("ENDED", true);
+            try (var blocker = fixture.admin(); var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+                blocker.setAutoCommit(false);
+                execute(blocker, "SELECT pg_advisory_xact_lock(pg_catalog.hashtextextended(?,0))", "ivr.caller:" + fixture.hmac);
+                var cancellation = executor.submit(() -> {
+                    try { return fixture.service.cancel(new com.onecall.core.ivr.customeroutboundtask.CustomerOutboundCallTaskService.CancelCommand(taskId, null, "cancel-race"), fixture.caller()).status(); }
+                    catch (com.onecall.core.ivr.customeroutboundtask.OutboundCallTaskException failure) { return failure.code().name(); }
+                });
+                var writer = executor.submit(() -> {
+                    if (!claim) return fixture.create("replacement", "654321").task().status();
+                    try (var connection = fixture.runtime()) {
+                        connection.setAutoCommit(false);
+                        try {
+                            execute(connection, "SET LOCAL ROLE ivr_role");
+                            for (String lock : List.of("ivr.caller:" + fixture.hmac, "subject_number.number:" + fixture.hmac, "subject_number.subject:" + fixture.subject))
+                                execute(connection, "SELECT pg_advisory_xact_lock(pg_catalog.hashtextextended(?,0))", lock);
+                            execute(connection, "SET LOCAL ROLE activation_consent_role");
+                            execute(connection, "SELECT id FROM activation_consent.service_activation WHERE subject_id=? FOR UPDATE", fixture.subject);
+                            execute(connection, "SET LOCAL ROLE ivr_role");
+                            execute(connection, "UPDATE ivr.outbound_call_task SET status='CLAIMED',claimed_call_id=(SELECT call_id FROM ivr.call_record LIMIT 1),claimed_at=clock_timestamp(),updated_at=clock_timestamp(),revision=revision+1 WHERE task_id=? AND status='PENDING' AND expires_at>clock_timestamp()", taskId);
+                            connection.commit(); return "CLAIMED";
+                        } catch (Exception failure) { connection.rollback(); throw failure; }
+                    }
+                });
+                try {
+                    fixture.awaitBlocked(); blocker.commit();
+                    String cancelResult = cancellation.get(5, TimeUnit.SECONDS);
+                    assertThat(writer.get(5, TimeUnit.SECONDS)).isIn(claim ? "CLAIMED" : "PENDING", "REPLACED");
+                    assertThat(cancelResult).isIn("CANCELLED", "OUTBOUND_TASK_NOT_CANCELLABLE");
+                    String status;
+                    try (var connection = fixture.admin()) { status = one(connection, "SELECT status FROM ivr.outbound_call_task WHERE task_id='" + taskId + "'"); }
+                    assertThat(status).isIn("CANCELLED", claim ? "CLAIMED" : "REPLACED");
+                    assertThat(fixture.count("platform.outbox_event")).isEqualTo(claim ? 1 + (cancelResult.equals("CANCELLED") ? 1 : 0) : 3);
+                } finally { blocker.rollback(); cancellation.cancel(true); writer.cancel(true); }
+            }
+        }
+    }
+    @Test void arbitratesSameCancelKeyAcrossDifferentCallerTasksWithUniqueIndex() throws Exception {
+        fixture.reset();
+        String first = fixture.create("first-task", "123456").task().taskId();
+        String second = fixture.service.create(new com.onecall.core.ivr.customeroutboundtask.CustomerOutboundCallTaskService.CreateCommand(fixture.secondBinding(), "654321", null, null, "second-task"), fixture.caller()).task().taskId();
+        try (var blocker = fixture.admin(); var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            execute(blocker, "CREATE FUNCTION public.pa50_cancel_gate() RETURNS trigger LANGUAGE plpgsql AS $f$ BEGIN PERFORM pg_advisory_xact_lock(pg_catalog.hashtextextended('pa50.cancel.publish',0)); RETURN NEW; END $f$");
+            execute(blocker, "CREATE TRIGGER pa50_cancel_gate BEFORE INSERT ON platform.outbox_event FOR EACH ROW WHEN (NEW.event_type='TASK_CANCELLED') EXECUTE FUNCTION public.pa50_cancel_gate()");
+            blocker.setAutoCommit(false); execute(blocker, "SELECT pg_advisory_xact_lock(pg_catalog.hashtextextended('pa50.cancel.publish',0))");
+            var winner = executor.submit(() -> fixture.service.cancel(new com.onecall.core.ivr.customeroutboundtask.CustomerOutboundCallTaskService.CancelCommand(first, null, "shared-cancel"), fixture.caller()));
+            Future<?> loser = null;
+            try {
+                fixture.awaitBlocked();
+                loser = executor.submit(() -> assertThatThrownBy(() -> fixture.service.cancel(new com.onecall.core.ivr.customeroutboundtask.CustomerOutboundCallTaskService.CancelCommand(second, null, "shared-cancel"), fixture.caller())).hasMessage("OUTBOUND_TASK_CONFLICT"));
+                long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+                while (!one(blocker, "SELECT count(*) FROM pg_stat_activity WHERE usename='" + fixture.login + "' AND wait_event_type='Lock'").equals("2")) assertThat(System.nanoTime()).isLessThan(deadline);
+                assertThat(one(blocker, "SELECT count(*) FROM pg_stat_activity activity WHERE usename='" + fixture.login + "' AND wait_event_type='Lock' AND cardinality(pg_blocking_pids(activity.pid)) > 0")).isEqualTo("2");
+                blocker.commit(); assertThat(winner.get(5, TimeUnit.SECONDS).status()).isEqualTo("CANCELLED"); loser.get(5, TimeUnit.SECONDS);
+            } finally {
+                blocker.rollback(); winner.cancel(true); if (loser != null) loser.cancel(true);
+                blocker.setAutoCommit(true); execute(blocker, "DROP TRIGGER pa50_cancel_gate ON platform.outbox_event"); execute(blocker, "DROP FUNCTION public.pa50_cancel_gate()");
+            }
+        }
+        try (var connection = fixture.admin()) {
+            assertThat(one(connection, "SELECT count(*) FROM ivr.outbound_call_task WHERE status='CANCELLED' AND cancel_idempotency_key='shared-cancel'")).isEqualTo("1");
+            assertThat(one(connection, "SELECT count(*) FROM platform.outbox_event WHERE event_type='TASK_CANCELLED'")).isEqualTo("1");
+        }
+    }
+    @Test void recoversCommittedResponseLossWithoutMutationResend() throws Exception {
+        assertThatThrownBy(() -> fixture.responseLossService().create(fixture.command("lost-create", "123456"), fixture.caller())).hasMessage("SERVICE_UNAVAILABLE");
+        String committedCreate = fixture.snapshot(); fixture.restart();
+        var created = fixture.create("lost-create", "123-456");
+        assertThat(created.replayed()).isTrue(); assertThat(fixture.snapshot()).isEqualTo(committedCreate);
+        assertThatThrownBy(() -> fixture.responseLossService().cancel(new com.onecall.core.ivr.customeroutboundtask.CustomerOutboundCallTaskService.CancelCommand(created.task().taskId(), "lost-reference", "lost-cancel"), fixture.caller())).hasMessage("SERVICE_UNAVAILABLE");
+        String committedCancel = fixture.snapshot(); fixture.restart();
+        assertThat(fixture.service.cancel(new com.onecall.core.ivr.customeroutboundtask.CustomerOutboundCallTaskService.CancelCommand(created.task().taskId(), "lost-reference", "lost-cancel"), fixture.caller()).status()).isEqualTo("CANCELLED");
+        assertThat(fixture.snapshot()).isEqualTo(committedCancel);
+        assertThat(fixture.cipher.seals).hasValue(0); assertThat(fixture.cipher.opens).hasValue(0);
+        fixture.reset();
+        String taskId = fixture.create("rollback-create", "123456").task().taskId();
+        String beforeCancel = fixture.snapshot();
+        try (var connection = fixture.admin()) {
+            execute(connection, "CREATE FUNCTION public.pa50_cancel_rollback() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'PA50_PRECOMMIT_ROLLBACK'; END $$");
+            execute(connection, "CREATE TRIGGER pa50_cancel_rollback BEFORE INSERT ON platform.outbox_event FOR EACH ROW WHEN (NEW.event_type='TASK_CANCELLED') EXECUTE FUNCTION public.pa50_cancel_rollback()");
+        }
+        try {
+            assertThatThrownBy(() -> fixture.service.cancel(new com.onecall.core.ivr.customeroutboundtask.CustomerOutboundCallTaskService.CancelCommand(taskId, null, "rollback-cancel"), fixture.caller())).hasMessage("SERVICE_UNAVAILABLE");
+            assertThat(fixture.snapshot()).isEqualTo(beforeCancel);
+        } finally {
+            try (var connection = fixture.admin()) {
+                execute(connection, "DROP TRIGGER IF EXISTS pa50_cancel_rollback ON platform.outbox_event");
+                execute(connection, "DROP FUNCTION IF EXISTS public.pa50_cancel_rollback()");
+            }
+        }
+    }
     private String result(String key, String callee) {
         try { return fixture.create(key, callee).replayed() ? "replayed" : "created"; }
         catch (com.onecall.core.ivr.customeroutboundtask.OutboundCallTaskException failure) { return failure.code().name(); }

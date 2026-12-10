@@ -127,4 +127,73 @@ class CustomerOutboundCallTasksWebTests {
         assertThat(conflict.statusCode()).isEqualTo(409); assertThat(conflict.body()).contains("OUTBOUND_TASK_CONFLICT").doesNotContain("legacy-task-id", "123456");
     }
 
+    @Test void exposesOnlyExactCancellationRouteAndRequiresObjectBody() throws Exception {
+        String path = PATH + "/legacy-task-id/cancellations";
+        when(owner.cancel(any(), any())).thenAnswer(invocation -> owner.get("legacy-task-id", invocation.getArgument(1)));
+        assertThat(request("POST", path, "ok", "{}", "Idempotency-Key", "key").statusCode()).isEqualTo(200);
+        verify(owner).cancel(eq(new CancelCommand("legacy-task-id", null, "key")), eq(new Caller(ACCOUNT, "WEB", "PERSONAL", null)));
+        clearInvocations(owner);
+        for (String segment : invalidSegments()) for (String token : Arrays.asList(null, "bad", "ok", "outage")) {
+            String invalid = PATH + "/" + segment + "/cancellations";
+            assertThat(direct("POST", invalid, invalid, token, "x=1", " ")).as(segment).isEqualTo(404);
+        }
+        for (String suffix : List.of("/cancellations/", "/cancellation", "/cancellations/extra"))
+            assertThat(direct("POST", PATH + "/safe" + suffix, PATH + "/safe" + suffix, null, null, null)).isEqualTo(404);
+        for (String method : List.of("GET", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS")) assertThat(direct(method, path, path, null, null, null)).isEqualTo(404);
+        for (String token : Arrays.asList(null, "bad")) assertThat(direct("POST", path, path, token, "x=1", null)).isEqualTo(401);
+        assertThat(direct("POST", path, path, "outage", "x=1", null)).isEqualTo(503);
+        assertThat(direct("POST", path, path, "ok", "x=1", "key")).isEqualTo(422);
+        for (String json : List.of("", "null", "[]", "true", "{}{}", "{\"clientReference\":null}", "{\"clientReference\":1}", "{\"clientReference\":\" \"}",
+                "{\"clientReference\":\"x\",\"clientReference\":\"x\"}", "{\"accountId\":\"spoof\"}", "{\"clientReference\":\"" + "x".repeat(129) + "\"}"))
+            assertThat(request("POST", path, "ok", json, "Idempotency-Key", "key").statusCode()).as(json).isEqualTo(422);
+        var binder = new CustomerOutboundCallTaskJsonBinder();
+        assertThatThrownBy(() -> binder.bindCancellation(new byte[] {(byte) 0xc3, (byte) 0x28})).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> binder.bindCancellation(new byte[8193])).isInstanceOf(IllegalArgumentException.class);
+        for (String suffix : List.of("/%2e/cancellations", "/%2e%2e/cancellations", "/a%2Fb/cancellations", "/safe;x=1/cancellations"))
+            assertThat(request("POST", PATH + suffix, "bad", "bad").statusCode()).isEqualTo(404);
+        verifyNoInteractions(owner);
+        for (String reference : List.of("x", " x ", "𐐀".repeat(128)))
+            assertThat(request("POST", path, "ok", "{\"clientReference\":\"" + reference + "\"}", "Idempotency-Key", "key").statusCode()).isEqualTo(200);
+    }
+    @Test void mapsCancellationReplayConflictAndNotCancellableWithoutLeakage() throws Exception {
+        Instant time = Instant.parse("2026-12-10T00:00:00Z");
+        var cancelled = new TaskView("legacy-task-id", "CANCELLED", "123***45", "234***56", "400***12", 30, time, time.plusSeconds(30), "TASK_CANCELLED");
+        when(owner.cancel(any(), any())).thenReturn(cancelled);
+        for (int attempt = 0; attempt < 2; attempt++) {
+            var response = request("POST", PATH + "/legacy-task-id/cancellations", "ok", "{}", "Idempotency-Key", "cancel-secret");
+            assertThat(response.statusCode()).isEqualTo(200);
+            assertThat(response.body()).contains("CANCELLED", "TASK_CANCELLED", "legacy-task-id").doesNotContain("cancel-secret", "fingerprint", "ciphertext");
+        }
+        for (var code : List.of(com.onecall.core.ivr.customeroutboundtask.OutboundCallTaskException.Code.OUTBOUND_TASK_CONFLICT,
+                com.onecall.core.ivr.customeroutboundtask.OutboundCallTaskException.Code.OUTBOUND_TASK_NOT_CANCELLABLE)) {
+            doThrow(new com.onecall.core.ivr.customeroutboundtask.OutboundCallTaskException(code)).when(owner).cancel(any(), any());
+            var response = request("POST", PATH + "/legacy-task-id/cancellations", "ok", "{}", "Idempotency-Key", "cancel-secret");
+            assertThat(response.statusCode()).isEqualTo(409); assertThat(response.body()).contains(code.name()).doesNotContain("legacy-task-id", "cancel-secret");
+        }
+    }
+    @Test void keepsAllTaskProblemsAndHeadersWithinFrozenOperationSets() throws Exception {
+        var statuses = Map.of(401, com.onecall.core.ivr.customeroutboundtask.OutboundCallTaskException.Code.UNAUTHENTICATED,
+                403, com.onecall.core.ivr.customeroutboundtask.OutboundCallTaskException.Code.FORBIDDEN,
+                404, com.onecall.core.ivr.customeroutboundtask.OutboundCallTaskException.Code.NOT_FOUND,
+                409, com.onecall.core.ivr.customeroutboundtask.OutboundCallTaskException.Code.OUTBOUND_TASK_CONFLICT,
+                422, com.onecall.core.ivr.customeroutboundtask.OutboundCallTaskException.Code.VALIDATION_FAILED,
+                429, com.onecall.core.ivr.customeroutboundtask.OutboundCallTaskException.Code.RATE_LIMITED,
+                503, com.onecall.core.ivr.customeroutboundtask.OutboundCallTaskException.Code.SERVICE_UNAVAILABLE,
+                500, com.onecall.core.ivr.customeroutboundtask.OutboundCallTaskException.Code.INTERNAL);
+        var traces = new HashSet<String>();
+        for (var entry : statuses.entrySet()) {
+            doThrow(new com.onecall.core.ivr.customeroutboundtask.OutboundCallTaskException(entry.getValue())).when(owner).cancel(any(), any());
+            var response = request("POST", PATH + "/legacy-task-id/cancellations", "ok", "{\"clientReference\":\"PRIVATE_REFERENCE\"}", "Idempotency-Key", "PRIVATE_KEY");
+            assertThat(response.statusCode()).isEqualTo(entry.getKey());
+            assertThat(response.headers().firstValue("Cache-Control")).contains("no-store");
+            assertThat(response.headers().firstValue("Content-Type").orElseThrow()).startsWith("application/problem+json");
+            var problem = tools.jackson.databind.json.JsonMapper.builder().build().readTree(response.body());
+            assertThat(problem.propertyNames()).containsExactlyInAnyOrder("type", "title", "status", "traceId", "code");
+            assertThat(traces.add(problem.get("traceId").asText())).isTrue();
+            assertThat(response.body()).doesNotContain("PRIVATE_REFERENCE", "PRIVATE_KEY", "legacy-task-id", "123456", "ciphertext", "fingerprint", "Bearer", "SQL");
+        }
+        doThrow(new NullPointerException("SECRET_SQL_PHONE")).when(owner).cancel(any(), any());
+        var response = request("POST", PATH + "/legacy-task-id/cancellations", "ok", "{}", "Idempotency-Key", "key");
+        assertThat(response.statusCode()).isEqualTo(500); assertThat(response.body()).doesNotContain("SECRET_SQL_PHONE", "NullPointerException");
+    }
 }

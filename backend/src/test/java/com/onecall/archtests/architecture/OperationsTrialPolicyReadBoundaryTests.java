@@ -144,7 +144,7 @@ class OperationsTrialPolicyReadBoundaryTests {
         assertThat(source("entitlement_metering/package-info.java")).contains("operations_iam::operations-subject-read");
         assertThat(source("operations_iam/subjectread/package-info.java")).contains("operations-subject-read");
         try (var resources = Files.walk(BACKEND.resolve("src/main/resources"))) {
-            assertThat(resources.filter(Files::isRegularFile).count()).isEqualTo(25);
+            assertThat(resources.filter(Files::isRegularFile).count()).isEqualTo(26);
         }
         String configuration = source("operations_iam/internal/trialpolicyread/OperationsTrialPolicyReadConfiguration.java");
         assertThat(configuration).contains("operationsSubjectReadTransactionTemplate", "operationsSubjectReadDsl", "operationsSubjectReadContext",

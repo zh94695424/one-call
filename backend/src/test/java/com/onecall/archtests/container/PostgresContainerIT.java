@@ -1393,7 +1393,7 @@ class PostgresContainerIT {
 
         flyway.validate();
         assertThat(flyway.info().pending()).isEmpty();
-        assertThat(flyway.info().all()).hasSize(22);
+        assertThat(flyway.info().all()).hasSize(23);
         assertThat(flyway.info().applied()).hasSize(13);
         var aboveTarget = java.util.Arrays.stream(flyway.info().all())
                 .filter(info -> info.getVersion().getVersion().equals("014")).toList();
@@ -1419,6 +1419,12 @@ class PostgresContainerIT {
         assertThat(v017.getFirst().getScript()).isEqualTo("V017__customer_evidence_read_privileges.sql");
         assertThat(v017.getFirst().getState()).isEqualTo(org.flywaydb.core.api.MigrationState.ABOVE_TARGET);
         assertThat(v017.getFirst().getState().isApplied()).isFalse();
+        var v023 = java.util.Arrays.stream(flyway.info().all())
+                .filter(info -> info.getVersion().getVersion().equals("023")).toList();
+        assertThat(v023).hasSize(1);
+        assertThat(v023.getFirst().getScript()).isEqualTo("V023__outbound_task_cancel_identity.sql");
+        assertThat(v023.getFirst().getState()).isEqualTo(org.flywaydb.core.api.MigrationState.ABOVE_TARGET);
+        assertThat(v023.getFirst().getState().isApplied()).isFalse();
         assertThat(java.util.Arrays.stream(flyway.info().all()).filter(info -> info.getState().isApplied())
                 .map(info -> info.getState()).distinct().toList())
                 .containsExactly(org.flywaydb.core.api.MigrationState.SUCCESS);
@@ -10815,7 +10821,7 @@ class PostgresContainerIT {
                 "V016__customer_subject_detail_read_privileges.sql",
                 "V017__customer_evidence_read_privileges.sql",
                 "V018__evidence_role_ivr_association_read_privileges.sql", "V019__customer_catalog_offer_read_privileges.sql",
-                "V020__customer_order_read_privileges.sql", "V021__audit_access_event.sql", "V022__operations_trial_policy_drafts.sql");
+                "V020__customer_order_read_privileges.sql", "V021__audit_access_event.sql", "V022__operations_trial_policy_drafts.sql", "V023__outbound_task_cancel_identity.sql");
     }
 
     /**

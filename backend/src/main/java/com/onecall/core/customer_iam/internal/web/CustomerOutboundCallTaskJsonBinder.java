@@ -31,6 +31,16 @@ public final class CustomerOutboundCallTaskJsonBinder {
             return new CustomerOutboundCallTaskDtos.CreateRequest(identity, callee, business, root.has("clientReference") ? text(root, "clientReference", 128) : null);
         } catch (Exception failure) { throw invalid(); }
     }
+    public CustomerOutboundCallTaskDtos.CancelRequest bindCancellation(byte[] body) {
+        try {
+            if (body == null || body.length > 8192) throw invalid();
+            StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(body));
+            JsonNode root = mapper.readTree(body);
+            if (root == null || !root.isObject() || root.size() > 1
+                    || root.properties().stream().anyMatch(entry -> !"clientReference".equals(entry.getKey()))) throw invalid();
+            return new CustomerOutboundCallTaskDtos.CancelRequest(root.has("clientReference") ? text(root, "clientReference", 128) : null);
+        } catch (Exception failure) { throw invalid(); }
+    }
     private static String text(JsonNode root, String key, int maximum) {
         var node = root.get(key);
         if (node == null || !node.isString()) throw invalid();

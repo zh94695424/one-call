@@ -10,6 +10,9 @@ public final class CustomerOutboundCallTaskDtos {
     public record CreateRequest(UUID callerBindingId, String callee, String businessType, String clientReference) {
         @Override public String toString() { return "CreateRequest[redacted]"; }
     }
+    public record CancelRequest(String clientReference) {
+        @Override public String toString() { return "CancelRequest[redacted]"; }
+    }
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Task(String taskId, String status, String maskedCaller, String maskedCallee,
             String accessNumberMasked, int ttlSeconds, Instant serverTime, Instant expiresAt, String reasonCode) {

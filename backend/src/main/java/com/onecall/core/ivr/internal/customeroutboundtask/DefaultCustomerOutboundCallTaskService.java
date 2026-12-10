@@ -42,9 +42,9 @@ public final class DefaultCustomerOutboundCallTaskService implements CustomerOut
             if (knownCreateUnique(failure)) {
                 try { return transaction(write, false, witness -> createDecision(command, caller, witness, false)); }
                 catch (OutboundCallTaskException known) { throw known; }
-                catch (RuntimeException unavailable) { throw error(Code.SERVICE_UNAVAILABLE); }
+                catch (RuntimeException unavailable) { throw classify(unavailable); }
             }
-            throw error(Code.SERVICE_UNAVAILABLE);
+            throw classify(failure);
         }
     }
     private static final class MissingCandidateKeys extends RuntimeException {}
@@ -60,7 +60,7 @@ public final class DefaultCustomerOutboundCallTaskService implements CustomerOut
         callers.forEach(repository::lockNumber);
         subjects.forEach(repository::lockSubject);
         requireHeld(binding, callers, subjects);
-        var activation = activations.lock(binding.subjectId(), new OutboundTaskActivationLock.Witness(witness.login(), witness.pid(), witness.transactionId()));
+        var activation = dependency(() -> activations.lock(binding.subjectId(), new OutboundTaskActivationLock.Witness(witness.login(), witness.pid(), witness.transactionId())));
         repository.readSubject(binding.subjectId());
         repository.readBinding(binding.id());
         repository.authorizeWorkspace(caller);
@@ -68,8 +68,8 @@ public final class DefaultCustomerOutboundCallTaskService implements CustomerOut
         if (!current.subjectId().equals(binding.subjectId()) || !current.hmac().equals(binding.hmac())) throw error(Code.SERVICE_UNAVAILABLE);
         Subject subject = repository.readSubject(binding.subjectId()).orElseThrow(() -> error(Code.FORBIDDEN));
         if (!owned(subject, caller) || !"ACTIVE".equals(current.status()) || !current.verified()) throw error(Code.FORBIDDEN);
-        if (activation == null || activation.isEmpty() || !binding.subjectId().equals(activation.get().subjectId())
-                || !"ACTIVE".equals(activation.get().status())) throw error(Code.ACTIVATION_NOT_ACTIVE);
+        if (activation == null || activation.isPresent() && !binding.subjectId().equals(activation.get().subjectId())) throw error(Code.SERVICE_UNAVAILABLE);
+        if (activation.isEmpty() || !"ACTIVE".equals(activation.get().status())) throw error(Code.ACTIVATION_NOT_ACTIVE);
         if (repository.findCompetingCall(binding.hmac(), binding.subjectId())) throw error(Code.OUTBOUND_CALL_IN_PROGRESS);
         String fingerprint = OutboundCallTaskSemantics.fingerprint(command, caller, binding.subjectId(), binding.hmac());
         var prior = repository.findCreateIdentity(caller, command.idempotencyKey());
@@ -148,7 +148,84 @@ public final class DefaultCustomerOutboundCallTaskService implements CustomerOut
                 return project(current, caller, witness);
             });
         } catch (OutboundCallTaskException known) { throw known; }
-        catch (RuntimeException failure) { throw error(Code.SERVICE_UNAVAILABLE); }
+        catch (RuntimeException failure) { throw classify(failure); }
+    }
+    private record CancelOutcome(TaskView view, boolean expired) { }
+    @Override public TaskView cancel(CancelCommand command, Caller caller) {
+        requireCaller(caller);
+        OutboundCallTaskSemantics.validate(command);
+        dependencies();
+        CancelOutcome outcome;
+        try {
+            outcome = transaction(write, false, witness -> {
+                var discovered = repository.discoverTask(command.taskId(), caller);
+                if (discovered.isEmpty()) { repository.authorizeWorkspace(caller); throw error(Code.NOT_FOUND); }
+                Task candidate = discovered.get();
+                repository.lockCaller(candidate.hmac()); repository.lockNumber(candidate.hmac()); repository.lockSubject(candidate.subjectId());
+                repository.readSubject(candidate.subjectId()); repository.readBinding(candidate.bindingId());
+                repository.authorizeWorkspace(caller);
+                Task current = repository.lockTask(candidate, caller).orElseThrow(() -> error(Code.NOT_FOUND));
+                if (!candidate.id().equals(current.id()) || !candidate.hmac().equals(current.hmac())
+                        || !candidate.subjectId().equals(current.subjectId())) throw error(Code.SERVICE_UNAVAILABLE);
+                project(current, caller, witness);
+                return cancelDecision(current, command, caller, witness, true);
+            });
+        } catch (OutboundCallTaskException known) { throw known; }
+        catch (RuntimeException failure) {
+            if (knownCancelUnique(failure) || outboxConflict(failure)) throw error(Code.OUTBOUND_TASK_CONFLICT);
+            throw classify(failure);
+        }
+        if (outcome == null) throw error(Code.SERVICE_UNAVAILABLE);
+        if (outcome.expired()) throw error(Code.OUTBOUND_TASK_NOT_CANCELLABLE);
+        return outcome.view();
+    }
+    private CancelOutcome cancelDecision(Task task, CancelCommand command, Caller caller, Witness witness, boolean retry) {
+        String fingerprint = OutboundCallTaskSemantics.cancellationFingerprint(command, caller);
+        var identity = repository.findCancelIdentity(caller, command.idempotencyKey());
+        if (identity.isPresent() && (!task.id().equals(identity.get().id()) || !task.taskId().equals(identity.get().taskId())))
+            throw error(Code.OUTBOUND_TASK_CONFLICT);
+        if ((task.cancelKey() == null) != (task.cancelFingerprint() == null)) throw error(Code.SERVICE_UNAVAILABLE);
+        if (task.cancelKey() != null) {
+            if (!task.cancelKey().equals(command.idempotencyKey()) || !task.cancelFingerprint().equals(fingerprint))
+                throw error(Code.OUTBOUND_TASK_CONFLICT);
+            if (!"CANCELLED".equals(task.status()) || identity.isEmpty() || !fingerprint.equals(identity.get().fingerprint()))
+                throw error(Code.SERVICE_UNAVAILABLE);
+            return new CancelOutcome(project(task, caller, witness), false);
+        }
+        if (identity.isPresent()) throw error(Code.SERVICE_UNAVAILABLE);
+        if (!"PENDING".equals(task.status())) throw error(Code.OUTBOUND_TASK_NOT_CANCELLABLE);
+        var cancelled = repository.cancelPending(task, caller, command.idempotencyKey(), fingerprint);
+        if (cancelled.isPresent()) {
+            Task result = cancelled.get();
+            if (!"CANCELLED".equals(result.status()) || !command.idempotencyKey().equals(result.cancelKey())
+                    || !fingerprint.equals(result.cancelFingerprint()) || result.terminalAt() == null) throw error(Code.SERVICE_UNAVAILABLE);
+            repository.appendCancelled(result);
+            return new CancelOutcome(project(result, caller, witness), false);
+        }
+        Task current = repository.discoverTask(command.taskId(), caller).orElseThrow(() -> error(Code.NOT_FOUND));
+        if (!task.id().equals(current.id()) || !task.hmac().equals(current.hmac()) || !task.subjectId().equals(current.subjectId()))
+            throw error(Code.SERVICE_UNAVAILABLE);
+        if (current.cancelKey() == null && current.cancelFingerprint() == null && "PENDING".equals(current.status())
+                && !current.expiresAt().isAfter(repository.databaseTime())) {
+            var expired = repository.expirePending(current, caller);
+            if (expired.isPresent()) return new CancelOutcome(null, true);
+            current = repository.discoverTask(command.taskId(), caller).orElseThrow(() -> error(Code.NOT_FOUND));
+            if (!task.id().equals(current.id()) || !task.hmac().equals(current.hmac()) || !task.subjectId().equals(current.subjectId()))
+                throw error(Code.SERVICE_UNAVAILABLE);
+        }
+        if (!retry) throw error(Code.SERVICE_UNAVAILABLE);
+        return cancelDecision(current, command, caller, witness, false);
+    }
+    private static boolean knownCancelUnique(Throwable failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof java.sql.SQLException sql && "23505".equals(sql.getSQLState())) {
+                try {
+                    Object server = cause.getClass().getMethod("getServerErrorMessage").invoke(cause);
+                    return "uq_outbound_task_cancel_idempotency".equals(server.getClass().getMethod("getConstraint").invoke(server));
+                } catch (ReflectiveOperationException unavailable) { return false; }
+            }
+        }
+        return false;
     }
     private TaskView project(Task task, Caller caller, Witness witness) {
         if (!scoped(task, caller)) throw error(Code.NOT_FOUND);
@@ -159,8 +236,8 @@ public final class DefaultCustomerOutboundCallTaskService implements CustomerOut
         return view(task, display(task.bindingId(), subject, witness), repository.databaseTime());
     }
     private String display(UUID bindingId, Subject subject, Witness witness) {
-        var result = displays.read(bindingId, subject.id(), subject.ownerAccountId(), subject.ownerOrganizationId(),
-                new OutboundTaskBindingDisplay.Witness(witness.login(), witness.pid(), witness.transactionId()));
+        var result = dependency(() -> displays.read(bindingId, subject.id(), subject.ownerAccountId(), subject.ownerOrganizationId(),
+                new OutboundTaskBindingDisplay.Witness(witness.login(), witness.pid(), witness.transactionId())));
         if (result == null || result.isEmpty() || !bindingId.equals(result.get().bindingId()) || !subject.id().equals(result.get().subjectId())) throw error(Code.SERVICE_UNAVAILABLE);
         return OutboundTaskDisplaySettings.validateMask(result.get().maskedCaller());
     }
@@ -226,4 +303,18 @@ public final class DefaultCustomerOutboundCallTaskService implements CustomerOut
         return false;
     }
     private static OutboundCallTaskException error(Code code) { return new OutboundCallTaskException(code); }
+    private static <T> T dependency(Supplier<T> action) {
+        try { return action.get(); }
+        catch (RuntimeException failure) { throw error(Code.SERVICE_UNAVAILABLE); }
+    }
+    private static OutboundCallTaskException classify(RuntimeException failure) {
+        if (failure instanceof MissingCandidateKeys) return error(Code.SERVICE_UNAVAILABLE);
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof java.sql.SQLException || cause instanceof org.jooq.exception.DataAccessException
+                    || cause instanceof org.springframework.dao.DataAccessException
+                    || cause instanceof org.springframework.transaction.TransactionException)
+                return error(Code.SERVICE_UNAVAILABLE);
+        }
+        return error(Code.INTERNAL);
+    }
 }

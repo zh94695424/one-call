@@ -15,6 +15,53 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 class CustomerOutboundCallTaskConfigurationTests {
+    @Test void rejectsWrongManagerPropagationReadOnlyAndWitnessConfiguration() throws Exception {
+        for (String variant : List.of("manager", "source", "rollback", "timeout", "propagation", "isolation", "write-read-only", "read-write", "split-manager")) {
+            var source = mock(DataSource.class); var dsl = mock(org.jooq.DSLContext.class);
+            var manager = new org.springframework.jdbc.datasource.DataSourceTransactionManager(source); manager.setRollbackOnCommitFailure(true);
+            var write = new org.springframework.transaction.support.TransactionTemplate(manager);
+            var read = new org.springframework.transaction.support.TransactionTemplate(manager);
+            for (var template : List.of(write, read)) {
+                template.setTimeout(5); template.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+                template.setIsolationLevel(org.springframework.transaction.TransactionDefinition.ISOLATION_READ_COMMITTED);
+            }
+            read.setReadOnly(true);
+            switch (variant) {
+                case "manager" -> write.setTransactionManager(mock(org.springframework.transaction.PlatformTransactionManager.class));
+                case "source" -> manager.setDataSource(mock(DataSource.class));
+                case "rollback" -> manager.setRollbackOnCommitFailure(false);
+                case "timeout" -> write.setTimeout(4);
+                case "propagation" -> write.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRED);
+                case "isolation" -> read.setIsolationLevel(org.springframework.transaction.TransactionDefinition.ISOLATION_SERIALIZABLE);
+                case "write-read-only" -> write.setReadOnly(true);
+                case "read-write" -> read.setReadOnly(false);
+                case "split-manager" -> { var second = new org.springframework.jdbc.datasource.DataSourceTransactionManager(source); second.setRollbackOnCommitFailure(true); read.setTransactionManager(second); }
+                default -> throw new AssertionError(variant);
+            }
+            var cipher = mock(OutboundTaskPhoneCipher.class);
+            var displays = mock(com.onecall.core.subject_number.outboundtaskdisplay.OutboundTaskBindingDisplay.class);
+            var activation = mock(com.onecall.core.activation_consent.outboundtasklock.OutboundTaskActivationLock.class);
+            var beans = new org.springframework.beans.factory.support.DefaultListableBeanFactory();
+            beans.registerSingleton("cipher", cipher); beans.registerSingleton("displays", displays); beans.registerSingleton("activation", activation);
+            var method = Arrays.stream(OutboundTaskPersistenceConfiguration.class.getDeclaredMethods()).filter(candidate -> candidate.getName().equals("customerOutboundCallTaskService")).findFirst().orElseThrow();
+            method.setAccessible(true);
+            assertThatThrownBy(() -> method.invoke(new OutboundTaskPersistenceConfiguration(), source, dsl, write, read,
+                    new OutboundTaskPersistenceProperties("jdbc:postgresql:fixture", "fixture", "secret"), displays, activation, cipher, new OutboundTaskDisplaySettings("400***12"),
+                    beans.getBeanProvider(OutboundTaskPhoneCipher.class), beans.getBeanProvider(com.onecall.core.subject_number.outboundtaskdisplay.OutboundTaskBindingDisplay.class),
+                    beans.getBeanProvider(com.onecall.core.activation_consent.outboundtasklock.OutboundTaskActivationLock.class)))
+                    .as(variant).hasCauseInstanceOf(IllegalStateException.class).rootCause().hasMessage("Outbound task transaction configuration unavailable");
+            verifyNoInteractions(source, dsl);
+        }
+        var repository = new JooqOutboundCallTaskRepository(mock(DataSource.class), mock(org.jooq.DSLContext.class), "fixture");
+        assertThatThrownBy(() -> repository.begin(false)).hasMessage("SERVICE_UNAVAILABLE");
+    }
+    @Test void neverCreatesOwnerEscalationOrAdditionalRuntimeRole() throws Exception {
+        try (var paths = Files.walk(Path.of("src/main/java/com/onecall/core/ivr/internal/customeroutboundtask"))) {
+            for (var path : paths.filter(candidate -> candidate.toString().endsWith(".java")).toList())
+                assertThat(Files.readString(path)).doesNotContain("CREATE ROLE", "GRANT ", "REVOKE ", "SET LOCAL ROLE ivr_owner", "pa50_disposable_task");
+        }
+        assertThat(Files.readString(Path.of("ops/postgresql/pa25-runtime-identities.sql"))).doesNotContain("pa50_disposable_task");
+    }
     @Test void keepsDefaultApplicationNonWebAndWithoutOutboundTaskPool() {
         new ApplicationContextRunner().withUserConfiguration(OutboundTaskPersistenceConfiguration.class)
                 .run(context -> assertThat(context).doesNotHaveBean("outboundTaskDataSource"));

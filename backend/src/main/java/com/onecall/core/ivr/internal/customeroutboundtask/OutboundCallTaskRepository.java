@@ -15,7 +15,14 @@ public interface OutboundCallTaskRepository {
     record Task(UUID id, String taskId, UUID bindingId, UUID subjectId, UUID ownerAccountId,
             UUID ownerOrganizationId, UUID creator, String hmac, String mask, String businessType,
             String status, String reason, int ttl, Instant expiresAt, String key, String fingerprint,
-            Instant createdAt, long revision, Instant terminalAt) {
+            Instant createdAt, long revision, Instant terminalAt, String cancelKey, String cancelFingerprint) {
+        public Task(UUID id, String taskId, UUID bindingId, UUID subjectId, UUID ownerAccountId,
+                UUID ownerOrganizationId, UUID creator, String hmac, String mask, String businessType,
+                String status, String reason, int ttl, Instant expiresAt, String key, String fingerprint,
+                Instant createdAt, long revision, Instant terminalAt) {
+            this(id, taskId, bindingId, subjectId, ownerAccountId, ownerOrganizationId, creator, hmac, mask,
+                    businessType, status, reason, ttl, expiresAt, key, fingerprint, createdAt, revision, terminalAt, null, null);
+        }
         public Task(UUID id, String taskId, UUID bindingId, UUID subjectId, UUID ownerAccountId,
                 UUID ownerOrganizationId, UUID creator, String hmac, String mask, String businessType,
                 String status, String reason, int ttl, Instant expiresAt, String key, String fingerprint, Instant createdAt) {
@@ -34,6 +41,14 @@ public interface OutboundCallTaskRepository {
     Optional<Binding> readBinding(UUID bindingId);
     void authorizeWorkspace(Caller caller);
     Optional<Task> findCreateIdentity(Caller caller, String key);
+    record CancelIdentity(UUID id, String taskId, String fingerprint) {
+        @Override public String toString() { return "CancelIdentity[redacted]"; }
+    }
+    Optional<CancelIdentity> findCancelIdentity(Caller caller, String key);
+    Optional<Task> lockTask(Task candidate, Caller caller);
+    Optional<Task> expirePending(Task candidate, Caller caller);
+    Optional<Task> cancelPending(Task candidate, Caller caller, String key, String fingerprint);
+    void appendCancelled(Task task);
     List<Task> findLive(String hmac, UUID subjectId);
     Optional<Task> lockTask(Task candidate);
     Optional<Task> readLockedTask(Task candidate);

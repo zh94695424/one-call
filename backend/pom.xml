@@ -239,6 +239,8 @@
                 <include>**/OperationsAuditReadRoleLeastPrivilegeIT.java</include>
                 <include>**/CustomerOutboundCallTasksIT.java</include>
                 <include>**/CustomerOutboundCallTaskConcurrencyIT.java</include>
+                <include>**/CustomerOutboundCallTaskCancellationIT.java</include>
+                <include>**/OutboundTaskCancelIdentitySchemaIT.java</include>
               </includes>
               <failIfNoTests>true</failIfNoTests>
             </configuration>

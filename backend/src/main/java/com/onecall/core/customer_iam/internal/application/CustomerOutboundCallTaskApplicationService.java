@@ -12,6 +12,7 @@ public final class CustomerOutboundCallTaskApplicationService {
     public void requireContext(TrustedCustomerCaller caller) { caller(caller); }
     public CreateResult create(TrustedCustomerCaller caller, CreateCommand command) { return owner().create(command, caller(caller)); }
     public TaskView get(TrustedCustomerCaller caller, String taskId) { return owner().get(taskId, caller(caller)); }
+    public TaskView cancel(TrustedCustomerCaller caller, CancelCommand command) { return owner().cancel(command, caller(caller)); }
     private CustomerOutboundCallTaskService owner() {
         try { return owners.getObject(); }
         catch (RuntimeException failure) { throw new OutboundCallTaskException(Code.SERVICE_UNAVAILABLE); }

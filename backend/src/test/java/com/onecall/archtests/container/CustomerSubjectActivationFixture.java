@@ -48,7 +48,7 @@ final class CustomerSubjectActivationFixture implements AutoCloseable {
         base.start(legacyUnpublished ? "021" : null);
         if (legacyUnpublished) {
             reset(); policy("valid", true, false);
-            assertThat(org.flywaydb.core.Flyway.configure().dataSource(base.url, "fixture_admin", base.password).locations("classpath:db/migration").load().migrate().migrationsExecuted).isEqualTo(1);
+            assertThat(org.flywaydb.core.Flyway.configure().dataSource(base.url, "fixture_admin", base.password).locations("classpath:db/migration").target("023").load().migrate().migrationsExecuted).isEqualTo(2);
             base.provision();
         }
         provisioningCheck = base.psql("check");

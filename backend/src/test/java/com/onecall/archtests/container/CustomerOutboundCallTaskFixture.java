@@ -27,7 +27,12 @@ final class CustomerOutboundCallTaskFixture implements AutoCloseable {
     CustomerOutboundCallTaskService service;
     TestCipher cipher;
     void start() throws Exception {
-        base.start(null);
+        base.start("22");
+        var flyway = org.flywaydb.core.Flyway.configure().dataSource(base.url, "fixture_admin", base.password)
+                .locations("classpath:db/migration").load();
+        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(1);
+        flyway.validate();
+        base.provision();
         try (var connection = admin()) {
             assertThat(one(connection, "SHOW server_version_num")).startsWith("16");
             execute(connection, "CREATE ROLE " + login + " LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD '" + password + "'");
@@ -83,6 +88,33 @@ final class CustomerOutboundCallTaskFixture implements AutoCloseable {
         cipher.seals.set(0); cipher.opens.set(0);
     }
     Caller caller() { return new Caller(account, "WEB", "PERSONAL", null); }
+    UUID secondBinding() throws Exception {
+        UUID secondSubject = UUID.randomUUID(), secondBinding = UUID.randomUUID();
+        try (var connection = admin()) {
+            execute(connection, "INSERT INTO subject_number.business_subject(id,owner_account_id,source) VALUES (?,?,'WEB')", secondSubject, account);
+            execute(connection, "INSERT INTO subject_number.caller_number_binding(id,subject_id,number_type,number_ciphertext,number_hmac,number_masked,verified_at) VALUES (?,?,'MOBILE','v1.fixture.AAAA',?,'234***56',clock_timestamp())", secondBinding, secondSubject, "b".repeat(64));
+            execute(connection, "INSERT INTO activation_consent.service_activation(id,subject_id,status) VALUES (?,?,'ACTIVE')", UUID.randomUUID(), secondSubject);
+        }
+        return secondBinding;
+    }
+    CustomerOutboundCallTaskService responseLossService() {
+        var source = context.getBean("outboundTaskDataSource", javax.sql.DataSource.class);
+        var lost = new java.util.concurrent.atomic.AtomicBoolean();
+        var manager = new org.springframework.jdbc.datasource.DataSourceTransactionManager(source) {
+            @Override protected void doCommit(org.springframework.transaction.support.DefaultTransactionStatus status) {
+                super.doCommit(status);
+                if (lost.compareAndSet(false, true)) throw new org.springframework.transaction.TransactionSystemException("simulated committed response loss");
+            }
+        };
+        manager.setRollbackOnCommitFailure(true);
+        var write = new org.springframework.transaction.support.TransactionTemplate(manager);
+        write.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        write.setIsolationLevel(org.springframework.transaction.TransactionDefinition.ISOLATION_READ_COMMITTED); write.setTimeout(5);
+        return new DefaultCustomerOutboundCallTaskService(write, context.getBean("outboundTaskReadTransaction", org.springframework.transaction.support.TransactionTemplate.class),
+                new JooqOutboundCallTaskRepository(source, context.getBean("outboundTaskDsl", org.jooq.DSLContext.class), login),
+                context.getBean(com.onecall.core.subject_number.outboundtaskdisplay.OutboundTaskBindingDisplay.class),
+                context.getBean(com.onecall.core.activation_consent.outboundtasklock.OutboundTaskActivationLock.class), cipher, new OutboundTaskDisplaySettings("400***12"));
+    }
     void organizationBinding() throws Exception {
         try (var connection = admin()) {
             execute(connection, "TRUNCATE subject_number.business_subject CASCADE");
@@ -100,6 +132,16 @@ final class CustomerOutboundCallTaskFixture implements AutoCloseable {
         try (var connection = admin()) { return one(connection, "SELECT coalesce(jsonb_agg(to_jsonb(task) ORDER BY task.id),'[]'::jsonb)::text FROM ivr.outbound_call_task task") + one(connection, "SELECT coalesce(jsonb_agg(to_jsonb(event) ORDER BY event.id),'[]'::jsonb)::text FROM platform.outbox_event event"); }
     }
     int count(String table) throws Exception { try (var connection = admin()) { return Integer.parseInt(one(connection, "SELECT count(*) FROM " + table)); } }
+    String nonTaskSnapshot() throws Exception {
+        var result = new TreeMap<String, String>();
+        try (var connection = admin(); var statement = connection.createStatement(); var rows = statement.executeQuery("SELECT schemaname,tablename FROM pg_tables WHERE schemaname IN ('ivr','evidence','entitlement_metering','activation_consent','subject_number','platform') AND tablename NOT IN ('outbound_call_task','outbox_event') ORDER BY 1,2")) {
+            while (rows.next()) {
+                String table = rows.getString(1) + "." + rows.getString(2);
+                result.put(table, one(connection, "SELECT coalesce(jsonb_agg(to_jsonb(entry) ORDER BY to_jsonb(entry)::text),'[]'::jsonb)::text FROM " + table + " entry"));
+            }
+        }
+        return result.toString();
+    }
     void insertLegacy(String taskId, String status, Instant expiry) throws Exception {
         insertLegacy(taskId, status, expiry, "legacy-key");
     }
@@ -118,7 +160,7 @@ final class CustomerOutboundCallTaskFixture implements AutoCloseable {
     void call(Connection connection, String status, boolean sameCaller) throws Exception {
             UUID session = UUID.randomUUID(); String call = UUID.randomUUID().toString();
             execute(connection, "INSERT INTO ivr.inbound_session(id,call_id,subject_id,status,trusted_caller,caller_ciphertext,caller_number_hmac,caller_masked,access_number_masked,node_id,protocol_version,prompt_version,confirmed_at,confirmed_subject_id) VALUES (?,?,?,'CONFIRMED',true,'v1.fixture.AAAA',?,'123***45','400***12','test','v1','v1',clock_timestamp(),?)", session, call, subject, sameCaller ? hmac : "b".repeat(64), subject);
-            execute(connection, "INSERT INTO ivr.call_record(id,call_id,session_id,subject_id,caller_ciphertext,caller_number_hmac,caller_masked,access_number_masked,status,node_id,protocol_version) VALUES (?,?,?,?,'v1.fixture.AAAA',?,'123***45','400***12',?,'test','v1')", UUID.randomUUID(), call, session, subject, sameCaller ? hmac : "b".repeat(64), status);
+            execute(connection, "INSERT INTO ivr.call_record(id,call_id,session_id,subject_id,caller_ciphertext,caller_number_hmac,caller_masked,access_number_masked,status,node_id,protocol_version,started_at,ended_at) VALUES (?,?,?,?,'v1.fixture.AAAA',?,'123***45','400***12',?,'test','v1',clock_timestamp(),CASE WHEN ? IN ('ACTIVE','UNKNOWN') THEN NULL ELSE clock_timestamp() END)", UUID.randomUUID(), call, session, subject, sameCaller ? hmac : "b".repeat(64), status, status);
     }
     void awaitBlocked() throws Exception {
         long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(2);

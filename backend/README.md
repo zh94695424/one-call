@@ -288,6 +288,86 @@ V021 adds exactly **+1** `operations_iam_role` routine EXECUTE versus PA42: `aud
 
 Operator signal: `OPERATIONS_AUDIT_ACCESS_APPEND_FAILED` WARN contains only a fixed failure classification, never tokens, actor ids, trace content or SQL. Sequential pool borrowals can increase latency and fail closed under saturation; this is not a hard five-second HTTP SLA. Retention/purge belongs to Q13 Operations/Backend; capacity belongs to the growth/capacity unit; sustained unauthenticated probe amplification and starvation belong to Security + Operations; metric/alert integration belongs to observability/security-operations. No limiter, queue, second pool, retention implementation or production-readiness claim is added here.
 
+## PA50 Current Outbound-Call Task Cancellation Boundary — 2026-12-10
+
+This PA50 overlay is current and supersedes the PA50 S1 and PA49 runtime,
+provisioning and inventory assertions. PA49 is the predecessor; its complete
+overlay and the PA46/PA45A/PA42/PA36 text remain historical-in-place, verified
+by exact inverse reconstruction and independently pinned historical hashes.
+The `<!-- PA36 HISTORICAL BODY -->` marker and historical body are preserved.
+
+Current provisioning requires **23** successful migrations through
+`V023__outbound_task_cancel_identity.sql`, **452** monitored ACL tuples,
+including IVR **108** and customer **92 unchanged** (seven schema USAGE plus
+85 column SELECT). Seven PA25 logins, twelve membership edges, eight
+Operations SET edges and the four external-name inputs are unchanged.
+Current PA25 LF SHA256 is
+`8e6b7df6b00e7a5eec9e0e19ecde6157c19a7f30b5c4a2456e88004b57f51c6c`.
+Apply V023 before current PA25 apply/check; earlier history/ACL targets fail
+closed. PA25 does not provision the separate outbound-task LOGIN.
+
+V023 is 4,487 bytes, signed CRC32 **-572904005**, LF SHA256
+`f797f04e10e7d764f63f98227b9b2b69d540f56482921e94d6815c9db032ed28`.
+It adds only nullable `cancel_idempotency_key` and
+`cancel_request_fingerprint`, three validated checks (paired nullability,
+1–512 nonblank key, lowercase 64-hex fingerprint), and the partial unique
+index `uq_outbound_task_cancel_idempotency` on
+`(created_by_account_id,cancel_idempotency_key)` WHERE the key IS NOT NULL.
+The invoker guard admits setting the pair only on exact PENDING→CANCELLED
+with both old values NULL and both new values non-NULL, preserves immutable
+and terminal guards, rejects supplied cancel identity on INSERT, and enrolls
+the trigger for BEFORE INSERT OR UPDATE. The only added grants are the two
+cancel-column UPDATE grants to `ivr_role`; no role graph or append privilege
+is added. Existing legacy CANCELLED/null rows gain no fabricated identity.
+
+The scoped routes are `POST /api/v1/customer/outbound-call-tasks`,
+`GET /api/v1/customer/outbound-call-tasks/{taskId}` and
+`POST /api/v1/customer/outbound-call-tasks/{taskId}/cancellations`.
+GET/cancel admit only the raw 1–64 ASCII unreserved taskId segment; legacy
+IDs outside that transport remain immutable and unaddressable, without
+normalization, alias or fallback. Current creator/workspace access checks
+precede cancellation replay and key conflict decisions. The cancel key is
+account-scoped in its own namespace. Exact task/key/fingerprint replay returns
+200 from the persisted CANCELLED projection with fresh serverTime, no write,
+event or TTL renewal. A key bound to another task, or a different key or
+fingerprint on an associated target, returns 409 TASK_CONFLICT before expiry
+housekeeping. Without a stored pair, terminal/CLAIMED and legacy
+CANCELLED/null return 409 OUTBOUND_TASK_NOT_CANCELLABLE.
+
+Only unexpired PENDING can become CANCELLED: the database-time conditional
+update writes the pair and terminal projection, increments revision once,
+and atomically appends one TASK_CANCELLED Outbox event. Expired PENDING
+converges to EXPIRED with its expiry event, then returns NOT_CANCELLABLE;
+deadline equality is not cancellable. GET expiry is projected without DML.
+Unique-index cancellation races roll back the whole transaction and return
+sanitized conflict. Uncertain-commit recovery rechecks authority and durable
+state without mutation resend. No phone decrypt, real call, call/claim/
+evidence/reservation/scheduler mutation or unrelated business write occurs.
+
+Persistence remains an explicit `persistence`-profile opt-in with
+`onecall.outbound-task.enabled=true` and externally supplied
+`onecall.outbound-task.datasource.url`, `.username` and `.password`.
+A separately provisioned LOGIN must have exactly three SET-reachable roles:
+`ivr_role`, `subject_number_role`, `activation_consent_role`; Operations is
+not a credential fallback. Catalog identity is checked at startup and before
+each transaction. Security owns the approved PHONE_NUMBER/D06 encryption
+provider, keys, key-state and audit integration; missing/ambiguous providers
+fail closed. Telephony/IVR owns trusted
+`onecall.outbound-task.access-number-masked` configuration and future
+cooperating claim/call writers. Platform/Database/Security/Operations own
+external credentials, TLS/pg_hba, deployment, rotation, pool drain and old
+session policy. Source/static checks do not establish these live boundaries:
+production/live readiness is **NOT CLAIMED**.
+
+Current source inventory: **159/1424 Surefire + 61/904 Failsafe**, 2328
+ordinary methods, **2329 annotation lines**, **276 test Java** files and
+**61 POM includes**. There are 393 production Java files and **26 resources**
+(including 23 migrations), with 419 production/resource manifest entries.
+These are inventories, not full-runtime execution evidence. PostgreSQL16,
+embedded HTTP/full Testcontainers, packaged JAR and final Controller runtime
+gates remain pending; no S3 acceptance, review pass or hosted CI green is
+claimed.
+
 ## PA49 Current Provisioning and Trial-Policy Write Boundary — 2026-12-04
 
 This PA49 overlay supersedes earlier current numeric boundaries without rewriting them: PA25 now requires exactly **22** successful migrations through V022 and **450** monitored ACL tuples. Customer privileges remain **92** (seven schema USAGE plus 85 column SELECT); seven logins, twelve membership edges and eight Operations SET edges remain unchanged. The independent entitlement delta is four owner-issued, non-grantable UPDATE column tuples (granted_seconds, valid_days, snapshot, snapshot_sha256), eight total with V006's existing four; it is not monitored454. No append privilege or role graph is added.

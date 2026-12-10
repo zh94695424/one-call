@@ -1406,6 +1406,170 @@
   complete. Keep PR #63 draft; no merge, approval, mark-ready action, reviewer
   request, external comment, issue mutation or branch deletion is authorized.
 
+### PA50 S3 behavior-candidate intake
+
+- Task `pa50-s3-behavior-completion-gpt61sol-20261210-27` used WSL
+  `codex-agent-run --provider gpt`, model `gpt-6.1-sol` / high. It exited `0`
+  with 256/256 valid JSONL events, exactly one `turn.completed`, zero
+  `error`/`turn.failed` events, and a nonempty final message. The stderr
+  contains only the established WSL Git-pointer resolution diagnostics.
+  Evidence artifact
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-s3-implementation.md`
+  SHA256 `887fe169feb780b3124164535ea10600ab19f50a41c00c02f84f9b88e4e7f0da`
+  explicitly returns `INCOMPLETE`; no acceptance is inferred from exit `0`.
+- Controller intake confirms the candidate contains the S3 production,
+  V023, PA25, fixture and 42-method test-plan work described below, but is not
+  implementation-complete. `git diff --check` passes; HEAD remains
+  `5a19304b4f07bd5d5a87a46173947ecd0861f16f`; `.codex` remains untracked and
+  excluded. No stage, commit, push, PR mutation or review occurred.
+- Accepted blocker `PA50-S3-IMPL-B1`: the dispatch prompt incorrectly
+  restricted all 27 new Failsafe methods to the two new IT classes. The
+  accepted plan assigns exactly three of them to the already-existing
+  `CustomerOutboundCallTaskConcurrencyIT`:
+  `serializesCancelAgainstReplacementAndCooperatingClaim`,
+  `arbitratesSameCancelKeyAcrossDifferentCallerTasksWithUniqueIndex`, and
+  `recoversCommittedResponseLossWithoutMutationResend`. The author correctly
+  stopped instead of moving or substituting them. Current source inventory is
+  159/1424 Surefire +61/901 Failsafe; the binding target is 159/1424 +61/904.
+- Accepted blocker `PA50-S3-IMPL-B2`: the same explicitly staged behavior
+  phase did not yet complete plan §3.1/§9/§10.3-§10.5 whole-goal lockstep:
+  all 66 existing oracle/inventory/history paths and `current452` consumers,
+  exact inverse transforms, resources 25→26, history 22→23, manifest and test
+  identities, `.github/workflows/ci.yml`, `.github/scripts/ci_validation.py`,
+  its offline tests, `backend/pom.xml` IT includes 59→61, and README/runbook
+  PA50 overlays. These are required S3 implementation work, not a new goal.
+- V023 was preserved exactly: 4,487 LF bytes, Flyway signed CRC32
+  `-572904005`, SHA256
+  `f797f04e10e7d764f63f98227b9b2b69d540f56482921e94d6815c9db032ed28`,
+  byte-equal to the accepted plan fence plus its final LF. PA25 candidate
+  independently reverses from 452/108 to 450/106 while customer remains 92.
+- Feasible behavior evidence so far: JDK21 test-compile passes; focused
+  service/repository/semantics/configuration/display/activation suites pass
+  48 tests with zero failures/errors/skips; a socket-free MVC/filter/binder
+  probe passes 161 scenarios. The subagent sandbox denied Docker and socket
+  creation, so those observations neither pass nor fail the required
+  Controller PostgreSQL16/embedded-HTTP/full-suite gates.
+- Current gate / next entry point remains `implementation S3`. Dispatch one
+  fresh GPT `gpt-6.1-sol` / high lockstep-completion task against the accepted
+  plan. It may add exactly the three missing identities to the existing
+  concurrency IT, perform the complete §3.1/§9/§10.3-§10.5 lockstep, update CI,
+  POM and documentation overlays, and truthfully update S3 evidence. It must
+  not alter V001-V022, OpenAPI, docs12/13/14/15/17, the accepted plan or
+  Control, the exact V023 bytes, or enter review. Controller will then execute
+  the host-WSL compile, clean/full suites, PostgreSQL16 ITs, packaged-JAR,
+  workflow and frozen-input validations.
+
+### PA50 S3 second lockstep-candidate intake
+
+- Task `pa50-s3-lockstep-completion-gpt61sol-20261210-28` used WSL
+  `codex-agent-run --provider gpt`, model `gpt-6.1-sol` / high. It exited `0`
+  with 121/121 valid JSONL events, exactly one `turn.completed`, zero
+  `error`/`turn.failed` events, and a nonempty final message. stderr contains
+  the established WSL Git-pointer diagnostics plus renderer-only
+  `OutputTextDelta without active item` diagnostics; neither is turn failure.
+  The final message correctly states the candidate remains incomplete.
+- This continuation added the exact three S3 methods to the existing
+  `CustomerOutboundCallTaskConcurrencyIT`, changed the prescribed current
+  CI/POM counts and PA50 method registries, and began the current-boundary
+  inverse/current-pin repair. `git diff --check` passes.
+- Accepted blocker `PA50-S3-IMPL-B3`: the author updated the measured
+  `CustomerBoundaryFilter.java` current hash, then the boundary test failed at
+  the missing bounded PA50 inverse transform needed to recover the pinned
+  pre-PA50 predecessor. The same work still lacks the remaining precise §9/
+  §10.3-§10.5 per-site transforms, README/runbook overlays, manifest/frozen
+  verification, final inventory counts and truthful test-ready evidence.
+  These are all inside the accepted plan and allowed paths, not scope drift.
+- No forbidden path or remote action is reported. V023 remains untouched at
+  the frozen pins. The S3 evidence artifact still truthfully describes the
+  earlier incomplete candidate and must not be accepted.
+- Current gate / next entry point remains `implementation S3`. Dispatch one
+  fresh bounded GPT `gpt-6.1-sol` / high continuation that starts from the
+  current candidate, implements the exact bounded predecessor inverses and
+  all remaining prescribed transforms, finishes documentation/CI/POM/manifest
+  evidence, runs every feasible focused source/CI check, and stops only when
+  the S3 implementation is test-ready or a concrete allowed-path blocker
+  exists. Do not enter review. Controller will then run PostgreSQL16 and full
+  runtime gates on host WSL.
+
+### PA50 S3 implementation complete - code review pending
+
+- S3 is implemented on top of accepted S2 and remains inside the accepted
+  three-slice plan. The three customer operations are create, exact-task GET
+  and durable conditional cancellation. Cancellation replay/conflict uses the
+  two authorized V023 fields; only PENDING may atomically transition to
+  CANCELLED; expiry/no-association paths never store an invented cancellation
+  identity. No call, claim, evidence, reservation, scheduler, provider network
+  or owner-escalation behavior was added.
+- V023 remains exactly 4,487 LF bytes, signed Flyway line CRC32
+  `-572904005`, SHA256
+  `f797f04e10e7d764f63f98227b9b2b69d540f56482921e94d6815c9db032ed28`.
+  There are exactly 23 migrations. V001-V022, frozen OpenAPI and docs
+  12/13/14/15/17 are byte-unchanged relative to `origin/main`. Production
+  inventory is 393 Java + 26 resources = 419 manifest entries, LF SHA256
+  `4efa8c18303939f9828c4bc9575ad64fc17ba77a10882cf2032a874e9e37cd71`.
+- Controller validation passed:
+  - fresh `clean test`: BUILD SUCCESS, 159 classes / 1,424 Surefire methods,
+    zero failures/errors/skips; `ci_validation.py unit-reports` independently
+    reconciled 159/1,424.
+  - PA50 focused PostgreSQL16.16 four-class gate: 48/48.
+  - 13-class non-PA50 PostgreSQL16.16 regression gate: 152/152, 44m50s.
+  - fresh unfiltered `-Pcontainer-smoke verify`: BUILD SUCCESS, Surefire
+    159/1,424 plus Failsafe 61/904 = 220/2,328, zero failures/errors/skips,
+    1h32m.
+- The actual three workflow blocks extracted unchanged from `.github/workflows/ci.yml`
+  all passed under `bash -e -o pipefail`: exact source=CI=POM=XML inventory
+  159/1,424 + 61/904, 2,329 annotation lines and 61 POM includes; default/
+  opt-in packaged JAR route probes; and the production dependency firewall
+  with V023, 23 migrations, exact V023 SHA and 116 adversarial probes. CI
+  helper passed 91/91.
+- OpenAPI `npm ci && npm run check:s3` passed with 49 operations and exact
+  surface counts 18/21/6/3/1. Security s3 passed 23/23 with 10 negatives and
+  drift 0; Capacity s2 passed 113/113 plus 471 nonfinite probes.
+- Protocol s3 and Acceptance s1/s2 retain their previously classified
+  frozen-input/validator failures and are not represented as PA50 passes:
+  protocol fixtures/drift pass but A0 status/registry/column drift is
+  8/6/40; acceptance fails `invalid-arguments` on the docs19 section 7.1
+  state-table header. Owners/destinations remain the later Protocol/Data and
+  Acceptance/spec work unit.
+- Late Controller-discovered lockstep defects were repaired within the
+  accepted implementation scope: the two ACL recovery oracles subtract the
+  cancellation delta; the PA35 temporary fixture avoids double inversion for
+  README and PA25 runbook; `OperationsIvrSessionReadsIT` applies `preS3Pa25`,
+  keeps its historical V001-V022 projection/count and separately verifies the
+  real 23-row Flyway history; CI reconciles current/historical PA25 tokens,
+  post-PA41 historical filters and all 15 S3 Surefire identities; and the JAR
+  firewall now requires V023/23 with the frozen SHA. The CI helper's two
+  intentionally changed workflow-body hashes were updated exactly.
+- Current PA25 LF SHA256 is
+  `8e6b7df6b00e7a5eec9e0e19ecde6157c19a7f30b5c4a2456e88004b57f51c6c`;
+  application of only the S3 PA25 inverse restores the predecessor
+  `5e7eab16f9d86773204323d086d8fe5062456d23ad5e2e42ed99ea9e9ff9eadc`.
+  README/runbook current and predecessor pins remain independently guarded.
+- S3 evidence artifact:
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-s3-implementation.md`,
+  8,479 bytes / 61 lines / SHA256
+  `d3481af5257d9546ed8ce1ff8046f23e5307e721c7d37c673b06647cfd6f7f97`.
+  It truthfully states implementation/evidence readiness only; S3 acceptance,
+  whole-PA50 acceptance, hosted-CI green and production readiness are not
+  claimed.
+- Residual ownership is classified: protocol/acceptance reconciliation to the
+  later Protocol/Data and Acceptance/spec work unit; exact-three-role LOGIN,
+  D06/key custody, trusted display, TLS/pg_hba, rotation/pool-drain/session
+  policy and telemetry to Platform/Database/Security/SRE/Product deployment
+  follow-up; telephony/call/claim/provider/evidence/reservation/scheduler to
+  later IVR/Telephony/Entitlement/Evidence work units; hosted CI and PR
+  metadata to Controller/user when explicitly authorized.
+- Current gate / next entry point: `code review`. Create and freeze the S3
+  implementation-checkpoint commit, then dispatch two fresh isolated reviewers
+  against the same frozen base/head: Reviewer A `ds` via
+  `claude-agent-run`, Reviewer B `gpt56terra` via `codex-agent-run`. Neither may
+  read the other's conclusion before writing its own artifact. They review
+  behavior, V023 semantics/checks/guard/ACL, cancellation replay/conflict,
+  transaction/race/rollback evidence, CI/inventory/frozen inputs and residual
+  classification. No source mutation, commit, push, PR mutation, merge,
+  approval, mark-ready action, reviewer request or external comment is
+  authorized in the review tasks.
+
 ## Active resume checkpoint - PA49
 
 ### PA49 merge intake and proposed goal confirmation

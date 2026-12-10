@@ -15,7 +15,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 public final class JooqOutboundCallTaskRepository implements OutboundCallTaskRepository {
-    static final String TASK_COLUMNS = "id,task_id,caller_binding_id,subject_id,owner_account_id,owner_organization_id,created_by_account_id,caller_number_hmac,callee_ciphertext,callee_masked,business_type,status,reason_code,ttl_seconds,expires_at,idempotency_key,request_fingerprint,claimed_call_id,claimed_at,terminal_at,created_at,updated_at,revision";
+    static final String TASK_COLUMNS = "id,task_id,caller_binding_id,subject_id,owner_account_id,owner_organization_id,created_by_account_id,caller_number_hmac,callee_ciphertext,callee_masked,business_type,status,reason_code,ttl_seconds,expires_at,idempotency_key,request_fingerprint,claimed_call_id,claimed_at,terminal_at,created_at,updated_at,revision,cancel_idempotency_key,cancel_request_fingerprint";
     private static final String PERSONAL = "created_by_account_id=? AND owner_account_id=? AND owner_organization_id IS NULL";
     private static final String ORGANIZATION = "created_by_account_id=? AND owner_account_id IS NULL AND owner_organization_id=?";
     private final DataSource source;
@@ -105,7 +105,7 @@ public final class JooqOutboundCallTaskRepository implements OutboundCallTaskRep
         try { verify(witness, "ivr_role"); dsl.execute("SET LOCAL ROLE NONE"); verify(witness, witness.login()); }
         catch (RuntimeException failure) {
             if (TransactionSynchronizationManager.getResource(source) instanceof ConnectionHolder holder) holder.setRollbackOnly();
-            throw unavailable();
+            throw failure;
         } finally { enlisted.remove(); }
     }
     @Override public Optional<Binding> discoverBinding(UUID bindingId) { return readBinding(bindingId); }
@@ -165,6 +165,36 @@ public final class JooqOutboundCallTaskRepository implements OutboundCallTaskRep
         return single(dsl.fetch("WITH decision AS MATERIALIZED (SELECT clock_timestamp() AS at) UPDATE ivr.outbound_call_task task SET status='REPLACED',reason_code='TASK_REPLACED',terminal_at=decision.at,updated_at=decision.at,revision=task.revision+1 FROM decision WHERE task.id=? AND task.task_id=? AND task.created_by_account_id=? AND " + scope + " AND task.caller_binding_id=? AND task.subject_id=? AND task.caller_number_hmac=? AND task.business_type='EVIDENCE_CALL' AND task.status='PENDING' AND task.expires_at>decision.at AND task.revision=? RETURNING " + TASK_COLUMNS,
                 candidate.id(), candidate.taskId(), caller.accountId(), caller.organizationId() == null ? caller.accountId() : caller.organizationId(), candidate.bindingId(), candidate.subjectId(), candidate.hmac(), candidate.revision()));
     }
+    @Override public Optional<CancelIdentity> findCancelIdentity(Caller caller, String key) {
+        var rows = dsl.fetch("SELECT id,task_id,cancel_request_fingerprint FROM ivr.outbound_call_task WHERE created_by_account_id=? AND cancel_idempotency_key=?", caller.accountId(), key);
+        if (rows.size() > 1) throw unavailable();
+        if (rows.isEmpty()) return Optional.empty();
+        var row = rows.getFirst();
+        return Optional.of(new CancelIdentity(row.get("id", UUID.class), row.get("task_id", String.class), row.get("cancel_request_fingerprint", String.class)));
+    }
+    @Override public Optional<Task> lockTask(Task candidate, Caller caller) {
+        return single(dsl.fetch("SELECT " + TASK_COLUMNS + " FROM ivr.outbound_call_task WHERE id=? AND task_id=? AND " + (caller.organizationId() == null ? PERSONAL : ORGANIZATION) + " FOR UPDATE",
+                candidate.id(), candidate.taskId(), caller.accountId(), caller.organizationId() == null ? caller.accountId() : caller.organizationId()));
+    }
+    @Override public Optional<Task> expirePending(Task candidate, Caller caller) {
+        String scope = caller.organizationId() == null ? "task.owner_account_id=? AND task.owner_organization_id IS NULL" : "task.owner_account_id IS NULL AND task.owner_organization_id=?";
+        return single(dsl.fetch("WITH decision AS MATERIALIZED (SELECT clock_timestamp() AS at) UPDATE ivr.outbound_call_task task SET status='EXPIRED',reason_code='TASK_EXPIRED',terminal_at=decision.at,updated_at=decision.at,revision=task.revision+1 FROM decision WHERE task.id=? AND task.task_id=? AND task.created_by_account_id=? AND " + scope + " AND task.caller_number_hmac=? AND task.subject_id=? AND task.revision=? AND task.status='PENDING' AND task.expires_at<=decision.at RETURNING " + TASK_COLUMNS,
+                candidate.id(), candidate.taskId(), caller.accountId(), caller.organizationId() == null ? caller.accountId() : caller.organizationId(), candidate.hmac(), candidate.subjectId(), candidate.revision()));
+    }
+    @Override public Optional<Task> cancelPending(Task candidate, Caller caller, String key, String fingerprint) {
+        String scope = caller.organizationId() == null ? "task.owner_account_id=? AND task.owner_organization_id IS NULL" : "task.owner_account_id IS NULL AND task.owner_organization_id=?";
+        return single(dsl.fetch("WITH decision AS MATERIALIZED (SELECT clock_timestamp() AS at) UPDATE ivr.outbound_call_task task SET status='CANCELLED',reason_code='TASK_CANCELLED',terminal_at=decision.at,updated_at=decision.at,revision=task.revision+1,cancel_idempotency_key=?,cancel_request_fingerprint=? FROM decision WHERE task.id=? AND task.task_id=? AND task.created_by_account_id=? AND " + scope + " AND task.caller_number_hmac=? AND task.subject_id=? AND task.status='PENDING' AND task.expires_at>decision.at AND task.revision=? AND task.cancel_idempotency_key IS NULL AND task.cancel_request_fingerprint IS NULL RETURNING " + TASK_COLUMNS,
+                key, fingerprint, candidate.id(), candidate.taskId(), caller.accountId(), caller.organizationId() == null ? caller.accountId() : caller.organizationId(), candidate.hmac(), candidate.subjectId(), candidate.revision()));
+    }
+    @Override public void appendCancelled(Task task) {
+        var payload = new TreeMap<String, Object>();
+        payload.put("taskId", task.taskId()); payload.put("subjectId", task.subjectId().toString());
+        payload.put("ownerAccountId", task.ownerAccountId()); payload.put("ownerOrganizationId", task.ownerOrganizationId());
+        payload.put("reasonCode", "TASK_CANCELLED"); payload.put("terminalAt", task.terminalAt().toString());
+        String canonical = OutboundCallTaskSemantics.canonical(payload);
+        dsl.fetchSingle("SELECT platform.outbox_append('IVR_EVENT',?,'OUTBOUND_CALL_TASK',?,?,?::jsonb,NULL,?)",
+                "outbound_task:" + task.taskId() + ":cancelled", task.id(), "TASK_CANCELLED", canonical, OutboundCallTaskSemantics.sha256(canonical));
+    }
     @Override public boolean findCompetingCall(String hmac, UUID subjectId) {
         return !dsl.fetch("SELECT id,call_id,status FROM ivr.call_record WHERE (caller_number_hmac=? OR subject_id=?) AND status IN ('ACTIVE','UNKNOWN')", hmac, subjectId).isEmpty();
     }
@@ -178,7 +208,7 @@ public final class JooqOutboundCallTaskRepository implements OutboundCallTaskRep
         if (decision != null) parameters.add(OffsetDateTime.ofInstant(decision, java.time.ZoneOffset.UTC));
         Collections.addAll(parameters, identity, identity.toString(), binding.id(), binding.subjectId(), caller.organizationId() == null ? caller.accountId() : null,
                 caller.organizationId(), caller.accountId(), binding.hmac(), envelope, mask, command.idempotencyKey(), fingerprint);
-        var rows = dsl.fetch("WITH decision AS MATERIALIZED (SELECT " + (decision == null ? "clock_timestamp()" : "?::timestamptz") + " AS at) INSERT INTO ivr.outbound_call_task (" + TASK_COLUMNS + ") SELECT ?,?,?,?,?,?,?,?,?,?,'EVIDENCE_CALL','PENDING',NULL,30,decision.at+interval '30 seconds',?,?,NULL,NULL,NULL,decision.at,decision.at,1 FROM decision RETURNING " + TASK_COLUMNS,
+        var rows = dsl.fetch("WITH decision AS MATERIALIZED (SELECT " + (decision == null ? "clock_timestamp()" : "?::timestamptz") + " AS at) INSERT INTO ivr.outbound_call_task (" + TASK_COLUMNS + ") SELECT ?,?,?,?,?,?,?,?,?,?,'EVIDENCE_CALL','PENDING',NULL,30,decision.at+interval '30 seconds',?,?,NULL,NULL,NULL,decision.at,decision.at,1,NULL,NULL FROM decision RETURNING " + TASK_COLUMNS,
                 parameters.toArray());
         return single(rows).orElseThrow(JooqOutboundCallTaskRepository::unavailable);
     }
@@ -206,7 +236,7 @@ public final class JooqOutboundCallTaskRepository implements OutboundCallTaskRep
         return rows.isEmpty() ? Optional.empty() : Optional.of(task(rows.getFirst()));
     }
     private static Task task(Record row) {
-        return new Task(row.get("id", UUID.class), row.get("task_id", String.class), row.get("caller_binding_id", UUID.class), row.get("subject_id", UUID.class), row.get("owner_account_id", UUID.class), row.get("owner_organization_id", UUID.class), row.get("created_by_account_id", UUID.class), row.get("caller_number_hmac", String.class), row.get("callee_masked", String.class), row.get("business_type", String.class), row.get("status", String.class), row.get("reason_code", String.class), row.get("ttl_seconds", Integer.class), instant(row, "expires_at"), row.get("idempotency_key", String.class), row.get("request_fingerprint", String.class), instant(row, "created_at"), row.get("revision", Long.class), row.get("terminal_at", OffsetDateTime.class) == null ? null : instant(row, "terminal_at"));
+        return new Task(row.get("id", UUID.class), row.get("task_id", String.class), row.get("caller_binding_id", UUID.class), row.get("subject_id", UUID.class), row.get("owner_account_id", UUID.class), row.get("owner_organization_id", UUID.class), row.get("created_by_account_id", UUID.class), row.get("caller_number_hmac", String.class), row.get("callee_masked", String.class), row.get("business_type", String.class), row.get("status", String.class), row.get("reason_code", String.class), row.get("ttl_seconds", Integer.class), instant(row, "expires_at"), row.get("idempotency_key", String.class), row.get("request_fingerprint", String.class), instant(row, "created_at"), row.get("revision", Long.class), row.get("terminal_at", OffsetDateTime.class) == null ? null : instant(row, "terminal_at"), row.get("cancel_idempotency_key", String.class), row.get("cancel_request_fingerprint", String.class));
     }
     private static Instant instant(Record row, String column) { return row.get(column, OffsetDateTime.class).toInstant(); }
     private static OutboundCallTaskException unavailable() { return new OutboundCallTaskException(Code.SERVICE_UNAVAILABLE); }

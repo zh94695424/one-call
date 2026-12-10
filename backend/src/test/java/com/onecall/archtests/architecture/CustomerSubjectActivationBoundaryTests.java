@@ -54,7 +54,7 @@ class CustomerSubjectActivationBoundaryTests {
         }
         assertThat(expected).hasSize(20);
         try (var paths = Files.list(Path.of("src/main/resources/db/migration"))) { assertThat(paths.map(path -> "backend/" + path.toString().replace('\\','/'))).containsExactlyInAnyOrderElementsOf(java.util.stream.Stream.concat(expected.stream().filter(path -> path.contains("/migration/")), java.util.stream.Stream.of("backend/src/main/resources/db/migration/V018__evidence_role_ivr_association_read_privileges.sql", "backend/src/main/resources/db/migration/V019__customer_catalog_offer_read_privileges.sql", "backend/src/main/resources/db/migration/V020__customer_order_read_privileges.sql", "backend/src/main/resources/db/migration/V021__audit_access_event.sql",
-                "backend/src/main/resources/db/migration/V022__operations_trial_policy_drafts.sql")).toList()); }
+                "backend/src/main/resources/db/migration/V022__operations_trial_policy_drafts.sql", "backend/src/main/resources/db/migration/V023__outbound_task_cancel_identity.sql")).toList()); }
     }
     @Test
     void commandSurfaceHasNoExtraEndpointPolicySourceOrStateTransition() throws Exception {

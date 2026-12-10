@@ -27,4 +27,25 @@ class OutboundTaskActivationLockTests {
         assertThat(source()).contains("FOR UPDATE", "SET LOCAL ROLE ivr_role", "witness.transactionId()");
     }
 
+    @Test void marksRollbackWhenOwnerRoleRestorationFails() throws Exception {
+        var source = mock(DataSource.class); var dsl = mock(DSLContext.class); var connection = mock(java.sql.Connection.class);
+        when(connection.getTransactionIsolation()).thenReturn(java.sql.Connection.TRANSACTION_READ_COMMITTED);
+        var holder = new org.springframework.jdbc.datasource.ConnectionHolder(connection);
+        org.springframework.transaction.support.TransactionSynchronizationManager.bindResource(source, holder);
+        org.springframework.transaction.support.TransactionSynchronizationManager.setActualTransactionActive(true);
+        try {
+            var valid = org.jooq.impl.DSL.using(org.jooq.SQLDialect.POSTGRES).newRecord(org.jooq.impl.DSL.field("login", String.class), org.jooq.impl.DSL.field("role", String.class), org.jooq.impl.DSL.field("pid", Integer.class), org.jooq.impl.DSL.field("transaction_id", Long.class));
+            valid.values("fixture", "ivr_role", 1, 2L);
+            var owner = org.jooq.impl.DSL.using(org.jooq.SQLDialect.POSTGRES).newRecord(valid.fields()); owner.fromArray("fixture", "activation_consent_role", 1, 2L);
+            doReturn(valid, owner).when(dsl).fetchSingle(anyString());
+            doReturn(org.jooq.impl.DSL.using(org.jooq.SQLDialect.POSTGRES).newResult(org.jooq.impl.DSL.field("id", UUID.class))).when(dsl).fetch(anyString(), any(Object[].class));
+            doThrow(new org.jooq.exception.DataAccessException("denied")).when(dsl).execute("SET LOCAL ROLE ivr_role");
+            assertThatThrownBy(() -> new DefaultOutboundTaskActivationLock(source, dsl).lock(UUID.randomUUID(), new OutboundTaskActivationLock.Witness("fixture", 1, 2)))
+                    .hasMessage("Outbound task activation lock unavailable");
+            assertThat(holder.isRollbackOnly()).isTrue(); verify(dsl).execute("SET LOCAL ROLE ivr_role");
+        } finally {
+            org.springframework.transaction.support.TransactionSynchronizationManager.unbindResource(source);
+            org.springframework.transaction.support.TransactionSynchronizationManager.clear();
+        }
+    }
 }

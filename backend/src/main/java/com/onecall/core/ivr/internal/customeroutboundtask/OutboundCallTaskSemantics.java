@@ -43,7 +43,23 @@ public final class OutboundCallTaskSemantics {
     }
     public static String canonical(Map<String, ?> fields) {
         try { return JsonMapper.builder().build().writeValueAsString(new TreeMap<>(fields)); }
-        catch (Exception failure) { throw new OutboundCallTaskException(Code.SERVICE_UNAVAILABLE); }
+        catch (Exception failure) { throw new OutboundCallTaskException(Code.INTERNAL); }
+    }
+    public static void validate(CancelCommand command) {
+        if (command == null) throw new OutboundCallTaskException(Code.VALIDATION_FAILED);
+        if (command.taskId() == null || !command.taskId().matches("[A-Za-z0-9._~-]{1,64}")
+                || command.taskId().equals(".") || command.taskId().equals("..")) throw new OutboundCallTaskException(Code.NOT_FOUND);
+        text(command.idempotencyKey(), 512);
+        if (command.clientReference() != null) text(command.clientReference(), 128);
+    }
+    public static String cancellationFingerprint(CancelCommand command, Caller caller) {
+        var fields = new TreeMap<String, Object>();
+        fields.put("action", "CANCEL"); fields.put("taskId", command.taskId());
+        fields.put("createdByAccountId", caller.accountId().toString());
+        fields.put("ownerAccountId", caller.organizationId() == null ? caller.accountId().toString() : null);
+        fields.put("ownerOrganizationId", caller.organizationId() == null ? null : caller.organizationId().toString());
+        fields.put("clientReference", command.clientReference());
+        return sha256(canonical(fields));
     }
     public static String sha256(String value) {
         try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8))); }

@@ -8,6 +8,28 @@ import java.util.*;
 import org.junit.jupiter.api.Test;
 
 class OutboundCallTaskSemanticsTests {
+    @Test void cancellationFingerprintDistinguishesReferenceAndOmitsMutableState() {
+        var account = new UUID(0, 1);
+        var personal = new com.onecall.core.ivr.customeroutboundtask.CustomerOutboundCallTaskService.Caller(account, "WEB", "PERSONAL", null);
+        var command = new com.onecall.core.ivr.customeroutboundtask.CustomerOutboundCallTaskService.CancelCommand("legacy-task-id", null, "key");
+        String golden = "{\"action\":\"CANCEL\",\"clientReference\":null,\"createdByAccountId\":\"00000000-0000-0000-0000-000000000001\",\"ownerAccountId\":\"00000000-0000-0000-0000-000000000001\",\"ownerOrganizationId\":null,\"taskId\":\"legacy-task-id\"}";
+        assertThat(OutboundCallTaskSemantics.sha256(golden)).isEqualTo("07e9b66995136d3fae4edef4d5c0ce58d717dd1f106498e5b5aaef37e7bfb9ef");
+        assertThat(OutboundCallTaskSemantics.cancellationFingerprint(command, personal)).isEqualTo(OutboundCallTaskSemantics.sha256(golden));
+        assertThat(OutboundCallTaskSemantics.cancellationFingerprint(new com.onecall.core.ivr.customeroutboundtask.CustomerOutboundCallTaskService.CancelCommand("legacy-task-id", null, "different"), personal))
+                .isEqualTo(OutboundCallTaskSemantics.cancellationFingerprint(command, personal));
+        for (String reference : java.util.List.of("x", " x ", "𐐀"))
+            assertThat(OutboundCallTaskSemantics.cancellationFingerprint(new com.onecall.core.ivr.customeroutboundtask.CustomerOutboundCallTaskService.CancelCommand("legacy-task-id", reference, "key"), personal))
+                    .isNotEqualTo(OutboundCallTaskSemantics.cancellationFingerprint(command, personal));
+        var organization = new com.onecall.core.ivr.customeroutboundtask.CustomerOutboundCallTaskService.Caller(account, "MINIAPP", "ORGANIZATION", new UUID(0, 2));
+        String organizationGolden = golden.replace("\"ownerAccountId\":\"00000000-0000-0000-0000-000000000001\"", "\"ownerAccountId\":null")
+                .replace("\"ownerOrganizationId\":null", "\"ownerOrganizationId\":\"00000000-0000-0000-0000-000000000002\"");
+        assertThat(OutboundCallTaskSemantics.sha256(organizationGolden)).isEqualTo("58180242688ac152c0721a7ab923753729ef6882bea92d02ebaa4197ed6014d3");
+        assertThat(OutboundCallTaskSemantics.cancellationFingerprint(command, organization)).isEqualTo(OutboundCallTaskSemantics.sha256(organizationGolden));
+        var binder = new com.onecall.core.customer_iam.internal.web.CustomerOutboundCallTaskJsonBinder();
+        assertThat(binder.bindCancellation("{}".getBytes(java.nio.charset.StandardCharsets.UTF_8)).clientReference()).isNull();
+        assertThatThrownBy(() -> binder.bindCancellation("{\"clientReference\":null}".getBytes(java.nio.charset.StandardCharsets.UTF_8))).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> OutboundCallTaskSemantics.canonical(null)).hasMessage("INTERNAL").hasNoCause();
+    }
     @Test void normalizesOnlyApprovedAsciiSeparatorsWithoutCountryInference() {
         assertThat(OutboundCallTaskSemantics.normalize("+1 (234)-567 8901")).isEqualTo("+12345678901");
         for (String number : List.of("123456", "123456789012345", "+123456", "012345", "01012345678"))

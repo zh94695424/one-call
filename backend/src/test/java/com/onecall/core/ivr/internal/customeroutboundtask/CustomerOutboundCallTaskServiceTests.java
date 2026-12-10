@@ -223,6 +223,74 @@ class CustomerOutboundCallTaskServiceTests {
         verify(repository, never()).appendReplaced(any(), any());
     }
 
+    @Test void resolvesCancelIdentityBeforeNonPendingClassification() {
+        var service = service();
+        var cancel = new CancelCommand("legacy-task-id", null, "cancel-key");
+        String fingerprint = OutboundCallTaskSemantics.cancellationFingerprint(cancel, caller);
+        Task original = task("PENDING", caller);
+        for (String state : List.of("PENDING", "CLAIMED", "REPLACED", "COMPLETED", "FAILED", "EXPIRED", "CANCELLED")) {
+            Task current = cancelTask(original, state, null, null);
+            when(repository.discoverTask(cancel.taskId(), caller)).thenReturn(Optional.of(current));
+            when(repository.lockTask(current, caller)).thenReturn(Optional.of(current));
+            when(repository.findCancelIdentity(caller, cancel.idempotencyKey())).thenReturn(Optional.of(new CancelIdentity(UUID.randomUUID(), "other", fingerprint)));
+            assertThatThrownBy(() -> service.cancel(cancel, caller)).hasMessage("OUTBOUND_TASK_CONFLICT");
+            when(repository.findCancelIdentity(caller, cancel.idempotencyKey())).thenReturn(Optional.empty());
+            if (!state.equals("PENDING")) assertThatThrownBy(() -> service.cancel(cancel, caller)).hasMessage("OUTBOUND_TASK_NOT_CANCELLABLE");
+        }
+        for (String state : List.of("CANCELLED", "CLAIMED", "EXPIRED")) {
+            Task associated = cancelTask(original, state, "cancel-key", fingerprint);
+            when(repository.discoverTask(cancel.taskId(), caller)).thenReturn(Optional.of(associated));
+            when(repository.lockTask(associated, caller)).thenReturn(Optional.of(associated));
+            when(repository.findCancelIdentity(caller, "cancel-key")).thenReturn(Optional.of(new CancelIdentity(original.id(), original.taskId(), fingerprint)));
+            assertThatThrownBy(() -> service.cancel(new CancelCommand(cancel.taskId(), "changed", "cancel-key"), caller)).hasMessage("OUTBOUND_TASK_CONFLICT");
+            assertThatThrownBy(() -> service.cancel(new CancelCommand(cancel.taskId(), null, "different"), caller)).hasMessage("OUTBOUND_TASK_CONFLICT");
+            if (state.equals("CANCELLED")) assertThat(service.cancel(cancel, caller).status()).isEqualTo("CANCELLED");
+            else assertThatThrownBy(() -> service.cancel(cancel, caller)).hasMessage("SERVICE_UNAVAILABLE");
+        }
+        verify(repository, never()).cancelPending(any(), any(), anyString(), anyString());
+        verify(repository, never()).appendCancelled(any()); verifyNoInteractions(cipher);
+        Task pending = cancelTask(original, "PENDING", null, null), cancelled = cancelTask(original, "CANCELLED", "cancel-key", fingerprint);
+        when(repository.discoverTask(cancel.taskId(), caller)).thenReturn(Optional.of(pending));
+        when(repository.lockTask(pending, caller)).thenReturn(Optional.of(pending));
+        when(repository.findCancelIdentity(caller, "cancel-key")).thenReturn(Optional.empty());
+        when(repository.cancelPending(pending, caller, "cancel-key", fingerprint)).thenReturn(Optional.of(cancelled));
+        assertThat(service.cancel(cancel, caller).status()).isEqualTo("CANCELLED");
+        verify(repository).appendCancelled(cancelled); verifyNoInteractions(cipher, activations);
+    }
+    @Test void returnsExpectedExpiryDenialAfterCommitAndNeverResendsAmbiguousMutation() {
+        var manager = mock(PlatformTransactionManager.class);
+        var status = new SimpleTransactionStatus();
+        when(manager.getTransaction(any())).thenReturn(status);
+        var service = service(new TransactionTemplate(manager));
+        Task initial = task("PENDING", caller);
+        Task overdue = new Task(initial.id(), initial.taskId(), binding, subject, account, null, account, initial.hmac(), initial.mask(), initial.businessType(), "PENDING", null, 30, time, "key", initial.fingerprint(), time.minusSeconds(30));
+        var cancel = new CancelCommand(overdue.taskId(), null, "cancel-key");
+        when(repository.discoverTask(cancel.taskId(), caller)).thenReturn(Optional.of(overdue));
+        when(repository.lockTask(overdue, caller)).thenReturn(Optional.of(overdue));
+        when(repository.expirePending(overdue, caller)).thenReturn(Optional.of(overdue));
+        assertThatThrownBy(() -> service.cancel(cancel, caller)).hasMessage("OUTBOUND_TASK_NOT_CANCELLABLE");
+        verify(manager).commit(status); verify(manager, never()).rollback(any()); verify(repository, never()).appendCancelled(any());
+        for (RuntimeException failure : List.of(new IllegalStateException("SQL SECRET"), new NullPointerException("PHONE SECRET"),
+                new org.jooq.exception.DataAccessException("SQL SECRET"), new org.springframework.transaction.CannotCreateTransactionException("SQL SECRET"),
+                new IllegalStateException(new SQLException("SQL SECRET", "42501")))) {
+            clearInvocations(repository, manager);
+            when(repository.cancelPending(eq(overdue), eq(caller), anyString(), anyString())).thenThrow(failure);
+            String expected = failure instanceof NullPointerException || failure.getClass() == IllegalStateException.class && failure.getCause() == null ? "INTERNAL" : "SERVICE_UNAVAILABLE";
+            assertThatThrownBy(() -> service.cancel(cancel, caller)).hasMessage(expected).hasNoCause();
+            verify(manager).rollback(status); verify(manager, never()).commit(any());
+            verify(repository, times(1)).begin(false); verify(repository, times(1)).cancelPending(any(), any(), anyString(), anyString());
+        }
+        clearInvocations(repository, manager);
+        when(repository.cancelPending(eq(overdue), eq(caller), anyString(), anyString())).thenReturn(Optional.empty());
+        doThrow(new org.springframework.transaction.TransactionSystemException("response lost")).when(manager).commit(status);
+        assertThatThrownBy(() -> service.cancel(cancel, caller)).hasMessage("SERVICE_UNAVAILABLE");
+        verify(repository, times(1)).begin(false); verify(repository, times(1)).expirePending(overdue, caller); verifyNoInteractions(cipher);
+    }
+    private Task cancelTask(Task original, String status, String key, String fingerprint) {
+        return new Task(original.id(), original.taskId(), binding, subject, account, null, account, original.hmac(), original.mask(), original.businessType(), status,
+                status.equals("CANCELLED") ? "TASK_CANCELLED" : null, original.ttl(), original.expiresAt(), original.key(), original.fingerprint(), original.createdAt(), 1,
+                status.equals("PENDING") ? null : time, key, fingerprint);
+    }
     public static final class CreateUniqueFailure extends SQLException {
         private final CreateUniqueServerError server;
         private final Runnable beforeClassification;
