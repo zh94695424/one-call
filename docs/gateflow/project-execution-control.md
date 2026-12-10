@@ -1259,18 +1259,43 @@
   count remains 2286 with SHA256
   `531292ad2f9e346b9547019c7a248cf94cf6c2f55c88ed4e83c24fa4b3854e5b`,
   and `git diff --check` passes.
-- Initial findings have complete fix evidence but have not yet been
-  independently re-reviewed. Bounded review/fix checkpoint:
+- Initial findings were fixed at bounded review/fix checkpoint:
   `c5abe55485307388dfcb4fba7fdc05cc2a9211f2`
   (`gateflow: checkpoint PA50 S2 code review fixes`). It contains exactly six
   paths: the existing service test, S2 evidence, new fix1 artifact, Control and
   both independent initial review artifacts. Current gate / next entry point:
-  freeze `c5abe55485307388dfcb4fba7fdc05cc2a9211f2` into fresh independent
-  A/B re-review worktrees. Both re-reviewers must inspect the same updated
-  S1-to-fix1 diff, decide A-F1/A-F2 final state and check for regression, and
-  submit before the Controller reads either conclusion. No push, PR, merge,
-  approval, ready action, reviewer request, external comment or S3 work is
-  authorized.
+  the Control bookkeeping commit freezes the updated S1-to-fix1 diff at
+  `e6c375be72ee4b4ecad987b391e9a02fbca0e8c1`.
+- Fresh independent re-review A task
+  `pa50-s2-code-rereview-a-ds-20261210-20` succeeded with JSON
+  `subtype=success`, `is_error=false`, one `end_turn`, empty stderr and no peer
+  reference. Artifact `docs/reviews/code-review-20261210-133334.md`,
+  17,949 bytes / SHA256
+  `80606eedc326782ba58e832f625d219b73843fa4230b05ca87c3b6d6fd626e1e`,
+  verdict `PASS-WITH-RISKS`; A-F1 and A-F2 are both `已修复`, with zero new
+  material findings. A withdrew its initial `SET FALSE` concern after verifying
+  the frozen IT actually uses `SET TRUE`.
+- Fresh independent re-review B task
+  `pa50-s2-code-rereview-b-gpt56terra-20261210-21` succeeded with 61 valid
+  JSONL events, one `turn.completed`, zero failed/error events, and no peer
+  reference. Artifact `docs/reviews/code-review-20261210-133706.md`,
+  4,941 bytes / SHA256
+  `092a657793831b2c35dbfec3781f0c94777a72f26ab7cb52a39741c4a41b3d29`,
+  verdict `PASS-WITH-RISKS`; A-F1 and A-F2 are both `已修复`, with zero new
+  findings. B independently checked the exact commit range and passed the
+  bounded 11-test suite plus 91 CI-helper tests.
+- Both review loops are complete: every accepted finding is `已修复`, all A/B
+  artifacts exist, no blocking open question or unclassified current-scope
+  risk remains for the S2 slice. Decision: create the protected local commit
+  `gateflow: accept PA50-customer-outbound-call-task-foundation S2`, staging
+  only this Control update and the two re-review artifacts on top of the
+  already committed fix checkpoint. Then proceed immediately to aggregate
+  deepreview over the accepted S1-to-S2 range.
+- Current gate / next entry point: `aggregate deepreview`. Freeze the accepted
+  S2 slice and dispatch fresh isolated A=`ds` and B=`gpt56terra` full-work-unit
+  deepreviews over the accepted S1-to-S2 state, followed by automatic fix and
+  dual re-review if material findings exist. No push, PR, merge, approval,
+  ready action, reviewer request, external comment or S3 work is authorized.
 
 ## Active resume checkpoint - PA49
 
