@@ -1260,9 +1260,13 @@
   `531292ad2f9e346b9547019c7a248cf94cf6c2f55c88ed4e83c24fa4b3854e5b`,
   and `git diff --check` passes.
 - Initial findings have complete fix evidence but have not yet been
-  independently re-reviewed. Current gate / next entry point: commit this
-  bounded review/fix checkpoint, then freeze it into fresh independent A/B
-  re-review worktrees. Both re-reviewers must inspect the same updated
+  independently re-reviewed. Bounded review/fix checkpoint:
+  `c5abe55485307388dfcb4fba7fdc05cc2a9211f2`
+  (`gateflow: checkpoint PA50 S2 code review fixes`). It contains exactly six
+  paths: the existing service test, S2 evidence, new fix1 artifact, Control and
+  both independent initial review artifacts. Current gate / next entry point:
+  freeze `c5abe55485307388dfcb4fba7fdc05cc2a9211f2` into fresh independent
+  A/B re-review worktrees. Both re-reviewers must inspect the same updated
   S1-to-fix1 diff, decide A-F1/A-F2 final state and check for regression, and
   submit before the Controller reads either conclusion. No push, PR, merge,
   approval, ready action, reviewer request, external comment or S3 work is
