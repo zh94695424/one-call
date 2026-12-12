@@ -51,7 +51,7 @@ class CustomerEvidenceBoundaryTests {
                 .containsExactlyInAnyOrder("sharing::customer-query", "sharing::customer-command", "sharing::public-query", "sharing::public-admission",
                         "subject_number::customer-business-number-query", "activation_consent::customer-activation-query",
                         "subject_number::customer-subject-query", "evidence::customer-subject-count-query",
-                        "catalog_order::customer-subject-count-query", "evidence::customer-evidence-query", "subject_number::customer-subject-claim-command", "activation_consent::customer-subject-activation-command", "catalog_order::customer-catalog-offer-query", "catalog_order::customer-order-command", "catalog_order::customer-order-query");
+                        "catalog_order::customer-subject-count-query", "evidence::customer-evidence-query", "subject_number::customer-subject-claim-command", "activation_consent::customer-subject-activation-command", "catalog_order::customer-catalog-offer-query", "catalog_order::customer-order-command", "catalog_order::customer-order-query", "ivr::customer-outbound-task");
         assertThat(CustomerSubjectAccessReader.class.getDeclaredMethods()).hasSize(4);
         signature(CustomerSubjectAccessReader.class, "findOwnedSubject", "java.util.Optional<java.util.UUID>", "java.util.UUID", "java.util.UUID", "java.util.UUID");
         signature(CustomerSubjectAccessReader.class, "hasOpenRisk", "boolean", "java.util.UUID");
@@ -188,14 +188,14 @@ class CustomerEvidenceBoundaryTests {
         for (String line : migration.replace("\uFEFF", "").lines().toList()) checksum.update(line.getBytes(StandardCharsets.UTF_8));
         assertThat((int) checksum.getValue()).isEqualTo(V017_CHECKSUM);
         String pa25 = Files.readString(Path.of("ops/postgresql/pa25-runtime-identities.sql"));
-        assertThat(pa25).contains("expected_resolved) <> 450", "history) <> 22");
+        assertThat(pa25).contains("expected_resolved) <> 452", "history) <> 23");
         Set<String> provisioned = tuples(pa25, "frozen");
-        assertThat(provisioned).hasSize(450).containsAll(expected);
+        assertThat(provisioned).hasSize(452).containsAll(expected);
         assertThat(provisioned.stream().filter(value -> value.startsWith("customer_iam_role|"))).hasSize(92);
         assertThat(provisioned.stream().filter(value -> value.startsWith("evidence_role|"))).hasSize(18);
         assertThat(provisioned.stream().filter(value -> !value.startsWith("customer_iam_role|") && !value.startsWith("evidence_role|") && !value.startsWith("operations_iam_role|") && !value.startsWith("ivr_role|"))).hasSize(219);
         JsonNode history = tagged(pa25, "history");
-        assertThat(history.size()).isEqualTo(22); assertThat(history.get(21).get(1).asString()).isEqualTo("V022__operations_trial_policy_drafts.sql"); assertThat(history.get(21).get(2).asInt()).isEqualTo(-1778894221);
+        assertThat(history.size()).isEqualTo(23); assertThat(history.get(22).get(1).asString()).isEqualTo("V023__outbound_task_cancel_identity.sql"); assertThat(history.get(22).get(2).asInt()).isEqualTo(-572904005); assertThat(history.get(21).get(1).asString()).isEqualTo("V022__operations_trial_policy_drafts.sql"); assertThat(history.get(21).get(2).asInt()).isEqualTo(-1778894221);
         assertThat(history.get(17).get(0).asString()).isEqualTo("018");
         assertThat(history.get(17).get(2).asInt()).isEqualTo(1606293398);
         assertThat(history.get(15).get(2).asInt()).isEqualTo(1669606497);

@@ -25,7 +25,7 @@ class CustomerOrderRoleLeastPrivilegeIT {
     }
     @Test void postgres16Flyway19AndExactPa25TopologyAreUsed() throws Exception {
         assertThat(Integer.parseInt(fixture.value("SHOW server_version_num"))).isBetween(160000, 169999);
-        assertThat(fixture.value("SELECT count(*) FROM flyway_schema_history WHERE success")).isEqualTo("22");
+        assertThat(fixture.value("SELECT count(*) FROM flyway_schema_history WHERE success")).isEqualTo("23");
         var check = fixture.base.psql("check"); assertThat(check.getExitCode()).as(check.getStderr()).isZero(); assertThat(check.getStdout()).contains("PA25_CHECK_OK logins=7 effective_roles=9 memberships=12");
         org.flywaydb.core.Flyway.configure().dataSource(fixture.base.url, "fixture_admin", fixture.base.password).locations("classpath:db/migration").load().validate();
     }
@@ -184,6 +184,6 @@ class CustomerOrderRoleLeastPrivilegeIT {
         fixture.success(fixture.post("no-ddl"), 201);
         assertThat(fixture.databaseInventory()).as("inventory after request").isEqualTo(before);
         assertThat(fixture.base.psql("check").getExitCode()).isZero();
-        assertThat(fixture.value("SELECT count(*) FROM flyway_schema_history WHERE success")).isEqualTo("22");
+        assertThat(fixture.value("SELECT count(*) FROM flyway_schema_history WHERE success")).isEqualTo("23");
     }
 }

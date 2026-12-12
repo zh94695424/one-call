@@ -93,7 +93,7 @@ class OperationsIvrSessionReadBoundaryTests {
         assertThat(exercised).containsExactlyInAnyOrder(OperationsReadContext.Role.values());
         var modules = org.springframework.modulith.core.ApplicationModules.of(com.onecall.core.OneCallApplication.class); modules.verify();
         assertThat(source("ivr/package-info.java")).contains("operations_iam::operations-subject-read"); assertThat(source("operations_iam/package-info.java")).doesNotContain("ivr", "evidence");
-        int count = modules.stream().mapToInt(module -> (int) module.getDirectDependencies(modules).uniqueModules().count()).sum(); assertThat(count).isEqualTo(15);
+        int count = modules.stream().mapToInt(module -> (int) module.getDirectDependencies(modules).uniqueModules().count()).sum(); assertThat(count).isEqualTo(18);
     }
     @Test
     void frozenInputsEighteenMigrationsAndIndependentVerifierRemainExact() throws Exception {
@@ -172,7 +172,11 @@ class OperationsIvrSessionReadBoundaryTests {
                 for (var entry : map.entrySet()) {
                     String path = entry.getKey();
                     String raw = entry.getValue().get(0), canonical = entry.getValue().get(1);
-                    byte[] bytes = root.equals(java.nio.file.Path.of("..")) ? historicalBytes.apply(path) : com.onecall.archtests.architecture.OperationsTrialPolicyWriteBoundaryTests.historicalBytes(root.resolve(path), java.nio.file.Files.readAllBytes(root.resolve(path)));
+                    // Temporary README/runbook bytes have already crossed the PA50/PA42/PA36 inverse boundary.
+                    // Keep their frozen hash check below; do not reapply a current-source inverse.
+                    byte[] bytes = root.equals(java.nio.file.Path.of("..")) ? historicalBytes.apply(path)
+                            : Set.of("backend/README.md", "docs/operations/pa25-production-database-identity-provisioning-runbook.md").contains(path) ? java.nio.file.Files.readAllBytes(root.resolve(path))
+                            : com.onecall.archtests.architecture.OperationsTrialPolicyWriteBoundaryTests.historicalBytes(root.resolve(path), java.nio.file.Files.readAllBytes(root.resolve(path)));
                     String actualRaw = sha256.apply(bytes);
                     String actualLf = sha256.apply(new String(bytes, charset).replace("\r\n", "\n").getBytes(charset));
                     assertThat(actualRaw.equals(raw) || actualRaw.equals(canonical) || actualLf.equals(canonical)).isTrue();
@@ -189,7 +193,7 @@ class OperationsIvrSessionReadBoundaryTests {
                 assertThat(migrations).hasSize(18);
                 for (int index = 0; index < 18; index++) assertThat(migrations.get(index)).startsWith("V%03d__".formatted(index + 1));
                 try (var files = java.nio.file.Files.list(root.resolve("backend/src/main/resources/db/migration"))) {
-                    assertThat(files.map(path -> path.getFileName().toString()).filter(name -> !root.equals(java.nio.file.Path.of("..")) || !Set.of("V019__customer_catalog_offer_read_privileges.sql", "V020__customer_order_read_privileges.sql", "V021__audit_access_event.sql", "V022__operations_trial_policy_drafts.sql").contains(name)).sorted().toList()).isEqualTo(migrations);
+                    assertThat(files.map(path -> path.getFileName().toString()).filter(name -> !root.equals(java.nio.file.Path.of("..")) || !Set.of("V019__customer_catalog_offer_read_privileges.sql", "V020__customer_order_read_privileges.sql", "V021__audit_access_event.sql", "V022__operations_trial_policy_drafts.sql", "V023__outbound_task_cancel_identity.sql").contains(name)).sorted().toList()).isEqualTo(migrations);
                 }
             } catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
         };
@@ -299,6 +303,13 @@ class OperationsIvrSessionReadBoundaryTests {
         currentPins.put("backend/README.md", List.of("d6abda924e5e2adbd03f7223ecc37d99eff0c1a2636f5c88eb7f38cdfc42a495", "d6abda924e5e2adbd03f7223ecc37d99eff0c1a2636f5c88eb7f38cdfc42a495"));
         currentPins.put("docs/operations/pa25-production-database-identity-provisioning-runbook.md", List.of("c2428d180a55be7a971df73905ba46c121f8307b1f19753fcc69f023e46dc7cc", "c2428d180a55be7a971df73905ba46c121f8307b1f19753fcc69f023e46dc7cc"));
 
+        var preS3Binary = new java.io.ByteArrayOutputStream();
+        for (var entry : currentPins.entrySet()) { preS3Binary.writeBytes(entry.getKey().getBytes(charset)); preS3Binary.write(0); preS3Binary.writeBytes(HexFormat.of().parseHex(entry.getValue().get(0))); preS3Binary.writeBytes(HexFormat.of().parseHex(entry.getValue().get(1))); }
+        assertThat(sha256.apply(preS3Binary.toByteArray())).isEqualTo("b3844d713ff99b190a6e44c948e919e3c63993dbb62139c6091f82fe7c6e2eaf");
+        currentPins.put("backend/ops/postgresql/pa25-runtime-identities.sql", List.of("8e6b7df6b00e7a5eec9e0e19ecde6157c19a7f30b5c4a2456e88004b57f51c6c", "8e6b7df6b00e7a5eec9e0e19ecde6157c19a7f30b5c4a2456e88004b57f51c6c"));
+        currentPins.put("backend/src/main/resources/db/migration/V023__outbound_task_cancel_identity.sql", List.of("f797f04e10e7d764f63f98227b9b2b69d540f56482921e94d6815c9db032ed28", "f797f04e10e7d764f63f98227b9b2b69d540f56482921e94d6815c9db032ed28"));
+        assertThat(currentPins).hasSize(31);
+
         StringBuilder currentTable = new StringBuilder(), currentBare = new StringBuilder();
         for (var entry : currentPins.entrySet()) {
             currentTable.append("| `").append(entry.getKey()).append("` | `").append(entry.getValue().get(0)).append("` | `").append(entry.getValue().get(1)).append("` |\n");
@@ -311,7 +322,7 @@ class OperationsIvrSessionReadBoundaryTests {
             while(tableRows.find()) { currentTableCount++; assertThat(table.put(tableRows.group(1),List.of(tableRows.group(2),tableRows.group(3)))).isNull(); }
             var bareRows = java.util.regex.Pattern.compile("(?m)^([0-9a-f]{64})  (.+)$").matcher(bareText);
             while(bareRows.find()) { currentBareCount++; assertThat(bare.put(bareRows.group(2),bareRows.group(1))).isNull(); }
-            assertThat(currentTableCount).isEqualTo(30); assertThat(currentBareCount).isEqualTo(30);
+            assertThat(currentTableCount).isEqualTo(31); assertThat(currentBareCount).isEqualTo(31);
             assertThat(table.keySet()).isEqualTo(currentPins.keySet()); assertThat(bare.keySet()).isEqualTo(currentPins.keySet()); assertThat(table).isEqualTo(currentPins);
             for(var entry:currentPins.entrySet()) assertThat(bare.get(entry.getKey())).isEqualTo(entry.getValue().get(0));
         };
@@ -320,7 +331,7 @@ class OperationsIvrSessionReadBoundaryTests {
         for(String text:List.of(currentBare+currentBare.toString().lines().findFirst().orElseThrow()+"\n", currentBare.toString().substring(currentBare.indexOf("\n")+1), currentBare+"0".repeat(64)+"  fake-path\n", currentBare.toString().replaceFirst("[0-9a-f]{64}","0".repeat(64)))) assertThatThrownBy(() -> verifyCurrentRepresentations.accept(currentTable.toString(),text)).isInstanceOf(AssertionError.class);
         var currentBinary = new java.io.ByteArrayOutputStream();
         for(var entry:currentPins.entrySet()) { currentBinary.writeBytes(entry.getKey().getBytes(charset)); currentBinary.write(0); currentBinary.writeBytes(HexFormat.of().parseHex(entry.getValue().get(0))); currentBinary.writeBytes(HexFormat.of().parseHex(entry.getValue().get(1))); }
-        assertThat(sha256.apply(currentBinary.toByteArray())).isEqualTo("b3844d713ff99b190a6e44c948e919e3c63993dbb62139c6091f82fe7c6e2eaf");
+        assertThat(sha256.apply(currentBinary.toByteArray())).isEqualTo("129463f82f76f65f4d574efbf5d4a7d57ffca11b3a3eb749198f8eb8413088cc");
         java.util.function.Consumer<java.nio.file.Path> verifyCurrentBytes = root -> {
             try {
                 for(var entry:currentPins.entrySet()) {
@@ -329,7 +340,7 @@ class OperationsIvrSessionReadBoundaryTests {
                     assertThat(actualLf).as(entry.getKey()).isEqualTo(entry.getValue().get(0)).isEqualTo(entry.getValue().get(1));
                 }
                 var expectedNames=currentPins.keySet().stream().filter(name -> name.startsWith("backend/src/main/resources/db/migration/")).map(name -> java.nio.file.Path.of(name).getFileName().toString()).sorted().toList();
-                assertThat(expectedNames).hasSize(22);
+                assertThat(expectedNames).hasSize(23);
                 try(var paths=java.nio.file.Files.list(root.resolve("backend/src/main/resources/db/migration"))) { assertThat(paths.map(path -> path.getFileName().toString()).sorted().toList()).isEqualTo(expectedNames); }
             } catch(java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
         };
