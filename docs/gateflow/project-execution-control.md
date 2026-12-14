@@ -180,6 +180,45 @@
   policy rejected recursive filesystem deletion; they are not registered Git
   worktrees and do not affect PA51.
 
+### PA51 renewed scope confirmation - minimal callerless rejection schema
+
+- The user explicitly confirmed the recommended bounded V024 resolution on
+  2026-12-14. `PA51-PLAN-B1` is resolved at the scope level, but the blocked
+  plan must be revised before it can enter plan review.
+- Authorized schema scope is limited to:
+  - add `V024__ivr_callerless_rejected_call.sql`;
+  - make only `ivr.call_record.caller_ciphertext`,
+    `caller_number_hmac` and `caller_masked` nullable;
+  - require the three caller fields to be all-null or all-non-null;
+  - require all-non-null caller identity for every status other than terminal
+    `REJECTED`, while allowing a terminal `REJECTED` row with all three null;
+  - retain existing ciphertext/HMAC/mask format checks for non-null values,
+    existing terminal/time/status checks, caller/task uniqueness behavior and
+    all runtime privileges;
+  - update only the directly necessary docs14 `ivr.call_record`
+    presence/immutability/lifecycle errata and validation assertions.
+- V001-V023 remain byte-for-byte immutable, including all prior checks and
+  grants. The new migration may drop/recreate only the named
+  `ivr.call_record` caller-not-null constraints and caller-format checks needed
+  to express the exact all-null/all-non-null rule. It must not add a synthetic
+  caller, table, column, index, role, ACL, security-definer function or broad
+  nullable-call semantics.
+- A callerless rejected call must still carry the trusted authenticated
+  session, call ID, access-number mask, node/protocol, terminal status/time and
+  immutable rejected decision parent. Missing verification capability or
+  invalid credentials remain non-domain 4xx/5xx outcomes; only a verified
+  callerless line observation uses the normal frozen
+  `REJECT` / `CALLER_UNTRUSTED` decision.
+- The plan fix may revise `pa51-ivr-inbound-resolve-foundation-plan.md` and add
+  only `docs/gateflow/pa51-ivr-inbound-resolve-foundation-plan-fix-1.md`.
+  It must update exact V024 bytes/hash, schema/test allowlists, migration
+  inventory, PostgreSQL16 assertions and historical/current lockstep evidence.
+  It must not implement source, tests, migration or docs14 yet.
+- Current gate / next entry point after plan-fix commit: fresh independent A/B
+  `plan review` against the same frozen revised plan. Reviewer A uses
+  Claude/DeepSeek `ds`; Reviewer B uses `gpt56terra`. Neither may read the
+  other's conclusion before submitting its own artifact.
+
 ## Historical resume checkpoint - PA50 (completed)
 
 ### PA50 customer outbound-call-task foundation - goal confirmed
