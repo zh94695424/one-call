@@ -461,6 +461,49 @@
   fresh Codex `gpt56terra`; both must submit peer-isolated artifacts before
   Controller reads them.
 
+### PA51 final plan re-review acceptance and implementation entry
+
+- Candidate `cf6f8cb8ac1d9b6ff91baf03bf1a3599d26b8f32`, tree
+  `8a1ce6a319ecb37077b9b674cc93993bf907d214`, was reviewed by fresh isolated
+  final A/B tasks. Both declared peer isolation; Controller read neither
+  conclusion until both artifacts existed.
+- Reviewer A: task `pa51-plan-rereview2-a-ds-20261214-01`, Claude Code /
+  DeepSeek `ds`, exited `0` with valid success JSON, `is_error=false`,
+  `stop_reason=end_turn`, nonempty result and empty stderr. Artifact:
+  `docs/reviews/plan-review-20261214-200403.md`, 9,046 bytes / SHA256
+  `d941956dcab4fa1de8f9683a3c9f0916a446c1b58fbecaafa064848fcb339224`;
+  verdict `pass-with-risks`, zero material findings.
+- Reviewer B: task `pa51-plan-rereview2-b-gpt56terra-20261214-01`, Codex
+  runner `gpt56terra`, exited `0`. All 53 JSONL records are valid, with one
+  `turn.completed` and zero error/failed events; stderr contains only known
+  recovered Windows Git-pointer notices. Artifact:
+  `docs/reviews/plan-review-20261214-200615.md`, 6,338 bytes / SHA256
+  `928347d4a6bb8636890ded93eda7edc633aa8d285cdc30476ae9e11aeeccb1b6`;
+  verdict `pass`, zero material findings.
+- Both final reviewers confirm `PA51-PR2-F1` closed at the exact CI lines
+  214-215 live literal/message `1424 -> 1478`, the actual extracted
+  `assert container smoke actually ran` positive/negative evidence, and the
+  existing privileged PA25 diagnostic/database-owner SELECT boundary with no
+  role/grant/policy/service addition. V024 exactness, F1-F4, prior questions,
+  112 exact paths, arithmetic, historical pins and transaction/replay/
+  savepoint/trust behavior have no regression.
+- Controller accepts plan review. R6 application-only callerless direct-writer
+  residual and R7 PA25/separate-LOGIN sequencing are explicitly owned and
+  fail closed at the release/deployment gates; external Q1-Q3 inputs remain
+  deployment prerequisites. There is no blocking open question and no accepted
+  finding left unfixed.
+- Accepted plan artifact:
+  `docs/gateflow/pa51-ivr-inbound-resolve-foundation-plan.md`, 145,618 bytes /
+  SHA256 `aae10f57f918f2c7dae5d36b04b28c130f9dd90db3ea7b58f22bdeacd36daa2c`.
+  Accepted implementation boundary is its one behavioral S1 and exact
+  112-path allowlist, with V024 exact 529-byte/13-LF fence.
+- Current gate / next entry point: `implementation` (S1 complete trusted
+  inbound resolve). Dispatch one fresh GPT task through `sub-agents` to
+  implement only the accepted S1 and its tests/docs/inventory/V024 lockstep.
+  The Agent must run the plan's required validations, write a durable S1
+  implementation artifact, and stop before code review; it may not commit,
+  push, PR, merge or enter another gate.
+
 ## Historical resume checkpoint - PA50 (completed)
 
 ### PA50 customer outbound-call-task foundation - goal confirmed
