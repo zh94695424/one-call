@@ -381,6 +381,48 @@
   complete candidate, verify F1-F4 closure and prior behavior regressions, and
   submit isolated artifacts before Controller reads either conclusion.
 
+### PA51 plan re-review intake and bounded fix3 entry
+
+- Frozen candidate `c984821429ed98e27d2b4b6e31e7603037654603`, tree
+  `25423a91522c5f436ff0af65ff6a002c65dd49ba`, was reviewed by fresh isolated
+  A/B tasks. Both declared peer isolation; Controller read neither conclusion
+  until both artifacts were submitted.
+- Reviewer A: task `pa51-plan-rereview-a-ds-20261214-01`, Claude Code /
+  DeepSeek `ds`, exited `0` with valid success JSON, `is_error=false`,
+  `stop_reason=end_turn`, nonempty result and empty stderr. Artifact:
+  `docs/reviews/plan-review-20261214-194907.md`, 13,355 bytes / SHA256
+  `9c02a742d33f3f557ce50ad39ba1b7080974596d76b4c085a83ff45ebe2d2fcb`;
+  verdict `fail` with one high finding. A confirms F2, F3, F4, V024
+  exactness, Reviewer A's four prior questions and the rest of the map.
+- Reviewer B: task `pa51-plan-rereview-b-gpt56terra-20261214-01`, Codex
+  runner `gpt56terra`, exited `0`. All 57 JSONL records are valid, with one
+  `turn.completed` and zero error/failed events; stderr contains only the
+  known recovered Windows worktree Git-pointer notices. Artifact:
+  `docs/reviews/plan-review-20261214-194618.md`, 7,172 bytes / SHA256
+  `8a4b9569413f4d189c8a500861e372a637ccd8c361346f7401c101a73fbb92a3`;
+  verdict `pass-with-risks`, zero material findings.
+- `PA51-PR2-F1` (A high) is `accepted`: `.github/workflows/ci.yml:214–215`
+  in the mandatory `assert container smoke actually ran` script still asserts
+  live Surefire total `1424` and its error message. The plan's +54 unit
+  methods make that a guaranteed failure before the later updated inventory.
+  The plan fix must add this exact anchor to §7.5/§7.5.1, advance only the
+  live literal/message `1424 -> 1478`, preserve all historical totals, and
+  include the extracted `assert container smoke actually ran` block in
+  positive/negative S1 evidence.
+- Reviewer A's open question is resolved for the plan without scope expansion:
+  the §2.4 read-only scan is executed only by an existing privileged
+  PA25 diagnostic/database-owner identity that already has the required
+  SELECT visibility across `ivr.call_record`, `ivr.inbound_session`,
+  `ivr.ivr_decision` and `entitlement_metering.usage_reservation`. If the
+  operator does not already hold those rights, report the permission blocker;
+  PA51 adds no role, grant, policy or service to satisfy the scan.
+- Reviewer B's retained risks R6/R7 and external Q1-Q3 inputs remain
+  classified exactly as in the plan. They do not block this bounded plan-fix
+  correction.
+- Current gate / next entry point: minimal `plan fix 3`, then fresh
+  independent A/B plan re-review against the resulting frozen commit. No
+  implementation or plan acceptance is authorized.
+
 ## Historical resume checkpoint - PA50 (completed)
 
 ### PA50 customer outbound-call-task foundation - goal confirmed
