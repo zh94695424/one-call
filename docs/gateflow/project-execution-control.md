@@ -504,6 +504,42 @@
   implementation artifact, and stop before code review; it may not commit,
   push, PR, merge or enter another gate.
 
+### PA51 S1 implementation attempt 1 blocked by runner sandbox
+
+- Implementation task `pa51-inbound-resolve-s1-impl-gpt-20261214-01` ran
+  through Codex runner provider `gpt` / `gpt-6.1-sol` / `high` from accepted
+  plan commit `867bc540e3b2bedfddd264e1ab6f488610861fad` with
+  `--sandbox workspace-write`.
+- The runner exited `0`; its JSONL contains 126 valid records and one
+  `turn.completed`, with zero error/failed events. The Agent outcome is
+  nevertheless `S1 NOT IMPLEMENTED`, not completion: no production/test/
+  migration/CI/docs implementation path was authored and HEAD remains
+  unchanged.
+- Blocked-attempt artifact:
+  `docs/gateflow/pa51-ivr-inbound-resolve-foundation-s1-implementation-attempt-1-blocked.md`,
+  26,398 bytes / SHA256
+  `9a2cfa98d8652f07fa7d8198396f586e2c828af68c4e5ed5412c75a89256e4a0`.
+  The original planned implementation-artifact path is free for the retry.
+- Controller classification: the first attempt's concrete blockers were
+  runner-sandbox capabilities, not a plan or source contradiction. Inside the
+  Agent sandbox, Docker socket access was denied, Mockito/JVM self-attach
+  failed with `SocketException: Operation not permitted`, JVM sockets/
+  attachment and Maven clean/verify were blocked, and extracted large CI
+  bodies hit `Argument list too long`. The Agent correctly refused to weaken
+  tests, skip Docker, use another database or fabricate green evidence.
+- Controller directly verified the host WSL environment outside that sandbox:
+  Docker client/server `29.1.3` is reachable, `/var/run/docker.sock` is
+  accessible to UID/GID 0 with docker group, and Temurin 21.0.13 runs. This
+  proves the capability blocker is the prior runner permission mode, not an
+  unavailable Docker/PostgreSQL environment.
+- Current gate / next entry point: fresh same-provider GPT implementation
+  retry from unchanged accepted-plan commit `867bc540e3b2bedfddd264e1ab6f488610861fad`.
+  Use `--sandbox danger-full-access` in the isolated PA51 worktree so Docker
+  and JVM attachment work; preserve every previously stated 112+artifact path,
+  no-commit, no-external-action and accepted-scope constraint. Do not use the
+  failed Agent's baseline test outcomes as implementation evidence. No plan
+  amendment or user reconfirmation is required.
+
 ## Historical resume checkpoint - PA50 (completed)
 
 ### PA50 customer outbound-call-task foundation - goal confirmed
