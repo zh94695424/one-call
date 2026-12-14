@@ -219,6 +219,48 @@
   Claude/DeepSeek `ds`; Reviewer B uses `gpt56terra`. Neither may read the
   other's conclusion before submitting its own artifact.
 
+### PA51 plan fix1 return and plan-review entry
+
+- Fresh plan-fix task `pa51-inbound-resolve-plan-fix1-gpt-20261214-01`
+  used Codex runner provider `gpt` / `gpt-6.1-sol` / `high`, starting from
+  Controller commit `bcdc7c18fb7d293eaedccbd36d6c689d4afafeae`.
+- The process exited `0`. Its JSONL contains 142 valid records and one
+  `turn.completed`; one intermediate `error` record is a recovered response
+  stream reconnect, with no `turn.failed`. The final message and both expected
+  artifacts exist.
+- Revised plan:
+  `docs/gateflow/pa51-ivr-inbound-resolve-foundation-plan.md`,
+  121,475 bytes / SHA256
+  `b3f14d5594da6e0def64083a61c555f532963f380d2b4eaad9aa1a85c1143f57`.
+  Cumulative fix artifact:
+  `docs/gateflow/pa51-ivr-inbound-resolve-foundation-plan-fix-1.md`,
+  13,602 bytes / SHA256
+  `91490909b81aa4d46062bc1aacfc0d1f9784727b18246c3b08f741f43a4415af`.
+- Controller independently extracted the plan's sole SQL fence and reproduced
+  529 LF bytes, signed Flyway line CRC32 `-286515914` (unsigned
+  `4008451382`), LF SHA256
+  `5e2f224d9bbae17532e4722fc08fdd31e2269e57d345c680202f64e4eb8ae006`,
+  and 112 exact allowlist paths. `git diff --check` passes and the only authored
+  paths are the revised plan and cumulative fix artifact; `.codex` remains
+  untracked and excluded.
+- `PA51-PLAN-B1` is resolved in plan through the user-authorized minimal V024:
+  only the three call-record caller fields lose NOT NULL, with two new checks
+  enforcing all-null/all-non-null and all-non-null outside terminal
+  `REJECTED`. V001-V023, existing format checks, indexes, FKs and all 452 ACL
+  tuples remain unchanged. The plan is `READY FOR PLAN REVIEW`; it is not yet
+  accepted or authorized for implementation.
+- Current gate / next entry point: `plan review`. Commit the revised plan,
+  fix artifact and this Control checkpoint, then freeze that exact candidate
+  into separate A/B worktrees. Reviewer A is a fresh Claude/DeepSeek `ds` task;
+  Reviewer B is a fresh Codex `gpt56terra` task. Both must use the planreview
+  skill, inspect the same frozen candidate, and write one new timestamped
+  artifact under `docs/reviews/` before Controller reads either conclusion.
+  Review checklist: confirmed-goal alignment, V024 exactness/minimality,
+  constraint semantics, callerless replay/parent behavior, lock/savepoint and
+  owner boundaries, test/inventory closure, migration immutability and absence
+  of goal drift or over-design. No implementation, plan acceptance, commit by
+  an Agent, push, PR or external action is authorized.
+
 ## Historical resume checkpoint - PA50 (completed)
 
 ### PA50 customer outbound-call-task foundation - goal confirmed
