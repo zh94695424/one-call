@@ -423,6 +423,44 @@
   independent A/B plan re-review against the resulting frozen commit. No
   implementation or plan acceptance is authorized.
 
+### PA51 plan fix3 return and final re-review entry
+
+- Fresh plan-fix-3 task `pa51-inbound-resolve-plan-fix3-gpt-20261214-01`
+  used Codex runner provider `gpt` / `gpt-6.1-sol` / `high`, starting from
+  Controller commit `f5f149e8a4c6af7cad6c329e99ef2170e316352c`.
+- The process exited `0`. Its JSONL contains 68 valid records and exactly one
+  `turn.completed`; two intermediate `error` records are recovered response
+  stream reconnects, with no task/provider failure or `turn.failed`.
+- Revised plan:
+  `docs/gateflow/pa51-ivr-inbound-resolve-foundation-plan.md`,
+  145,618 bytes / SHA256
+  `aae10f57f918f2c7dae5d36b04b28c130f9dd90db3ea7b58f22bdeacd36daa2c`.
+  Cumulative fix-3 artifact:
+  `docs/gateflow/pa51-ivr-inbound-resolve-foundation-plan-fix-3.md`,
+  8,241 bytes / SHA256
+  `33b6d91f2a519094c1b733c08de45dbb009dac05361d0c96976325cbbe89a950`.
+- Controller independently verified V024 remains the exact 529-byte / 13-LF
+  SQL with CRC32 `4008451382` (signed `-286515914`) and SHA256
+  `5e2f224d9bbae17532e4722fc08fdd31e2269e57d345c680202f64e4eb8ae006`;
+  §7 still has 112 unique paths. `git diff --check` passes and only plan plus
+  fix-3 are authored; `.codex` is excluded.
+- `PA51-PR2-F1` is closed in plan: both CI rows explicitly authorize only
+  `.github/workflows/ci.yml:214–215` live unit count/message
+  `1424 -> 1478`; the actual extracted `assert container smoke actually ran`
+  block is required positive evidence and its count/method/skip/failure
+  mutations are negative evidence. The runbook scan identity is explicitly
+  an already-privileged PA25 diagnostic/database owner with existing SELECT
+  visibility; missing rights are a reported permission blocker and authorize
+  no PA51 role/grant/policy/service.
+- All prior F1-F4 work, Reviewer B's pass-with-risks, R6/R7 and external
+  fail-closed owners remain intact. The plan is `READY FOR PLAN REVIEW`, not
+  accepted.
+- Current gate / next entry point: fresh independent A/B plan re-review
+  against the new frozen candidate containing plan, fix-3 and this Control
+  checkpoint. Reviewer A uses fresh Claude/DeepSeek `ds`; Reviewer B uses
+  fresh Codex `gpt56terra`; both must submit peer-isolated artifacts before
+  Controller reads them.
+
 ## Historical resume checkpoint - PA50 (completed)
 
 ### PA50 customer outbound-call-task foundation - goal confirmed
