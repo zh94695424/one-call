@@ -333,6 +333,54 @@
   accepted findings. No implementation, plan acceptance, commit by an Agent,
   push, PR or external action is authorized.
 
+### PA51 plan fix2 return and re-review entry
+
+- Fresh plan-fix-2 task `pa51-inbound-resolve-plan-fix2-gpt-20261214-01`
+  used Codex runner provider `gpt` / `gpt-6.1-sol` / `high`, starting from
+  Controller commit `8435a40fd76c63a0563119eb5e3816d3806890ef`.
+- The process exited `0`. Its JSONL contains 89 valid records, exactly one
+  `turn.completed` and zero error/failed events. Stderr contains only the
+  known recovered Windows managed-worktree Git-pointer notices.
+- Revised plan:
+  `docs/gateflow/pa51-ivr-inbound-resolve-foundation-plan.md`,
+  142,447 bytes / SHA256
+  `724e41448a855f93af30b8a3e20f8cee1f733c35ee55b846d8c551fe81e193f2`.
+  Cumulative fix-2 artifact:
+  `docs/gateflow/pa51-ivr-inbound-resolve-foundation-plan-fix-2.md`,
+  21,505 bytes / SHA256
+  `9742e5aaa38ceb903b3c48f2e34cb2ccb9460122f42380d909da5aa81633e57e`.
+- Controller independently verified the sole V024 SQL fence remains 529 LF
+  bytes / 13 LF-terminated lines with CRC32 `4008451382` (signed
+  `-286515914`) and SHA256
+  `5e2f224d9bbae17532e4722fc08fdd31e2269e57d345c680202f64e4eb8ae006`;
+  the §7 allowlist remains 112 unique paths. `git diff --check` passes and
+  only the plan and fix-2 artifact are authored; `.codex` remains excluded.
+- Plan-level disposition of all four accepted findings is complete:
+  - F1 closes the live-current versus reconstructed-predecessor assertion map,
+    including the previously omitted Draft/Version/Outbound live hashes,
+    TrialPolicyWrite physical count `23 -> 24`, and the actual PA25 history
+    token changes in BusinessNumber/SubjectDetail.
+  - F2 explicitly sequences unchanged PA25 apply/check before/independently
+    of the separate exact-three-role PA51 LOGIN and assigns validation of
+    that credential to the PA51 startup/current-transaction validator.
+  - F3 classifies the verified-origin/reciprocal-decision invariant as
+    application-transaction enforced; V024 is structural only. Direct-role
+    adversarial commits and a bounded read-only integrity query are required
+    evidence, with R6 owners and release-gate disposition.
+  - F4 removes the hardcoded Git directory and requires Controller-supplied
+    variables plus workspace/top-level equality before Git evidence.
+- The plan also closes Reviewer A's four questions without widening scope:
+  callerless sessions are created already `REJECTED`, V024 is 13 not 14
+  lines, BusinessNumber/SubjectDetail wording matches the live PA25 token,
+  and the docs14 task-id/caller-HMAC correction stays inside call-record
+  errata. The plan is `READY FOR PLAN REVIEW`, not accepted.
+- Current gate / next entry point: fresh independent A/B `plan re-review`
+  against a new frozen candidate commit containing this plan, fix-2 and
+  Control checkpoint. Reviewer A is a fresh Claude/DeepSeek `ds` task;
+  Reviewer B is a fresh Codex `gpt56terra` task. They must review the same
+  complete candidate, verify F1-F4 closure and prior behavior regressions, and
+  submit isolated artifacts before Controller reads either conclusion.
+
 ## Historical resume checkpoint - PA50 (completed)
 
 ### PA50 customer outbound-call-task foundation - goal confirmed
