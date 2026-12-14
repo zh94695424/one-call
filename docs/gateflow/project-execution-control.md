@@ -261,6 +261,78 @@
   of goal drift or over-design. No implementation, plan acceptance, commit by
   an Agent, push, PR or external action is authorized.
 
+### PA51 initial A/B plan-review intake and adjudication
+
+- Candidate `4e585d519e4fa5bdfc32955250757c0d9ecb6f11`, tree
+  `f3bfc72d50adba92275b5421a422558598fd06b6`, was frozen into independent
+  Reviewer A/B worktrees. Both reported that they did not inspect the peer
+  before submitting; Controller read neither conclusion until both artifacts
+  were complete.
+- Reviewer A: task `pa51-plan-review-a-ds-20261214-01`, Claude Code /
+  DeepSeek `ds`. Its first launcher invocation failed before model execution
+  because root cannot use `bypassPermissions`; no plan was read and no file
+  was written. One fresh same-provider retry used `acceptEdits` with bounded
+  tool allowlist, exited `0`, and returned valid JSON with `subtype=success`,
+  `is_error=false`, `stop_reason=end_turn`, nonempty result and empty stderr.
+  Artifact:
+  `docs/reviews/plan-review-20261214-192038.md`, 16,334 bytes / SHA256
+  `20008fa0b2632730ba1bdcead231662c77077e43107b8640db5edf0523b8f9d1`;
+  verdict `fail` with two material findings.
+- Reviewer B: task `pa51-plan-review-b-gpt56terra-20261214-01`, Codex runner
+  `gpt56terra`, exited `0`. All 74 JSONL records are valid, with exactly one
+  `turn.completed` and zero error/failed events; stderr contains only recovered
+  Windows worktree Git-pointer notices. Artifact:
+  `docs/reviews/plan-review-20261214-191707.md`, 10,124 bytes / SHA256
+  `1917f3fb64b13eca6608b57e5d6a4fe69d7a54f8ec79b3f1c0f69ee766d1ab8d`;
+  verdict `fail` with two material findings.
+- `PA51-PR-F1` (A high) is `accepted`: the exact-test edit map is not closed.
+  Several live current-byte assertions in
+  `OperationsCatalogDraftBoundaryTests`,
+  `OperationsCatalogVersionBoundaryTests`,
+  `CustomerOutboundCallTaskBoundaryTests`,
+  `OperationsTrialPolicyWriteBoundaryTests`,
+  `CustomerBusinessNumberBoundaryTests` and
+  `CustomerSubjectDetailBoundaryTests` would fail after the permitted V024,
+  PA25 and documentation edits. The plan fix must give exact per-file
+  before/current/inverse treatment, advance live migration count
+  `23 -> 24`, advance only current PA25 history tokens, preserve historical
+  pins, and include tampered-current/inverse negative checks.
+- `PA51-PR-F2` (A medium) is `accepted`: PA25 `apply/check` permits only its
+  four-slot external/effective identity graph and 12 edges. The externally
+  provisioned exact-three-role PA51 LOGIN adds three roles and therefore cannot
+  coexist with an unchanged post-provisioning PA25 topology check. Within the
+  confirmed scope, the plan/README/runbook must explicitly sequence PA25
+  validation before/independently of that external LOGIN, keep PA25 graph,
+  grants and script semantics unchanged, and identify the PA51 startup/current
+  transaction validator as the authority for that separate credential.
+- `PA51-PR-F3` (B high) is `accepted` with a bounded application-only
+  disposition: V024 enforces structural admissibility, not proof of trusted
+  origin or reciprocal decision existence. The confirmed schema scope does not
+  authorize a new trigger, table, role or ACL. The plan must stop claiming that
+  V024 itself admits only verified callerless parents; identify the sole
+  authorized callerless writer as the resolve transaction, add an adversarial
+  direct-`ivr_role` residual probe, and classify orphan/malformed callerless
+  rows from noncooperating writers to Database/IVR/Backend at the release
+  integration gate. A bounded read-only integrity check in the PA51 runbook
+  may detect such rows; it is not a new production service or schema object.
+- `PA51-PR-F4` (B medium) is `accepted`: the plan must not hardcode
+  `codex-call50` as `GIT_DIR`. Required Git evidence must consume
+  Controller-supplied `GIT_DIR`/`GIT_WORK_TREE`, fail closed when absent and
+  first assert `git rev-parse --show-toplevel` equals the current evidence
+  workspace.
+- Reviewer A open questions are resolved for plan fix without widening scope:
+  (1) a callerless session created already `REJECTED` does not use the
+  transition wording in docs14 §4.24; clarify this in the plan and validation
+  without adding an unauthorized inbound-session schema/design change;
+  (2) V024 is 13 LF-terminated lines, not 14; (3) the BusinessNumber/
+  SubjectDetail wording is corrected under F1; and (4) the docs14 `task_id`/
+  caller-HMAC immutability correction remains within the user-authorized
+  `ivr.call_record` errata.
+- Current gate / next entry point: bounded `plan fix 2`, then one fresh
+  independent A/B plan re-review against the same original scope plus these
+  accepted findings. No implementation, plan acceptance, commit by an Agent,
+  push, PR or external action is authorized.
+
 ## Historical resume checkpoint - PA50 (completed)
 
 ### PA50 customer outbound-call-task foundation - goal confirmed
