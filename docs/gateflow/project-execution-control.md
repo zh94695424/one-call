@@ -4,7 +4,7 @@
 >
 > Design source: `docs/12-technology-stack-and-system-architecture.md`
 >
-> Branch: `codex/pa50-customer-outbound-call-task-foundation`
+> Branch: `codex/pa51-ivr-inbound-resolve-foundation`
 >
 > Dispatch protocol: `sub-agents` via one-shot runner processes
 >
@@ -32,7 +32,104 @@
 > `turn.failed` events, empty stderr, and final message `ROUTE_OK`. It is
 > runtime-ready as Reviewer B's current primary.
 
-## Active resume checkpoint - PA50
+## Active resume checkpoint - PA51
+
+### PA51 IVR inbound resolve foundation - goal confirmed
+
+- PA50 merge intake verified on 2026-12-14: PR #63 is `MERGED` at
+  `2026-12-14T01:16:50Z` with final head
+  `df9d5c07b519be7bb4792c4fa01e66faf732e9a8` and merge commit
+  `344ab786a93239f0018275dacfc715207c051362`. Fetched `origin/main`
+  resolves exactly that merge commit. The merge parents are the previous
+  `main` commit `ada65527ca89ba34cdd057c918bfa81212f22926` and the PA50
+  closeout head above. PA50 is complete at `final closeout pass`.
+- New independent managed worktree:
+  `C:\Users\Administrator\.codex\worktrees\pa51-ivr-inbound-resolve\codex-call`;
+  branch `codex/pa51-ivr-inbound-resolve-foundation`; clean and based exactly
+  on merged commit `344ab786a93239f0018275dacfc715207c051362`. The PA50,
+  PA8 and older worktrees and their private helpers remain preserved.
+  Nothing was copied from `.codex` or `.pa8-*`.
+- Work unit: `PA51-ivr-inbound-resolve-foundation`.
+  Type: internal IVR-service state-changing API feature.
+- Binding goal: implement the frozen `resolveIvrInbound` operation exactly as
+  `POST /api/v1/ivr/inbound/resolve`, including the V005/V006 application
+  transaction required to establish or reuse the inbound session/current call,
+  apply the shared ordered decision predicates, and freeze one typed
+  `IvrDecision`.
+- Motivation and direct code evidence: docs13 sections 5-6 and docs14 §9.13
+  define the trusted inbound resolve, database-time task claim, reservation
+  and frozen authorization; the canonical OpenAPI contains exact operation
+  inputs, normal 200 domain outcomes and Problem conflicts. V005 already
+  creates `ivr.inbound_session`, `ivr.call_record`,
+  `ivr.outbound_call_task`, immutable `ivr.ivr_decision` and guards; V006
+  contributes `entitlement_metering.usage_reservation`. Repository search
+  finds no production resolve controller, service, repository or transaction.
+- Binding success signals:
+  - trusted IVR identity, canonical caller, access number and node are
+    server-derived through an explicit injectable trust boundary that fails
+    closed when trusted input or verification capability is absent; concrete
+    mTLS certificate, signature algorithm, nonce storage and replay-window
+    choices remain external Q7/Q15/Q25 deployment inputs and are not invented;
+  - after trust and argument validation, `callId + INBOUND_RESOLVE`
+    fingerprint replay is resolved before task-expiry housekeeping, subject or
+    session creation, call creation, task claim, reservation or decision
+    mutation; same semantic identity returns the first frozen decision, while
+    changed identity/fingerprint returns the exact stable conflict with no
+    disclosure or side effect;
+  - the service creates or reuses the inbound session and current call from
+    trusted facts, creating no fake customer login or account and persisting
+    only ciphertext/HMAC/masked party values through existing encryption
+    boundaries;
+  - normal outcomes use exactly the seven frozen actions and stable reason
+    codes, with `GUIDE_ACTIVATION`, `DIAL_TASK_CALLEE`, `ENTER_CALLEE`,
+    `GUIDE_PURCHASE`, `REJECT`, `REJECT_SUSPENDED` and
+    `REJECT_CALL_IN_PROGRESS` selected by the shared ordered predicates rather
+    than IVR policy;
+  - only a unique `PENDING` task still unexpired under database time after lock
+    acquisition may become `CLAIMED`; the conditional claim, reciprocal
+    task/current-call linkage, one usage reservation and one frozen
+    `DIAL_TASK_CALLEE` decision commit atomically, and no `CLAIMED` task can
+    commit without its reservation;
+  - replay or retry never refreshes task TTL, creates a second reservation,
+    switches tasks or redials; expected task/reservation denial uses the
+    approved savepoint boundary to return one non-dial decision without
+    residual claim/link/reservation, while a technical failure rolls the
+    transaction back as a whole;
+  - full task callee appears only in the encrypted internal decision payload
+    for `DIAL_TASK_CALLEE`; ordinary response, redacted snapshot, logs, audit
+    and Outbox contain no plaintext, ciphertext, HMAC, secret or other-owner
+    task data;
+  - unit/web/architecture, PostgreSQL16 concurrency/savepoint/rollback,
+    exact OpenAPI, packaged-JAR, firewall and repository inventory evidence
+    pass without weakening current gates.
+- Non-goals / scope boundary: no activation confirmation, direct DTMF
+  outbound authorization, call-event ingestion, recording declaration or
+  completion, settlement/reconciliation, scheduler, real telephony/IVR call,
+  customer login/account merge, enterprise subject claim, generic workflow or
+  idempotency platform, and no production IVR credential provisioning.
+  V001-V023 remain immutable. If implementation requires a new migration,
+  schema or ACL change, stop for renewed user confirmation instead of silently
+  widening scope.
+- No-over-design decision: reuse the existing tables, guards, grants,
+  encryption/hash abstractions, transaction templates and OpenAPI. The
+  unselected IVR security algorithms remain an external fail-closed boundary,
+  not a new security subsystem.
+- Slice principle: no PA51-specific override exists. Use Gateflow's default
+  behaviorally verifiable slices, keep the count as low as possible and never
+  mechanically split by controller/service/repository/file ownership.
+- Blocking open questions: none at goal-confirmation level. Exact module
+  ownership, file allowlist, trust-boundary adapter shape, subject
+  find-or-create implementation, query/lock order, savepoint mechanics, test
+  allocation and whether the existing schema is sufficient remain plan
+  decisions inside this binding goal.
+- The user explicitly confirmed this proposed PA51 goal, success signals,
+  non-goals and boundary on 2026-12-14. Goal confirmation is binding.
+- Current gate / next entry point: `plan`. Dispatch one fresh GPT task through
+  `sub-agents` to write only the code-generation-ready plan at
+  `docs/gateflow/pa51-ivr-inbound-resolve-foundation-plan.md`. Do not
+  implement, review, commit source, push or open a PR in the plan gate.
+
+## Historical resume checkpoint - PA50 (completed)
 
 ### PA50 customer outbound-call-task foundation - goal confirmed
 
