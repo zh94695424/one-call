@@ -540,6 +540,33 @@
   failed Agent's baseline test outcomes as implementation evidence. No plan
   amendment or user reconfirmation is required.
 
+### PA51 S1 implementation retry blocked by GPT provider quota
+
+- Fresh retry task `pa51-inbound-resolve-s1-impl-retry1-gpt-20261214-01`
+  started from failure-record commit
+  `91fe92a0ea69b17065d2b0fdc0c7efff433fafc2` with
+  `--sandbox danger-full-access`. Docker/Git sandbox failures from attempt 1
+  did not recur; the Agent began implementing production paths.
+- The runner exited nonzero. All 82 JSONL records are valid and show six
+  `error` responses followed by `turn.failed`. The provider repeatedly returned
+  HTTP 403 `用户额度不足` with negative remaining balance at
+  `https://token.wdcloud.ai/v1/responses`; stderr is empty. This is an external
+  provider-quota blocker, not a source/test failure or plan blocker.
+- Before quota exhaustion the Agent created 17 untracked partial production
+  paths: exact V024, five entitlement-metering reservation-owner files,
+  subject-number public/internal IVR identity files, and IVR inbound-resolve
+  contract/semantics/codec/owner/repository/JOOQ files. No implementation
+  artifact, tests, docs/CI/inventory lockstep or validation evidence exists,
+  and no tracked file changed. The partial files remain uncommitted in the
+  PA51 workspace for a future authorized fresh implementation task to inspect
+  or replace; they are not accepted, reviewed or reviewable as a slice.
+- Current gate remains `implementation`, `BLOCKED` on the GPT provider quota.
+  Controller will not silently switch the user-assigned GPT implementation
+  role to Qwen/another provider, repeat without quota recovery, commit partial
+  code, fabricate validation, or enter code review. User must restore GPT
+  quota or explicitly assign an alternative implementation provider. No merge,
+  approval, push, PR, external comment or issue mutation occurred.
+
 ## Historical resume checkpoint - PA50 (completed)
 
 ### PA50 customer outbound-call-task foundation - goal confirmed
