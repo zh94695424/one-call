@@ -28,6 +28,19 @@ class OperationsAuditAccessEventRoleLeastPrivilegeIT {
         assertThat(result).hasSize(450);
         return Set.copyOf(result);
     }
+    static Set<String> cancelIdentityDeltaOracle() {
+        return Set.of(
+                "ivr_role|column|ivr.outbound_call_task|cancel_idempotency_key|UPDATE|ivr_owner|false",
+                "ivr_role|column|ivr.outbound_call_task|cancel_request_fingerprint|UPDATE|ivr_owner|false");
+    }
+    static Set<String> current452Oracle() {
+        var result = new TreeSet<>(current450Oracle());
+        assertThat(result.addAll(cancelIdentityDeltaOracle())).isTrue();
+        assertThat(result).hasSize(452);
+        assertThat(result.stream().filter(tuple -> tuple.startsWith("ivr_role|"))).hasSize(108);
+        assertThat(result.stream().filter(tuple -> tuple.startsWith("customer_iam_role|"))).hasSize(92);
+        return Set.copyOf(result);
+    }
     @BeforeEach void start() throws Exception {
         fixture = new CustomerBusinessNumbersFixture(); fixture.start(null);
         try (var connection = fixture.admin()) { execute(connection, "ALTER ROLE pa36_operations PASSWORD '" + fixture.password + "'"); }
@@ -223,7 +236,7 @@ class OperationsAuditAccessEventRoleLeastPrivilegeIT {
     @Test void schemaFunctionAndExactAclMatch450TupleBoundary() throws Exception {
         try (var connection = fixture.admin(); var statement = connection.createStatement(); var rows = statement.executeQuery(CustomerCatalogOfferReadPrivilegesIT.ACL)) {
             var actual = new TreeSet<String>(); while (rows.next()) assertThat(actual.add(rows.getString(1))).isTrue();
-            assertThat(actual).isEqualTo(current450Oracle());
+            assertThat(actual).isEqualTo(current452Oracle());
             assertThat(one(connection, "SELECT pg_get_userbyid(relowner) FROM pg_class WHERE oid='audit.audit_access_event'::regclass")).isEqualTo("audit_owner");
             assertThat(one(connection, "SELECT string_agg(conname,',' ORDER BY conname) FROM pg_constraint WHERE conrelid='audit.audit_access_event'::regclass"))
                     .isEqualTo("ck_audit_access_event_action,ck_audit_access_event_actor_type,ck_audit_access_event_fingerprint,ck_audit_access_event_lifecycle,ck_audit_access_event_object_type,ck_audit_access_event_reason,pk_audit_access_event,uq_audit_access_event_trace");
@@ -247,7 +260,7 @@ class OperationsAuditAccessEventRoleLeastPrivilegeIT {
             assertThat(one(connection, "SELECT count(*) FROM audit.audit_fact")).isEqualTo(before);
             assertThat(one(connection, "SELECT prosrc FROM pg_proc WHERE oid='audit.append_access_event(uuid,timestamptz,text,text,uuid,text,text)'::regprocedure"))
                     .doesNotContain("append_fact", "audit_fact");
-            assertThat(one(connection, "SELECT count(*) FROM flyway_schema_history WHERE success")).isEqualTo("22");
+            assertThat(one(connection, "SELECT count(*) FROM flyway_schema_history WHERE success")).isEqualTo("23");
         }
     }
 }

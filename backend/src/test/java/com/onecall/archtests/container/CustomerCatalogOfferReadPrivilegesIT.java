@@ -77,7 +77,7 @@ public class CustomerCatalogOfferReadPrivilegesIT {
         return Set.copyOf(result);
     }
     static String historicalV021Pa25Script(String current) {
-        String lf=current.replace("\r\n","\n");
+        String lf=com.onecall.archtests.architecture.CustomerOutboundCallTaskBoundaryTests.preS3Pa25(current);
         String row=",\n  [\"022\",\"V022__operations_trial_policy_drafts.sql\",-1778894221,\"operations trial policy drafts\"]";
         assertThat(lf.indexOf(row)).isPositive().isEqualTo(lf.lastIndexOf(row));
         assertThat(lf.split(java.util.regex.Pattern.quote("count(*) FROM public.flyway_schema_history) <> 22"),-1)).hasSize(2);
@@ -480,16 +480,16 @@ public class CustomerCatalogOfferReadPrivilegesIT {
     @Test void pa25ApplyAndCheckRequireNineteenHistoryAndExact432Oracle() throws Exception {
         for (String mode : List.of("apply", "check")) assertThat(fixture.psql(mode).getExitCode()).isNotZero();
         upgrade();
-        assertThat(Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password).locations("classpath:db/migration").load().migrate().migrationsExecuted).isEqualTo(3);
+        assertThat(Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password).locations("classpath:db/migration").load().migrate().migrationsExecuted).isEqualTo(4);
         fixture.provision();
-        for (String tuple : OperationsAuditAccessEventRoleLeastPrivilegeIT.current450Oracle()) {
+        for (String tuple : OperationsAuditAccessEventRoleLeastPrivilegeIT.current452Oracle()) {
             String[] fields = tuple.split("\\|", -1);
             String target = switch (fields[1]) { case "schema" -> "USAGE ON SCHEMA "+fields[2]; case "column" -> fields[4]+" ("+fields[3]+") ON "+fields[2]; case "routine" -> "EXECUTE ON FUNCTION "+fields[2]; default -> fields[4]+" ON "+fields[2]; };
             try (var connection = fixture.admin()) { execute(connection, "SET ROLE "+fields[5]); execute(connection, "REVOKE "+target+" FROM "+fields[0]); }
             try { for (String mode : List.of("apply", "check")) { String before; try (var connection = fixture.admin()) { before = snapshot(connection); } assertThat(fixture.psql(mode).getExitCode()).isNotZero(); try (var connection = fixture.admin()) { assertThat(snapshot(connection).equals(before)).isTrue(); } } }
             finally { try (var connection = fixture.admin()) { execute(connection, "SET ROLE "+fields[5]); execute(connection, "GRANT "+target+" TO "+fields[0]); } }
         }
-        assertThat(acls()).isEqualTo(OperationsAuditAccessEventRoleLeastPrivilegeIT.current450Oracle());
+        assertThat(acls()).isEqualTo(OperationsAuditAccessEventRoleLeastPrivilegeIT.current452Oracle());
     }
     @Test void allSevenLoginsTwelveMembershipEdgesAndCredentialsRemainUnchanged() throws Exception {
         provisionHistorical();
@@ -498,7 +498,7 @@ public class CustomerCatalogOfferReadPrivilegesIT {
         try (var connection = fixture.admin()) { authidBefore = one(connection, "SELECT jsonb_agg(to_jsonb(role) ORDER BY oid)::text FROM pg_authid role"); edgesBefore = strings(connection, edgeQuery); }
         assertThat(edgesBefore).hasSize(11);
         upgrade();
-        assertThat(Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password).locations("classpath:db/migration").load().migrate().migrationsExecuted).isEqualTo(3);
+        assertThat(Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password).locations("classpath:db/migration").load().migrate().migrationsExecuted).isEqualTo(4);
         for (String mode : List.of("apply", "check", "apply", "check")) { var result = fixture.psql(mode); assertThat(result.getExitCode()).isZero(); assertThat(result.getStdout().strip()).isEqualTo("PA25_"+mode.toUpperCase(Locale.ROOT)+"_OK logins=7 effective_roles=9 memberships=12"); }
         try (var connection = fixture.admin()) {
             assertThat(one(connection, "SELECT jsonb_agg(to_jsonb(role) ORDER BY oid)::text FROM pg_authid role")).isEqualTo(authidBefore);

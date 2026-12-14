@@ -20,6 +20,14 @@ import org.springframework.core.Ordered;
 public class CustomerWebConfiguration {
     @Bean
     @org.springframework.context.annotation.Lazy
+    com.onecall.core.customer_iam.internal.application.CustomerOutboundCallTaskApplicationService customerOutboundCallTaskApplicationService(
+            @org.springframework.beans.factory.annotation.Qualifier("customerOutboundCallTaskService")
+            ObjectProvider<com.onecall.core.ivr.customeroutboundtask.CustomerOutboundCallTaskService> owners) {
+        return new com.onecall.core.customer_iam.internal.application.CustomerOutboundCallTaskApplicationService(owners);
+    }
+
+    @Bean
+    @org.springframework.context.annotation.Lazy
     com.onecall.core.customer_iam.internal.application.CustomerOrderCommandService customerOrderCommandService(
             @org.springframework.beans.factory.annotation.Qualifier("customerOrderCreationService")
             ObjectProvider<com.onecall.core.catalog_order.customerorder.CustomerOrderCreationService> owner) {

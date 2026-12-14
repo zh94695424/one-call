@@ -4,7 +4,7 @@
 >
 > Design source: `docs/12-technology-stack-and-system-architecture.md`
 >
-> Branch: `codex/pa48-ci-validation-layering`
+> Branch: `codex/pa50-customer-outbound-call-task-foundation`
 >
 > Dispatch protocol: `sub-agents` via one-shot runner processes
 >
@@ -31,6 +31,1690 @@
 > four valid JSONL events, exactly one `turn.completed`, zero `error` /
 > `turn.failed` events, empty stderr, and final message `ROUTE_OK`. It is
 > runtime-ready as Reviewer B's current primary.
+
+## Active resume checkpoint - PA50
+
+### PA50 customer outbound-call-task foundation - goal confirmed
+
+- Merge intake verified on 2026-12-07: PR #62 is `MERGED` at
+  `2026-12-07T05:31:29Z` with merge commit
+  `ada65527ca89ba34cdd057c918bfa81212f22926`. Fetched `origin/main`
+  resolves exactly that merge commit.
+- New managed worktree:
+  `C:\Users\Administrator\.codex\worktrees\post-pa49-next-work-unit\codex-call`;
+  branch `codex/pa50-customer-outbound-call-task-foundation`; clean and based
+  exactly on merged `main`. The PA49 worktree and all older worktrees/private
+  helpers remain preserved. Nothing was copied from `.codex` or `.pa8-*`.
+- Work unit: `PA50-customer-outbound-call-task-foundation`.
+  Type: customer-facing state-changing API feature.
+- Binding goal: implement the frozen
+  `createCustomerOutboundCallTask`,
+  `getCustomerOutboundCallTask`, and
+  `cancelCustomerOutboundCallTask` operations over the existing
+  `ivr.outbound_call_task` persistence foundation:
+  - `POST /api/v1/customer/outbound-call-tasks`
+  - `GET /api/v1/customer/outbound-call-tasks/{taskId}`
+  - `POST /api/v1/customer/outbound-call-tasks/{taskId}/cancellations`
+- Motivation and direct code evidence: docs13 sections 5-6 define the
+  server-authoritative 30-second task lifecycle and these exact customer
+  operations; OpenAPI defines their DTOs, errors and idempotency; V005 already
+  creates the task table, live-task uniqueness, guards and purpose-bound
+  runtime grants. Repository search finds no production
+  `OutboundCallTask` controller, service, repository or runtime wiring.
+- Binding success signals:
+  - trusted customer session is the only account/workspace authority;
+    caller-binding ownership, subject ownership, ACTIVE service activation and
+    existing ACTIVE/UNKNOWN call checks are server derived;
+  - server normalizes and purpose-encrypts the callee, returns only masked
+    caller/callee/access number, and never leaks plaintext, ciphertext keys,
+    other-account tasks or historical callees;
+  - a task freezes `ttlSeconds=30` and `expiresAt`; all lifecycle decisions use
+    PostgreSQL time; a replay never renews TTL or performs a second write;
+  - one non-terminal task per canonical caller/subject is preserved.
+    Same-key/same-fingerprint create returns the original task; a changed
+    semantic fingerprint or incompatible non-terminal task returns
+    `OUTBOUND_TASK_CONFLICT`;
+  - supported replacement atomically terminates the prior PENDING task and
+    creates the new PENDING task with the prescribed `TASK_REPLACED` event;
+  - GET is explicitly task-scoped for the authenticated account/workspace,
+    never latest-task fallback; missing/foreign tasks return unified
+    `NOT_FOUND`;
+  - cancel is owner/workspace scoped and allowed only while PENDING.
+    CLAIMED/non-PENDING returns `OUTBOUND_TASK_NOT_CANCELLABLE`; incompatible
+    concurrent identity returns `OUTBOUND_TASK_CONFLICT`;
+  - task create/replace/cancel changes and their prescribed Outbox events
+    commit atomically. No call, evidence, reservation or fake claim/completion
+    is written;
+  - unit/web/architecture/PostgreSQL16 concurrency/rollback, exact OpenAPI,
+    packaged JAR, firewall, inventory and full gate evidence pass.
+- Non-goals / scope boundary: no IVR inbound resolve/confirmation/direct
+  outbound authorization, no real telephony/provider call, callback, recording,
+  upload or evidence solidification, no entitlement reservation/usage, no
+  persistent background scheduler, no customer login/account merge, no
+  generic workflow/idempotency platform and no invented business defaults.
+  V001-V022 remain immutable by default; any required schema/ACL expansion
+  must stop for renewed user confirmation instead of silently widening scope.
+- No-over-design decision: reuse the accepted task table, exact OpenAPI
+  operations and existing customer/IVR owner seams. A provider cipher is an
+  explicit injectable dependency that fails closed when absent; it is not a
+  new key-management subsystem.
+- Slice principle: no PA50-specific override exists, so use Gateflow's default
+  behaviorally verifiable slices and avoid more than three. Mechanical
+  controller/service/repository/file splits are not slices.
+- Blocking open questions: none at goal-confirmation level. Exact module
+  ownership, file allowlist, transaction/role transitions, encryption adapter,
+  expiry housekeeping inside explicit task requests, test allocation and any
+  necessary V023 decision remain plan decisions and must stay inside this
+  binding goal.
+- The user explicitly confirmed the proposed PA50 goal, success signals,
+  non-goals and scope on 2026-12-07. Goal confirmation is now binding.
+- Current gate / next entry point: `plan`. Dispatch one fresh GPT task through
+  `sub-agents` to write a code-generation-ready plan only at
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-plan.md`.
+  Do not implement, review, commit, push or open a PR in the plan gate.
+
+### PA50 plan blocker - cancellation identity
+
+- Plan task `pa50-outbound-call-task-plan-gpt-20261207-01` exited 0 with 62
+  valid JSONL lines, exactly one `turn.completed`, zero `turn.failed`/`error`
+  events, and a nonempty final message. It wrote only
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-plan.md`.
+- Plan outcome is `BLOCKED — user re-confirmation required`; it is not
+  code-generation-ready and is not accepted for plan review.
+- Blocker `PA50-PLAN-B1`: frozen cancel semantics require both a
+  restart-safe replay of the original cancellation identity and a
+  `OUTBOUND_TASK_CONFLICT` for an incompatible identity. V005 has creation
+  `idempotency_key/request_fingerprint` columns, but the guard makes them
+  immutable and the runtime UPDATE grant does not expose them. Cancellation
+  has no durable key/fingerprint/result association. The exact
+  `TASK_CANCELLED` Outbox payload likewise omits request identity.
+- `platform.idempotency_record.ck_idempotency_scope` permits only
+  `IVR_CONFIRM` and `PURCHASE`; reusing either for cancellation would invent a
+  different semantic scope, and platform append does not retain the missing
+  cancellation identity.
+- Rejected workarounds: accepting/rejecting every CANCELLED row without
+  matching durable identity; in-memory cache or lock-only identity;
+  overwriting immutable creation identity; overloading timestamps/revision or
+  reason; changing the frozen Outbox payload; borrowing an existing
+  idempotency scope; owner/SECURITY DEFINER escalation.
+- Controller confirms the blocker with direct evidence. User must choose a
+  bounded cancellation-idempotency contract or narrow the goal. Recommended
+  option: authorize a minimal V023 that adds nullable
+  cancellation-idempotency fields to `ivr.outbound_call_task`, with exact
+  checks/guard/update-grant changes and an atomic persisted result
+  association, while leaving V001-V022 and the frozen Outbox payload intact.
+  Alternatives are deferring the cancel endpoint from PA50 or a separately
+  designed platform idempotency scope.
+- Current gate / next entry point: `plan`, blocked pending explicit user
+  confirmation of one option. Do not enter plan review or implementation.
+
+### PA50 renewed scope confirmation and plan restart
+
+- The user explicitly confirmed the minimal V023 cancellation-identity
+  extension on 2026-12-08. This resolves `PA50-PLAN-B1` and is part of the
+  binding PA50 scope.
+- Authorized V023 scope is limited to:
+  - add nullable `cancel_idempotency_key` and
+    `cancel_request_fingerprint` columns to
+    `ivr.outbound_call_task`;
+  - require the two fields to be both null or both non-null; key length 1-512
+    with nonblank input; fingerprint exactly 64 lowercase hex characters;
+  - add a unique partial index on
+    `(created_by_account_id, cancel_idempotency_key)` where the key is
+    non-null;
+  - extend `ivr.guard_outbound_call_task` so only the same atomic
+    `PENDING -> CANCELLED` transition may set the pair once, after which both
+    are immutable; legacy CANCELLED rows remain null and require no backfill;
+  - add only the two new cancellation-identity columns to the existing
+    `ivr_role` UPDATE grant.
+- Explicitly unchanged: V001-V022 bytes, create
+  `idempotency_key/request_fingerprint`, existing task IDs/state/TTL semantics,
+  the exact `TASK_CANCELLED` Outbox payload and frozen OpenAPI/HTTP contract.
+  No platform idempotency scope, new role, owner escalation, security-definer
+  workaround or generic idempotency framework is authorized.
+- Previous plan artifact remains historical blocker evidence. Restart the
+  `plan` gate with one fresh GPT task to replace it with a complete
+  code-generation-ready plan containing exact V023 DDL/hash impact, cancel
+  replay/conflict SQL and locking, file/test allowlists, all three behavioral
+  slices, validation and residual risks. Do not enter plan review until the
+  revised plan is complete.
+- Current gate / next entry point: `plan` restart; then `plan review`.
+
+### PA50 executable plan checkpoint
+
+- Fresh plan task `pa50-outbound-call-task-plan-v023-gpt-20261208-01` exited
+  `0` with 99 valid JSONL lines, exactly one `turn.completed`, zero
+  `turn.failed`/`error` events and a nonempty final message. The runner stderr
+  contains only recovered Windows Git-pointer/permission notices and one
+  recovered intermediate patch-context miss; no task or provider failure is
+  present, and the final plan artifact was written successfully.
+- It replaced the historical blocked plan with an executable,
+  code-generation-ready plan at
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-plan.md`,
+  92,683 bytes / SHA256
+  `0743dafbb5a545d7d9a3ef880cbd11e4ed791e2643d21a97b1b6e22b87910ab3`.
+- Controller independently extracted the plan's exact V023 SQL fence and
+  recomputed 4,487 LF bytes, signed Flyway CRC32 `-572904005`, and LF SHA256
+  `f797f04e10e7d764f63f98227b9b2b69d540f56482921e94d6815c9db032ed28`.
+  These exactly match the plan's recorded pins.
+- The plan preserves the confirmed three-route goal and V023-only schema
+  authority. It proposes three behaviorally verifiable slices: authorized
+  create/read, serialized replacement/expiry, and durable cancellation plus
+  the complete V023/validation delta. It includes exact routes, precedences,
+  queries, lock/role witness requirements, Outbox identities, file allowlist,
+  tests/inventory deltas and validation commands; it is not yet accepted.
+- Current gate / next entry point: `plan review`. Commit this Controller
+  checkpoint and the plan artifact, freeze the resulting commit into separate
+  A/B worktrees, and dispatch fresh Planreview tasks. Reviewer A uses
+  Claude/DeepSeek `ds`; Reviewer B uses `gpt56terra`. Both must submit before
+  Controller reads either, use the same frozen base/head and identify any
+  goal drift, scope creep, incorrect V023/guard behavior, transaction/role
+  defect, test gap or over-complex slice decomposition. No implementation,
+  plan acceptance, commit of source, push, PR or external action is
+  authorized.
+
+### PA50 initial plan-review intake
+
+- Candidate `7f5b60c7` was frozen into independent A/B plan-review worktrees.
+  Reviewer A task `pa50-plan-review-a-ds-20261208-01` used Claude/DeepSeek:
+  valid success JSON, empty stderr, artifact
+  `docs/reviews/plan-review-20261208-142049.md`, SHA256
+  `ad278e7c73eab83c4944bd1645e42358126496d1c01bee073ecab8d9bf7326a2`,
+  verdict `fail` with four material findings.
+- Reviewer B task `pa50-plan-review-b-gpt56terra-20261208-01` produced 64
+  valid JSONL lines with exactly one `turn.completed`, zero failed/error
+  events; artifact `docs/reviews/plan-review-20261208-143750.md`, SHA256
+  `dc6f16aa9a09693dc23e8dcc98d287a4ee76466c925168a9f105e4261abe5f4c`,
+  verdict `pass-with-risks`, zero findings.
+- `PA50-PR3-A-01` high is `accepted`: remove the proposed create-time OPEN
+  subject-risk gate. docs14 explicitly states OPEN risk is not by itself an
+  outbound-call ban, call-blocking requires a separately approved Q24 policy,
+  and the frozen OpenAPI create model/error set does not include
+  `subject_risk_state` or a risk error.
+- `PA50-PR3-A-02` high is `accepted`: expand the exact existing-test/file
+  allowlist and lockstep edits for all current-history/ACL consumers that pin
+  22→23 migrations and 450→452 or IVR 106→108 tuples, including audit/read/
+  product/order/trial-policy role fixtures, evidence-role IT, customer
+  fixtures/claims, and the 021→latest trial-policy read fixture. Enumerate
+  individual paths and exact inverse transforms; no wildcard or hidden scope
+  exception.
+- `PA50-PR3-A-03` medium is `accepted`: do not bind the customer task runtime
+  to the broad eight-SET-role Operations login. Revise the plan to require an
+  externally supplied least-privilege task credential whose SET-role set is
+  exactly the three required runtime roles; startup/transaction must fail
+  closed on insufficient or additional reachable roles, owner membership, or
+  credential ambiguity. This does not authorize a new repository role or
+  schema/ACL change; test provisioning is bounded test-only infrastructure and
+  production identity remains an explicit external deployment input.
+- `PA50-PR3-A-04` medium is `accepted` as contract reconciliation: the frozen
+  current OpenAPI and docs15 permit 200 only for same-key/same-fingerprint
+  replay and define `OUTBOUND_TASK_CONFLICT` for incompatible non-terminal
+  create; the older docs14 §9.12 same-input/different-key “return it” sentence
+  must be explicitly marked superseded by the current API contract. Preserve
+  409 for different-key equivalent create unless the user later confirms a
+  contract change.
+- Plan fix must also resolve A's open questions: pin `TASK_REPLACED`
+  aggregate ID old-vs-new, avoid unnecessary callee decryption under locks
+  when the persisted create fingerprint already proves equality, freeze exact
+  `businessType`/`clientReference` validation, and verify query/TRACE behavior
+  against the current boundary filter.
+- Current gate / next entry point: bounded plan `fix`, then fresh independent
+  A/B plan re-review. Do not implement or accept the plan before both re-review
+  outcomes are adjudicated.
+
+### PA50 plan fix1 checkpoint
+
+- Fix task `pa50-plan-fix1-gpt-20261208-01` exited `0` with 112 valid JSONL
+  lines, exactly one `turn.completed`, zero failed/error events, and a
+  nonempty final message. It changed only the PA50 plan and added cumulative
+  fix evidence.
+- Revised plan:
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-plan.md`,
+  126,814 bytes / SHA256
+  `8922b0805dc5ac0aa789999587a154f754a940703df703550621a837d8a053e6`.
+  Fix artifact:
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-plan-fix-1.md`,
+  13,633 bytes / SHA256
+  `e358c3fd104f7b55f6fc0a191da51c49a068fc3137cd0e92ce0250ed020ff5b1`.
+- `PA50-PR3-A-01` is `已修复`: OPEN-risk create gate and risk-table SQL are
+  removed; an otherwise eligible OPEN-risk binding must still create, while
+  claim-risk behavior remains unchanged.
+- `PA50-PR3-A-02` is `已修复`: the plan now names an exact 58-path existing
+  test/support allowlist and matching lockstep matrix, distinguishing current
+  23/452/108 assertions from historical 22/450/106 and preserving frozen
+  historical oracles.
+- `PA50-PR3-A-03` is `已修复` at plan level: the customer task runtime must use
+  an externally provisioned least-privilege LOGIN with SET reachability
+  exactly `ivr_role`, `subject_number_role`, and
+  `activation_consent_role`; missing/extra/transitive roles, owner/admin
+  reachability, elevated attributes, direct ACL/ownership, ambiguity or drift
+  fail closed before business SQL. The eight-role Operations login is rejected.
+- `PA50-PR3-A-04` is `已修复`: current OpenAPI + docs15 same-key replay and
+  `OUTBOUND_TASK_CONFLICT` semantics are explicitly recorded as superseding
+  older docs14 §9.12 step 4's contradictory different-key "return it"
+  wording; frozen files stay unchanged.
+- The four plan-review open questions are closed in the revised plan:
+  replacement aggregate ID is the old task, persisted callee is never
+  decrypted, exact metadata validation is pinned, and actual query/TRACE/
+  dispatch behavior is source-verified with the new task-only query rule
+  disclosed.
+- V023 remains 4,487 LF bytes / CRC32 `-572904005` / SHA256
+  `f797f04e10e7d764f63f98227b9b2b69d540f56482921e94d6815c9db032ed28`.
+  V001-V022 and frozen OpenAPI/docs14/15 are unchanged. `git diff --check`
+  passes; only the plan and fix artifact are intended authored paths.
+- Current gate / next entry point: fresh independent A/B `plan re-review`.
+  Commit this Controller checkpoint plus plan/fix evidence, freeze the
+  resulting commit into separate worktrees, and have both reviewers verify
+  `PA50-PR3-A-01..04` plus the four closed open questions against the complete
+  revised plan. They must submit before Controller reads either. No
+  implementation or plan acceptance is authorized until re-review is
+  adjudicated.
+
+### PA50 plan re-review intake
+
+- Candidate `494f0d83` was frozen into independent A/B worktrees. Reviewer A
+  task `pa50-plan-rereview-a-ds-20261208-01` returned valid success JSON,
+  empty stderr and artifact
+  `docs/reviews/plan-review-20261208-151307.md`, SHA256
+  `440915515716ad580151fa76d51c3fb3cee4a3ad338f83a6f74e4ef871c41659`,
+  verdict `fail` with one remaining high finding.
+- Reviewer B task `pa50-plan-rereview-b-gpt56terra-20261208-01` returned 33
+  valid JSONL lines, exactly one `turn.completed`, zero failed/error events;
+  artifact `docs/reviews/plan-review-20261208-151111.md`, SHA256
+  `36a2e23d98e88e99ca697194f3201e53c42e559f2a9d6ceb7bf4cfd852665cf5`,
+  verdict `pass-with-risks`, zero findings.
+- A confirms `PA50-PR3-A-01`, A-03 and A-04 are closed, V023/guard and the
+  exact-three-role credential are sound, and all four open questions are
+  resolved.
+- `PA50-PR3-A-02-F1` high is `accepted`: the 58-path list and matrix are
+  set-equal but incomplete. Mandatory currently-passing tests that hard-code
+  values changed by PA50 are absent:
+  - `CustomerCatalogOfferBoundaryTests` (`customer_iam` dependency count
+    15→16);
+  - `OperationsCatalogDraftBoundaryTests` and
+    `OperationsCatalogVersionBoundaryTests` (production/test Java counts
+    368/263→393/274/276);
+  - `OperationsAuditReadBoundaryTests` and
+    `OperationsTrialPolicyReadBoundaryTests` (module direct-edge sum 15→18;
+    resources 25→26);
+  - `CustomerOrdersReadIT` and `OperationsCatalogDraftLifecycleIT`
+    (`string_agg`/applied history `001..022`→`001..023`).
+  Also update already-listed consumers whose exact `customer_iam` dependency
+  count changes 15→16 and the exact module dependency names/edge multiset.
+- Current gate / next entry point: bounded plan `fix 2`, then one fresh A/B
+  `plan re-review`. Add the omitted exact files and transforms, retaining
+  historical 22/450/106 evidence and current 23/452/108 evidence. No
+  implementation before re-review passes.
+
+### PA50 plan fix2 checkpoint
+
+- Fix task `pa50-plan-fix2-gpt-20261208-01` exited `0` with 68 valid JSONL
+  lines, exactly one `turn.completed`, zero failed/error events and a nonempty
+  final message. It changed only the PA50 plan and added cumulative fix2
+  evidence.
+- Revised plan:
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-plan.md`,
+  137,446 bytes / SHA256
+  `4ecfda88aa86a5139785382cd3db155844afaa8e2288365f5763d078e0bce2ae`.
+  Fix2 artifact:
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-plan-fix-2.md`,
+  17,997 bytes / SHA256
+  `7668f37b3396ece430193202ed3d3b5183df3c27a73c08e346bde90880b1ddf1`.
+- `PA50-PR3-A-02-F1` is `已修复`: the existing-test allowlist and lockstep
+  matrix now contain 65 set-equal paths, exactly the prior 58 plus the seven
+  missing current-count/history consumers identified by A. Exact stage-aware
+  transforms cover customer dependency 15→16, production/test Java
+  368/263→393/274/276, module edge sum 15→18, resources 25→26 in S3, and
+  latest history `001..022`→`001..023` for both affected ITs.
+- The fix also makes already-listed module/customer boundary rows exact,
+  preserves historical 450/106/22 oracles and target-pinned tests, and adds a
+  negative plan-registry mutation probe. Author checks report 68/68 negative
+  registry mutations rejected and static runner enrollment 57+4=61 Failsafe
+  includes. These are plan/static checks, not runtime evidence.
+- V023 remains 4,487 LF bytes / CRC32 `-572904005` / SHA256
+  `f797f04e10e7d764f63f98227b9b2b69d540f56482921e94d6815c9db032ed28`.
+  V001-V022, frozen OpenAPI/docs14/15, Control and prior review/fix artifacts
+  remain unchanged. `git diff --check` passes.
+- Current gate / next entry point: final fresh independent A/B
+  `plan re-review`. Commit this fix checkpoint, then freeze the resulting
+  commit into separate worktrees and verify the complete 65-path lockstep
+  closure plus all previously closed findings/questions. Both reviewers must
+  submit before Controller intake. No implementation or accepted plan commit
+  before adjudication.
+
+### PA50 final plan re-review intake and acceptance
+
+- Final independent review round was frozen at candidate `7bb202d0` and tree
+  `12d718aca5e68ca8dd45a5c07cd1d1a236dbb12f`; both reviewers used the same
+  complete plan, fix1/fix2 evidence, Control authority, prior review artifacts
+  and source inputs in peer-isolated worktrees.
+- Reviewer A task `pa50-plan-rereview2-a-ds-20261208-01` used Claude
+  Code/DeepSeek `ds`. It exited `0` with valid success JSON,
+  `is_error=false`, `stop_reason=end_turn`, nonempty result and empty stderr.
+  It wrote only `docs/reviews/plan-review-20261208-153529.md`: 11,532 bytes /
+  SHA256
+  `46c544650f2f5b3ef4e4d5b4e8c747430fb1100bf579d1648d60608d6e466286`.
+  Verdict `pass-with-risks`, zero material findings.
+- Reviewer B task `pa50-plan-rereview2-b-gpt56terra-20261208-01` used Codex
+  runner provider `gpt56terra`. It exited `0`; all 37 nonempty JSONL lines are
+  valid JSON, with exactly one `turn.completed`, zero `turn.failed` and zero
+  error event types. It wrote only
+  `docs/reviews/plan-review-20261208-154026.md`: 6,926 bytes / SHA256
+  `8c4814b1b1ebdc401c0daa746af9624de90e351f5ecb3c94e83105955ff96dad`.
+  Verdict `pass-with-risks`, zero material findings. Its nonempty stderr
+  contains only repeated recovered Windows worktree `.git` pointer-resolution
+  notices; the explicit read-only Git path and complete artifact/completion
+  evidence establish that these notices did not block the review or mutate a
+  frozen input.
+- Both reviewers confirmed peer isolation: neither inspected the other
+  current-round worktree, prompt or conclusion before submitting its own
+  artifact. Controller read both only after both runners completed. Each
+  worktree retained the exact frozen tree, had zero tracked diff, and added
+  only its allowed review artifact (B also has runner-private untracked
+  `.codex`, excluded from intake).
+- `PA50-PR3-A-02-F1` is `已修复`. Controller independently extracted the
+  §9 allowlist and §10.4 matrix: 65/65 unique paths, zero missing, extra or
+  duplicate members, and each of the seven prior omission paths appears once
+  in both views. The frozen sources still contain the named stale assertions,
+  and the matrix supplies the exact stage-aware 15→16, 368/263→393/274/276,
+  15→18, 25→26 and latest-history 22→23 transforms. Historical 22/450/106
+  oracles remain separate from latest/current 23/452/108 consumers.
+- Controller independently confirmed POM baseline Failsafe enrollment: 57
+  unique explicit class includes, no Surefire include/exclude filter, and
+  both previously omitted IT consumers already enrolled. The plan's four
+  additional PA50 IT includes produce the expected final 61 without a wildcard
+  or duplicate. This is static enrollment evidence; no Maven execution is
+  claimed at the plan gate.
+- Controller independently confirmed the V023 fence identity: 4,487 LF bytes
+  and LF SHA256
+  `f797f04e10e7d764f63f98227b9b2b69d540f56482921e94d6815c9db032ed28`.
+  The signed Flyway CRC32 `-572904005` is computed over UTF-8 line contents
+  without line separators, as recorded by fix1/fix2; V001-V022 and frozen
+  OpenAPI/docs14/15 remain unchanged.
+- Adjudication: `PA50-PR3-A-01..04` and `PA50-PR3-A-02-F1` are `已修复`;
+  the four prior open questions remain closed. A's low CI/POM/XML
+  literal-lockstep note is `deferred-with-owner` to the accepted PA50
+  implementation and full-validation gate because those files are already in
+  the exact allowlist and §10.3 requires source=CI=POM=XML equality. The
+  runtime DB/ACL/concurrency/recovery, external three-role credential,
+  provider/key custody, masked line, future claim-writer cooperation and
+  legacy-ID risks retain the plan's implementation/deployment owners. No
+  material finding, blocking question or unclassified residual remains.
+- Decision: accept the plan for implementation. Create protected local commit
+  `gateflow: accept plan for PA50-customer-outbound-call-task-foundation`
+  containing exactly this Control and the two new re-review artifacts; the
+  plan, fix1/fix2 and prior review artifacts are already present in parent
+  checkpoints. Do not stage `.codex`, prompts, runner output or any other path.
+- Accepted plan commit is
+  `166c6b4f190cd4afb9f742e03312c393360c82f5`, message
+  `gateflow: accept plan for PA50-customer-outbound-call-task-foundation`.
+  It contains exactly this Control and the two final plan-review artifacts;
+  cached whitespace checks passed and no source, test, migration, OpenAPI,
+  build, CI or documentation-contract path was included.
+- Current gate / next entry point: `implementation S1`. Dispatch one fresh GPT
+  `gpt-6.1-sol` / high task against the accepted plan and its exact S1
+  allowlist. No push, PR, merge, approval, ready action, reviewer request or
+  external comment is authorized.
+
+### PA50 S1 implementation blocked - task-ID transport domain
+
+- Initial implementation dispatch task
+  `pa50-s1-implementation-gpt61sol-20261208-01` stopped at Gateflow preflight
+  because the sole dirty path was the known pre-existing zero-byte private
+  `.codex`. It made no edits, ran no tests and consumed no implementation
+  accept/reject judgment. Fresh task
+  `pa50-s1-implementation-gpt61sol-20261208-02` explicitly recorded `.codex`
+  as authorized out-of-scope metadata that must remain untouched.
+- The fresh GPT `gpt-6.1-sol` / high task exited `0` with 146/146 parseable
+  JSONL events, exactly one `turn.completed`, zero failed/error events and
+  empty stderr. It made zero production/test/build/CI edits and created one
+  blocked implementation artifact:
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-s1-implementation.md`,
+  12,819 bytes / SHA256
+  `0defd6341c4060eee79e7ee1f4cc4c2f30261b51c9780d1550a561e45115f12c`.
+- Observed baseline evidence only: Java 21.0.13, Maven 3.9.9 and
+  PostgreSQL16.16 were available; baseline `clean test` passed 151 classes /
+  1,360 methods with zero failures/errors/skips and baseline
+  `PostgresContainerIT` passed 64 methods. These are not S1 acceptance
+  evidence. Required S1 implementation, focused/regression/full verification,
+  inventory, JAR and firewall gates did not run.
+- `PA50-S1-B1` is `accepted` as a blocking contract question. Plan §2.1,
+  frozen OpenAPI and V005 admit opaque task IDs of 1-64 code points without a
+  URL-safe character restriction; this includes spaces and semicolons. Plan
+  §5 simultaneously requires retaining raw-URI, percent-encoding, encoded
+  slash and semicolon route defenses. Consequently, valid stored IDs such as
+  `legacy task` or `legacy;task` have no unambiguous frozen GET transport
+  interpretation: raw spaces are not valid request targets, percent-encoded
+  values fail the current raw/decoded path equality defense, and raw or
+  percent-encoded semicolon forms are explicitly defended. PostgreSQL16.16
+  confirms both scalar values satisfy the exact V005 CHECK.
+- The author correctly did not pick an unconfirmed compatibility limit,
+  weaken route defenses, decode ambiguous forms, rewrite legacy IDs, add a
+  lookup alias or change frozen OpenAPI/schema. Controller confirms the
+  contradiction from the plan text and direct code. A user decision is
+  required because the resolution changes the user-visible task-ID transport
+  domain and therefore the binding goal contract.
+- Current gate / next entry point: bounded plan fix for `PA50-S1-B1`. Do not
+  implement or skip the plan-review loop.
+
+### PA50 task-ID transport decision confirmed
+
+- On 2026-12-08 the user confirmed the recommended fail-closed URL-safe
+  boundary. This resolves `PA50-S1-B1` and renews the binding PA50 transport
+  contract without changing frozen OpenAPI, docs12/13/14/15/17 or V001-V022.
+- GET/cancel `{taskId}` accepts exactly one raw path segment containing 1-64
+  ASCII characters from the RFC3986 unreserved set `[A-Za-z0-9._~-]`, except
+  that the segment must not be exactly `.` or `..`. New lowercase UUID task IDs
+  are in this domain; integration fixtures for legacy opaque IDs use a safe
+  value such as `legacy-task-id`.
+- Raw/percent-encoded input, percent escapes, encoded slash, raw or encoded
+  semicolon, other non-unreserved characters, non-ASCII text, double slash,
+  aliases, path parameters and extra segments are rejected as safe404 before
+  authentication. No percent decoding or normalization is permitted on this
+  task path. The existing `contextPath + servletPath == requestURI` equality
+  defense remains mandatory.
+- Existing stored task IDs outside the addressable transport subset remain
+  immutable and are not backfilled, rewritten, aliased or queried through a
+  lookup fallback; GET/cancel cannot address them. This is an explicit
+  fail-closed compatibility boundary, not permission to change V005 or the
+  frozen OpenAPI string envelope.
+- Plan fix must amend the operator-domain statement, boundary precedence and
+  exact S1 web/integration assertions to this boundary; all other accepted
+  PA50 scope, V023 pins, 65-path registry, three slices and runtime authority
+  remain unchanged. Expected sole artifacts are the plan and one cumulative
+  `pa50-...-plan-fix-3.md` evidence file.
+- Current gate / next entry point: `plan fix`, then one fresh peer-isolated A/B
+  `plan re-review` against the same frozen corrected plan. No source
+  implementation is authorized until that re-review passes and its Controller
+  checkpoint is recorded.
+
+### PA50 plan fix3 checkpoint
+
+- Plan-fix task `pa50-plan-fix3-gpt61sol-20261208-01` used Codex runner
+  provider `gpt`, configured model `gpt-6.1-sol`, reasoning `high`. It exited
+  `0` with 93/93 parseable JSONL lines, exactly one `turn.completed`, zero
+  failed/error events and empty stderr.
+- Revised plan:
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-plan.md`,
+  147,787 bytes / SHA256
+  `c71e13d40dee4e6892ec16a07090253c8b43ee0dcc06ced2cd6efa8849c34968`.
+  Cumulative evidence:
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-plan-fix-3.md`,
+  18,215 bytes / SHA256
+  `c4eafd0d88872e06c00ae803a58cbc55ee8ef21e14f40bf3c70645e04f889559`.
+- `PA50-S1-B1` is `已修复` at plan level by the user-confirmed boundary:
+  GET/cancel accept one raw 1-64-character segment from
+  `[A-Za-z0-9._~-]`, excluding exactly `.` and `..`; raw equality, no
+  decoding/normalization, and every other/encoded/alias form is safe404
+  before authentication. Existing stored IDs outside the subset remain
+  immutable and unaddressable; there is no backfill, rewrite, alias, lookup
+  fallback or DB CHECK change. New lowercase UUIDs and the safe legacy fixture
+  `legacy-task-id` remain admitted.
+- Plan now makes the task-specific transport domain explicit in §§2.1/5 and
+  places the exact positive/negative/bearer-precedence cases inside existing
+  S1 web, S1 IT and later S3 method identities. It separates direct-filter raw
+  evidence from client-representable embedded HTTP evidence and does not
+  invent an extra test/class, route codec, schema field or fourth slice.
+- Author static checks report 344 route-model assertions, 65/65 set-equal
+  existing paths, unchanged 112 unit/IT method identities, exact V023 pins
+  (4,487 bytes / CRC32 `-572904005` / SHA `f797f04e…032ed28`), unchanged
+  §§4/6/7/8/9 and unchanged frozen-input/Control inputs. These are static plan
+  checks, not runtime evidence; no Maven/Docker/PostgreSQL implementation test
+  was run in fix3.
+- Only the plan and new fix3 artifact are authored; Control and historical
+  evidence remain unchanged. `git diff --check` passes and the index is empty.
+- Current gate / next entry point: final fresh independent A/B
+  `plan re-review`. Commit this fix checkpoint, freeze the resulting commit
+  into separate peer-isolated worktrees, and verify B1 plus all prior accepted
+  findings/questions against the same corrected plan. Both reviewers must
+  submit before Controller reads either. No implementation is authorized until
+  re-review is adjudicated.
+
+### PA50 final plan re-review3 intake and acceptance
+
+- Final review round was frozen at candidate `d63f42aa` and tree
+  `30e5ceb4570ba468b9ead2eefb7294cb579517e1` in two peer-isolated worktrees.
+  Both reviewers received the identical plan (147,787 bytes / SHA
+  `c71e13d4…49c68`), fix3 (18,215 bytes / SHA `c4eafd0d…f889559`) and
+  Control SHA `6c819f0a…fb2f91`.
+- Reviewer A task `pa50-plan-rereview3-a-ds-20261208-01` used Claude
+  Code/DeepSeek `ds`, exited `0`, returned valid success JSON,
+  `is_error=false`, `stop_reason=end_turn`, nonempty result and empty stderr.
+  It wrote only `docs/reviews/plan-review-20261208-165059.md`: 11,864 bytes /
+  SHA256
+  `717201a28d8c2a858d0f008059191768b4373262b21f0d7b099c7760e49c2988`.
+  Verdict `pass-with-risks`, zero material findings. Git CLI was
+  sandbox-permission-gated; A read HEAD directly from the worktree gitdir and
+  independently reproduced the plan/fix3/Control hashes and V023 LF identity.
+- Reviewer B task `pa50-plan-rereview3-b-gpt56terra-20261208-01` used Codex
+  provider `gpt56terra`, exited `0`, and produced 68/68 parseable JSONL lines
+  with exactly one `turn.completed`, zero failed/error event types and one
+  artifact: `docs/reviews/plan-review-20261208-171345.md`, 7,588 bytes /
+  SHA256
+  `28c43564fd7b9a68ea2c9b38c4a4ad437605fe5518e71a456c39fa880b7f6133`.
+  Verdict `pass-with-risks`, zero material findings. Its nonempty stderr
+  includes only known recovered Windows `.git` pointer notices and recovered
+  invalid-process polling diagnostics; the exact Git path, final artifact and
+  clean structured completion establish that no product or provider failure
+  occurred.
+- Both reviewers confirmed B1 is closed by the raw URL-safe contract and that
+  §§2.1/5/10/11 consistently enforce safe404 before authentication for
+  nonconforming IDs. They independently verified direct-filter raw proof is
+  separated from client-representable embedded HTTP/JAR proof, out-of-domain
+  stored IDs remain immutable/unaddressable without alias/fallback, and
+  V005/OpenAPI stay byte-identical.
+- Both confirmed A-01, A-02-F1, A-03, A-04, the four prior open questions,
+  V023 pins, 65/65 existing-path registry, three slices, inventory and
+  least-privilege credential boundary remain closed. Neither found a blocking
+  or additional current-scope consumer. Runtime container/path behavior,
+  V023 DB/ACL/concurrency/rollback/recovery and external deployment inputs
+  remain explicitly owned by the implementation/deployment gates.
+- Both worktrees retain exact HEAD/tree, have zero tracked diff and contain
+  only their allowed review artifact (B also has runner-private untracked
+  `.codex`, excluded). Controller read both only after both processes exited.
+  No finding requires a fix or another review loop.
+- Adjudication: accept the corrected plan. `PA50-S1-B1` and all prior accepted
+  findings/questions are `已修复`/closed at plan level; no blocking open
+  question or unclassified current-scope residual remains. Create protected
+  local commit `gateflow: accept plan for PA50-customer-outbound-call-task-foundation`
+  containing exactly this Control and the two re-review3 artifacts; plan,
+  fix1/fix2/fix3 and all prior review evidence are already preserved in
+  parent commits.
+- Accepted plan commit is
+  `642034396ba448205ea80d369d859d8bdb6697b7`, message
+  `gateflow: accept plan for PA50-customer-outbound-call-task-foundation`.
+  It contains exactly this Control and the two final plan-review artifacts;
+  the corrected plan and cumulative fix evidence remain in
+  `d63f42aaeb5f67572f40f1fc3c1017dbdeb794a3`.
+- Current gate / next entry point: resume `implementation S1` with a fresh
+  GPT `gpt-6.1-sol` / high author against the corrected plan and exact
+  allowlist. The prior blocked S1 artifact is historical evidence to replace
+  with completed implementation evidence only if S1 itself completes. No
+  push, PR, merge, approval, ready action, reviewer request or external
+  comment is authorized.
+
+### PA50 S1 implementation blocked - omitted dependency consumer
+
+- Resumed S1 task `pa50-s1-implementation-gpt61sol-20261208-03` exited `0`
+  with 101/101 parseable JSONL lines, exactly one `turn.completed`, zero
+  failed/error events and empty stderr. It made no production/test/build edits
+  and updated the cumulative blocked implementation artifact:
+  25,205 bytes / SHA256
+  `a0d472bb0bc61375ede7f8da5e7906250508af4b9d5d3ed255d4ccca28675fad`.
+- `PA50-S1-B2` is `accepted` as an exact plan-inventory omission.
+  `backend/src/test/java/com/onecall/archtests/architecture/SharingQueryBoundaryTests.java`
+  line113 independently asserts the complete current `customer_iam`
+  dependency set using 15 literal target/named-interface entries. The accepted
+  S1 production change must append `ivr::customer-outbound-task` as the 16th
+  entry, so leaving this unlisted mandatory Surefire class unchanged rejects
+  the required dependency graph. The class is not present in either the
+  65-path §9 list or §10.4 matrix.
+- Controller independently confirmed the consumer, its exact 15-name
+  `containsExactlyInAnyOrder` assertion, absence from the registry, and
+  ordinary Surefire enrollment. A focused source search found no second
+  unlisted exact customer-dependency consumer: the other files containing
+  the terminal customer-order named interface are already in the registry or
+  are the same exact-set consumer. The required transform remains one append
+  inside the existing test method, preserving its identity and every unrelated
+  assertion.
+- `PA50-S1-B1` remains resolved by fix3; this is a new registry-completeness
+  issue inside the already confirmed goal, not a user-visible contract change.
+  No new product API, schema, role, test method/class, slice or future behavior
+  is authorized.
+- Current gate / next entry point: bounded plan `fix 4`, then one fresh
+  peer-isolated A/B `plan re-review`. Fix4 must add this exact path to §9 and
+  §10.4, change every authoritative existing-path count from 65 to 66,
+  specify only the 15→16 append, update registry mutation probes, and preserve
+  all prior decisions, V023 pins, 64+48 method identities and three slices.
+  No implementation is authorized until the corrected plan is re-reviewed and
+  accepted.
+
+### PA50 plan fix4 checkpoint
+
+- Plan-fix task `pa50-plan-fix4-gpt61sol-20261208-01-retry1` used Codex
+  provider `gpt`, configured model `gpt-6.1-sol`, reasoning `high`. The first
+  fresh attempt failed before a turn with provider `429 Too Many Requests`
+  and no artifact mutation. After 60 seconds, the one justified same-provider
+  fresh retry exited `0` with 138/138 parseable JSONL lines, exactly one
+  `turn.completed`, zero failed/error event types and only one recovered
+  closed-stdin tool diagnostic in stderr.
+- Revised plan:
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-plan.md`,
+  153,050 bytes / SHA256
+  `35a020ce37085c6d3b06ac605798b626bc15d0e22884a21e7c78070302cfa1ae`.
+  Cumulative evidence:
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-plan-fix-4.md`,
+  20,451 bytes / SHA256
+  `73e6ee664c13b9c41c5a27c4150946293edd5de9c706da6e97095ea6a78150dc`.
+- `PA50-S1-B2` is `已修复` at plan level. The existing-test registry and
+  lockstep matrix are now exactly **66 unique existing paths**: the former
+  65 plus `SharingQueryBoundaryTests.java`. Controller independently extracted
+  66/66 set-equal paths with zero missing, extra or duplicate members and
+  confirmed the new path appears once in each view.
+- The sole future S1 edit to that test is pinned: append only
+  `ivr::customer-outbound-task` to its existing exact 15-name customer
+  dependency expectation, producing 16, while preserving method/class
+  identity, all 15 old names, the separate two-entry sharing dependency
+  assertion and every unrelated byte/assertion. The plan requires whole-file
+  inverse/hash proof and rejects missing/duplicate/substituted names,
+  wrong/extra seam, weakened exactness and unrelated changes.
+- Fix4 reports an exhaustive scan of 264 current test files and no additional
+  exact customer-dependency consumer. It changes B2-related authoritative
+  counts/probes from 65 to 66 while preserving genuine historical 65 reports
+  and the unrelated 65-character taskId boundary. Static negative probes are
+  author evidence, not runtime tests.
+- All prior decisions remain intact: B1 URL-safe transport, A-01/A-03/A-04,
+  all four questions, V023 pins (4,487 bytes / CRC32 `-572904005` / SHA
+  `f797f04e…032ed28`), 64 unit + 48 IT identities, inventory arithmetic,
+  three slices, least-privilege exact-three-role credential and S2/S3
+  boundaries. Only the plan and new fix4 artifact were written; Control and
+  implementation blocker remained unchanged during the author task.
+- `git diff --check` passes and the index is empty. The current unpublished S1
+  implementation remains blocked; no source/test/product code was started.
+- Current gate / next entry point: final fresh independent A/B
+  `plan re-review`. Commit this fix checkpoint, freeze the resulting commit
+  into separate peer-isolated worktrees, and verify B2 plus B1 and every prior
+  closure against the corrected 66-path plan. Both reviewers must submit
+  before Controller reads either. No implementation resumes until this
+  re-review is adjudicated.
+
+### PA50 final plan re-review4 intake and acceptance
+
+- Review round 4 was frozen at candidate `0ef13926` / tree
+  `10db54376d2ae3e60c3ed141ed2d9b83cb0cf60b` in peer-isolated worktrees.
+  Both received plan 153,050 bytes / SHA `35a020ce…cfa1ae`, fix4 20,451
+  bytes / SHA `73e6ee66…a78150dc` and Control SHA `9ec64f79…e96ad5`.
+- Reviewer A task `pa50-plan-rereview4-a-ds-20261208-01` used Claude
+  Code/DeepSeek `ds`, exited `0` with valid success JSON,
+  `is_error=false`, `stop_reason=end_turn`, nonempty result and empty stderr.
+  It wrote only `docs/reviews/plan-review-20261208-175707.md`: 14,113 bytes /
+  SHA256
+  `e14a053c3d3bd17da0c485fea6b3090f0abccaa038e5163a4be4a1760062593f`.
+  Verdict `pass-with-risks`, zero material findings.
+- Reviewer B task `pa50-plan-rereview4-b-gpt56terra-20261208-01` used
+  `gpt56terra`, exited `0`, produced 61/61 parseable JSONL lines with exactly
+  one `turn.completed`, zero failed/error event types, and wrote only
+  `docs/reviews/plan-review-20261208-180023.md`: 6,736 bytes / SHA256
+  `c0e49e76002119402289d43040cf2715d01ec5acf6b0902d096dc33c704a1088`.
+  Verdict `pass-with-risks`, zero material findings. Its nonempty stderr holds
+  only known recovered Windows `.git` pointer and closed-stdin tool notices;
+  explicit Git reads, clean completion and the exact artifact establish no
+  product failure.
+- Both independently confirmed B2 closure: `SharingQueryBoundaryTests` is the
+  exact 66th path, its sole S1 transform is the single
+  `ivr::customer-outbound-task` append inside the existing exact-15 customer
+  dependency assertion, and all names/method/class/assertion intent remain.
+  Both re-derived 66/66 set equality with no missing/extra/duplicate, 22
+  architecture + 44 container/support, original58+7+1 provenance, authoritative
+  66 counts and preserved historical-65/65-character distinctions.
+- Both independently re-scanned current test sources for customer dependency
+  consumers of API/annotation/property/map/discovered-edge forms. They found
+  exactly the seven known consumers, all present in the 66 registry with the
+  correct C transform; no additional omission exists in the current tree.
+- Both confirmed B1 URL-safe taskId, A-01/A-03/A-04, four prior questions,
+  V023 pins, 64 unit + 48 IT identities, inventory, three slices and the
+  exact-three-role least-privilege credential remain closed. Neither found a
+  material issue, blocking question or new current-scope path.
+- Both worktrees retain exact HEAD/tree, zero tracked diff and only their one
+  allowed review artifact (B also has runner-private `.codex`, excluded).
+  Controller read neither until both processes exited. No fix/re-review loop
+  remains.
+- Adjudication: accept the corrected plan. Create protected local commit
+  `gateflow: accept plan for PA50-customer-outbound-call-task-foundation`
+  containing exactly this Control and the two re-review4 artifacts; plan,
+  fix1-fix4 and prior reviews are already in parent commits.
+- Accepted plan commit is
+  `caa7c366617ee63de3569d2e24f73f22ddf6b7f2`, message
+  `gateflow: accept plan for PA50-customer-outbound-call-task-foundation`.
+  It contains exactly this Control and the two final plan-review artifacts;
+  corrected plan/fix1-fix4 remain in their checkpoints.
+- Current gate / next entry point: resume `implementation S1` with a fresh
+  GPT `gpt-6.1-sol` / high author against plan SHA `35a020ce…cfa1ae` and the
+  exact 66-path registry. Replace the blocked S1 artifact only with truthful
+  completed evidence if S1 actually completes. No push, PR, merge, approval,
+  ready action, reviewer request or external comment is authorized.
+
+### PA50 S1 incomplete author return and checkpoint
+
+- S1 task `pa50-s1-implementation-gpt61sol-20261208-04` exited `0` with
+  122/122 parseable JSONL lines, exactly one `turn.completed`, zero
+  failed/error events and empty stderr. It made no product/test source edits
+  and returned `blocked` without identifying any technical, scope, credential
+  or Docker blocker.
+- The return recorded redundant baseline evidence only: unchanged Surefire
+  1,360 tests passed, 91 offline CI-helper tests passed and a selected
+  regression command was still in progress at the author snapshot. None of
+  those results covers S1 behavior. No Maven process remained when Controller
+  checked, and the incomplete artifact is truthful evidence of an author
+  execution failure rather than a plan or implementation blocker.
+- The cumulative implementation artifact now preserves this incomplete return
+  above earlier B1/B2 blocker history: 37,129 bytes / SHA256
+  `8b6ebdfffd3dc86fc3c125df8236ea2166e6915e1fb6b83c783dacec99db1fc9`.
+  Only that artifact changes; no production, test, migration, OpenAPI, CI,
+  POM, README, plan, review or Control contract input changed.
+- Controller disposition: the accepted plan remains valid; do not reopen B1,
+  B2 or any prior finding. The incomplete author return is not S1 acceptance
+  and not a blocker requiring user action. Commit this artifact checkpoint,
+  then retry implementation with explicit instruction to write the S1
+  production/tests first and run full validation after the implementation
+  exists rather than returning after baseline inspection.
+- Current gate / next entry point: `implementation S1` retry, then Controller
+  intake and independent code review. No push, PR, merge, approval, ready
+  action, reviewer request or external comment is authorized.
+
+### PA50 S1 provider-budget interruption with implementation candidate
+
+- S1 retry task `pa50-s1-implementation-gpt61sol-20261208-06` completed the
+  first substantial implementation candidate but the provider terminated with
+  `403 Forbidden` after retry limit: the account reported remaining balance
+  CNY 0.072740 against a required precharge of CNY 0.074772. The 153-line
+  JSONL has 153/153 parseable lines, eight provider errors and one
+  `turn.failed`; stderr is empty. No final-message/artifact completion exists
+  for this task.
+- Candidate authored scope is present in the shared worktree and deliberately
+  preserved, not reverted: 25 new production files, the expected production
+  boundary wiring, eight S1 unit classes, the two S1 IT classes plus fixture,
+  the 66-path existing-test lockstep edits, POM's first two IT includes and
+  initial S1 CI inventory/client updates. The known private `.codex` remains
+  untouched. This candidate is not accepted or considered complete.
+- Controller diagnostics: main Java compile succeeds on Java21/Maven3.9.9.
+  Current test compilation fails only in the newly generated
+  `CustomerOutboundCallTaskBoundaryTests.java` at lines14,17,18 with three
+  Java generic inference errors involving `String[]` elements. The previous
+  focused seven-class run had 34/36 passing; its two Mockito lambda-spy errors
+  were already revised by the author but the focused rerun stopped first at
+  test compilation. No production-test acceptance claim is made.
+- The provider budget failure is external to PA50 and does not reopen the
+  accepted plan. The dirty implementation candidate must remain intact for a
+  fresh implementation/fix author; it must not be discarded, partially
+  committed as an accepted slice, or treated as code-review ready.
+- Current gate / next entry point: `implementation S1` blocked on provider
+  routing/budget. User must either replenish the configured GPT account or
+  explicitly authorize a replacement implementation/fix provider. Once
+  authorized, dispatch a fresh author to fix/complete the existing candidate,
+  run the exact S1 focused/full validation and produce truthful completion
+  evidence. No push, PR, merge, approval, ready action, reviewer request or
+  external comment is authorized.
+
+### PA50 S1 continued implementation candidate - README inverse blocker
+
+- On 2026-12-09 the user replenished the GPT route. Fresh task
+  `pa50-s1-implementation-gpt61sol-20261209-07` continued the preserved
+  candidate from `e341970b`. It exited `0` with 325/325 parseable JSONL lines,
+  exactly one `turn.completed`, zero `turn.failed`, one recovered stream-
+  disconnect error event and 7,416 bytes of recovered `OutputTextDelta`
+  diagnostics. The final message is `blocked`, not an implementation pass.
+- The author produced the substantive S1 candidate: 25 new production
+  Java files; the five intended existing Java boundary edits; eight S1
+  Surefire classes; the two S1 PostgreSQL IT classes and fixture; 66-path
+  lockstep edits; POM/CI inventory changes; and the README runtime overlay.
+  All remain uncommitted in the shared worktree and must be preserved.
+- Passing evidence: main Java compile; focused eight-class Surefire 40/40
+  with zero failures/errors/skips; offline CI helper 91/91. Earlier focused
+  seven-class Mockito failures and boundary-test Java generic errors were
+  repaired during this candidate.
+- Remaining blocker: the focused PostgreSQL lifecycle command did not reach
+  Failsafe because prior Surefire `OperationsIvrSessionReadBoundaryTests`
+  failed its historical README projection. The PA50 README overlay interacts
+  incorrectly with the pre-existing PA42/PA36 historical-body projection,
+  producing positions `10679` versus `30332`. The task has not yet proved the
+  12 S1 IT methods or the remaining full S1 inventory/JAR/firewall gates.
+- This is an implementation-evidence ordering/hash issue inside the accepted
+  S1 scope, not a new product, contract or user choice. No plan change is
+  required. Preserve the candidate and dispatch a fresh GPT S1 fix focused on
+  restoring exact historical README reconstruction before PA50 overlay,
+  without weakening PA35/PA42 assertions or editing frozen historical inputs.
+- Current gate / next entry point: continue `implementation S1` from the dirty
+  candidate; after the historical reconstruction passes, run the focused 12
+  PG16 task methods and all required S1 validations, then return complete
+  evidence for code review. No commit, stage, push, PR, merge, approval,
+  ready action, reviewer request or external comment is authorized.
+
+### PA50 S1 implementation evidence complete - code review pending
+
+- On 2026-12-10 the Controller captured the prior final-run failure in
+  `OperationsIvrSessionReadsIT`: the temporary historical README snapshot was
+  incorrectly passed through `prePa50Source` a second time. Fresh GPT task
+  `pa50-s1-testlockstep-fix1-gpt61sol-20261209-08` completed with exit `0`,
+  40/40 valid JSONL events, exactly one `turn.completed`, zero failed/error
+  events and a nonempty final message. It changed only
+  `backend/src/test/java/com/onecall/archtests/container/OperationsIvrSessionReadsIT.java`
+  and the implementation evidence. Temporary README bytes are now checked
+  directly against their frozen historical hashes, while the formal current
+  root still applies the exact PA50 inverse before prior overlays. No frozen
+  hash, tamper assertion or other test was weakened.
+- Controller focused rerun after the fix passed BUILD SUCCESS:
+  `CustomerOutboundCallTaskBoundaryTests` 4/4,
+  `OperationsIvrSessionReadBoundaryTests` 8/8 and
+  `OperationsIvrSessionReadsIT` 24/24, with zero failures/errors/skips.
+- The final unfiltered `./mvnw -B -ntp -Pcontainer-smoke verify` on the exact
+  current candidate passed BUILD SUCCESS in 1:28h: Surefire 159 classes /
+  1,400 methods plus Failsafe 59 classes / 868 methods, 218/2,268 total, with
+  zero failures/errors/skips. Log:
+  `/tmp/pa50-final-full-container-controller.log`.
+- Offline CI helper passed 91/91. The fresh report validator passed
+  `159/1400`, and independent XML recount confirmed
+  `159/1400/0/0/0 + 59/868/0/0/0`. The actual workflow inventory block passed
+  exact source=CI=POM=XML `218/2268`, POM 59 and the historical identity set.
+  Both `/error` and `/internal/pa34-error` default/web packaged-JAR smokes
+  passed all route/security probes with no Hikari/DB creep; the actual
+  dependency-firewall block passed all 116 adversarial probes. The exact
+  extracted blocks were fed to `bash -e -o pipefail -s` over stdin only to
+  avoid Linux E2BIG from passing the large inventory script as argv; the
+  workflow shell bodies were unchanged. The first JAR attempt selected
+  Windows Java and is environment evidence only; the passing run used pinned
+  Temurin 21.0.13 from `/opt/jdk21`.
+- Fresh GPT task
+  `pa50-s1-evidence-finalize-gpt61sol-20261210-09` completed with exit `0`,
+  20/20 valid JSONL events, exactly one `turn.completed`, zero failed/error
+  events and a nonempty final message. It changed only
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-s1-implementation.md`;
+  the evidence artifact is 50,629 bytes / SHA256
+  `db8f282d705f8d68d95fcc9be13b0f03edacdf90b820d843a232b8f220f52a9e`.
+- Accepted plan remains 153,050 bytes / SHA256
+  `35a020ce37085c6d3b06ac605798b626bc15d0e22884a21e7c78070302cfa1ae`.
+  V001-V022, frozen OpenAPI/docs12/13/14/15/17 and `.codex` are unchanged;
+  no V023 exists. All 64 candidate files other than the implementation
+  evidence appear verbatim in the accepted plan; including that evidence,
+  the exact checkpoint scope is 65 files (29 modified, 36 untracked files).
+  `git diff --check` passes.
+- Residual risks remain classified: external exact-three-role production
+  LOGIN, D06 provider/key custody and trusted masked access display are
+  Database/Security/Telephony prerequisites; replacement/stale-task DML and
+  races belong to approved S2; cancellation/V023 belong to approved S3;
+  capacity, timeout tuning and future cooperating call/claim writers remain
+  SRE/Platform/IVR work. No production-readiness claim is made.
+- Current gate / next entry point: create the local implementation checkpoint
+  commit, then enter `code review`. Reviewer A is Claude Code / DeepSeek
+  `ds`; Reviewer B is `codex-agent-run --provider gpt56terra`. Both reviewers
+  must receive isolated snapshots of the same checkpoint commit and the same
+  accepted-plan/control evidence, must use `deepreview`, and must write
+  separate `docs/reviews/code-review-YYYYMMDD-HHMMSS.md` artifacts. Neither
+  reviewer may read the peer's artifact or conclusion before both have
+  submitted. No push, PR, merge, approval, ready action, reviewer request or
+  external comment is authorized.
+
+### PA50 S1 code review intake and accepted test-evidence findings
+
+- Local implementation checkpoint
+  `d7295eb3840ad53006dcbbd6f6d1f3622cb53837`
+  (`gateflow: checkpoint PA50 S1 implementation candidate`) froze the 66-path
+  implementation/evidence/Control candidate. Fresh detached snapshots were
+  created for independent review. Earlier Reviewer A startup attempts used an
+  unsafe root `bypassPermissions` mode and executed no review; A3 switched to
+  `acceptEdits` with explicit read/test/edit tools. An earlier B run produced
+  an artifact but lost structured completion evidence in a session transition;
+  it was quarantined and unread. Fresh B2 reviewed the same commit.
+- Reviewer A task
+  `pa50-s1-code-review-a3-ds-20261210-02` completed Codex/Claude runner exit
+  `0`, JSON success, `is_error=false`, 79 turns, empty stderr and artifact
+  `docs/reviews/code-review-20261210-090513.md`, SHA256
+  `448745277f996148e05cbee42e7f7271735311e2dd3920a8b4ac89e2ef31f002`.
+  Verdict was conditional pass with one medium and one low test-evidence
+  finding.
+- Reviewer B task
+  `pa50-s1-code-review-b2-gpt56terra-20261210-02` completed exit `0`, 68/68
+  valid JSONL events, exactly one `turn.completed`, zero failed/error events,
+  nonempty final message and artifact
+  `docs/reviews/code-review-20261210-090501.md`, SHA256
+  `ed8cbfb063e39b970d91af9836699240293a7abf0be61293dd9bd925d9434bee`.
+  Verdict was pass with zero material findings and one residual
+  outbox-failure coverage risk.
+- Both reviewers submitted before either conclusion was read. A and B
+  independently confirmed target `d7295eb3`, base `ada65527`, plan hash
+  `35a020ce...cfa1ae`, exact changed scope and absence of S2/S3 behavior.
+- Controller adjudication:
+  - Finding A1, medium: `accepted`. The accepted plan's S1
+    `requiresExplicitOptInAndExternalQualifiedRuntimeCredentials` requires
+    behavioral exact-three runtime identity/ACL negatives, but the reviewed
+    test checked primitive property validation and production source strings
+    only. This is a real S1 trust-boundary evidence gap, not a style concern.
+  - Finding A2, low: `accepted`. The accepted plan explicitly requires
+    V005-valid out-of-transport stored IDs to be inserted and snapshot-tested;
+    the reviewed IT only inserted a safe `legacy-task-id`.
+  - B's no-finding verdict does not outweigh direct plan/code evidence for
+    these two missing methods; B's outbox post-insert rollback gap remains
+    residual follow-up coverage and is not a current material defect because
+    the task/outbox path is one transaction and the schema/function
+    constraints are covered.
+- Bounded GPT fix task
+  `pa50-s1-code-review-fix1b-gpt61sol-20261210-10` completed exit `0`, 49/49
+  valid JSONL events, exactly one `turn.completed`, zero failed/error events
+  and nonempty final message. It changed only
+  `CustomerOutboundCallTaskConfigurationTests.java`,
+  `CustomerOutboundCallTasksIT.java` and new fix artifact
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-s1-code-review-fix1.md`.
+- A1 status `已修复 pending re-review`: the existing configuration method now
+  calls the real `validateStartup`/`validateIdentity` through a jOOQ
+  `MockConnection` over 32 good/bad catalog graphs: all eight SET-role subsets,
+  session/current mismatch, missing/non-LOGIN/INHERIT, direct and transitive
+  extra SET, ADMIN, owner and SET-FALSE owner membership, Operations login and
+  membership, all five elevated attributes on LOGIN/member, and direct object
+  ACL. Only exact-three succeeds; rejection stage, sanitized error and
+  connection closure are asserted. No test identity was added.
+- A2 status `已修复 pending re-review`: the existing IT method now inserts each
+  of `legacy task`, `legacy;task`, `legacy%task`, `旧任务`, `.` and `..` under
+  admin setup, asserts exact stored ID, probes direct/encoded/fallback aliases,
+  and compares full ordered task/Outbox JSON snapshots after every request.
+  Exactly one stored task remains, no Outbox row or cipher open is added, and
+  the safe `legacy-task-id` positive path remains.
+- Controller focused validation on the fixed candidate passed BUILD SUCCESS:
+  `CustomerOutboundCallTaskConfigurationTests` 6/6 and
+  `JooqOutboundCallTaskRepositoryTests` 4/4; focused PostgreSQL16
+  `CustomerOutboundCallTasksIT` 8/8; all zero failures/errors/skips. Log:
+  `/tmp/pa50-s1-code-review-fix1-controller.log`. The earlier complete
+  59-suite/868-IT and 159-class/1400-unit gate remains valid because production,
+  schema and all test identities are unchanged; the two changed test methods
+  were re-executed here.
+- Both review artifacts and the fix artifact are imported into the main
+  worktree. The fix checkpoint will include exactly those three artifacts, the
+  two test edits and this Control update. The 65-path reviewed candidate is
+  otherwise unchanged; V001-V022/OpenAPI/docs remain frozen, no V023 exists,
+  and `.codex` is excluded.
+- Current gate / next entry point: create the local review-fix checkpoint, then
+  dispatch fresh isolated re-reviewers A=`ds` and B=`gpt56terra` against the
+  exact checkpoint/fix diff and the original accepted findings. They must not
+  read any peer fix/re-review artifact until both submit. Re-review findings
+  require Controller adjudication before any accepted S1 commit or S2 work.
+  No push, PR, merge, approval, ready action, reviewer request or external
+  comment is authorized.
+
+### PA50 S1 re-review intake and final test-evidence fix
+
+- Review-fix checkpoint
+  `f98cacdb101f748a0da537eef859ea94e240b780` froze the first round reviews,
+  fix1, the two test edits and Control. Fresh detached A/B re-review snapshots
+  reviewed exactly `d7295eb3..f98cacdb`.
+- Reviewer A task
+  `pa50-s1-code-rereview-a-ds-20261210-03` completed JSON success,
+  `is_error=false`, 22 turns, empty stderr, and artifact
+  `docs/reviews/code-review-20261210-092629.md`, SHA256
+  `8f48b746ea3c836c4ceacbbb77909eb66c8c36d5daee6ee8bc8ad71c945c1caa`.
+  It independently reran Configuration 6/6 + Repository 4/4 + PostgreSQL16 IT
+  8/8, all green, and returned PASS: A1/A2 both `已修复`.
+- Reviewer B task
+  `pa50-s1-code-rereview-b-gpt56terra-20261210-03` completed exit `0`, 49/49
+  valid JSONL events, exactly one `turn.completed`, zero failed/error events,
+  nonempty final message and artifact
+  `docs/reviews/code-review-20261210-092702.md`, SHA256
+  `c7d76eda65d4bf333b6df5c9ffe907d93de734b8d5f90fd5f3181f96b0b837c2`.
+  It returned conditional pass with one low finding.
+- Controller adjudication: accept B1. The IT now inserts each
+  out-of-transport row, but it did not also keep a readable transport-domain
+  task present. Therefore the test could not detect an implementation that
+  fell back to a valid safe task specifically for invalid aliases. The plan
+  explicitly requires proving that no safe task is returned as an alias.
+- Bounded GPT task
+  `pa50-s1-code-review-fix2-gpt61sol-20261210-11` completed exit `0`, 45/45
+  valid JSONL events, exactly one `turn.completed`, zero failed/error events.
+  It changed only the existing IT method and fixture helper, plus fix2 artifact
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-s1-code-review-fix2.md`.
+  Each invalid stored row now coexists with a readable CANCELLED
+  `legacy-task-id` under a distinct idempotency key. The safe task is queried
+  positively before and after every invalid alias probe; invalid
+  raw/percent/URI/dot aliases must return `NOT_FOUND`; both full task rows,
+  revisions, safe projection, Outbox count and cipher opens remain unchanged.
+- Controller first PostgreSQL run caught a test-only assertion defect: the
+  repeated safe read compared the full `TaskView`, whose dynamic `serverTime`
+  legitimately changes. Bounded GPT task
+  `pa50-s1-code-review-fix2a-gpt61sol-20261210-12` changed only that assertion
+  to compare all eight stable TaskView fields while retaining DB/Outbox
+  snapshots. It completed exit `0`, 22/22 valid JSONL events, one
+  `turn.completed`, no failed/error events.
+- Final Controller focused validation passed BUILD SUCCESS in 1:04:
+  Configuration 6/6, Repository 4/4, PostgreSQL16 `CustomerOutboundCallTasksIT`
+  8/8, zero failures/errors/skips. Log:
+  `/tmp/pa50-s1-code-review-fix2a-controller.log`. B1 final status is
+  `已修复 pending fresh re-review`; A1 remains `已修复`.
+- The complete pre-review gate remains applicable because fix2/fix2a change only
+  two existing test method/helper bodies with no new test identity or
+  production/schema change: 159/1400 Surefire + 59/868 Failsafe previously
+  passed, and the changed methods were independently re-executed above.
+- Current gate / next entry point: create the fix2 checkpoint containing the
+  submitted re-review artifacts, fix2 evidence, two test paths and this Control
+  update, then dispatch one final fresh isolated A/B re-review of that exact
+  checkpoint. They must submit before either re-review conclusion is read.
+  No push, PR, merge, approval, ready action, reviewer request or external
+  comment is authorized.
+
+### PA50 S1 accepted after final dual re-review
+
+- Fix2 checkpoint `9d701e6c1bbd6d345197a4ad7c6eb70dcea575e2` froze the two
+  existing test/helper edits, fix2 evidence, prior re-review artifacts and
+  Control. Fresh detached A/B reviewers inspected the same exact checkpoint.
+- Final Reviewer A task
+  `pa50-s1-code-rereview-a2-ds-20261210-04` completed JSON success,
+  `is_error=false`, one completed turn, empty stderr and artifact
+  `docs/reviews/code-review-20261210-094414.md`, SHA256
+  `f8aeb3f27a86a84fab54fc5f75267c39bf14148a248256f722534a273e6f62cd`.
+  It independently re-ran the focused gate: Configuration 6/6, Repository 4/4,
+  PostgreSQL16 `CustomerOutboundCallTasksIT` 8/8, zero
+  failures/errors/skips, BUILD SUCCESS. Verdict PASS.
+- Final Reviewer B task
+  `pa50-s1-code-rereview-b2-gpt56terra-20261210-04` completed exit `0`,
+  51/51 valid JSONL events, exactly one `turn.completed`, zero failed/error
+  events, nonempty final message and artifact
+  `docs/reviews/code-review-20261210-094740.md`, SHA256
+  `28cb5eb9bb27656bc8790471d7b141fea2083fd0a0bfe6883b0e6347bbb3fc71`.
+  Verdict PASS; B's local non-container tests passed and its Docker-socket
+  limitation is documented, with Controller PostgreSQL16 evidence independently
+  checked.
+- A1 final status `已修复`; A2 final status `已修复`; B1 final status
+  `已修复`. Zero new material findings. Both reviewers verified no
+  production/schema/frozen change and exact test identity preservation.
+- Remaining risks are classified and non-blocking for accepted S1:
+  mock-catalog A1 does not replace live production role/ACL provisioning;
+  service-boundary legacy tests are complemented by existing HTTP web tests;
+  full 159/1400 + 59/868 was established before the review fixes while the
+  review-fix delta changed only existing test bodies/helpers/docs; external
+  exact-three LOGIN, D06 key custody and trusted access display retain
+  Database/Security/Telephony ownership. S2 replacement/stale-expiry and S3
+  cancellation/V023 remain later approved slices.
+- Accepted slice commit: recorded immediately after this Control update as
+  `gateflow: accept PA50-customer-outbound-call-task-foundation S1`. The commit
+  contains the two final re-review artifacts and this acceptance record; all S1
+  implementation and review artifacts remain under the same branch history.
+- Current gate / next entry point: `implementation S2`. Dispatch GPT
+  `gpt-6.1-sol` / high for the accepted plan's replacement and stale-PENDING
+  expiry/housekeeping slice only. S2 must not implement cancellation, V023,
+  real call/evidence/entitlement/fake-claim behavior or widen the accepted plan.
+  After implementation and validation, freeze the slice for fresh independent
+  A=`ds` / B=`gpt56terra` review. No push, PR, merge, approval, ready action,
+  reviewer request or external comment is authorized.
+
+### PA50 S2 implementation complete - code review pending
+
+- S2 implementation remains based on accepted S1
+  `e69abf714ca37849d06e98d3010a2cd6b7a707a3`. It implements only the
+  accepted replacement/stale-PENDING slice: same-key replay stays read-only;
+  a compatible changed-callee PENDING task is atomically replaced and emits
+  the frozen old `TASK_REPLACED` plus new `TASK_CREATED` facts; a fresh
+  explicit create may converge exact stale PENDING rows without an expiry
+  Outbox event. No cancellation, V023, scheduler, real call, evidence,
+  entitlement or provider network behavior is present.
+- Author tasks were GPT `gpt-6.1-sol` / high:
+  `pa50-s2-implementation-gpt61sol-20261210-13`,
+  `pa50-s2-fix1-gpt61sol-20261210-14`, and
+  `pa50-s2-fix2-gpt61sol-20261210-15`. Their one-shot runs completed with
+  valid structured output and no unrecovered turn failure. Fix2 had one
+  recovered provider reconnect event followed by exactly one
+  `turn.completed`.
+- Fix1 closed the Controller-discovered shared-subject race. A loser that
+  discovers a live caller key absent from its initial held set now exits the
+  no-DML transaction, restores role/witness state, releases locks, and permits
+  exactly one complete rediscovery/ordered-relock attempt. A second missing
+  key fails closed as `SERVICE_UNAVAILABLE`; a stable incompatible shared
+  subject reaches `OUTBOUND_TASK_CONFLICT`. No retry loop or lock carry-over
+  was added.
+- Fix2 reconciled existing current S2 inventory consumers only. Current truth
+  is 159/1409 Surefire, 59/877 Failsafe, 218/2286 total, 2287 annotation lines,
+  and 59 POM IT includes. Current 418-entry resource manifest SHA256 is
+  `c4f53a3c80ae5c6a94619be607fe17ee14204f9b6e55c3364a271ab19314e447`;
+  current test identity SHA256 is
+  `531292ad2f9e346b9547019c7a248cf94cf6c2f55c88ed4e83c24fa4b3854e5b`.
+  Historical counts, hashes, inverse/tamper assertions and all 2286 test
+  identities were retained.
+- Controller focused PostgreSQL16.16 gate passed: 49/49 focused Surefire and
+  21/21 `CustomerOutboundCallTasksIT` + `CustomerOutboundCallTaskConcurrencyIT`,
+  zero failures/errors/skips. The previously failing
+  `excludesLiveSubjectAcrossDistinctCallerBindings` now passes.
+- Fresh full `clean test` passed `159/1409`, zero failures/errors/skips, and
+  `ci_validation.py unit-reports` revalidated the fresh XML. Unfiltered
+  `-Pcontainer-smoke verify` then passed BUILD SUCCESS in 1h28m:
+  Surefire 159/1409 plus Failsafe 59/877 = 218/2286, zero
+  failures/errors/skips. Full verify log:
+  `/tmp/pa50-s2-controller-full-verify.log`.
+- The actual three workflow blocks were extracted unchanged and executed
+  under `bash -e -o pipefail`: inventory passed `159/1409 + 59/877`, POM59 and
+  historical identities; default/opt-in packaged-JAR smokes passed with JVM
+  cleanup and no DB/verifier adapter; the firewall passed all 116 adversarial
+  probes and exact dependency/packager policy. The inventory body was
+  transported via stdin because argv hit Linux E2BIG; no workflow assertion
+  was changed. Logs:
+  `/tmp/pa50-s2-controller-full-verify.log` and
+  `/tmp/pa50-s2-ci-blocks.log`.
+- OpenAPI `npm run check:s3` passed lint, bundle, generated types, typecheck,
+  doc-map and media-gateway lint for the current frozen 49-operation contract
+  (18/21/6/3/1 surface counts). `check:s2` was also invoked, but its static
+  checks passed and its historical stage filter correctly rejected the current
+  49 operations as 32-expected; it is recorded as a wrong-stage diagnostic,
+  not a passing or regression gate.
+- Security validation s3 passed, capacity validation s2 passed 113 cases plus
+  471 nonfinite probes, and both made no production/procurement/cloud-readiness
+  claim. Frozen-path equality against accepted S1 HEAD passed for V001-V022,
+  OpenAPI, docs12/13/14/15/17, accepted plan and S1 evidence. Exactly 22
+  migrations remain. Plan LF SHA256 remains
+  `35a020ce37085c6d3b06ac605798b626bc15d0e22884a21e7c78070302cfa1ae`;
+  OpenAPI LF SHA256 remains
+  `3bf14789e725f4be18014d805c69d0cb808f47bda4c6b1db8c80068d63e04c0f`;
+  `git diff --check` passes with line-ending warnings only.
+- Two cumulative validator/spec mismatches are classified as pre-existing
+  residual risks, not current S2 findings: protocol/IVR s3 expects A0 named
+  CHECK/column-dictionary text that the frozen docs14 does not expose to the
+  validator, and acceptance s1/s2 reject the existing docs19 section 7.1
+  header. Every validator input path is byte-identical to accepted S1 HEAD.
+  Owner/destination: later protocol/acceptance specification and validation
+  tooling reconciliation; no frozen input or validator changed in S2.
+- S2 evidence artifact:
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-s2-implementation.md`,
+  32,279 bytes / SHA256
+  `6cd1beae897d5eaa5035b7e5c97d48c606762641efd10ade4f071ac2fb466ef5`.
+  The Controller checkpoint consists only of the accepted-plan-authorized S2
+  production/test/CI paths, that evidence artifact, and Controller bookkeeping;
+  `.codex`, `.pa8-*`, frozen inputs and unrelated paths are excluded.
+- S2 implementation candidate checkpoint:
+  `25c8a11b4b8a0e362c840de2909f1ac8e66d430b`
+  (`gateflow: checkpoint PA50 S2 implementation candidate`). It contains
+  exactly 23 intended paths: 3 CI inventory files, 4 production Java files,
+  14 existing test/support files, the new S2 evidence artifact and this Control
+  section. The index was clean after commit; only private `.codex` remains
+  untracked and excluded.
+- Initial code-review snapshot
+  `be3644c222917504f0a666ccf04feff16a3ebdb8` froze the implementation
+  checkpoint plus Controller bookkeeping into separate A/B worktrees. A used
+  Claude/DeepSeek `ds`; B used Codex `gpt56terra`; both submitted before the
+  Controller read either conclusion. A's event/artifact had no reference to B;
+  B only encountered historical review-A filenames in the repository and no
+  command read A's current worktree or artifact.
+- Reviewer A task `pa50-s2-code-review-a-ds-20261210-17` succeeded
+  (`subtype=success`, `is_error=false`, `stop_reason=end_turn`, empty stderr).
+  Artifact `docs/reviews/code-review-20261210-130826.md`, 21,836 bytes /
+  SHA256 `4eedcf4536c369701e59bcff701b7376f390a82c12ece8b9467262be0eef88c8`,
+  verdict `PASS-WITH-RISKS`: zero blocker/high/medium, two low findings.
+  A's Git/Docker sandbox limitation is recorded as evidence limitation, not a
+  code defect.
+- Reviewer B task `pa50-s2-code-review-b-gpt56terra-20261210-18` succeeded with
+  61 valid JSONL events, exactly one `turn.completed`, zero failed/error events
+  and a nonempty final message. Artifact
+  `docs/reviews/code-review-20261210-130534.md`, 4,469 bytes / SHA256
+  `67a400d253021513bd13a1e59dd7154838c06583a86a2002d41b4160579d4d19`,
+  verdict `PASS-WITH-RISKS`, zero material findings. B independently inspected
+  the exact commit range; local Maven was blocked by its WSL socket limitation.
+- `PA50-S2-A-F1` low is `accepted`: the S2 path accounting used 12 test/support
+  paths although the correct current total is 14 and `3+4+14+1+1=23`.
+  `PA50-S2-A-F2` low is `accepted`: second-missing-key fail-closed and 23505
+  rollback-then-classify behavior lacked durable repository tests. Other A open
+  questions are resolved as follows: the PostgreSQL16 positive
+  `restoresRoleWitnessAndPoolConnectionAfterFaultTimeoutOrPermissionDenial`
+  case proves the owner/guard consequence; the expiry/replacement zero-row
+  paths sample database time and fail closed as plan requires; and
+  `readLockedTask` is a narrow owner operation rather than a generic query or
+  ownership drift. No additional production defect was accepted from B.
+- Fix task `pa50-s2-code-review-fix1-gpt61sol-20261210-19` succeeded with one
+  completion and no failure. It changed only the existing service test class,
+  corrected S2 evidence path accounting, and added the fix artifact
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-s2-code-review-fix-1.md`,
+  4,567 bytes / SHA256
+  `293b154d6c901404078b3af5650b41214cc8083f8523d9121b658adb72da0498`.
+  Existing test methods now drive two missing-candidate attempts and two
+  recognized SQLState 23505 constraints through the real service catch path,
+  asserting rollback before classification, exactly one initial insert/seal,
+  read-only replay or conflict as appropriate, no second insert/event, and no
+  ciphertext reopen of a persisted task.
+- Controller re-ran fresh `clean test`: 159/1409 = 1409 methods, zero
+  failures/errors/skips, BUILD SUCCESS; fresh `unit-reports` passed exactly
+  159/1409. Fix1 cannot change the already-passing 59/877 Failsafe result
+  because no production/schema/runtime file changed; the full 1h28m result and
+  its evidence remain recorded above. CI helper remains 91/91, test identity
+  count remains 2286 with SHA256
+  `531292ad2f9e346b9547019c7a248cf94cf6c2f55c88ed4e83c24fa4b3854e5b`,
+  and `git diff --check` passes.
+- Initial findings were fixed at bounded review/fix checkpoint:
+  `c5abe55485307388dfcb4fba7fdc05cc2a9211f2`
+  (`gateflow: checkpoint PA50 S2 code review fixes`). It contains exactly six
+  paths: the existing service test, S2 evidence, new fix1 artifact, Control and
+  both independent initial review artifacts. Current gate / next entry point:
+  the Control bookkeeping commit freezes the updated S1-to-fix1 diff at
+  `e6c375be72ee4b4ecad987b391e9a02fbca0e8c1`.
+- Fresh independent re-review A task
+  `pa50-s2-code-rereview-a-ds-20261210-20` succeeded with JSON
+  `subtype=success`, `is_error=false`, one `end_turn`, empty stderr and no peer
+  reference. Artifact `docs/reviews/code-review-20261210-133334.md`,
+  17,949 bytes / SHA256
+  `80606eedc326782ba58e832f625d219b73843fa4230b05ca87c3b6d6fd626e1e`,
+  verdict `PASS-WITH-RISKS`; A-F1 and A-F2 are both `已修复`, with zero new
+  material findings. A withdrew its initial `SET FALSE` concern after verifying
+  the frozen IT actually uses `SET TRUE`.
+- Fresh independent re-review B task
+  `pa50-s2-code-rereview-b-gpt56terra-20261210-21` succeeded with 61 valid
+  JSONL events, one `turn.completed`, zero failed/error events, and no peer
+  reference. Artifact `docs/reviews/code-review-20261210-133706.md`,
+  4,941 bytes / SHA256
+  `092a657793831b2c35dbfec3781f0c94777a72f26ab7cb52a39741c4a41b3d29`,
+  verdict `PASS-WITH-RISKS`; A-F1 and A-F2 are both `已修复`, with zero new
+  findings. B independently checked the exact commit range and passed the
+  bounded 11-test suite plus 91 CI-helper tests.
+- Both review loops are complete: every accepted finding is `已修复`, all A/B
+  artifacts exist, no blocking open question or unclassified current-scope
+  risk remains for the S2 slice. Decision: create the protected local commit
+  `gateflow: accept PA50-customer-outbound-call-task-foundation S2`, staging
+  only this Control update and the two re-review artifacts on top of the
+  already committed fix checkpoint. Then proceed immediately to aggregate
+  deepreview over the accepted S1-to-S2 range.
+- Accepted S2 slice commit:
+  `14f644c75794bf03732322abe0aea31e69014747`, containing exactly the two
+  final re-review artifacts and this acceptance record. The working index is
+  clean after commit; only private `.codex` remains untracked and excluded.
+- Accepted S2 bookkeeping head
+  `a88404854de15bb1de94f6853535c292233c2803` was frozen into fresh isolated
+  aggregate-deepreview worktrees. Each reviewer's workspace removed the peer's
+  prior artifacts; A read no B reference and B encountered no A conclusion.
+- Aggregate Deepreview A task
+  `pa50-s2-aggregate-deepreview-a-ds-20261210-22` succeeded with valid JSON
+  success, `is_error=false`, `end_turn`, empty stderr and no peer reference.
+  Artifact `docs/reviews/code-review-20261210-134946.md`, 22,887 bytes /
+  SHA256 `47bd59a5b6ce76287c7556392732e29afa46a4a986b3c4876ca913ae77f1df90`,
+  verdict `PASS-WITH-RISKS`, zero Blocker/High/Medium/Low findings.
+- Aggregate Deepreview B task
+  `pa50-s2-aggregate-deepreview-b-gpt56terra-20261210-23` succeeded with 67
+  valid JSONL events, one `turn.completed`, zero failed/error events and no peer
+  reference. Artifact `docs/reviews/code-review-20261210-134522.md`, 5,813
+  bytes / SHA256
+  `f20404315ef92f8ce471e7c7b9037216a235dc6432c37bf85a303396c2504700`,
+  verdict `PASS-WITH-RISKS`, zero Blocker/High/Medium/Low/Informational
+  findings. B independently passed `git diff --check` on the exact range and
+  91/91 CI-helper tests; both reviewers' local runtime limits are recorded.
+- Aggregate findings are zero, so no aggregate fix or re-review is required.
+  Residuals are classified with owners/destinations: mock-backed defensive
+  23505 coverage and retry timing to later bounded PostgreSQL/performance
+  evidence; external exact-three-role LOGIN, D06/key, access line, SRE capacity
+  and hosted CI/PR to their existing owners; protocol/acceptance validator/spec
+  mismatches to later frozen-input reconciliation. No unclassified S2 risk
+  remains. Decision: create the protected local
+  `gateflow: accept deepreview for PA50-customer-outbound-call-task-foundation`
+  commit with the two aggregate artifacts and this record.
+- Accepted deepreview commit:
+  `9e23755b667460cbd72e6da1e452a8a17b6bc512`, containing exactly the two
+  aggregate-deepreview artifacts and the acceptance record. The index is clean
+  after commit; only private `.codex` remains untracked and excluded.
+- Ready-to-open-draft-PR criteria are complete: all approved S1/S2 slices have
+  accepted commits and dual review; focused/full tests, CI shell blocks,
+  OpenAPI, security, capacity, frozen inputs and diff checks have recorded
+  results; docs evidence is complete; deferred/residual findings have
+  owners/destinations; the branch contains only the current PA50 work unit.
+- Draft-PR gate: `origin/main` was fetched at
+  `ada65527ca89ba34cdd057c918bfa81212f22926`; local and origin both resolved
+  `0a374c06163eb8eca47b7c9be89627b5600a700c` before creation, no remote branch
+  existed, and the exact `origin/main...HEAD` diff had no migration, OpenAPI or
+  frozen docs12/13/14/15/17 change. `git diff --check` passed.
+- Push succeeded to
+  `origin/codex/pa50-customer-outbound-call-task-foundation`; GitHub verified
+  `refs/heads/codex/...` and `refs/pull/63/head` at the same commit. Draft PR
+  #63 was created: `https://github.com/zh94695424/one-call/pull/63`, base
+  `main`, head branch `codex/pa50-customer-outbound-call-task-foundation`,
+  state OPEN, draft true. GitHub reported `mergeStateStatus=UNSTABLE`; no
+  hosted-CI-green claim is made.
+- PR-created bookkeeping committed and pushed as
+  `fc37b5e91afd7b3d198040c6a6dc463dfdc0febd`; GitHub again resolved the branch,
+  PR head and `refs/pull/63/head` to that exact commit while the PR remained
+  OPEN/draft. This final head was frozen into separate PR-review worktrees;
+  each removed the peer's prior artifacts before dispatch.
+- PR Reviewer A task `pa50-pr63-review-a-ds-20261210-24` succeeded with JSON
+  `subtype=success`, `is_error=false`, `end_turn`, and no peer reference.
+  Artifact `docs/reviews/pr-63-review-20261210-140737.md`, 21,556 bytes /
+  SHA256 `b23324ab073cdab6655a2276910b0851d445406e4d24fabb32a9bc62fe743423`,
+  verdict `PASS-WITH-RISKS`, zero new material findings.
+- PR Reviewer B task `pa50-pr63-review-b-gpt56terra-20261210-25` succeeded with
+  63 valid JSONL events, one `turn.completed`, zero failed/error events and no
+  peer reference. Artifact `docs/reviews/pr-63-review-20261210-140258.md`,
+  6,338 bytes / SHA256
+  `e590bacd2c96105baf2c30c435d5264a1eee4d87569dec3d10a6094c3765c687`,
+  verdict `PASS-WITH-RISKS`, zero material findings. B independently passed
+  exact-range `git diff --check` and 91/91 CI-helper tests.
+- Both PR reviews agree the exact `main...#63` diff contains only accepted
+  S1/S2 work, no S3/cancellation/V023 leakage, no frozen-input change and no
+  material PR-introduced defect. Their residuals are classified: Controller/
+  hosted evidence observability, defensive-branch test durability, external
+  deployment prerequisites, pre-existing validator/spec reconciliation, and
+  later S3 scope. No PR fix is required.
+- `draft-PR-pass` is accepted after the protected accepted-PR-review commit and
+  final push: both PR review artifacts exist, all findings are adjudicated,
+  every accepted finding was fixed and re-reviewed, no blocking open question
+  remains, and final PR head equality will be rechecked after push.
+- Current gate / next entry point: `final closeout`. Create the PA50 final
+  closeout summary, reconcile every remaining risk with owner/destination,
+  record completed status and next entry point, perform one final closeout
+  bookkeeping commit/push, and verify local/origin/PR heads. No merge,
+  approval, mark-ready action, reviewer request, external comment, issue
+  mutation or branch deletion is authorized.
+
+### PA50 S3 scope correction before final closeout
+
+- Controller correction on 2026-12-10: the accepted PA50 plan contains three
+  approved behavioral slices. S1 and S2 are accepted, but S3 durable
+  conditional cancellation plus exact V023/provisioning/resource/ACL deltas
+  has not been implemented. The intervening S1/S2 aggregate deepreview and PR
+  review are valid intermediate checkpoints, but they cannot constitute the
+  final whole-work-unit review because the accepted plan is not complete.
+- The prior tentative `draft-PR-pass`/`final closeout` entry is withdrawn and
+  superseded. PR #63 remains OPEN/draft and is an intermediate S1/S2
+  foundation review surface, not PA50 completion. Its existing reviews remain
+  historically valid for that frozen subset but will require final PR
+  re-review after S3.
+- Accepted V023 authority remains exactly the user-confirmed PA50 delta:
+  two nullable cancellation-identity fields, checks/index, same atomic
+  PENDING->CANCELLED guard transition with immutable set-once identity, and
+  only those two columns added to `ivr_role` UPDATE. V001-V022, existing
+  create identity, exact Outbox payloads and frozen OpenAPI remain unchanged.
+  No platform idempotency scope, role escalation, generic workflow, real call,
+  evidence/reservation or scheduler behavior is authorized.
+- Current gate / next entry point: `implementation S3`. Dispatch one fresh GPT
+  `gpt-6.1-sol` / high implementation task for the accepted plan's durable
+  conditional cancellation and exact V023/whole-goal evidence only. Do not
+  enter the earlier PR/final-closeout chain until S3 implementation, dual code
+  review/fix/re-review, accepted S3 commit and the final aggregate deepreview
+  complete. Keep PR #63 draft; no merge, approval, mark-ready action, reviewer
+  request, external comment, issue mutation or branch deletion is authorized.
+
+### PA50 S3 behavior-candidate intake
+
+- Task `pa50-s3-behavior-completion-gpt61sol-20261210-27` used WSL
+  `codex-agent-run --provider gpt`, model `gpt-6.1-sol` / high. It exited `0`
+  with 256/256 valid JSONL events, exactly one `turn.completed`, zero
+  `error`/`turn.failed` events, and a nonempty final message. The stderr
+  contains only the established WSL Git-pointer resolution diagnostics.
+  Evidence artifact
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-s3-implementation.md`
+  SHA256 `887fe169feb780b3124164535ea10600ab19f50a41c00c02f84f9b88e4e7f0da`
+  explicitly returns `INCOMPLETE`; no acceptance is inferred from exit `0`.
+- Controller intake confirms the candidate contains the S3 production,
+  V023, PA25, fixture and 42-method test-plan work described below, but is not
+  implementation-complete. `git diff --check` passes; HEAD remains
+  `5a19304b4f07bd5d5a87a46173947ecd0861f16f`; `.codex` remains untracked and
+  excluded. No stage, commit, push, PR mutation or review occurred.
+- Accepted blocker `PA50-S3-IMPL-B1`: the dispatch prompt incorrectly
+  restricted all 27 new Failsafe methods to the two new IT classes. The
+  accepted plan assigns exactly three of them to the already-existing
+  `CustomerOutboundCallTaskConcurrencyIT`:
+  `serializesCancelAgainstReplacementAndCooperatingClaim`,
+  `arbitratesSameCancelKeyAcrossDifferentCallerTasksWithUniqueIndex`, and
+  `recoversCommittedResponseLossWithoutMutationResend`. The author correctly
+  stopped instead of moving or substituting them. Current source inventory is
+  159/1424 Surefire +61/901 Failsafe; the binding target is 159/1424 +61/904.
+- Accepted blocker `PA50-S3-IMPL-B2`: the same explicitly staged behavior
+  phase did not yet complete plan §3.1/§9/§10.3-§10.5 whole-goal lockstep:
+  all 66 existing oracle/inventory/history paths and `current452` consumers,
+  exact inverse transforms, resources 25→26, history 22→23, manifest and test
+  identities, `.github/workflows/ci.yml`, `.github/scripts/ci_validation.py`,
+  its offline tests, `backend/pom.xml` IT includes 59→61, and README/runbook
+  PA50 overlays. These are required S3 implementation work, not a new goal.
+- V023 was preserved exactly: 4,487 LF bytes, Flyway signed CRC32
+  `-572904005`, SHA256
+  `f797f04e10e7d764f63f98227b9b2b69d540f56482921e94d6815c9db032ed28`,
+  byte-equal to the accepted plan fence plus its final LF. PA25 candidate
+  independently reverses from 452/108 to 450/106 while customer remains 92.
+- Feasible behavior evidence so far: JDK21 test-compile passes; focused
+  service/repository/semantics/configuration/display/activation suites pass
+  48 tests with zero failures/errors/skips; a socket-free MVC/filter/binder
+  probe passes 161 scenarios. The subagent sandbox denied Docker and socket
+  creation, so those observations neither pass nor fail the required
+  Controller PostgreSQL16/embedded-HTTP/full-suite gates.
+- Current gate / next entry point remains `implementation S3`. Dispatch one
+  fresh GPT `gpt-6.1-sol` / high lockstep-completion task against the accepted
+  plan. It may add exactly the three missing identities to the existing
+  concurrency IT, perform the complete §3.1/§9/§10.3-§10.5 lockstep, update CI,
+  POM and documentation overlays, and truthfully update S3 evidence. It must
+  not alter V001-V022, OpenAPI, docs12/13/14/15/17, the accepted plan or
+  Control, the exact V023 bytes, or enter review. Controller will then execute
+  the host-WSL compile, clean/full suites, PostgreSQL16 ITs, packaged-JAR,
+  workflow and frozen-input validations.
+
+### PA50 S3 second lockstep-candidate intake
+
+- Task `pa50-s3-lockstep-completion-gpt61sol-20261210-28` used WSL
+  `codex-agent-run --provider gpt`, model `gpt-6.1-sol` / high. It exited `0`
+  with 121/121 valid JSONL events, exactly one `turn.completed`, zero
+  `error`/`turn.failed` events, and a nonempty final message. stderr contains
+  the established WSL Git-pointer diagnostics plus renderer-only
+  `OutputTextDelta without active item` diagnostics; neither is turn failure.
+  The final message correctly states the candidate remains incomplete.
+- This continuation added the exact three S3 methods to the existing
+  `CustomerOutboundCallTaskConcurrencyIT`, changed the prescribed current
+  CI/POM counts and PA50 method registries, and began the current-boundary
+  inverse/current-pin repair. `git diff --check` passes.
+- Accepted blocker `PA50-S3-IMPL-B3`: the author updated the measured
+  `CustomerBoundaryFilter.java` current hash, then the boundary test failed at
+  the missing bounded PA50 inverse transform needed to recover the pinned
+  pre-PA50 predecessor. The same work still lacks the remaining precise §9/
+  §10.3-§10.5 per-site transforms, README/runbook overlays, manifest/frozen
+  verification, final inventory counts and truthful test-ready evidence.
+  These are all inside the accepted plan and allowed paths, not scope drift.
+- No forbidden path or remote action is reported. V023 remains untouched at
+  the frozen pins. The S3 evidence artifact still truthfully describes the
+  earlier incomplete candidate and must not be accepted.
+- Current gate / next entry point remains `implementation S3`. Dispatch one
+  fresh bounded GPT `gpt-6.1-sol` / high continuation that starts from the
+  current candidate, implements the exact bounded predecessor inverses and
+  all remaining prescribed transforms, finishes documentation/CI/POM/manifest
+  evidence, runs every feasible focused source/CI check, and stops only when
+  the S3 implementation is test-ready or a concrete allowed-path blocker
+  exists. Do not enter review. Controller will then run PostgreSQL16 and full
+  runtime gates on host WSL.
+
+### PA50 S3 implementation complete - code review pending
+
+- S3 is implemented on top of accepted S2 and remains inside the accepted
+  three-slice plan. The three customer operations are create, exact-task GET
+  and durable conditional cancellation. Cancellation replay/conflict uses the
+  two authorized V023 fields; only PENDING may atomically transition to
+  CANCELLED; expiry/no-association paths never store an invented cancellation
+  identity. No call, claim, evidence, reservation, scheduler, provider network
+  or owner-escalation behavior was added.
+- V023 remains exactly 4,487 LF bytes, signed Flyway line CRC32
+  `-572904005`, SHA256
+  `f797f04e10e7d764f63f98227b9b2b69d540f56482921e94d6815c9db032ed28`.
+  There are exactly 23 migrations. V001-V022, frozen OpenAPI and docs
+  12/13/14/15/17 are byte-unchanged relative to `origin/main`. Production
+  inventory is 393 Java + 26 resources = 419 manifest entries, LF SHA256
+  `4efa8c18303939f9828c4bc9575ad64fc17ba77a10882cf2032a874e9e37cd71`.
+- Controller validation passed:
+  - fresh `clean test`: BUILD SUCCESS, 159 classes / 1,424 Surefire methods,
+    zero failures/errors/skips; `ci_validation.py unit-reports` independently
+    reconciled 159/1,424.
+  - PA50 focused PostgreSQL16.16 four-class gate: 48/48.
+  - 13-class non-PA50 PostgreSQL16.16 regression gate: 152/152, 44m50s.
+  - fresh unfiltered `-Pcontainer-smoke verify`: BUILD SUCCESS, Surefire
+    159/1,424 plus Failsafe 61/904 = 220/2,328, zero failures/errors/skips,
+    1h32m.
+- The actual three workflow blocks extracted unchanged from `.github/workflows/ci.yml`
+  all passed under `bash -e -o pipefail`: exact source=CI=POM=XML inventory
+  159/1,424 + 61/904, 2,329 annotation lines and 61 POM includes; default/
+  opt-in packaged JAR route probes; and the production dependency firewall
+  with V023, 23 migrations, exact V023 SHA and 116 adversarial probes. CI
+  helper passed 91/91.
+- OpenAPI `npm ci && npm run check:s3` passed with 49 operations and exact
+  surface counts 18/21/6/3/1. Security s3 passed 23/23 with 10 negatives and
+  drift 0; Capacity s2 passed 113/113 plus 471 nonfinite probes.
+- Protocol s3 and Acceptance s1/s2 retain their previously classified
+  frozen-input/validator failures and are not represented as PA50 passes:
+  protocol fixtures/drift pass but A0 status/registry/column drift is
+  8/6/40; acceptance fails `invalid-arguments` on the docs19 section 7.1
+  state-table header. Owners/destinations remain the later Protocol/Data and
+  Acceptance/spec work unit.
+- Late Controller-discovered lockstep defects were repaired within the
+  accepted implementation scope: the two ACL recovery oracles subtract the
+  cancellation delta; the PA35 temporary fixture avoids double inversion for
+  README and PA25 runbook; `OperationsIvrSessionReadsIT` applies `preS3Pa25`,
+  keeps its historical V001-V022 projection/count and separately verifies the
+  real 23-row Flyway history; CI reconciles current/historical PA25 tokens,
+  post-PA41 historical filters and all 15 S3 Surefire identities; and the JAR
+  firewall now requires V023/23 with the frozen SHA. The CI helper's two
+  intentionally changed workflow-body hashes were updated exactly.
+- Current PA25 LF SHA256 is
+  `8e6b7df6b00e7a5eec9e0e19ecde6157c19a7f30b5c4a2456e88004b57f51c6c`;
+  application of only the S3 PA25 inverse restores the predecessor
+  `5e7eab16f9d86773204323d086d8fe5062456d23ad5e2e42ed99ea9e9ff9eadc`.
+  README/runbook current and predecessor pins remain independently guarded.
+- S3 evidence artifact:
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-s3-implementation.md`,
+  8,479 bytes / 61 lines / SHA256
+  `d3481af5257d9546ed8ce1ff8046f23e5307e721c7d37c673b06647cfd6f7f97`.
+  It truthfully states implementation/evidence readiness only; S3 acceptance,
+  whole-PA50 acceptance, hosted-CI green and production readiness are not
+  claimed.
+- Residual ownership is classified: protocol/acceptance reconciliation to the
+  later Protocol/Data and Acceptance/spec work unit; exact-three-role LOGIN,
+  D06/key custody, trusted display, TLS/pg_hba, rotation/pool-drain/session
+  policy and telemetry to Platform/Database/Security/SRE/Product deployment
+  follow-up; telephony/call/claim/provider/evidence/reservation/scheduler to
+  later IVR/Telephony/Entitlement/Evidence work units; hosted CI and PR
+  metadata to Controller/user when explicitly authorized.
+- Current gate / next entry point: `code review`. Create and freeze the S3
+  implementation-checkpoint commit, then dispatch two fresh isolated reviewers
+  against the same frozen base/head: Reviewer A `ds` via
+  `claude-agent-run`, Reviewer B `gpt56terra` via `codex-agent-run`. Neither may
+  read the other's conclusion before writing its own artifact. They review
+  behavior, V023 semantics/checks/guard/ACL, cancellation replay/conflict,
+  transaction/race/rollback evidence, CI/inventory/frozen inputs and residual
+  classification. No source mutation, commit, push, PR mutation, merge,
+  approval, mark-ready action, reviewer request or external comment is
+  authorized in the review tasks.
+
+### PA50 S3 initial code review and bounded fix
+
+- Candidate `b93af3e830e97db5bfe82ca2f126e50ad28d4bad` was frozen into two
+  isolated worktrees at the same base/head
+  `5a19304b..b93af3e8`. Reviewer A (`ds`) and Reviewer B (`gpt56terra`) wrote
+  their artifacts before the Controller read either conclusion.
+- A task `pa50-s3-code-review-a-ds-20261211-01` succeeded with valid JSON
+  success, artifact `docs/reviews/code-review-20261211-004353.md`, SHA256
+  `a9ffa9f9a93a97fd7de3a17f4a7084ca179d8ae8ba63e0eb0ddb767b1e1a686e`,
+  verdict FAIL with High/Medium/Low/Low findings. One same-provider retry was
+  required before model execution because root prohibited `bypassPermissions`;
+  the retry used `acceptEdits`.
+- B task `pa50-s3-code-review-b-gpt56terra-20261211-01` succeeded with 65
+  valid JSONL events, one `turn.completed`, artifact
+  `docs/reviews/code-review-20261211-004354.md`, SHA256
+  `29269f560030a0bad7c1c3443376153517c704780934f85332897dc3ff7a4024`,
+  verdict CHANGES REQUIRED with one blocking EOL/pin finding.
+- Accepted findings:
+  - `F-01` High accepted: clean-checkout PA25 bytes were compared to a
+    mixed-workspace hash instead of the committed LF identity.
+  - `F-02` Medium accepted: docs14 raw bytes were CRLF-dependent and would
+    fail the LF CI checkout.
+  - `F-03` Low accepted: V023 raw byte/SHA and JAR firewall could not pass a
+    clean CRLF checkout despite the committed LF blob.
+  - `F-04` Low accepted: evidence/README/runbook claimed an expiry Outbox
+    event that the frozen contract and implementation deliberately omit.
+  Production cancellation semantics, V023 semantics, ownership and forbidden
+  writes passed both reviewers' static review; no production behavior defect
+  was accepted.
+- Fix task `pa50-s3-code-review-fix-gpt61sol-20261211-52` changed exactly seven
+  paths. PA25/docs14/V023 assertions now normalize CRLF to LF before the
+  committed pins; the JAR firewall hashes normalized V023 while retaining
+  packaged/source byte equality; expiry wording now states no expiry Outbox
+  event. README/runbook current/overlay/firewall body pins were updated
+  together, with predecessor bytes preserved.
+- Durable fix artifact:
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-s3-code-review-fix-1.md`.
+  Controller validation after the fix: architecture class 8/8, V023 schema IT
+  12/12, CI helper 91/91, actual inventory/JAR/firewall blocks pass with 116
+  firewall probes, and fresh full unfiltered verify passes Surefire 1424/1424
+  plus Failsafe 904/904 with zero failures/errors/skips in 1h33.
+- Residuals remain classified: protocol/acceptance frozen-input reconciliation,
+  external deployment credentials/keys/TLS/policy/SRE, later telephony/evidence/
+  reservation work, and hosted CI/PR metadata ownership. No unclassified
+  current-scope risk remains.
+- Current gate / next entry point: `re-review`. Commit this bounded fix and both
+  initial review artifacts, freeze the resulting head into two new isolated
+  worktrees, and dispatch fresh A/B re-review against the exact fix range. Both
+  must verify F-01–F-04 closure and regressions without reading each other's
+  conclusion before artifact submission. No merge, approval, mark-ready action,
+  reviewer request, external comment or PR mutation is authorized.
+
+### PA50 S3 code re-review accepted
+
+- Fixed checkpoint `68ded9dc` was frozen into new isolated worktrees. A
+  `ds` re-review artifact `docs/reviews/code-review-20261211-004800.md`
+  (SHA256 `adea88efe216083ca520bfe079e7b53e59805dda2963273757ebb3f690a31004`)
+  returned PASS; B `gpt56terra` artifact
+  `docs/reviews/code-review-20261211-004801.md` (SHA256
+  `e799c9d0bdcd5fcb2a8456a97e3b9eb268805268ba15ad820395ada5fc9dabb4`)
+  returned PASS with no new finding. Both closed F-01–F-04.
+- Controller validation after fix: architecture 8/8, V023 schema 12/12, CI
+  helper 91/91, actual inventory/JAR/firewall blocks pass (116 probes), and
+  fresh full verify passes 1424 Surefire + 904 Failsafe with zero skips.
+- S3 is accepted. Current gate / next entry point: `aggregate deepreview` over
+  the full PA50 S1-to-S3 range, followed by any required fix/re-review and
+  accepted deepreview commit. No merge, approval, ready action, reviewer
+  request, external comment or PR mutation occurred.
+
+### PA50 aggregate deepreview accepted
+
+- Full PA50 range `ada65527ca89ba34cdd057c918bfa81212f22926..9325e222`
+  was frozen into fresh isolated worktrees. Reviewer A (`ds`) artifact
+  `docs/reviews/code-review-20261212-160500.md`, SHA256
+  `9e44f3d746175c43db55896fa7066c353af7c7362a173e2a2c31c7acbcaaabc3`,
+  returned `pass-with-risks`, zero current-scope blockers and zero High/Medium
+  findings. Reviewer B (`gpt56terra`) artifact
+  `docs/reviews/code-review-20261212-160501.md`, SHA256
+  `57b0a85867e47a83a8d83b00c1e5a6a6d934abffa38250665f89c8b3eb2e4e69`,
+  returned no material current-scope finding and independently passed the
+  CI-helper 91/91, frozen-path, mutation-token and diff checks.
+- A's L-01 (source-substring owner-seam tests), L-02 (duplicated normalization/
+  mask contract) and L-03 (legacy replay fingerprint defense-in-depth) are
+  `deferred-with-owner`, not accepted product defects: current behavior is
+  consistent/fail-closed and the accepted action identity is fingerprint-based.
+  Owners/destinations are IVR/Backend test hardening and future integration
+  review. R-L1 noncooperating subject-writer uniqueness remains an
+  IVR/Telephony/Database release-gate residual; R-L2 seam finally diagnostics
+  is IVR Backend; explicit LOGIN/D06/key/TLS/display/telemetry deployment inputs
+  remain Database/Security/Telephony/SRE; protocol/acceptance failures remain
+  Protocol/Data and Acceptance/spec. No unclassified residual remains.
+- Production behavior was independently source-reviewed by both: trusted
+  session authority, exact task scope, D06 purpose envelope/no leakage,
+  DB-time 30-second lifecycle, create replay/replacement/expiry, durable
+  PENDING-only cancellation and atomic Outbox, V023 guard/index/ACL, frozen
+  contracts and no forbidden call/evidence/reservation/scheduler/provider
+  mutation. Controller runtime evidence remains the prior full 1424 Surefire +
+  904 Failsafe, actual CI/JAR/firewall and schema gates.
+- Decision: aggregate deepreview accepted; no aggregate fix/re-review is
+  required. Current gate / next entry point: `ready-to-open-draft-PR`. Commit
+  the two aggregate artifacts and this acceptance record, push the branch,
+  update the existing Draft PR #63 head, then run a fresh isolated dual PR
+  review over the final S1-S3 head. No merge, approval, mark-ready action,
+  reviewer request or external comment is authorized.
+
+### PA50 final PR review and final closeout
+
+- Accepted aggregate commit `edb006c742477357a4a931924e7dd35089b5e5b6` was
+  pushed to both the branch and existing Draft PR #63. The frozen PR range is
+  `ada65527ca89ba34cdd057c918bfa81212f22926..edb006c7`.
+- Final Reviewer A (`ds`) artifact
+  `docs/reviews/pr-63-review-20261212-161615.md`, SHA256
+  `987610524bbe8a584124d175562cbc0f1d64492b9aa448c2a0fac9259cc8b3bd`,
+  verdict `pass-with-risks`; no blocker/High/Medium. It confirmed the final
+  head only appended aggregate evidence/Control and was code-identical to the
+  aggregate-reviewed head. Aggregate L-01/L-02/L-03 remain
+  `deferred-with-owner` as IVR/Backend test-hardening and future
+  integration-review work; they are not accepted product defects.
+- Final Reviewer B (`gpt56terra`) artifact
+  `docs/reviews/pr-63-review-20261212-161616.md`, SHA256
+  `c534a20b44de97e60dc2e7a1e794c7258cb497f30953463a2ab5e09902bdf03b`,
+  verdict `PASS-WITH-RESIDUALS`; no current-scope Low or material finding.
+  It independently passed CI-helper 91/91, frozen-range diff check, frozen
+  OpenAPI check and V023 packaged-hash verification.
+- Residual reconciliation is complete. Noncooperating subject-writer uniqueness
+  is IVR/Telephony/Database release-gate work; seam diagnostic masking and
+  source-substring/duplicated-rule/replay-defense observations are IVR/Backend
+  hardening; external exact-three-role LOGIN, D06/key custody, access display,
+  TLS/pg_hba, pool/rotation/telemetry are Database/Security/Telephony/SRE;
+  protocol/acceptance failures remain Protocol/Data and Acceptance/spec; hosted
+  CI/PR metadata remain Controller/user observability. README/runbook pending
+  wording is conservative underclaim and is assigned to final documentation
+  maintenance. No unclassified residual remains.
+- Controller evidence remains fresh full `1424` Surefire + `904` Failsafe with
+  zero skips, PA50/PostgreSQL16, schema, actual CI inventory/JAR/firewall and
+  OpenAPI/security/capacity checks recorded above. Hosted CI green is not
+  claimed; no merge, approval, mark-ready action, reviewer request, external
+  comment or issue mutation occurred.
+- `draft-PR-pass` accepted. Final closeout summary:
+  `docs/gateflow/pa50-customer-outbound-call-task-foundation-final-closeout.md`.
+  Draft PR #63: `https://github.com/zh94695424/one-call/pull/63`.
+- PA50 is complete at `final closeout pass` after the final reviewed-content
+  push. Next entry point: after user merges PR #63, update `main` from
+  `origin/main` and start a fresh Phaseflow goal confirmation for the next
+  bounded ONECALL work unit; do not reuse PA50 authorization.
 
 ## Active resume checkpoint - PA49
 

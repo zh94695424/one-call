@@ -160,14 +160,14 @@ class OperationsAuditReadBoundaryTests {
         var modules = org.springframework.modulith.core.ApplicationModules.of(com.onecall.core.OneCallApplication.class);
         modules.verify();
         int count = modules.stream().mapToInt(module -> (int) module.getDirectDependencies(modules).uniqueModules().count()).sum();
-        assertThat(count).as("exactly one new operations_audit -> operations_iam edge").isEqualTo(15);
+        assertThat(count).as("exactly one new operations_audit -> operations_iam edge").isEqualTo(18);
         var audit = modules.getModuleByName("operations_audit").orElseThrow();
         assertThat(audit.getDirectDependencies(modules).uniqueModules()
                 .map(module -> module.getIdentifier().toString()).toList()).containsExactly("operations_iam");
         assertThat(source("operations_audit/package-info.java")).contains("operations_iam::operations-subject-read");
         assertThat(source("operations_iam/subjectread/package-info.java")).contains("operations-subject-read");
         try (var resources = Files.walk(BACKEND.resolve("src/main/resources"))) {
-            assertThat(resources.filter(Files::isRegularFile).count()).isEqualTo(25);
+            assertThat(resources.filter(Files::isRegularFile).count()).isEqualTo(26);
         }
         String configuration = source("operations_iam/internal/auditread/OperationsAuditReadConfiguration.java");
         assertThat(configuration).contains("operationsSubjectReadTransactionTemplate", "operationsSubjectReadDsl", "operationsSubjectReadContext",

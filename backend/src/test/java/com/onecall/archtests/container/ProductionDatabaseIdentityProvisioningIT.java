@@ -121,7 +121,7 @@ class ProductionDatabaseIdentityProvisioningIT {
         postgres.start();
         url = "jdbc:postgresql://" + postgres.getHost() + ":" + postgres.getMappedPort(5432) + "/pa25";
         flyway = Flyway.configure().dataSource(url, "fixture_admin", adminPassword).locations("classpath:db/migration").load();
-        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(22);
+        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(23);
         try (Connection admin = admin()) {
             assertThat(one(admin, "SELECT current_setting('server_version_num')::integer BETWEEN 160000 AND 169999")).isEqualTo("t");
             assertThat(one(admin, "SELECT count(*) FROM pg_roles WHERE rolname !~ '^pg_' AND rolname NOT IN ('postgres','fixture_admin')")).isEqualTo("31");
@@ -729,7 +729,7 @@ class ProductionDatabaseIdentityProvisioningIT {
         assertThat(migrationHashes().equals(entryHashes)).isTrue();
         assertThat(flyway.migrate().migrationsExecuted).isZero();
         flyway.validate();
-        assertThat(flyway.info().applied()).hasSize(22);
+        assertThat(flyway.info().applied()).hasSize(23);
         assertExactFrozenAcls();
         assertMarkers();
         try (Connection admin = admin()) {
@@ -1397,7 +1397,7 @@ class ProductionDatabaseIdentityProvisioningIT {
                     """);
             expected = new java.util.HashSet<>(expected); expected.addAll(EvidenceRoleIvrAssociationAclIT.additionalOracle());
             assertThat(expected.size()).isEqualTo(410);
-            Set<String> recovered = new java.util.TreeSet<>(CustomerOrderReadPrivilegesIT.current449Oracle()); recovered.removeAll(CustomerOrderReadPrivilegesIT.orderReadDeltaOracle()); assertThat(recovered).isEqualTo(CustomerCatalogOfferReadPrivilegesIT.current432Oracle()); recovered.removeAll(CustomerCatalogOfferReadPrivilegesIT.catalogDeltaOracle()); assertThat(recovered).isEqualTo(expected); expected = OperationsAuditAccessEventRoleLeastPrivilegeIT.current450Oracle(); assertThat(actual.size()).isEqualTo(450);
+            Set<String> recovered = new java.util.TreeSet<>(CustomerOrderReadPrivilegesIT.current449Oracle()); recovered.removeAll(CustomerOrderReadPrivilegesIT.orderReadDeltaOracle()); assertThat(recovered).isEqualTo(CustomerCatalogOfferReadPrivilegesIT.current432Oracle()); recovered.removeAll(CustomerCatalogOfferReadPrivilegesIT.catalogDeltaOracle()); assertThat(recovered).isEqualTo(expected); expected = OperationsAuditAccessEventRoleLeastPrivilegeIT.current452Oracle(); assertThat(actual.size()).isEqualTo(452);
             assertThat(Set.copyOf(actual).equals(expected)).as("independent frozen-source ACL equality").isTrue();
         }
     }

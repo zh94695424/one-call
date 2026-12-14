@@ -68,7 +68,7 @@ public class CustomerOrderReadPrivilegesIT {
     void upgrade() {
         var flyway = Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password)
                 .locations("classpath:db/migration").load();
-        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(3);
+        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(4);
         flyway.validate();
         assertThat(flyway.migrate().migrationsExecuted).isZero();
     }
@@ -104,20 +104,20 @@ public class CustomerOrderReadPrivilegesIT {
     @Test void v021HasOnlyExactOneTupleDelta() throws Exception {
         fixture.close(); fixture = new CustomerBusinessNumbersFixture(); fixture.start("020");
         try (var connection = fixture.admin()) { assertV020History(connection); assertThat(acls(connection)).isEqualTo(current449Oracle()); }
-        var flyway = Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password).locations("classpath:db/migration").load();
-        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(2); flyway.validate(); assertThat(flyway.migrate().migrationsExecuted).isZero();
+        var flyway = Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password).locations("classpath:db/migration").target("021").load();
+        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(1); flyway.validate(); assertThat(flyway.migrate().migrationsExecuted).isZero();
         try (var connection = fixture.admin()) {
             var current = acls(connection); assertThat(current).isEqualTo(OperationsAuditAccessEventRoleLeastPrivilegeIT.current450Oracle());
             var delta = new TreeSet<>(current); delta.removeAll(current449Oracle()); assertThat(delta).containsExactly(OperationsAuditAccessEventRoleLeastPrivilegeIT.TUPLE);
             var reverse = new TreeSet<>(current449Oracle()); reverse.removeAll(current); assertThat(reverse).isEmpty();
-            assertThat(one(connection, "SELECT count(*) FROM flyway_schema_history WHERE success")).isEqualTo("22");
+            assertThat(one(connection, "SELECT count(*) FROM flyway_schema_history WHERE success")).isEqualTo("21");
             assertThat(one(connection, "SELECT string_agg(version,',' ORDER BY installed_rank) FROM flyway_schema_history WHERE success"))
-                    .isEqualTo(java.util.stream.IntStream.rangeClosed(1, 22).mapToObj(version -> "%03d".formatted(version)).collect(java.util.stream.Collectors.joining(",")));
+                    .isEqualTo(java.util.stream.IntStream.rangeClosed(1, 21).mapToObj(version -> "%03d".formatted(version)).collect(java.util.stream.Collectors.joining(",")));
             for (String version : List.of("020", "021")) assertThat(one(connection, "SELECT count(*) FROM flyway_schema_history WHERE version='" + version + "'")).isEqualTo("1");
             assertThat(one(connection, "SELECT count(*) FROM audit.audit_access_event")).isEqualTo("0");
         }
-        String before = fixture.businessSnapshot(); fixture.provision(); assertThat(fixture.businessSnapshot()).isEqualTo(before);
-        try (var connection = fixture.admin()) { assertThat(acls(connection)).isEqualTo(OperationsAuditAccessEventRoleLeastPrivilegeIT.current450Oracle()); }
+        String before = fixture.businessSnapshot(); assertThat(Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password).locations("classpath:db/migration").target("023").load().migrate().migrationsExecuted).isEqualTo(2); fixture.provision(); assertThat(fixture.businessSnapshot()).isEqualTo(before);
+        try (var connection = fixture.admin()) { assertThat(acls(connection)).isEqualTo(OperationsAuditAccessEventRoleLeastPrivilegeIT.current452Oracle()); }
     }
     void historicalProvision() throws Exception {
         fixture.postgres.copyFileToContainer(Transferable.of(CustomerCatalogOfferReadPrivilegesIT.historicalV019Pa25Script()
@@ -139,19 +139,19 @@ public class CustomerOrderReadPrivilegesIT {
         upgrade();
         try (var connection = fixture.admin()) {
             Set<String> complete = acls(connection);
-            assertThat(complete).isEqualTo(OperationsAuditAccessEventRoleLeastPrivilegeIT.current450Oracle());
+            assertThat(complete).isEqualTo(OperationsAuditAccessEventRoleLeastPrivilegeIT.current452Oracle());
             complete.removeAll(CustomerCatalogOfferReadPrivilegesIT.current432Oracle());
-            var expectedDelta = new TreeSet<>(orderReadDeltaOracle()); expectedDelta.add(OperationsAuditAccessEventRoleLeastPrivilegeIT.TUPLE);
+            var expectedDelta = new TreeSet<>(orderReadDeltaOracle()); expectedDelta.add(OperationsAuditAccessEventRoleLeastPrivilegeIT.TUPLE); expectedDelta.addAll(OperationsAuditAccessEventRoleLeastPrivilegeIT.cancelIdentityDeltaOracle());
             assertThat(complete).isEqualTo(expectedDelta);
-            assertThat(one(connection, "SELECT count(*) FROM flyway_schema_history WHERE success")).isEqualTo("22");
+            assertThat(one(connection, "SELECT count(*) FROM flyway_schema_history WHERE success")).isEqualTo("23");
             assertThat(one(connection, "SELECT count(*) FROM flyway_schema_history WHERE version='020'")).isEqualTo("1");
         }
         fixture.close(); fixture = new CustomerBusinessNumbersFixture(); fixture.start(null);
-        try (var connection = fixture.admin()) { assertThat(acls(connection)).isEqualTo(OperationsAuditAccessEventRoleLeastPrivilegeIT.current450Oracle()); }
+        try (var connection = fixture.admin()) { assertThat(acls(connection)).isEqualTo(OperationsAuditAccessEventRoleLeastPrivilegeIT.current452Oracle()); }
     }
     @Test void v020HasOnlyExactSeventeenTupleDelta() throws Exception {
         historicalProvision(); upgrade(); fixture.provision();
-        try (var connection = fixture.admin()) { assertThat(acls(connection)).isEqualTo(OperationsAuditAccessEventRoleLeastPrivilegeIT.current450Oracle()); }
+        try (var connection = fixture.admin()) { assertThat(acls(connection)).isEqualTo(OperationsAuditAccessEventRoleLeastPrivilegeIT.current452Oracle()); }
         CustomerCatalogOfferReadPrivilegesIT.historicalV018Pa25Script();
         String current = Files.readString(Path.of("ops/postgresql/pa25-runtime-identities.sql"));
         String historical = CustomerCatalogOfferReadPrivilegesIT.historicalV019Pa25Script();
@@ -163,7 +163,7 @@ public class CustomerOrderReadPrivilegesIT {
         var oldTuples = new java.util.ArrayList<tools.jackson.databind.JsonNode>();
         mapper.readTree(current.substring(currentStart, current.indexOf(marker, currentStart))).forEach(currentTuples::add);
         mapper.readTree(historical.substring(historicalStart, historical.indexOf(marker, historicalStart))).forEach(oldTuples::add);
-        assertThat(currentTuples).hasSize(450);
+        assertThat(currentTuples).hasSize(452);
         assertThat(oldTuples).hasSize(432);
         assertThat(currentTuples.subList(0, 432)).isEqualTo(oldTuples);
     }
@@ -227,7 +227,7 @@ public class CustomerOrderReadPrivilegesIT {
                               AND acl.grantee = 0
                               AND acl.privilege_type = 'SELECT'
                         )""")).isEqualTo("f");
-                assertThat(acls(admin)).isEqualTo(OperationsAuditAccessEventRoleLeastPrivilegeIT.current450Oracle());
+                assertThat(acls(admin)).isEqualTo(OperationsAuditAccessEventRoleLeastPrivilegeIT.current452Oracle());
             }
             connection.commit();
             assertThat(one(connection, "SELECT current_user||'|'||session_user")).isEqualTo("pa27_customer|pa27_customer");
