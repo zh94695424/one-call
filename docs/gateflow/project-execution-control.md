@@ -129,6 +129,57 @@
   `docs/gateflow/pa51-ivr-inbound-resolve-foundation-plan.md`. Do not
   implement, review, commit source, push or open a PR in the plan gate.
 
+### PA51 plan blocked - callerless decision parent
+
+- Fresh plan task `pa51-inbound-resolve-plan-gpt-20261214-01` used Codex
+  runner provider `gpt` / `gpt-6.1-sol` / `high`, starting from Controller
+  checkpoint `e22b454876a3c57387add90509007cd1182e0da7`.
+- The process exited `0`. Its JSONL contains 104 valid JSON records, one
+  `turn.completed` and no `turn.failed`; three intermediate `error` records are
+  bounded response-stream reconnect notices, after which the task completed.
+  Usage was 5,036,322 input tokens (4,394,322 cached) and 42,364 output tokens.
+- Plan artifact:
+  `docs/gateflow/pa51-ivr-inbound-resolve-foundation-plan.md`,
+  74,664 bytes / SHA256
+  `318555dba9df0db0aced459563dd87955ac304674557252ef1278307ce55ca29`.
+  The plan status is `BLOCKED`; its sole authored path is that artifact. The
+  pre-existing untracked `.codex` directory was not touched.
+- Controller accepts blocker `PA51-PLAN-B1` on direct evidence:
+  docs13 §6.3 and docs14 §9.13 require an authenticated missing/untrusted
+  caller to receive normal `REJECT` / `CALLER_UNTRUSTED`; V005 permits
+  `ivr.inbound_session` to have null caller fields when
+  `trusted_caller = FALSE`, but `ivr.call_record` requires non-null caller
+  ciphertext, HMAC and mask. `ivr.ivr_decision` requires an existing session
+  and call parent through immediate FKs. A callerless session therefore cannot
+  carry a frozen decision, and no server-derived canonical caller exists from
+  which to create its mandatory call parent.
+- Rejected workarounds: synthetic phone value, hash of call/node/empty value,
+  random HMAC, production caller sentinel, unfrozen 200 response, relabeling
+  the frozen normal domain case as 4xx/503, or a decision without a real
+  call/session parent. The plan correctly proposes no migration or schema
+  workaround because the current goal left V001-V023 immutable.
+- The plan contains a conditional single-slice implementation design and exact
+  52-path allowlist, but it is not code-generation-ready while B1 is
+  unresolved. It is not accepted and not sent to plan review.
+- Current gate: `plan`, `BLOCKED` pending renewed user scope/contract
+  confirmation. Recommended bounded resolution is a user-authorized V024 that
+  permits only a terminal callerless `REJECTED` call row as the immutable
+  parent of `REJECT` / `CALLER_UNTRUSTED`: relax only the three caller fields,
+  require them all-null or all-non-null, and require all-non-null for every
+  non-callerless status. No synthetic identity, new table, role escalation or
+  broad nullable-call model is appropriate. A contract amendment that makes
+  missing caller a non-200 transport/authentication failure is the alternative
+  if the frozen normal outcome is intentionally changed. No option is selected
+  without explicit user confirmation.
+- Controller cleanup completed after PA50 merge: 22 disposable PA50 reviewer
+  worktrees were removed through `git worktree remove --force`, followed by
+  pruning eight stale registrations. C: free space increased from about
+  12.04 GB to 14.08 GB. The PA51 and PA50 controller workspaces, earlier
+  primary workspaces and PA8 private files were preserved. Eight unregistered
+  85-MB historical checkout directories remain because the current shell
+  policy rejected recursive filesystem deletion; they are not registered Git
+  worktrees and do not affect PA51.
+
 ## Historical resume checkpoint - PA50 (completed)
 
 ### PA50 customer outbound-call-task foundation - goal confirmed
