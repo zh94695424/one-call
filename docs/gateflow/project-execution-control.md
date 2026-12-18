@@ -10,8 +10,10 @@
 >
 > Dispatch providers: by user decision on 2026-12-01, ONECALL planning,
 > implementation and fixes use GPT through `codex-agent-run`; Qwen4 Max is
-> retired. Independent Reviewer A's primary is `ds` / DeepSeek. Reviewer B's
-> primary is `gpt56terra` / `gpt-5.6-terra`. `glm54` is a retained
+> retired. By user decision on 2026-12-18, independent Reviewer A's primary
+> is `deepseekv41` / `deepseek-V4.1-Flash` through `codex-agent-run`; the
+> older `ds` routes are retained manual reserves. Reviewer B's primary is
+> `gpt56terra` / `gpt-5.6-terra`. `glm54` is a retained
 > manual-reserve role after its provider route failed. A/B use fresh isolated
 > inputs, submit before the Controller reads either conclusion, and never
 > mutate source or remote state. All artifacts and adjudications follow the
@@ -566,6 +568,33 @@
   code, fabricate validation, or enter code review. User must restore GPT
   quota or explicitly assign an alternative implementation provider. No merge,
   approval, push, PR, external comment or issue mutation occurred.
+
+### Reviewer A routing updated - deepseekv41
+
+- On 2026-12-18 the user provided the ZJ Computility MaaS endpoint and asked
+  to configure DeepSeek V4.1, then explicitly assigned that configured model
+  to Reviewer A for future reviews.
+- New private Codex runner profile `deepseekv41`:
+  `codex-agent-run --provider deepseekv41`; model
+  `deepseek-V4.1-Flash`; endpoint
+  `https://ai.zj-computility.com/maas/v1`; wire API `responses`;
+  context window 1,048,576; credential env key `DEEPSEEK_V41_API_KEY` stored
+  only in the private WSL agent-tools environment with `600` permissions.
+  The private profile directory is `700`; no credential is present in the
+  repository or logs.
+- The endpoint model catalog listed the exact slug. A direct minimal
+  `/responses` request returned `ROUTE_OK`. The end-to-end runner smoke
+  `codex-agent-run --provider deepseekv41 --sandbox read-only` returned
+  `ROUTE_OK`, four valid JSONL events, one `turn.completed`, zero
+  error/failed events and empty stderr.
+- `sub-agents` routing is updated: future ONECALL Reviewer A uses a fresh
+  `deepseekv41` task with unique label and peer isolation; older Claude/Codex
+  `ds` routes are manual reserves only after explicit user reassignment.
+  Reviewer B remains `gpt56terra`; no A/B isolation or independent-artifact
+  requirement changed.
+- This routing update does not resume implementation or change the PA51
+  scope/plan. User subsequently reported GPT quota recharged; implementation
+  resume still requires a fresh GPT task from the current worktree state.
 
 ## Historical resume checkpoint - PA50 (completed)
 
