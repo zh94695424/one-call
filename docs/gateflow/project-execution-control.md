@@ -596,6 +596,44 @@
   scope/plan. User subsequently reported GPT quota recharged; implementation
   resume still requires a fresh GPT task from the current worktree state.
 
+### PA51 paused by user - resumable implementation checkpoint
+
+- On 2026-12-18 the user explicitly requested a pause until the evening GPT
+  quota window. Controller interrupted the in-flight fresh GPT retry2
+  implementation task (`pa51-inbound-resolve-s1-impl-retry2-gpt-20261218-01`)
+  and verified no matching runner/Codex child process remains.
+- Pause intake: starting/current HEAD before this pause record
+  `7ac1187cb24646babfe6bb9164a305693043bedf`; tracked diff and index are
+  empty; `.codex` remains excluded/untouched. The retry2 event stream stopped
+  without task completion and produced no implementation artifact. Nonzero
+  exit is the user-requested interruption, not a task/provider failure.
+- Preserved uncommitted work: exactly 17 untracked partial production files,
+  65,250 bytes total, under:
+  - `backend/src/main/java/com/onecall/core/entitlement_metering/` (5 files);
+  - `backend/src/main/java/com/onecall/core/ivr/internal/inboundresolve/`
+    (7 files);
+  - `backend/src/main/java/com/onecall/core/subject_number/` (4 files);
+  - `backend/src/main/resources/db/migration/V024__ivr_callerless_rejected_call.sql`.
+  These are unverified draft files, not an accepted/reviewable slice. No
+  tests, docs/CI/inventory lockstep, tracked edits or validations exist.
+- V024 in the draft remains byte-exact: 529 bytes / 13 LF lines, CRC32
+  `4008451382` / signed `-286515914`, SHA256
+  `5e2f224d9bbae17532e4722fc08fdd31e2269e57d345c680202f64e4eb8ae006`.
+- Current gate remains `implementation`, explicitly `PAUSED BY USER`. No
+  Agent is in-flight. Do not commit draft files or enter code review until a
+  fresh implementation completes all accepted S1 deliverables and mandatory
+  validations.
+- Evening resume entry: read this checkpoint and the accepted plan; verify
+  `git status`, HEAD/tracked diff, Docker 29.1.3/Java 21 and a fresh GPT runner
+  `ROUTE_OK`; then dispatch a fresh GPT implementation task with
+  `--sandbox danger-full-access` from the then-current HEAD. It must inspect
+  and correct/complete/replace the 17 draft files within the same 112-path
+  allowlist plus the final S1 implementation artifact; no plan restart or
+  goal reconfirmation is required. Do not resume the interrupted task/session.
+- Routing already persisted: future Reviewer A uses `deepseekv41` /
+  `deepseek-V4.1-Flash` via `codex-agent-run`, smoke-tested with clean
+  `ROUTE_OK`. Reviewer B remains `gpt56terra`; A/B peer isolation is unchanged.
+
 ## Historical resume checkpoint - PA50 (completed)
 
 ### PA50 customer outbound-call-task foundation - goal confirmed
