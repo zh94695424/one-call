@@ -634,6 +634,68 @@
   `deepseek-V4.1-Flash` via `codex-agent-run`, smoke-tested with clean
   `ROUTE_OK`. Reviewer B remains `gpt56terra`; A/B peer isolation is unchanged.
 
+### PA51 S1 implementation return - bounded allowlist amendment blocked
+
+- Fresh implementation retry3 task
+  `pa51-inbound-resolve-s1-impl-retry3-gpt-20261218-01` used GPT/high with
+  `--sandbox danger-full-access`, starting from paused HEAD
+  `d2d163e6f66ed64e9fd3aaa63e2a960e488a896c`. The runner exited `0`; all
+  1022 JSONL records are valid, with one `turn.completed`, zero `turn.failed`,
+  one recovered response-stream reconnect, and only recovered
+  `OutputTextDelta` stderr notices.
+- Implementation artifact:
+  `docs/gateflow/pa51-ivr-inbound-resolve-foundation-s1-implementation.md`,
+  73,114 bytes / SHA256
+  `c5a067f4fe3ed9b084126ef4f55316b062bc506a156603271af8c7183ff21623`.
+  It records exactly the accepted 112 implementation paths plus the artifact:
+  70 tracked modifications and 43 new files. No implementation file has been
+  staged or committed; `.codex` is excluded/untouched.
+- V024 remains exact: 529 bytes / 13 LF lines, unsigned CRC32 `4008451382`
+  (signed `-286515914`), SHA256
+  `5e2f224d9bbae17532e4722fc08fdd31e2269e57d345c680202f64e4eb8ae006`.
+  All 23 predecessors retain their raw and LF witnesses. `git diff --check`
+  passes for the authored working changes.
+- Substantial validation completed: clean unfiltered unit 1478/1478; all 40
+  PA51 PostgreSQL16 behavior/schema/concurrency/rollback methods; focused
+  helper 91/91; OpenAPI 49 operations; A2-A5 current static checks; 420 JAR
+  HTTP probes; firewall control with 116 existing probes plus new tamper
+  probes; and current source=CI=POM method/audience equality. No hosted-CI or
+  production-readiness claim is made.
+- Full unfiltered container verify ran without an artificial cap for 5473.759s
+  and exited `1`: Maven reported 902 tests / 15 failures / 5 setup errors / 0
+  skips; saved XML has five setup pseudocases, 47 registered methods never
+  executed, and 944-method XML equality is therefore not available. The
+  Agent corrected allowlisted test/history defects and reran them; 40 PA51
+  ITs pass.
+- Controller accepts two genuine blockers:
+  - `PA51-S1-B1`: `CustomerOutboundCallTaskFixture.java:33` starts from
+    migration target22 and asserts the subsequent unbounded migration executes
+    exactly one migration. Required immutable V023 plus new V024 now execute
+    two. Three PA50 container classes fail setup. The plan's statement that
+    this fixture dynamically propagates was incorrect.
+  - `PA51-S1-B2`: `OperationsOrderReadFixture.java:147` pins only
+    `errorWitnessRegistration` and
+    `operationsErrorBoundaryFilterRegistration` as ERROR registrations. The
+    required IVR `ivrBoundaryFilterRegistration` is a third ERROR
+    registration; two Operations order-read IT classes fail setup. Concealing
+    or removing required IVR ERROR handling would weaken behavior.
+- Both fixture paths are outside the accepted 112-path allowlist, and the
+  implementation Agent correctly stopped without editing them. Controller
+  will not silently expand the accepted plan or modify product behavior.
+  User confirmation is required for a bounded plan amendment authorizing only
+  those two existing test fixtures:
+  - update the PA50 fixture expectation for 22->current to count V023+V024
+    (two migrations), without changing historical explicit targets or
+    production code;
+  - admit `ivrBoundaryFilterRegistration` into the Operations fixture's ERROR
+    registration pin and verify its required order alongside the existing
+    witness/Operations filter, without weakening the error-boundary test.
+- After confirmation: record the bounded plan amendment via a fresh GPT plan
+  fix, use a fresh GPT implementation fix to update only those two fixtures,
+  rerun affected PA50/Operations ITs, full unfiltered container verify and
+  actual CI inventory/probes, then update implementation evidence before code
+  review. No merge, approval, push, PR or external action is authorized.
+
 ## Historical resume checkpoint - PA50 (completed)
 
 ### PA50 customer outbound-call-task foundation - goal confirmed
