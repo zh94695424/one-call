@@ -696,6 +696,33 @@
   actual CI inventory/probes, then update implementation evidence before code
   review. No merge, approval, push, PR or external action is authorized.
 
+### PA51 bounded allowlist amendment confirmed
+
+- On 2026-12-18 the user explicitly confirmed the proposed bounded plan
+  amendment for `PA51-S1-B1` and `PA51-S1-B2`.
+- Authorized additional paths are exactly:
+  - `backend/src/test/java/com/onecall/archtests/container/CustomerOutboundCallTaskFixture.java`;
+  - `backend/src/test/java/com/onecall/archtests/container/OperationsOrderReadFixture.java`.
+- Authorized changes are limited to test-fixture expectations:
+  - PA50 fixture: a start from migration 22 followed by current unbounded
+    migrations expects two executed migrations, immutable V023 plus V024;
+    explicit historical targets remain unchanged and no production behavior
+    changes;
+  - Operations fixture: admit the required
+    `ivrBoundaryFilterRegistration` into the ERROR registration pin and verify
+    its order with the existing witness and Operations filter; do not weaken
+    error-boundary assertions or hide the filter.
+- No other path, product behavior, schema, role, ACL, OpenAPI, plan goal or
+  non-goal changes. The accepted implementation set becomes 114 paths; with
+  the existing implementation artifact, current authored scope is 115 paths
+  until a new fix artifact is added as gate evidence.
+- Current gate / next entry point: GPT plan amendment (update the accepted
+  plan and add a bounded plan-fix artifact describing only these two fixture
+  additions), then fresh GPT implementation fix limited to those fixtures,
+  followed by required reruns. Do not enter code review until all mandatory
+  validation is green. No merge, approval, push, PR or external action is
+  authorized.
+
 ## Historical resume checkpoint - PA50 (completed)
 
 ### PA50 customer outbound-call-task foundation - goal confirmed
