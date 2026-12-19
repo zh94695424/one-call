@@ -723,6 +723,35 @@
   validation is green. No merge, approval, push, PR or external action is
   authorized.
 
+### PA51 fixture allowlist plan amendment recorded
+
+- Fresh GPT task `pa51-fixture-amendment-plan-gpt-20261218-01` exited `0`;
+  all 41 JSONL records are valid with one `turn.completed` and no failed/error
+  events. It touched only the plan and new fix-4 artifact, leaving all
+  implementation/draft fixture files unchanged.
+- Updated plan:
+  `docs/gateflow/pa51-ivr-inbound-resolve-foundation-plan.md`, 152,453 bytes /
+  SHA256
+  `5284e0af89335cf59c87f1e47a696dbaca193205c129b30baabc2edb59d88348`.
+  Plan-fix-4:
+  `docs/gateflow/pa51-ivr-inbound-resolve-foundation-plan-fix-4.md`,
+  9,856 bytes / SHA256
+  `10cdf7d6be15d5ec5998dd1e78905cb689bef240fe7866a470d737465efe5b1c`.
+- Controller independently verified the §7 union is now 114 exact paths:
+  original 42 new +72 existing; only
+  `CustomerOutboundCallTaskFixture.java` and
+  `OperationsOrderReadFixture.java` were added. V024 remains the exact
+  529-byte /13-LF fence with SHA256 `5e2f…e006`; test inventory remains
+  168/1478 unit +65/944 IT =233/2422, 2423 annotation lines,65 POM includes.
+- Current gate / next entry point: bounded S1 implementation `fix 1` via one
+  fresh GPT task limited to the two authorized fixtures and a new fix artifact
+  `docs/gateflow/pa51-ivr-inbound-resolve-foundation-s1-implementation-fix-1.md`.
+  The existing 112 implementation draft files must remain semantically intact.
+  After fixture edits, rerun affected PA50/Operations ITs, all 40 PA51 ITs as
+  regression, full unfiltered container verify, actual extracted CI
+  inventory/probes and exact source/CI/POM/fresh-XML equality. Stop before code
+  review; no commit, push, PR, merge or external action by Agent.
+
 ## Historical resume checkpoint - PA50 (completed)
 
 ### PA50 customer outbound-call-task foundation - goal confirmed
