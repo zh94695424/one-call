@@ -22,10 +22,25 @@ this amendment neither implements S1 nor claims re-review or acceptance.
 Plan-only fix-3 (`pa52-plan-v2-fix3-gpt-20261221-203337`) starts at
 `47fe27b16bdcaae7c93906be5db7b79dc5adfd79`. Control's accepted PA52-S1-B2
 intake at `docs/gateflow/project-execution-control.md:537` adds exactly the
-existing CustomerBoundaryFilter path as item23. The closure is now60; original
+existing CustomerBoundaryFilter path as item23. The fix-3 closure was60; original
 inspection/base, fix-1/fix-2, reviews and blocked S1 evidence remain immutable.
-Only this binding plan and new fix-3 evidence are authored; stop before plan
-re-review. No S1 implementation, validation pass or acceptance is claimed.
+That historical amendment authored only the binding plan and new fix-3 evidence;
+no S1 implementation, validation pass or acceptance was claimed.
+
+Plan-only fix-4 (`pa52-plan-v2-fix4-gpt-20261221-210706`) starts at
+`0590a0e5323c44a8c81ebaf432f0d67b6a5d23f9`, against frozen pre-fix-4 plan
+LF SHA256 `d7fa67879fc2b5a0c1a6cf16140d777893bb8b888140e66045eca0333f4b7a16`.
+Control's accepted PA52-S1-B3 intake at
+`docs/gateflow/project-execution-control.md:641` supersedes the former claim
+that the central adapter alone permits read-only downstream consumers. Seven
+existing tests independently assert live totals; all seven require the exact
+bounded amendments in §9.2.1 and become items24–30. The current closure is
+**67 = 30 existing + 21 new production Java + 15 new test/support + 1 report**;
+§9.3 has32 witnesses =30 changed-existing +2 immutable controls, with all25 prior
+values unchanged. Final inventories and all94 proposed new method identities
+are unchanged. Only this plan and new fix-4 evidence may be authored now; no
+source/test/POM/CI/current-doc/control/history edit, S1 validation, acceptance,
+implementation resumption or review entry is authorized by this amendment.
 
 ## 1. Binding goal, alignment and boundaries
 
@@ -922,10 +937,10 @@ inventory/diagnostic procedure remains binding and unchanged.
 
 ## 7. S1 exact authoring allowlist
 
-This plan-fix gate writes **only this plan and its new fix-3 evidence**. The
+This plan-fix gate writes **only this plan and its new fix-4 evidence**. The
 following is the complete proposed S1 implementation allowlist:
-**60 exact paths = 23 existing + 21 new production
-Java + 15 new test Java + 1 implementation report**. No directory/wildcard write
+**67 exact paths = 30 existing + 21 new production
+Java + 15 new test/support Java + 1 implementation report**. No directory/wildcard write
 permission, migration, generated checked-in client, lockfile, extra fixture,
 policy resource, hidden follow-up path or review artifact is authorized. If a
 required consumer beyond this finite set is discovered, stop and return an
@@ -933,7 +948,7 @@ exact plan amendment; do not silently broaden it. Paths below are repository
 relative. New implementation tests use normal nonparameterized @Test methods;
 table loops provide cases without changing the identity inventory.
 
-### 7.1 Existing paths (23)
+### 7.1 Existing paths (30)
 
 1. `.github/workflows/ci.yml` — live inventory, exact additions, JAR probes and
    verifier firewall only; preserve fast-contracts, toolchains, dependencies,
@@ -988,48 +1003,72 @@ table loops provide cases without changing the identity inventory.
     preserve the exact resolve bypass and every other route/auth/error branch.
     No IVR-internal import, new dependency or registration/order change.
 
+24. `backend/src/test/java/com/onecall/archtests/architecture/OperationsCatalogVersionBoundaryTests.java`
+    — only live419/291 →440/306 in scansExactProductionFiles; historical pins unchanged.
+25. `backend/src/test/java/com/onecall/archtests/architecture/OperationsCatalogDraftBoundaryTests.java`
+    — only live419/291 →440/306 in scansExactPlannedProductionAndTestFiles;
+    preserve the exact five-file owner set and historical pins.
+26. `backend/src/test/java/com/onecall/archtests/architecture/CustomerOrderCreationBoundaryTests.java`
+    — only live419/291 →440/306, POM65 →69 and current CI strings in
+    productionAndTestAllowlistIsExact/sourceCiPomAndXmlInventoryIsExact;
+    retain owner sets, PA41/older witnesses and every historical pin.
+27. `backend/src/test/java/com/onecall/archtests/architecture/CustomerOrderReadBoundaryTests.java`
+    — only live419/291 →440/306 and current CI strings in
+    finalSourceCiPomXmlAndJarInventoriesAreExact; historical witnesses unchanged.
+28. `backend/src/test/java/com/onecall/archtests/architecture/OperationsTrialPolicyWriteBoundaryTests.java`
+    — only live419/291 →440/306 and CI helper168/1478 →177/1532 in
+    sourceTestPomAndCiCountsEnrollEveryNewClassExactly; all inverses/pins unchanged.
+29. `backend/src/test/java/com/onecall/archtests/architecture/CustomerOutboundCallTaskBoundaryTests.java`
+    — only live POM65 →69 and CI helper168/1478/65/944 →177/1532/69/984
+    in enrollsExactSourceCiPomAndXmlIdentityContract; retain its name,
+    exact historical registry66 and all reconstructed hash assertions.
+30. `backend/src/test/java/com/onecall/archtests/architecture/EvidenceRoleIvrAssociationAclBoundaryTests.java`
+    — only current workflow totals/XML/classes/includes in
+    ciPomAndOrdinaryMethodInventoryMatchExactly; retain PA36/PA35/PA38/PA41
+    reconstructed literals, original identities and hashes. See §9.2.1.
+
 ### 7.2 New production paths (21)
 
-24. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmService.java`
-25. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmSemantics.java`
-26. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmRepository.java`
-27. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/JooqIvrActivationConfirmRepository.java`
-28. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/DefaultIvrActivationConfirmService.java`
-29. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmConfiguration.java`
-30. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmProviders.java`
-31. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmUnavailableProviders.java`
-32. `backend/src/main/java/com/onecall/core/ivr/internal/inboundresolve/IvrCallActionSelector.java`
-33. `backend/src/main/java/com/onecall/core/ivr/internal/web/IvrActivationConfirmJsonBinder.java`
-34. `backend/src/main/java/com/onecall/core/ivr/internal/web/IvrActivationConfirmController.java`
-35. `backend/src/main/java/com/onecall/core/activation_consent/ivrconfirmation/IvrActivationConfirmation.java`
-36. `backend/src/main/java/com/onecall/core/activation_consent/ivrconfirmation/package-info.java`
-37. `backend/src/main/java/com/onecall/core/activation_consent/internal/ivrconfirmation/DefaultIvrActivationConfirmation.java`
-38. `backend/src/main/java/com/onecall/core/activation_consent/internal/ivrconfirmation/IvrActivationConfirmationConfiguration.java`
-39. `backend/src/main/java/com/onecall/core/activation_consent/internal/ivrconfirmation/IvrActivationConfirmationSemantics.java`
-40. `backend/src/main/java/com/onecall/core/activation_consent/internal/ivrconfirmation/JooqIvrActivationConfirmationRepository.java`
-41. `backend/src/main/java/com/onecall/core/entitlement_metering/ivractivationtrial/IvrActivationTrial.java`
-42. `backend/src/main/java/com/onecall/core/entitlement_metering/ivractivationtrial/package-info.java`
-43. `backend/src/main/java/com/onecall/core/entitlement_metering/internal/ivractivationtrial/DefaultIvrActivationTrial.java`
-44. `backend/src/main/java/com/onecall/core/entitlement_metering/internal/ivractivationtrial/IvrActivationTrialConfiguration.java`
+31. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmService.java`
+32. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmSemantics.java`
+33. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmRepository.java`
+34. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/JooqIvrActivationConfirmRepository.java`
+35. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/DefaultIvrActivationConfirmService.java`
+36. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmConfiguration.java`
+37. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmProviders.java`
+38. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmUnavailableProviders.java`
+39. `backend/src/main/java/com/onecall/core/ivr/internal/inboundresolve/IvrCallActionSelector.java`
+40. `backend/src/main/java/com/onecall/core/ivr/internal/web/IvrActivationConfirmJsonBinder.java`
+41. `backend/src/main/java/com/onecall/core/ivr/internal/web/IvrActivationConfirmController.java`
+42. `backend/src/main/java/com/onecall/core/activation_consent/ivrconfirmation/IvrActivationConfirmation.java`
+43. `backend/src/main/java/com/onecall/core/activation_consent/ivrconfirmation/package-info.java`
+44. `backend/src/main/java/com/onecall/core/activation_consent/internal/ivrconfirmation/DefaultIvrActivationConfirmation.java`
+45. `backend/src/main/java/com/onecall/core/activation_consent/internal/ivrconfirmation/IvrActivationConfirmationConfiguration.java`
+46. `backend/src/main/java/com/onecall/core/activation_consent/internal/ivrconfirmation/IvrActivationConfirmationSemantics.java`
+47. `backend/src/main/java/com/onecall/core/activation_consent/internal/ivrconfirmation/JooqIvrActivationConfirmationRepository.java`
+48. `backend/src/main/java/com/onecall/core/entitlement_metering/ivractivationtrial/IvrActivationTrial.java`
+49. `backend/src/main/java/com/onecall/core/entitlement_metering/ivractivationtrial/package-info.java`
+50. `backend/src/main/java/com/onecall/core/entitlement_metering/internal/ivractivationtrial/DefaultIvrActivationTrial.java`
+51. `backend/src/main/java/com/onecall/core/entitlement_metering/internal/ivractivationtrial/IvrActivationTrialConfiguration.java`
 
 ### 7.3 New test/support paths (15) and report (1)
 
-45. `backend/src/test/java/com/onecall/archtests/IvrActivationConfirmWebTests.java`
-46. `backend/src/test/java/com/onecall/archtests/IvrActivationConfirmConfigurationTests.java`
-47. `backend/src/test/java/com/onecall/archtests/architecture/IvrActivationConfirmBoundaryTests.java`
-48. `backend/src/test/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmSemanticsTests.java`
-49. `backend/src/test/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmServiceTests.java`
-50. `backend/src/test/java/com/onecall/core/ivr/internal/activationconfirm/JooqIvrActivationConfirmRepositoryTests.java`
-51. `backend/src/test/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmCodecTests.java`
-52. `backend/src/test/java/com/onecall/core/activation_consent/internal/ivrconfirmation/IvrActivationConfirmationTests.java`
-53. `backend/src/test/java/com/onecall/core/entitlement_metering/internal/ivractivationtrial/IvrActivationTrialTests.java`
-54. `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmIT.java`
-55. `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmConcurrencyIT.java`
-56. `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmRollbackIT.java`
-57. `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmRoleLeastPrivilegeIT.java`
-58. `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmFixture.java`
-59. `backend/src/test/java/com/onecall/archtests/support/TrustedIvrActivationConfirmTestProviders.java`
-60. `docs/gateflow/pa52-ivr-activation-confirm-foundation-s1-implementation.md`
+52. `backend/src/test/java/com/onecall/archtests/IvrActivationConfirmWebTests.java`
+53. `backend/src/test/java/com/onecall/archtests/IvrActivationConfirmConfigurationTests.java`
+54. `backend/src/test/java/com/onecall/archtests/architecture/IvrActivationConfirmBoundaryTests.java`
+55. `backend/src/test/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmSemanticsTests.java`
+56. `backend/src/test/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmServiceTests.java`
+57. `backend/src/test/java/com/onecall/core/ivr/internal/activationconfirm/JooqIvrActivationConfirmRepositoryTests.java`
+58. `backend/src/test/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmCodecTests.java`
+59. `backend/src/test/java/com/onecall/core/activation_consent/internal/ivrconfirmation/IvrActivationConfirmationTests.java`
+60. `backend/src/test/java/com/onecall/core/entitlement_metering/internal/ivractivationtrial/IvrActivationTrialTests.java`
+61. `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmIT.java`
+62. `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmConcurrencyIT.java`
+63. `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmRollbackIT.java`
+64. `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmRoleLeastPrivilegeIT.java`
+65. `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmFixture.java`
+66. `backend/src/test/java/com/onecall/archtests/support/TrustedIvrActivationConfirmTestProviders.java`
+67. `docs/gateflow/pa52-ivr-activation-confirm-foundation-s1-implementation.md`
 
 No tests in the two new support classes. Existing test identities are retained,
 not renamed/removed. Existing migrations/OpenAPI/docs16/protocol/acceptance
@@ -1200,8 +1239,13 @@ no added foreign write grant. Capture current_user/session_user/pid/txid and JDB
 connection object equality at entry, each switch, restore and completion without
 including credentials or sensitive payload in the evidence.
 
-Existing customer activation/consent/trial/outbound tests are rerun unchanged,
-apart from the exact preauthorized PA51 fixture/topology expectation updates.
+Existing customer activation/consent/trial/outbound tests retain their identities
+and assertions apart from the exact authorized fixture/topology updates and
+§9.2.1 live-inventory literal amendments. All seven amended architecture classes
+retain53 existing identities (five in CustomerOrderReadBoundaryTests, eight
+each in the other six classes); no new
+method, helper, class, skip, pseudotest, condition or file-hiding mechanism is
+authorized. Their historical reconstructed witnesses remain mandatory.
 Both customer trial action ACTIVATION and IVR action IVR_CONFIRM must be asserted
 with native calls and original result identities; no customer-manager dependency
 on the dedicated IVR credential. Existing PA51 web/codec/savepoint/role/callerless
@@ -1219,7 +1263,9 @@ S1 adds exactly21 production Java,15 test Java (13 test classes +2 supports),
 54 unit and40 IT methods. Fix-2 and fix-3 each modify one additional existing
 Java file (Decision declaration and customer filter respectively); neither adds
 a file/class/test method/resource, so commands and all following inventory
-values are unchanged. Required final totals:
+values are unchanged. Fix-4 additionally changes seven existing test files only;
+it adds no source/test file, method identity, POM include or annotation line.
+Required final totals:
 
 | Inventory | Required final value |
 | --- | --- |
@@ -1248,6 +1294,17 @@ current source/XML assertions around3420–3440. ci_validation constants become
 177/1532 and integration69/984; update three existing helper expectations near
 97/252/255. Keep historical PA51 message as a labeled reconstructed witness,
 not a false live-total assertion. README gets the same current final inventory.
+The seven independent live consumers in §9.2.1 advance with these targets, not
+through historical adapters: current workflow strings must assert1532/984,
+2517,177/69 and69 includes, with current sum2516 and246 classes. POM retains
+its65 existing includes plus exactly the four named additions; helper live
+constants/JSON become177/1532/69/984; helper tests keep all91 identities and
+advance the existing expected counts/messages. A clearly labeled reconstructed
+PA51 witness must still prove168/1478+65/944,233/2422 and2423 independently.
+PA36/PA35/PA38/PA41 start/method/line literals remain historical, not replaced.
+README's current PA52 text, workflow live assertions, helper counts, POM set and
+fresh XML must agree exactly; an obsolete substring in a comment or a labeled
+historical print is not proof that a live assertion uses the right inventory.
 
 Full-runtime decoded run blocks are ordered:0 toolchain,1 docker,2 native verify,
 3 exact inventory,4 actual JAR HTTP probes,5 dependency/JAR firewall,6 attestation.
@@ -1317,18 +1374,18 @@ hash for precisely this replacement is
 `610e1c790bb0789a35b65e0f88be5e9efa7efaf2807a3bbe623c7f633fd91be1`;
 this is a computed plan witness, not an implemented-file claim. Store these
 exact block bytes as a single Base64 hunk pair with replacement count exactly1,
-not a pattern matching arbitrary constructors/accessors. The remaining 22
+not a pattern matching arbitrary constructors/accessors. The remaining 29
 existing paths retain their independently pinned predecessor hashes and require
 the already specified exact implementation-current hunks. Final implementation
-must check all 23 existing-path inverses, including this one, in the size60
+must check all 30 existing-path inverses, including this one, in the size67
 allowlist registry. A different model edit requires return to plan, not repinning.
 
 Negative probes in the same proposed boundary identities must remove/duplicate/
-rename this entry, omit it from size60, exchange its path with an unlisted file,
+rename this entry, omit it from size67, exchange its path with an unlisted file,
 alter either constructor/default/purpose validator/redacted string, keep an old
 hardcoded accessor, change either block byte/hash, or add prefix/suffix bytes.
 Each must fail. Exact predecessor and exact current LF/CRLF forms pass; unknown
-intermediate or third-state bytes do not. An old size58/59 registry or applying the
+intermediate or third-state bytes do not. An old size58/59/60/66 registry or applying the
 PA51 view before stripping this model edit must fail, not bless a new manifest.
 
 Fix-3's additional finite inverse entry is exactly
@@ -1435,7 +1492,7 @@ missing/duplicate/renamed inverse entry or path, unlisted replacement path,
 removed/duplicated/altered bypass or anchor, altered method/query/context/path/
 UTF-8/canonicalization condition, broad IVR prefix exemption, changed resolve or
 customer/operations/public branch, altered hunk/hash, surplus prefix/suffix,
-wrong inverse order, and stale size58/59 allowlist or22-entry inverse registry.
+wrong inverse order, and stale size58/59/60/66 allowlist or22/23/29-entry inverse registry.
 All fail; changing any other file byte cannot be hidden by reversing this hunk.
 The model's fix-2 hunk/hash/default/purpose negatives remain required as well.
 
@@ -1448,49 +1505,39 @@ CustomerCatalogOfferReadAclBoundaryTests updates live440/27 and1532/984/2517,
 but strips PA52 before its pre-PA51 and older manifests/identity hashes. Its
 historical2130/hash and PA40A/PA49 witnesses remain unchanged.
 
-This central composition also serves these read-only downstream consumers:
-CustomerOutboundCallTaskBoundaryTests.java:415/:432/:447/:484/:513,
-OperationsCatalogVersionBoundaryTests.java:34,
-OperationsCatalogDraftBoundaryTests.java:46 and
-CustomerCatalogOfferReadAclBoundaryTests.java:139/:156. The first three files are
-**not** write-authorized; their calls to the PA51 adapter must work without
-modification. Do not add PA52 exclusions independently to every historical test.
-ModuleBoundaryTests is explicitly authorized because it pins live dependency/
-named-interface edges, not merely a historical file hash. The prior PA51
-ALLOWLIST114, NEW_MAIN27, INVERSES6 and named method sets remain historical data;
-do not replace them with PA52 allowlists. The new boundary separately pins S1's60.
+The central composition still serves genuine historical calls in the seven
+newly authorized consumers. Their historical-call subpaths remain unchanged;
+that does **not** satisfy their independent live assertions. Use this consumer
+matrix together with the exact-path/line witnesses in §9.2.1:
 
-Fix-2/fix-3 lockstep consumers (only paths already in §7):
+| Consumer / layer | Live responsibility | Historical responsibility |
+| --- | --- | --- |
+| New IvrActivationConfirmBoundaryTests | size67/existing30; all30 inverses;440 production/467 main files;306 test Java; all94 new identities; exact source=CI=POM=fresh XML | Independently pinned PA52 predecessor bytes for all30 paths, never a new historical hash |
+| IvrInboundResolveBoundaryTests | Existing six method identities unchanged; PA52 additions recognized only by exact registry | prePa52Source before prePa51Source, production/identity manifests and NEW_MAIN checks; PA51 ALLOWLIST114/NEW_MAIN27/INVERSES6,446/419 and94 PA51 identities/hashes unchanged |
+| CustomerCatalogOfferReadAclBoundaryTests | Already planned440/27 and1532/984/2517 | Shared PA52→PA51→older composition;2130/hash, PA40A/PA49 witnesses unchanged |
+| OperationsCatalogVersionBoundaryTests (§7 item24) | Direct Files.walk440/306 | Existing PA25/contract/hash calls, including PA51 adapter at line34, unchanged |
+| OperationsCatalogDraftBoundaryTests (§7 item25) | Direct Files.walk440/306; exact five owner files unchanged | Existing PA25/contract/hash calls, including PA51 adapter at line46, unchanged |
+| CustomerOrderCreationBoundaryTests (§7 item26) | Direct Files.walk440/306, POM69, live CI1532/984/2517/177/69 | Existing catalog/frozen/PA25 calls and PA41 start/method/line witnesses unchanged |
+| CustomerOrderReadBoundaryTests (§7 item27) | Direct Files.walk440/306 and live CI1532/984/2517/177/69 | V001–V019 manifest, V020 facts, catalog historical calls and hash pins unchanged |
+| OperationsTrialPolicyWriteBoundaryTests (§7 item28) | Direct Files.walk440/306 and helper177/1532 | historicalBytes/prePa49Source and all OpenAPI/document inverse tables/pins unchanged |
+| CustomerOutboundCallTaskBoundaryTests (§7 item29) | Direct POM69 and helper177/1532/69/984 | PA51 adapter calls at415/432/447/484/513, registry66, original source/hash and method witnesses unchanged |
+| EvidenceRoleIvrAssociationAclBoundaryTests (§7 item30) | Live workflow1532/984/2517/177/69 and XML counts | PA36/PA35/PA38/PA41 reconstructed literals, UNIT/CONTAINER sets and ACL/migration/runbook hashes unchanged |
+| ModuleBoundaryTests | Only three planned named-interface refinements;14 modules/19 discovered unique module edges unchanged | Model/filter and seven test-literal amendments add no module dependency |
+| Workflow, ci_validation.py, test_ci_validation.py, POM, README | §9.1 exact maps/current constants/four added includes/fresh XML/current message lockstep | Full historical PA51 and earlier witnesses retained; only runtime bodies3/4/5 get computed current hashes |
 
-* New `IvrActivationConfirmBoundaryTests` owns size60/existing23, the model
-  and customer-filter inverses, current440 Java/467 main files, all94 new identities and tamper cases.
-* Existing `IvrInboundResolveBoundaryTests` reconstructs the model and customer
-  filter before its production manifest hash and existing historical adapters; retain its six
-  method identities, PA51 ALLOWLIST114/NEW_MAIN27/INVERSES6, 446/419 manifests,
-  and94 PA51 method identities/hashes. Its shared adapter also protects the
-  read-only outbound/catalog consumers listed above; none needs a new write path.
-* `CustomerCatalogOfferReadAclBoundaryTests` keeps the same planned current
-  counts and pre-PA52→pre-PA51 manifest/identity composition; include the model
-  and customer-filter bytes through the shared adapter, with no historical hash
-  replacement. The read-only outbound/catalog consumers also see the original
-  PA51-current customer filter before their existing PA51/older hash inverses.
-* `ModuleBoundaryTests` still changes only the three already-planned exact named
-  dependency strings (two IVR edges, one activation-consent edge). The model
-  and independent customer route check add no inter-module dependency. Its 14-module set and 19 discovered unique
-  module-edge multiset stay unchanged: all three named edges refine module
-  relationships already present. Do not increment either count for fix-2/fix-3.
-* `.github/workflows/ci.yml`, `.github/scripts/ci_validation.py`,
-  `.github/scripts/test_ci_validation.py`, `backend/pom.xml` and
-  `backend/README.md` retain §9.1's planned counts/maps/includes and §10 commands.
-  Existing91 Python identities, four added Failsafe includes, and three changed
-  full-runtime body hashes do not grow because of this existing-file change.
-  Hash consumers use both extra finite inverses; no broad file/hash exclusion.
-  `docs/operations/pa25-production-database-identity-provisioning-runbook.md`
-  and docs14 need no additional fix-2/fix-3 change beyond §7's prior S1 scope.
-  CustomerWebConfiguration/IvrWebConfiguration registration orders and dispatcher
-  types stay unchanged (the latter retains only its prior verifier injection).
-  Existing web/integration consumers gain only the §8.1 in-identity assertions;
-  no existing customer/operations/public test/configuration requires a new path.
+The outbound/catalog historical subpaths above continue to see original
+PA51-current bytes before their existing PA51/older inverses. Do not add broad
+PA52 exclusions, repin PA51/PA49 or replace PA51's registry with PA52's. The new
+boundary separately pins67 paths and all30 changed-existing inverse entries;
+the seven existing tests are write-authorized **only** for §9.2.1's literal
+changes. All their other bytes and all53 existing method identities stay fixed.
+
+Workflow/CI helpers/POM/README keep91 Python identities, four new Failsafe
+includes and only three changed runtime decoded-body hashes. Runbook/docs14 gain
+no new fix-4 obligation. CustomerWebConfiguration/IvrWebConfiguration dispatcher
+and registration orders stay unchanged; existing web/IT assertions and
+fix-2/fix-3 role/model/customer-filter hunks remain binding. The seven direct
+consumers are now explicitly authorized rather than presumed read-only.
 
 Require LF and disposable pure-CRLF positive controls for adapters, and negative
 missing/duplicated/renamed/unlisted path, altered hunk/hash, dropped new identity,
@@ -1498,23 +1545,197 @@ extra IT include/XML method, omitted four-role check, fixture-in-JAR, migration/
 OpenAPI mutation probes. No checkout normalization or migration byte rewrite.
 Pure-CRLF is an in-memory/disposable materialization test, not a repo edit.
 
-### 9.3 Starting LF hash witnesses for changed paths
+### 9.2.1 B3 exact live-consumer amendments and bidirectional witnesses
 
-These are source witnesses, not runtime validation outcomes. Fix-3 recomputed
-all **25 witness entries = 23 changed-existing-path entries + two read-only
-controls** directly from `git show
-47fe27b16bdcaae7c93906be5db7b79dc5adfd79:<path>` and audited each against original
-plan-start `64fa3ede1764bc98c9d71554da673c1153bea1e6`; all blobs are identical.
-The prior fix-1 and fix-2 audits at
-`ace18d27377bca417465172967e69a3960e14822` and
-`1fdaacfa028b907ff122f15b9c6fe1b68c9f70c0` remain historical evidence.
-Convention: SHA256 of committed blob bytes after CRLF→LF replacement only;
-all25 starting blobs already have zero CR. Never use raw CRLF checkout hashes
-or Git object IDs. All23 inverses must reconstruct the original plan/start-of-
-fix-3 bytes exactly; raw migrations additionally stay unchanged. The final two
-rows are immutable OpenAPI and PA25 SQL controls, not write authority. All24
-previously published values are unchanged; the sole added value is the existing
-CustomerBoundaryFilter. Its PA52 predecessor is PA51 current, not pre-PA51 bytes.
+All seven paths in §7 items24–30 require changed bytes; none is immutable.
+Current means committed PA51-era source at fix-4 HEAD, **not** the future S1
+current file. Prospective means the exact in-memory LF result of the diffs below,
+not implemented source or a test pass. Each source blob is also byte-identical
+at original inspection HEAD64fa3ede1764bc98c9d71554da673c1153bea1e6. Hashes use
+committed blobs with CRLF→LF only, never raw checkout bytes.
+
+| Exact existing path | Current / PA52 predecessor LF SHA256 | Prospective PA52 LF SHA256 |
+| --- | --- | --- |
+| `backend/src/test/java/com/onecall/archtests/architecture/OperationsCatalogVersionBoundaryTests.java` | `f9de06a4eea2ad55476b32911b57d6f686234a6e23049e3397ab706b0e7d64a4` | `9fd06bee3f3674bae39755204558d1acce53cc8bc00a6ae40a8763834bf3ea87` |
+| `backend/src/test/java/com/onecall/archtests/architecture/OperationsCatalogDraftBoundaryTests.java` | `2927940e8d39d591c3894a1b77ce1867a049a94c0f2bc8ad5b33e3c6cb36c120` | `f9ddf2e4d19c0dd9c5c321972c2fd3bb9b6a398cf0695c41839c577e6dbb4d13` |
+| `backend/src/test/java/com/onecall/archtests/architecture/CustomerOrderCreationBoundaryTests.java` | `bd62fdb84705b1051ec0b386d3b09e87ec0ef38afaa492beb6a6df30a82908ee` | `bc5115713a7fe92d01d4b5f01c7728160817e7b8ab9e8ce241881cb113322b33` |
+| `backend/src/test/java/com/onecall/archtests/architecture/CustomerOrderReadBoundaryTests.java` | `b6aff61e0a5e97feb60633f353d82fb5596364d34579aafbff6d20306117033e` | `b75681fc225445530e1d8027819b2cb7f711603e9a50e6c831db6cc9acc2d69d` |
+| `backend/src/test/java/com/onecall/archtests/architecture/OperationsTrialPolicyWriteBoundaryTests.java` | `d8353003e531b8141a69fceb8169249ba138c64ee7a35e04fd8fe207a99dd287` | `64f7685300afa54d53b13c4a87b8f137542bd7f261e7e573049a3ff648674254` |
+| `backend/src/test/java/com/onecall/archtests/architecture/CustomerOutboundCallTaskBoundaryTests.java` | `f338d24290d02114ddd4a6bf420991f3225b0e4f6082a4c5f17060d9834a6868` | `c274a249517f8eaa598d42c3a16073f9d7bd7c62b510d4d14831f432737815a7` |
+| `backend/src/test/java/com/onecall/archtests/architecture/EvidenceRoleIvrAssociationAclBoundaryTests.java` | `ae4a1196ad2b4c9603dd0ea1a0c47a3f68b4320de1b6fbceb21a22cae4399a27` | `1a994fa87aa75c7ea196947c6ade683db6320c786274c082c46860b619e01a64` |
+
+The following zero-context unified diffs are the complete authorized edits.
+Each `-`/`+` line denotes literal UTF-8 bytes after removing only that diff sign,
+including its trailing LF, preserving all spaces, escaping and punctuation.
+For each contiguous diff hunk, join the `-` lines for its predecessor and the
+`+` lines for its prospective counterpart. Both complete sequences occur
+**exactly once** in their respective full files. Store precisely those pairs
+as Base64 current→predecessor hunks with match/replacement count exactly1;
+forward replay applies predecessor→current, reverse replay applies them in
+reverse order. Coordinates are evidence only, not permission for fuzzy matching.
+No imports, methods, formatting, literals outside these lines or unrelated
+cleanup is authorized. Inverse registry entries use the full prospective and
+predecessor hashes above. Final forward and reverse full-file hashes must match;
+changing any other byte is rejected before inverse application. Exact LF and
+pure-CRLF input forms pass normalization; partial/third-state files fail.
+
+#### Item 24: OperationsCatalogVersionBoundaryTests.java
+
+```diff
+--- backend/src/test/java/com/onecall/archtests/architecture/OperationsCatalogVersionBoundaryTests.java
++++ backend/src/test/java/com/onecall/archtests/architecture/OperationsCatalogVersionBoundaryTests.java
+@@ -12 +12 @@
+-    @Test void scansExactProductionFiles() throws Exception { try (var java = Files.walk(Path.of("src/main/java")); var tests = Files.walk(Path.of("src/test/java"))) { assertThat(java.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(419); assertThat(tests.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(291); } }
++    @Test void scansExactProductionFiles() throws Exception { try (var java = Files.walk(Path.of("src/main/java")); var tests = Files.walk(Path.of("src/test/java"))) { assertThat(java.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(440); assertThat(tests.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(306); } }
+```
+
+#### Item 25: OperationsCatalogDraftBoundaryTests.java
+
+```diff
+--- backend/src/test/java/com/onecall/archtests/architecture/OperationsCatalogDraftBoundaryTests.java
++++ backend/src/test/java/com/onecall/archtests/architecture/OperationsCatalogDraftBoundaryTests.java
+@@ -20 +20 @@
+-    @Test void scansExactPlannedProductionAndTestFiles() throws Exception { try (var production = Files.walk(Path.of("src/main/java")); var tests = Files.walk(Path.of("src/test/java")); var owner = Files.list(Path.of("src/main/java/com/onecall/core/catalog_order/internal/operationsdraft"))) { assertThat(production.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(419); assertThat(tests.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(291); assertThat(owner.map(path -> path.getFileName().toString()).toList()).containsExactlyInAnyOrder("CatalogDraftConfiguration.java", "DefaultOperationsCatalogDraftCommand.java", "CatalogDraftRepository.java", "JooqCatalogDraftRepository.java", "CatalogDraftSemantics.java"); } }
++    @Test void scansExactPlannedProductionAndTestFiles() throws Exception { try (var production = Files.walk(Path.of("src/main/java")); var tests = Files.walk(Path.of("src/test/java")); var owner = Files.list(Path.of("src/main/java/com/onecall/core/catalog_order/internal/operationsdraft"))) { assertThat(production.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(440); assertThat(tests.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(306); assertThat(owner.map(path -> path.getFileName().toString()).toList()).containsExactlyInAnyOrder("CatalogDraftConfiguration.java", "DefaultOperationsCatalogDraftCommand.java", "CatalogDraftRepository.java", "JooqCatalogDraftRepository.java", "CatalogDraftSemantics.java"); } }
+```
+
+#### Item 26: CustomerOrderCreationBoundaryTests.java
+
+```diff
+--- backend/src/test/java/com/onecall/archtests/architecture/CustomerOrderCreationBoundaryTests.java
++++ backend/src/test/java/com/onecall/archtests/architecture/CustomerOrderCreationBoundaryTests.java
+@@ -101 +101 @@
+-            assertThat(production.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(419); assertThat(tests.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(291);
++            assertThat(production.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(440); assertThat(tests.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(306);
+@@ -109,2 +109,2 @@
+-        String pom = Files.readString(Path.of("pom.xml")); assertThat(Pattern.compile("<include>\\*\\*/[^<]+IT.java</include>").matcher(pom).results().count()).isEqualTo(65);
+-        String ci = Files.readString(Path.of("../.github/workflows/ci.yml")); assertThat(ci).contains("pa41_start_totals == [1071, 701]", "pa41_start_line_scan_total == 1773", "method_totals == [1127, 738]", "line_scan_total == 1866", "current_method_totals == [1478, 944]", "current_line_scan_total == 2423", "exact_inventory(\"target/surefire-reports/TEST-*.xml\", unit_expected, 1478)", "exact_inventory(\"target/failsafe-reports/TEST-*.xml\", container_expected, 944)", "len(unit_expected) == 168", "len(container_expected) == 65", "len(includes) == 65");
++        String pom = Files.readString(Path.of("pom.xml")); assertThat(Pattern.compile("<include>\\*\\*/[^<]+IT.java</include>").matcher(pom).results().count()).isEqualTo(69);
++        String ci = Files.readString(Path.of("../.github/workflows/ci.yml")); assertThat(ci).contains("pa41_start_totals == [1071, 701]", "pa41_start_line_scan_total == 1773", "method_totals == [1127, 738]", "line_scan_total == 1866", "current_method_totals == [1532, 984]", "current_line_scan_total == 2517", "exact_inventory(\"target/surefire-reports/TEST-*.xml\", unit_expected, 1532)", "exact_inventory(\"target/failsafe-reports/TEST-*.xml\", container_expected, 984)", "len(unit_expected) == 177", "len(container_expected) == 69", "len(includes) == 69");
+```
+
+#### Item 27: CustomerOrderReadBoundaryTests.java
+
+```diff
+--- backend/src/test/java/com/onecall/archtests/architecture/CustomerOrderReadBoundaryTests.java
++++ backend/src/test/java/com/onecall/archtests/architecture/CustomerOrderReadBoundaryTests.java
+@@ -73,5 +73,5 @@
+-        assertThat(ci).contains("current_method_totals == [1478, 944]", "current_line_scan_total == 2423",
+-                "exact_inventory(\"target/surefire-reports/TEST-*.xml\", unit_expected, 1478)",
+-                "exact_inventory(\"target/failsafe-reports/TEST-*.xml\", container_expected, 944)",
+-                "V020__customer_order_read_privileges.sql", "len(unit_expected) == 168",
+-                "len(container_expected) == 65", "len(includes) == 65");
++        assertThat(ci).contains("current_method_totals == [1532, 984]", "current_line_scan_total == 2517",
++                "exact_inventory(\"target/surefire-reports/TEST-*.xml\", unit_expected, 1532)",
++                "exact_inventory(\"target/failsafe-reports/TEST-*.xml\", container_expected, 984)",
++                "V020__customer_order_read_privileges.sql", "len(unit_expected) == 177",
++                "len(container_expected) == 69", "len(includes) == 69");
+@@ -82 +82 @@
+-            assertThat(files.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(419);
++            assertThat(files.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(440);
+@@ -85 +85 @@
+-            assertThat(files.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(291);
++            assertThat(files.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(306);
+```
+
+#### Item 28: OperationsTrialPolicyWriteBoundaryTests.java
+
+```diff
+--- backend/src/test/java/com/onecall/archtests/architecture/OperationsTrialPolicyWriteBoundaryTests.java
++++ backend/src/test/java/com/onecall/archtests/architecture/OperationsTrialPolicyWriteBoundaryTests.java
+@@ -100 +100 @@
+-    @Test void sourceTestPomAndCiCountsEnrollEveryNewClassExactly() throws Exception { try(var files=Files.walk(Path.of("src/main/java"))) { assertThat(files.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(419); } try(var files=Files.walk(Path.of("src/test/java"))) { assertThat(files.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(291); } String pom=Files.readString(Path.of("pom.xml")); for(String name:List.of("OperationsTrialPolicyDraftSchemaIT","OperationsTrialPolicyWriteLifecycleIT","OperationsTrialPolicyWriteRoleLeastPrivilegeIT")) assertThat(pom.split(java.util.regex.Pattern.quote("<include>**/"+name+".java</include>"),-1)).hasSize(2); assertThat(Files.readString(Path.of("../.github/scripts/ci_validation.py"))).contains("UNIT_CLASSES = 168","UNIT_METHODS = 1478"); }
++    @Test void sourceTestPomAndCiCountsEnrollEveryNewClassExactly() throws Exception { try(var files=Files.walk(Path.of("src/main/java"))) { assertThat(files.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(440); } try(var files=Files.walk(Path.of("src/test/java"))) { assertThat(files.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(306); } String pom=Files.readString(Path.of("pom.xml")); for(String name:List.of("OperationsTrialPolicyDraftSchemaIT","OperationsTrialPolicyWriteLifecycleIT","OperationsTrialPolicyWriteRoleLeastPrivilegeIT")) assertThat(pom.split(java.util.regex.Pattern.quote("<include>**/"+name+".java</include>"),-1)).hasSize(2); assertThat(Files.readString(Path.of("../.github/scripts/ci_validation.py"))).contains("UNIT_CLASSES = 177","UNIT_METHODS = 1532"); }
+```
+
+#### Item 29: CustomerOutboundCallTaskBoundaryTests.java
+
+```diff
+--- backend/src/test/java/com/onecall/archtests/architecture/CustomerOutboundCallTaskBoundaryTests.java
++++ backend/src/test/java/com/onecall/archtests/architecture/CustomerOutboundCallTaskBoundaryTests.java
+@@ -568,2 +568,2 @@
+-        assertThat(java.util.regex.Pattern.compile("<include>\\*\\*/[A-Za-z0-9]+IT\\.java</include>").matcher(pom).results().count()).isEqualTo(65);
+-        assertThat(Files.readString(Path.of("../.github/scripts/ci_validation.py"))).contains("UNIT_CLASSES = 168", "UNIT_METHODS = 1478", "integration_classes\": 65", "integration_methods\": 944");
++        assertThat(java.util.regex.Pattern.compile("<include>\\*\\*/[A-Za-z0-9]+IT\\.java</include>").matcher(pom).results().count()).isEqualTo(69);
++        assertThat(Files.readString(Path.of("../.github/scripts/ci_validation.py"))).contains("UNIT_CLASSES = 177", "UNIT_METHODS = 1532", "integration_classes\": 69", "integration_methods\": 984");
+```
+
+#### Item 30: EvidenceRoleIvrAssociationAclBoundaryTests.java
+
+```diff
+--- backend/src/test/java/com/onecall/archtests/architecture/EvidenceRoleIvrAssociationAclBoundaryTests.java
++++ backend/src/test/java/com/onecall/archtests/architecture/EvidenceRoleIvrAssociationAclBoundaryTests.java
+@@ -179 +179 @@
+-        assertThat(ci).contains("pa36_unit_additions", "pa36_container_additions", "[788, 556]", "pa36_start_totals == [704, 504]", "pa36_start_line_scan_total == 1209", "pa35_start_totals == [712, 520]", "pa35_start_line_scan_total == 1233", "== 1345", "len(unit_expected) == 168", "len(container_expected) == 65", "len(includes) == 65", "pa38_unit_additions", "pa38_container_additions", "pa38_start_totals == [848, 592]", "pa38_start_line_scan_total == 1441", "method_totals == [1127, 738]", "line_scan_total == 1866", "current_method_totals == [1478, 944]", "current_line_scan_total == 2423", "exact_inventory(\"target/surefire-reports/TEST-*.xml\", unit_expected, 1478)", "exact_inventory(\"target/failsafe-reports/TEST-*.xml\", container_expected, 944)");
++        assertThat(ci).contains("pa36_unit_additions", "pa36_container_additions", "[788, 556]", "pa36_start_totals == [704, 504]", "pa36_start_line_scan_total == 1209", "pa35_start_totals == [712, 520]", "pa35_start_line_scan_total == 1233", "== 1345", "len(unit_expected) == 177", "len(container_expected) == 69", "len(includes) == 69", "pa38_unit_additions", "pa38_container_additions", "pa38_start_totals == [848, 592]", "pa38_start_line_scan_total == 1441", "method_totals == [1127, 738]", "line_scan_total == 1866", "current_method_totals == [1532, 984]", "current_line_scan_total == 2517", "exact_inventory(\"target/surefire-reports/TEST-*.xml\", unit_expected, 1532)", "exact_inventory(\"target/failsafe-reports/TEST-*.xml\", container_expected, 984)");
+```
+
+Historical/live distinction is literal and scoped: change only direct
+Files.walk counts, live POM include totals, live CI-helper constants/JSON and
+current workflow/XML expectations shown above. Retain PA36 `[788, 556]`,
+`pa36_start_totals == [704, 504]`/1209, PA35 `[712, 520]`/1233,1345,
+PA38 `[848, 592]`/1441, PA41 `method_totals == [1127, 738]`/1866 and
+`pa41_start_totals == [1071, 701]`/1773. Reconstructed PA51168/1478+65/944,
+2422/2423, ALLOWLIST114/NEW_MAIN27/INVERSES6 and every historical hash remain
+unchanged. The old numeric literals are not globally replaced. For instance,
+the outbound registry66 is not a POM count and stays66; dependency/owner/migration
+sets and include-once assertions stay exact. All seven old class names and all
+53 existing method identities remain unchanged; no new helper/method is needed.
+
+Required positive and negative proof belongs inside existing proposed
+IvrActivationConfirmBoundaryTests.pinsExactAllowlistAndReconstructsPrePa52Bytes,
+retainsEveryHistoricalManifestAndTestIdentity and
+enrollsExactCiPomXmlAndPackagedInventory, plus the existing old methods named by
+the hunks. No new method/class/test identity is authorized:
+
+* Positive: run every old method unconditionally in the normal backend cwd at
+ 440/306; compare current helper/POM/workflow/README/source and fresh XML against
+ 177/1532+69/984=246/2516, annotation2517 and69 includes. Assert the four exact
+ added include identities, not just their count. Show exact PA52-current→PA51
+ predecessor bytes for all30 entries, then unchanged PA51→pre-PA51/older hashes;
+ show all53 old and94 new method identities and no added annotation pseudocase.
+* Per each of the five Files.walk consumers (items24–28), reverting either
+ 440→419 or306→291 must fail against the final tree. Missing or surplus production
+ /test path must fail the unchanged exact equality; no adapter, alternate cwd,
+ hidden files, condition, exclusion, skip or filesystem interception may mask it.
+* Items26/29: revert POM69→65, omit/duplicate/exchange any one of the four new
+ includes or add an unregistered include; exact source/POM/CI/XML sets must fail.
+ Items28/29: revert either helper unit constant to168/1478; item29 also reverts
+ either integration JSON count to65/944. Their direct live assertions must fail.
+* Items26/27/30: independently revert each live method/line/class/include/XML
+ substring to its predecessor. The old methods must fail against the final
+ live workflow, even if a historical PA51 string remains elsewhere. Mutate any
+ retained PA36/PA35/PA38/PA41 literal or historical hash: the historical check
+ must still fail, proving that current amendments did not weaken reconstruction.
+* For every one of items24–30 independently: omit/duplicate/rename/exchange its
+ registry/inverse path, remove/duplicate/alter any hunk, alter either full hash,
+ append/prepend any byte, mix old/new hunks or apply inverses out of order. All
+ must fail. Old size60 or partial61–66/29-entry closures fail; size67/existing30
+ and32 hash witnesses are exact, never subset checks. Run LF/CRLF positives and
+ round trips as well as these tamper negatives, not only happy-path restoration.
+
+Implementation report must identify all seven old method executions, expected
+failure probes and clean-restoration controls, exact full/hunk hashes and
+PA52→PA51→older equality, all30 inverse entries/32 predecessor-control witnesses,
+and final source=CI=POM=fresh XML evidence. A disposable byte/hash audit at plan
+time is not this native proof. Residual R3 stays with Backend/CI/Controller for
+S1 execution, review and final verification; no runtime or historical pin risk
+is waived. Fix-4 selects bounded amendments, not a delivered/validated fix.
+
+### 9.3 Starting LF hash witnesses for changed paths and immutable controls
+
+Read-only recomputation uses `git show <commit>:<exact-path>` at original
+inspection HEAD64fa3ede1764bc98c9d71554da673c1153bea1e6 and fix-4 starting HEAD
+0590a0e5323c44a8c81ebaf432f0d67b6a5d23f9. All32 blobs are byte-identical across
+those commits; all32 already contain zero CR. Convention: SHA256 of committed
+blob bytes after CRLF→LF replacement only, never raw CRLF checkout hashes or
+Git object IDs. Prior fix-1/fix-2/fix-3 audits remain immutable historical evidence.
+All25 prior table witnesses are unchanged; exactly seven witnesses are added.
+The30 changed-existing inverses must reconstruct these predecessor bytes exactly.
+The final two rows are immutable OpenAPI/PA25 SQL controls, not write authority;
+raw migration bytes additionally remain unchanged. CustomerBoundaryFilter's
+PA52 predecessor is still PA51 current, not pre-PA51 bytes. New §9.2.1 hashes
+are separately pinned prospective current bytes, not historical repinning.
 
 | Exact path | Starting LF SHA256 |
 | --- | --- |
@@ -1541,6 +1762,13 @@ CustomerBoundaryFilter. Its PA52 predecessor is PA51 current, not pre-PA51 bytes
 | `backend/src/test/java/com/onecall/archtests/container/IvrInboundResolveFixture.java` | `da8c2970375f2609d72e38c8c272970b2f3a53c999a4747670031448a2f3e71a` |
 | `backend/src/test/java/com/onecall/archtests/container/IvrInboundResolveRollbackIT.java` | `597251f47f5a7a949a4bb7abad57f79cddd0c653cf1973d6cbbd5db3435812a7` |
 | `backend/src/main/java/com/onecall/core/customer_iam/internal/web/CustomerBoundaryFilter.java` | `665e76e3c6d33f02147e241dd2aed1c767aab3f7a8846cf8b2ec316030cd9ec7` |
+| `backend/src/test/java/com/onecall/archtests/architecture/OperationsCatalogVersionBoundaryTests.java` | `f9de06a4eea2ad55476b32911b57d6f686234a6e23049e3397ab706b0e7d64a4` |
+| `backend/src/test/java/com/onecall/archtests/architecture/OperationsCatalogDraftBoundaryTests.java` | `2927940e8d39d591c3894a1b77ce1867a049a94c0f2bc8ad5b33e3c6cb36c120` |
+| `backend/src/test/java/com/onecall/archtests/architecture/CustomerOrderCreationBoundaryTests.java` | `bd62fdb84705b1051ec0b386d3b09e87ec0ef38afaa492beb6a6df30a82908ee` |
+| `backend/src/test/java/com/onecall/archtests/architecture/CustomerOrderReadBoundaryTests.java` | `b6aff61e0a5e97feb60633f353d82fb5596364d34579aafbff6d20306117033e` |
+| `backend/src/test/java/com/onecall/archtests/architecture/OperationsTrialPolicyWriteBoundaryTests.java` | `d8353003e531b8141a69fceb8169249ba138c64ee7a35e04fd8fe207a99dd287` |
+| `backend/src/test/java/com/onecall/archtests/architecture/CustomerOutboundCallTaskBoundaryTests.java` | `f338d24290d02114ddd4a6bf420991f3225b0e4f6082a4c5f17060d9834a6868` |
+| `backend/src/test/java/com/onecall/archtests/architecture/EvidenceRoleIvrAssociationAclBoundaryTests.java` | `ae4a1196ad2b4c9603dd0ea1a0c47a3f68b4320de1b6fbceb21a22cae4399a27` |
 | `api/openapi/onecall-v1.openapi.yaml` | `3bf14789e725f4be18014d805c69d0cb808f47bda4c6b1db8c80068d63e04c0f` |
 | `backend/ops/postgresql/pa25-runtime-identities.sql` | `e4250b368b4e25b8bebe03f632c4ad96d5232a96623a7c93fd50060263f9b7d2` |
 
@@ -1687,7 +1915,7 @@ git diff --name-only 64fa3ede1764bc98c9d71554da673c1153bea1e6
 git diff --exit-code 64fa3ede1764bc98c9d71554da673c1153bea1e6 -- backend/src/main/resources/db/migration api/openapi/onecall-v1.openapi.yaml backend/ops/postgresql/pa25-runtime-identities.sql docs/16-production-ivr-protocol-spec.md
 ```
 
-Also compare tracked/untracked task outputs to the exact60-path S1 registry;
+Also compare tracked/untracked task outputs to the exact67-path S1 registry (30 existing +21 new production +15 test/support +1 report);
 `git diff` alone misses new untracked paths. Keep this plan/the old blocked
 artifact/controller checkpoints unchanged during implementation. The new
 boundary must enforce the source/identity/hunk mutations and raw migration
@@ -1724,7 +1952,11 @@ invent DDL/privileges/policy values or expand the operation. Runtime test passes
 review acceptance, hosted checks and production prerequisites remain unproven.
 
 S1 completion report must state: actual delivered operation and exact changed
-paths/counts; owner/role/connection and transaction evidence; request/normal/
+paths/counts; all seven B3 live-consumer executions, their unchanged53 method
+identities, per-file full/hunk hashes, all30 inverse round trips and32
+predecessor/control witnesses, live-versus-historical tamper negatives,
+CI/helper/POM/workflow/README lockstep and fresh XML exact-set proof;
+owner/role/connection and transaction evidence; request/normal/
 Problem/replay matrix; PostgreSQL16 serial-order/savepoint/whole-rollback/
 uncertainty results; every validation command/exit and final XML totals; exact
 hash/inverse/JAR/firewall/PA25 evidence; preserved failed attempts; documentation
@@ -1732,7 +1964,7 @@ changes and finding status; residual owner/destination table; deviations or
 blockers; and explicit gate/external-action status. Never label implementation
 complete on source-only assertions, mocks, skipped containers or old evidence.
 
-Planning completion: this amended v2 artifact and new fix-3 evidence only; no tests/build/native/OpenAPI/CI
+Planning completion: this amended v2 artifact and new fix-4 evidence only; no tests/build/native/OpenAPI/CI
 validation executed by the planner, no subagents, no stage/commit/push/PR/merge/
 approval/ready/reviewer request/external comment, and **no gate transition or
 plan-review entry**. Stop after the artifact and concise completion message.
