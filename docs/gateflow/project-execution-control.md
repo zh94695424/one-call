@@ -485,6 +485,40 @@
   isolated and submitted before Controller reads either. No implementation,
   push, PR, merge, approval, ready action, reviewer request or external comment.
 
+### PA52 amended plan A/B re-review and acceptance
+
+- Both reviewers completed and submitted before Controller read either
+  conclusion. Reviewer A task
+  `pa52-plan-fix2-rereview-a-deepseekv41-20261221-201904` exited `0`; all 183
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message.
+  Artifact `docs/reviews/plan-review-20261221-202530.md`, 12,294 bytes /
+  SHA256
+  `24f58731bf4384ce488d14e797163934903bc43c96c7ac23a41c628ee99efa65`;
+  conclusion `pass`.
+- Reviewer B task
+  `pa52-plan-fix2-rereview-b-gpt56terra-20261221-201904` exited `0`; all 56
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message.
+  Artifact `docs/reviews/plan-review-20261221-202455.md`, 8,407 bytes /
+  SHA256
+  `3983cfc43027faa42a78b7776c0e50953b7011aea6dd636fa454581400d8917e`;
+  conclusion `pass`.
+- Both independently confirm `PA52-S1-B1` `已修复`: exact59-path allowlist
+  arithmetic, purpose-aware shared Decision with compatible 13-arg resolve
+  constructor and explicit 14-arg confirmation purpose, unchanged DTO,
+  purpose-isolated codec/replay, exact forward/reverse model hashes, all24
+  LF/blob witnesses, and unchanged94-method/final inventories. All prior
+  accepted findings and OQ closures remain intact; no new material finding.
+- Controller accepts amended plan v2 at SHA256
+  `25021947f467ff6a20b3bef98781e4730a9d3629c780d02484d4b2af5ce312cb`.
+  Current gate is `accepted plan amendment commit`: stage only these two new
+  review artifacts and Control, commit with
+  `gateflow: accept PA52 plan amendment for Decision purpose`, then resume
+  implementation S1 from a fresh task. No product implementation, push, PR,
+  merge, approval, ready action, reviewer request or external comment occurs
+  in this commit.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
