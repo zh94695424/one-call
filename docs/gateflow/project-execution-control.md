@@ -833,6 +833,20 @@
   resume S1 implementation from a fresh GPT/high task with the exact 67-path
   allowlist. No merge, approve, ready action, reviewer request or external
   comment is authorized.
+- Accepted plan amendment commit:
+  `fb28a38a1f47817c0f313be2ed174353051c48a0`, message
+  `gateflow: accept PA52 plan amendment for live inventory consumers`.
+  Amended Plan v2 LF blob
+  `4d394c300612efe96fd2ea8ec173855e65dd0f89958dcbe413e7dff3bb464045`
+  governs resumed implementation S1.
+- Current gate / next entry point is resumed `implementation S1`, delegated to
+  a fresh GPT/high task under `sub-agents` with the exact 67-path allowlist.
+  The implementation may edit only those paths, including the eight existing
+  test files with their exact bounded live-inventory literal/adapter changes,
+  and must stop after the complete S1 implementation report before code review.
+  Preserve all historical blocked implementation reports and accepted
+  evidence; do not stage, commit, push, create a PR, merge, approve, mark ready,
+  request reviewers, comment externally or enter another gate.
 
 ## Historical resume checkpoint - PA51 (merged)
 
