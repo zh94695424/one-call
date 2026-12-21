@@ -976,6 +976,19 @@
   the commit, the next gate is `aggregate deepreview` using fresh independent
   A/B reviewers on the accepted local diff. Do not merge, approve, mark
   ready, request reviewers, push, create/mutate a PR or comment externally.
+- Accepted slice commit:
+  `4f6ac32364cdaf8b280ff82f4ac1ae1c630d4a27`, message
+  `gateflow: accept PA51-ivr-inbound-resolve-foundation S1`. It contains
+  exactly 121 intended paths: the 114 implementation paths, two code-review
+  and two re-review artifacts, initial and final implementation evidence,
+  code-review fix evidence and Control. `git diff --cached --check` passed;
+  index was empty after commit; no `.codex`, private helper, unrelated or
+  external-state change was included.
+- Current gate / next entry point is `aggregate deepreview`: fresh independent
+  A/B reviewers inspect the accepted local S1 diff and its validation/evidence
+  on a shared frozen snapshot, submit before Controller reads either
+  conclusion, and may not merge, approve, mark ready, request reviewers, push,
+  create/mutate a PR or comment externally.
 
 ## Historical resume checkpoint - PA50 (completed)
 
