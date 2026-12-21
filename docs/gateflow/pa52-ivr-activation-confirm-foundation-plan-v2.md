@@ -1,0 +1,1327 @@
+# PA52 IVR activation-confirm foundation — renewed Option A plan v2
+
+Task: `pa52-plan-v2-gpt-20261221-190627` · Gate: `plan` · Date: 2026-12-21.
+
+Branch: `codex/pa52-ivr-activation-confirm-foundation`; inspected starting HEAD
+`64fa3ede1764bc98c9d71554da673c1153bea1e6`; accepted main base
+`212eb6e9982391055c8409e22e3f985b840d6703`.
+
+**Outcome: planned, not implemented or reviewed.** Option A closes the former
+owner/credential feasibility blocker. This document proposes one executable
+behavior slice; it does not accept its own plan, transition a gate, provision a
+credential, or claim any implementation validation. Inspection was read-only
+except creation of this artifact and disposable `/tmp` notes. The existing
+untracked `.codex` entry is not task output and must not be staged or changed.
+
+## 1. Binding goal, alignment and boundaries
+
+Implement only `confirmIvrActivation`, exactly
+`POST /api/v1/ivr/calls/{callId}/activation-confirmations`. A verified explicit
+key-1 confirmation of the original `GUIDE_ACTIVATION` call atomically records
+current consent, activates internally if allowed, invokes the existing first
+trial function once, and freezes the same call's `ACTIVATION_NEXT_ACTION`.
+Task claim, reciprocal call linkage and reservation occur only if the shared
+post-activation selector authorizes them. Replay returns the first immutable
+decision before mutable effects; changed identity or semantics does not disclose
+that result. Expected post-activation denial retains activation/trial but no
+tentative dial authorization; technical failure rolls everything back.
+
+Binding authority is
+`docs/gateflow/project-execution-control.md:165` (renewed Option A), together with
+the original success signals at `docs/gateflow/project-execution-control.md:51`.
+The earlier restriction against a new owner application seam or changed IVR
+credential topology is superseded **only** to the following extent:
+
+1. A narrow `activation_consent` public interface uses the existing IVR physical
+   connection/outer transaction, `Propagation.MANDATORY`, connection/transaction
+   witnesses, literal `SET LOCAL ROLE activation_consent_role`, and literal
+   restoration to `ivr_role`; restoration failure poisons the transaction.
+2. The dedicated IVR LOGIN has exactly four reachable existing roles:
+   `ivr_role`, `subject_number_role`, `entitlement_metering_role`,
+   `activation_consent_role`. Exactly one SET membership is added to the existing
+   three-edge credential. Missing, extra, admin, inherited, unsafe-attribute,
+   ownership or direct-object privilege drift remains fail-closed.
+3. Trial issuance uses existing V006 `issue_first_trial` under
+   `entitlement_metering_role`, action `IVR_CONFIRM`, on that same transaction.
+   Neither the customer activation pool nor its `ACTIVATION` invocation is reused.
+4. Public OpenAPI/docs16 govern wire outcomes: missing/stale/invalid **current**
+   confirmation content is `200 GUIDE_ACTIVATION/CONSENT_REQUIRED`; a
+   domain-forbidden confirmation is `200 REJECT/CONFIRMATION_NOT_ALLOWED`;
+   identity/fingerprint conflicts remain `409 SESSION_IDENTITY_MISMATCH`.
+
+Non-goals: production mTLS/signature/nonce-window implementations, KMS/key/cipher
+custody, provider SDKs, real switch/B-leg/recording/settlement, payment, sharing,
+other IVR operations, Redis, new orchestration or approval infrastructure, and
+**any** new table, column, database role, SQL function or migration. V001–V024
+remain byte-identical; no V025. No production keys, policy contents, durations,
+allocation amounts or deployment identities are supplied by this work.
+
+Goal/design alignment: PostgreSQL remains the authority; application interfaces
+preserve module ownership; two purpose-specific decisions coexist without
+rewriting resolve; all effects use one existing transaction manager/data source;
+the only credential expansion is the authorized membership. Extracting a small
+shared selector is necessary to avoid a second routing implementation, not a new
+workflow framework. No independent consent/trial endpoint is introduced.
+
+### 1.1 Direct evidence and design consequences
+
+All references are repository-local evidence, not command-execution claims.
+
+| Evidence | Consequence |
+| --- | --- |
+| `docs/12-technology-stack-and-system-architecture.md:22`, `docs/12-technology-stack-and-system-architecture.md:290` (§9.1) | Explicit IVR confirmation may activate an unowned subject and grant one trial; never create a login/real-name/ownership claim. |
+| `docs/13-ivr-call-task-and-inbound-design.md:211`, `docs/13-ivr-call-task-and-inbound-design.md:224` | Re-decide the same call after activation; never re-resolve or skip current task/entitlement checks. |
+| `api/openapi/onecall-v1.openapi.yaml:3171`, `api/openapi/onecall-v1.openapi.yaml:6830` | Exact route, closed six-field request, event identity, normal denial projection. |
+| `api/openapi/onecall-v1.openapi.yaml:6673`, `docs/16-production-ivr-protocol-spec.md:50`, `docs/16-production-ivr-protocol-spec.md:180` | Reuse `IvrDecision`; activation-confirm request/decision identities are already frozen. |
+| `docs/14-production-data-model-and-flyway-schema-spec.md:3084`, `docs/14-production-data-model-and-flyway-schema-spec.md:3258` | Global lock order, replay ordering, owner-only activation, phase-B savepoint and retained activation/trial. |
+| `docs/14-production-data-model-and-flyway-schema-spec.md:3711`, `docs/14-production-data-model-and-flyway-schema-spec.md:3924` | Sole authoritative V006 issue operation; exact semantic sets and fact identities. |
+| `backend/src/main/resources/db/migration/V005__ivr_task_session_call.sql:93`, `backend/src/main/resources/db/migration/V005__ivr_task_session_call.sql:354` | Existing session confirmation fields and unique call/purpose decision support this operation without DDL. |
+| `backend/src/main/resources/db/migration/V007__activation_and_consent.sql:14`, `backend/src/main/resources/db/migration/V007__activation_and_consent.sql:200` | Existing consent/head/transition shapes and owner INSERT/conditional UPDATE grants suffice. |
+| `backend/src/main/resources/db/migration/V006__trial_entitlement_issuance_reservation_usage.sql:185`, `backend/src/main/resources/db/migration/V006__trial_entitlement_issuance_reservation_usage.sql:641` | Function validates identity and prior trial before current policy; owner role already has needed SELECT/EXECUTE. |
+| `backend/src/main/java/com/onecall/core/ivr/internal/inboundresolve/JooqIvrInboundResolveRepository.java:25`, `backend/src/main/java/com/onecall/core/ivr/internal/inboundresolve/JooqIvrInboundResolveRepository.java:59` | Extend exact-three validator to exact-four, retaining startup and per-transaction checks and same-connection witness. |
+| `backend/src/main/java/com/onecall/core/activation_consent/internal/outboundtasklock/DefaultOutboundTaskActivationLock.java:21` | Proven literal owner-role switch/restore pattern, but its outbound manager is **not** reusable for the inbound transaction. |
+| `backend/src/main/java/com/onecall/core/entitlement_metering/internal/activation/DefaultActivationTrialService.java:25`, `backend/src/main/java/com/onecall/core/entitlement_metering/internal/activation/DefaultActivationTrialService.java:101` | Customer collaborator is bound to the customer manager and hardcodes `ACTIVATION`; leave it unchanged. |
+| `backend/src/main/java/com/onecall/core/ivr/internal/inboundresolve/IvrInboundPersistenceConfiguration.java:44`, `backend/src/main/java/com/onecall/core/ivr/internal/inboundresolve/DefaultIvrInboundResolveService.java:42` | Existing two templates provide bounded write and read-only reconciliation transactions; no second pool. |
+| `backend/src/main/java/com/onecall/core/ivr/internal/inboundresolve/IvrInboundDecisionCodec.java:17`, `backend/src/main/java/com/onecall/core/ivr/internal/inboundresolve/IvrInboundDecisionCodec.java:49` | Preserve resolve envelope bytes/API; add separate purpose-checked confirmation overloads. |
+| `backend/src/main/java/com/onecall/core/ivr/internal/inboundresolve/JooqIvrInboundResolveRepository.java:159` | Existing prepared database-time claim/link SQL is the shared selector's implementation, not a new task writer. |
+| `backend/src/test/java/com/onecall/archtests/architecture/IvrInboundResolveBoundaryTests.java:212`, `backend/src/test/java/com/onecall/archtests/architecture/CustomerCatalogOfferReadAclBoundaryTests.java:134` | Introduce a finite PA52 inverse ahead of PA51; do not replace historical hashes with current hashes. |
+| `.github/workflows/ci.yml:3058`, `.github/workflows/ci.yml:3420`, `.github/scripts/ci_validation.py:25`, `.github/scripts/test_ci_validation.py:431` | Exact source/CI/POM/XML and decoded-body inventories change in lockstep. |
+| `docs/operations/pa25-production-database-identity-provisioning-runbook.md:148`, `backend/README.md:291` | Add a new current overlay, preserving PA51 sections and PA25's separate fixed topology oracle. |
+| `docs/gateflow/pa51-ivr-inbound-resolve-foundation-final-closeout.md:30` | Historical passing evidence: unit 168/1478, integration 65/944; not a PA52 test result. |
+
+The blocked report remains immutable at
+`docs/gateflow/pa52-ivr-activation-confirm-foundation-plan.md`, SHA256
+`5babdc1ced6ee4776612d2a5fa58ffeb58db5a174166ddeece6e870ce24dd3df`.
+Its B1 is resolved by renewed scope, not by pretending the old collaborator was
+compatible. No historical PA51 plan, implementation, failure, review or closeout
+artifact is an implementation write target.
+
+## 2. Slice decision and gate cost
+
+Recommend **one slice S1: verified confirmation through committed re-decision**.
+The behavior increment is exactly one already-frozen operation. Admission alone,
+an owner seam alone, a role change alone or trial-only code cannot meet its atomic
+success signal and is unsafe to expose independently. Splitting by module/role
+would multiply integration boundaries without delivering independently correct
+behavior. Within S1, author in dependency order: public records/wiring and owner
+operations; replay and transaction algorithm; shared selector/web projection;
+PostgreSQL evidence and exact inventory closure. These are work steps, not gates.
+
+S1 bears one implementation/evidence run and one independent A/B code-review
+gate; the whole work unit still bears plan review, aggregate A/B review, PR
+review and final closeout in Gateflow's normal order. Full native verification
+is required despite its historical multi-hour cost. A second slice would add
+another implementation/review/verification cycle with no safe standalone
+business increment. No PA52 threshold override is assumed. This artifact stops
+at plan; it does not initiate any of those gates.
+
+## 3. Canonical boundary and frozen projections
+
+### 3.1 Request and trusted invocation
+
+Only POST on the exact raw/context-relative path is admitted, with one nonempty
+callId segment, no query, suffix, trailing slash, matrix parameter, duplicated
+slash, encoded slash/backslash, alternate encoded spelling, or path traversal.
+The segment is canonical valid UTF-8 text, 1–128 Unicode code points, nonblank,
+NUL-free; reject ambiguous container/raw-path decoding rather than normalize it.
+Decode the segment exactly once with a reporting UTF-8 decoder, and require its
+raw spelling to equal RFC3986 path-segment encoding of that decoded value
+(uppercase percent hex, unreserved characters literal). Reject decoded slash,
+backslash, semicolon and standalone `.`/`..`; percent double-encoding must not
+reach another decoding pass. Compare the decoded callId with the verified and
+persisted callId, never with a differently normalized path. Ordinary canonical
+percent-encoded non-ASCII text remains valid within the code-point bound.
+Retain exact resolve admission. All other IVR paths/methods remain 404, not a
+fallback to customer/employee authentication or another operation. ERROR dispatch
+from either admitted route is sanitized for default/custom error paths.
+
+The complete body is at most 8192 bytes. Authenticate the bounded complete
+envelope **before binding**, retaining the PA51 `null` complete-body sentinel for
+oversized requests (never authenticate a prefix). Require the existing single
+signature/timestamp/nonce header shape; timestamp max 64 and nonce max 128 text
+characters. Actual cryptographic verification/nonce freshness remains an external
+verified-provider obligation. Do not implement it or trust request attributes,
+headers identifying caller/node, bearer audiences, or DTO-supplied identities.
+
+The body is exactly this closed object, with all six properties required and
+string typed, duplicate-property detection, strict UTF-8/surrogate validation,
+and no trailing JSON token:
+
+```json
+{"eventId":"<1..128>","policyCode":"<1..64>","policyVersion":"<1..64>","promptVersion":"<1..64>","contentSha256":"<64 lowercase hex>","decision":"ACCEPT"}
+```
+
+No body callId, sessionId, protocolVersion, purpose, caller, binding, subject,
+key, allocation input or callee is allowed. No trimming/coercion/case folding/
+Unicode normalization/defaulting. Structural missing/null/non-string/unknown/
+duplicate fields, malformed JSON/UTF-8, and oversize bodies map to 422
+`VALIDATION_FAILED`; nonblank/length/digest/enum semantic failures map to 400
+`IVR_ARGUMENT_INVALID` (in particular blank/overlong eventId before any effect).
+Missing/stale **current server policy/content** is a normal 200; it does not make
+an absent required request field legal.
+
+Add a separate `IvrActivationConfirmProviders.TrustedConfirmationVerifier` with
+`verify(HttpServletRequest, byte[] completeBody)` returning the existing typed
+Available/Denied/Unavailable result family. Its `VerifiedConfirmation` contains:
+
+* `IvrInboundProviders.VerifiedFacts line` (serviceId, trusted caller observation,
+  canonical caller/type and access number, enrolled node, entryMode, authenticated
+  callId/protocolVersion/promptVersion);
+* canonical `UUID sessionId`, canonical `UUID confirmedSubjectId` (the latter
+  may be null only for a verified callerless forbidden branch);
+* `String confirmationKey`, `String confirmationContent` attested against the
+  same complete signed body/call and prompt. Exact successful mapping:
+  key `"1"`, content equal to body `contentSha256`, body decision `"ACCEPT"`.
+
+This adapter is a trust contract, not an implemented production adapter. Never
+infer that a key was pressed merely because the body says ACCEPT. Missing,
+ambiguous, unavailable or internally inconsistent provider output is 503;
+provider-denied UNAUTHENTICATED/FORBIDDEN/RATE_LIMITED is 401/403/429. A verified
+non-key-1 observation is a domain-forbidden confirmation, not consent. Verified
+callerless confirmation cannot activate; with an existing compatible call it
+returns the forbidden decision without creating a caller/subject. An identity
+mismatch to an existing captured trusted call is 409. No confirmation operation
+calls `findOrCreate`; subject identity is discovered, never manufactured here.
+
+All invocation/request/provider/owner records override `toString` to a constant
+redacted label. The servlet filter stores a private verified wrapper appropriate
+to the selected route; overloaded accessors reject fabricated wrappers. Extend
+the filter's constructor and its two existing test callers explicitly; do not
+leave a legacy constructor that bypasses confirmation verification.
+
+### 3.2 Identity and fingerprint bytes
+
+The event key is exactly `platform` scope `IVR_CONFIRM`, key = unmodified eventId.
+The decision key is `(callId, ACTIVATION_NEXT_ACTION)`. Event IDs are globally
+unique within that scope, including across calls. A different call/session under
+an already used event is a conflict. Do not concatenate/truncate/randomize keys.
+
+Confirmation fingerprint = lowercase SHA256 over **UTF-8, no BOM/no newline** of
+the canonical JSON object with exactly these 15 keys, sorted by Java/UTF-16
+lexicographic key order:
+
+```text
+accessNumberHmac, callId, callerBindingId, callerNumberHmac,
+confirmationContent, confirmationKey, confirmedSubjectId, nodeId,
+policyCode, policyVersion, promptVersion, protocolVersion, purpose,
+sessionId, subjectId
+```
+
+The field list has cardinality15, with no additional implicit field.
+`purpose = ACTIVATION_NEXT_ACTION`; protocol/node
+come from the verified invocation and captured session; sessionId is the
+captured UUID; subjectId and callerBindingId are the current discovered captured
+identity (explicit JSON null where absent); confirmedSubjectId is the verified
+candidate subject, equal to subjectId on an eligible first request. It is **not**
+read from the mutable `confirmed_subject_id` column, which changes after success.
+confirmationContent is the exact validated body digest string attested by the
+verifier; confirmationKey is the attested key string. policy/prompt come from
+the request, so changing them conflicts even if both are now stale. UUIDs are
+lowercase canonical text. The canonical serializer is the existing string/null
+subset of `OutboundCallTaskSemantics.canonical` (sorted objects, JSON escaping,
+no whitespace); no numeric or floating-point field is introduced.
+
+Caller/access HMACs come only from the existing independent `NumberIndex`, using
+the authenticated canonical normalized numbers. Require 64 lowercase hex and
+available provider. `accessNumberHmac` is ephemeral: never put it in an envelope,
+row, audit, Outbox, log, error or response. Same mask/different access number must
+conflict. Do not replace the fingerprint input with a display mask.
+
+Exclude eventId, trace/request/network timestamps, serviceId, generated consent/
+transition/decision/grant IDs, task/reservation IDs, policy-row UUID, balances,
+activation/session mutable status and revisions. `decision=ACCEPT` is a validated
+constant and is not a sixteenth field. ServiceId and entryMode are independently
+bound in the encrypted confirmation identity, not added to the frozen §10.17
+semantic set. Pin serviceId at first confirmation; replay with a changed service
+or entryMode conflicts. The original resolve envelope already binds its node,
+entryMode, session, caller, subject, binding and protocol, but does not persist
+serviceId; do not claim to recover a nonexistent original serviceId from it.
+The ingress owner is responsible for enrolled service-to-node/call attribution.
+
+Before disclosing any stored decision, compare verified call/session/node/
+protocol, caller trust/canonical HMAC/access identity, parent equality, current
+active binding/risk and confirmed-subject equality. Verify the original resolve
+fingerprint using its **original** command/session/entry identity, and open its
+original encrypted envelope to establish the captured binding. Replacement,
+revocation, disabled binding or rebinding conflicts before response disclosure;
+activation suspension is mutable state, not a replay fingerprint input. The
+original resolve prompt is immutable; a fresh request with stale/different
+prompt is consent-required, while changing a prompt after a frozen confirmation
+conflicts. Missing parents/subject or inconsistent parent links is generic 409
+without creating a new call. Confirmed session without a matching confirmation
+decision is an integrity failure, 503 with no mutation.
+
+Owner fingerprints use the same canonical byte rules:
+
+* Consent: exact §10.17 set `{accountId:null,action:"ACCEPT",channel:"IVR",
+  eventDomain:"IVR_CONFIRM",policyCode,policyVersion,promptVersion,
+  purpose:"SERVICE_ACTIVATION",sourceRef:"ivr-session:"+sessionId,
+  sourceType:"IVR_SESSION",subjectId}`. sourceRef is exactly 48 characters.
+  Exclude eventId, content hash, snapshot hash, timestamps and generated IDs;
+  content is independently checked and bound by the decision fingerprint.
+* Trial: `{callId,sessionId,confirmedSubjectId,policyVersionId,policyCode,
+  policyVersion,promptVersion,sourceActionDomain:"IVR_CONFIRM",
+  sourceActionEventId:eventId}`. Unlike decision/consent, trial's action identity
+  deliberately includes the original accepted eventId. Replays with a new event
+  never reach this issuance operation a second time.
+* Transition: exact §10.17 set `{accountId:null,actorEmployeeId:null,channel:"IVR",
+  consentRequestFingerprint,reasonCode:"IVR_ACTIVATION_CONFIRMED",
+  sourceActionDomain:"IVR_CONFIRM",sourceActionEventId:eventId,
+  statusEventDomain:"ACTIVATION_STATUS",statusEventId,subjectId,toStatus:"ACTIVE"}`;
+  statusEventId = `activation-status:` + activation UUID + `:` + destination revision,
+  following existing `ActivationSemantics.statusEvent`. Exclude occurredAt,
+  fromStatus, generated consent/transition IDs and current revisions as separate
+  fingerprint inputs. The revision-bearing stable statusEventId remains included.
+
+### 3.3 Decision, encrypted/redacted storage and Problems
+
+All normal branches return exactly the existing closed `IvrDecision` projection:
+`decisionId,callId,purpose,action,callerState,taskMatch,reasonCode,
+availableRecordingSeconds,balanceAsOf,reservationId,authorizedRecordingSeconds,
+authorizationExpiresAt,decisionAt`, plus `task` (explicit null or typed object).
+Purpose is always `ACTIVATION_NEXT_ACTION`; action is non-null. No authorization
+object is emitted: direct authorization is a non-goal. Dates are frozen UTC
+`Instant` strings; seconds are nonnegative bounded integers, not recomputed on
+replay. Non-dial reservation fields are explicit null. Dial task is exactly
+`{taskId,businessType,calleeMasked,calleeNumber}` in the authenticated internal
+response; its redacted snapshot omits calleeNumber. No internal owner IDs,
+fingerprints, binding, HMAC, ciphertext, key version or policy snapshot leak.
+
+Use existing `Decision`, action/caller/task enums and DTO projection. Extend
+`IvrInboundDecisionCodec` with `ConfirmationIdentity` and explicit
+`sealConfirmation/openConfirmation` methods, leaving existing resolve
+constructors/methods/envelope unchanged. Confirmation encrypted plaintext is
+exactly `{identity,decision}`; identity is the existing seven identity fields
+plus serviceId and confirmedSubjectId. It never includes accessNumberHmac.
+Require expected purpose, row/envelope/snapshot IDs, action/reason, reservation,
+decisionAt, canonical redacted-projection equality and snapshot SHA256 equality.
+Extend the reason validator **only** to allow CONFIRMATION_NOT_ALLOWED for
+confirmation REJECT, not arbitrary purposes. Typed identity mismatch is 409;
+corrupt/inconsistent stored crypto/projection is 503. Seal/open uses existing D08
+provider with positive keyVersion, envelope validation, immediate roundtrip
+verification, bounded plaintext and cleared temporary arrays. Replay never
+reseals or changes the authorization cutoff. Full callee may be opened only on
+successful task authorization after predicates pass; never log plaintext.
+
+Problems reuse `IvrProblemWriter`: exactly
+`{type:"about:blank",title,status,code,traceId}` with fresh opaque trace UUID,
+`application/problem+json`, no detail/instance/SQL/provider exception text.
+Titles/statuses and no-store/Pragma/nosniff headers are unchanged. Ordering:
+route 404 → provider authentication/rate denial → required header/body validation
+→ provider consistency/number inputs → parent/current identity 409 → event/
+decision fingerprint 409 → fresh domain decisions → typed post-activation
+decisions → technical 503. Unexpected web/programming exceptions map to sanitized
+500 INTERNAL; storage/role/policy-provider/integrity failures map to 503
+SERVICE_UNAVAILABLE. Do not introduce another Problem code or HTTP status.
+
+## 4. Public owners, wiring and exact SQL authority
+
+### 4.1 Activation-consent public seam
+
+Add named interface `activation_consent::ivr-activation-confirmation`, with
+`IvrActivationConfirmation` and package-info only. Public signatures:
+
+```java
+LockedActivation lockServiceActivation(UUID subjectId, Witness witness);
+ConfirmationResult recordActivationConfirmation(
+        Confirmation command, LockedActivation locked, Witness witness);
+```
+
+Nested immutable records/enums are part of that interface, not JDBC types:
+
+* `Witness(String login,int pid,long transactionId)`;
+* `LockedActivation(UUID subjectId,UUID activationId,String status,Integer revision)`;
+  absent head has null id/status/revision; absence is not an invented INACTIVE row;
+* `Confirmation(String eventId,String callId,UUID sessionId,UUID subjectId,
+  UUID confirmedSubjectId,String sessionPromptVersion,String policyCode,
+  String policyVersion,String promptVersion,String contentSha256,String decision,
+  String confirmationKey,String confirmationContent)`;
+* `ConfirmationResult(Outcome outcome,UUID consentRecordId,UUID confirmationAnchorId,
+  String activationStatus,Integer activationRevision,UUID trialPolicyVersionId)`;
+  Outcome = ACCEPTED, CONSENT_REQUIRED, CONFIRMATION_NOT_ALLOWED.
+
+Bean `ivrActivationConfirmation` is implemented by
+`DefaultIvrActivationConfirmation`, constructed only from qualifiers
+`ivrInboundDataSource`, `ivrInboundDsl`, and the public `IvrActivationTrial`.
+Both public methods are proxy-intercepted
+`@Transactional(transactionManager="ivrInboundTransactionManager",
+propagation=Propagation.MANDATORY)`. No self-invocation as a replacement for proxy
+admission. No customer activation manager/template/pool or account caller is
+injected. The owner configuration is persistence-profile and
+`onecall.ivr-inbound.enabled=true` conditional, using the existing explicit
+credential settings. No new enabled flag with unsafe defaults or new pool.
+
+`lockServiceActivation` is rank-4, lock-only. Validate writable actual transaction,
+READ_COMMITTED, non-autocommit/non-readonly bound physical connection, initial
+current role ivr_role and witness `(session_user,pg_backend_pid(),txid_current())`.
+Switch literally to activation_consent_role, verify connection identity and
+witness/current_user again, execute prepared
+`SELECT id,subject_id,status,revision FROM activation_consent.service_activation
+WHERE subject_id=? FOR UPDATE`, and return the zero/one head facts. Restore
+literally to ivr_role in finally and verify again. Never create an absent head in
+this method. Bind the returned token to this transaction's subject/witness using
+a transaction resource and afterCompletion cleanup, not a process-global cache;
+record refuses a forged/stale token, new connection, manager or transaction.
+
+`recordActivationConfirmation` verifies the already-held token at ivr_role and
+calls public `IvrActivationTrial.currentPolicy(witness)` **before** switching to
+activation_consent_role. Thus the nested mandatory policy read enters/exits at
+ivr_role; it is not an entitlement call made while activation role is active.
+The activation owner, not the IVR wrapper, compares all current content fields,
+key, ACCEPT, source/subject/session prompt and digest. A typed missing/invalid
+current-policy result is CONSENT_REQUIRED with no owner write. An unavailable
+provider/SQL/role is technical, never disguised as stale content. Re-check the
+held head without a fresh late FOR UPDATE; suspended is not activated. Token,
+head or latest-ledger inconsistency is technical failure. Hold no network call
+or real SDK operation inside this transaction; current providers must be local
+approved immutable inputs or unavailable.
+
+Accepted owner SQL under activation_consent_role is limited to:
+
+1. Exact SELECTs from its own consent/head/transition tables to verify the held
+   head and unique event/ledger consistency; no `SELECT *`.
+2. INSERT consent with `purpose=SERVICE_ACTIVATION`, `channel=IVR`,
+   `event_domain=IVR_CONFIRM`, original eventId, `action=ACCEPT`,
+   `source_type=IVR_SESSION`, exact 48-character sourceRef, ivr_session_id,
+   subject_id and null account/employee. Snapshot is canonical
+   `{schemaVersion:1,policyCode,policyVersion,promptVersion,contentSha256,
+   decision:"ACCEPT",confirmationKey:"1",confirmationContent:contentSha256}`;
+   snapshot_sha256 hashes those exact bytes. No caller/access HMAC or full number.
+3. If absent, INSERT head INACTIVE/revision1 with database timestamp; then
+   `UPDATE ... SET status='ACTIVE',revision=revision+1,updated_at=? WHERE id=?
+   AND subject_id=? AND status='INACTIVE' AND revision=?` must affect exactly one.
+   INSERT one transition INACTIVE→ACTIVE, revisions n→n+1, channel IVR,
+   source IVR_CONFIRM/eventId, status domain ACTIVATION_STATUS, stable statusEventId,
+   null actors, reason IVR_ACTIVATION_CONFIRMED, accepted consent ID.
+4. If already ACTIVE, validate latest ledger row equals head/revision/subject,
+   return that transition as confirmationAnchorId; no UPDATE or duplicate
+   transition. Missing/inconsistent anchor is not silently repaired. Current
+   valid consent may be appended once for this fresh original call.
+5. New transition calls existing `platform.outbox_append` with the registry in
+   §6; no transition implies no transition Outbox. No direct Outbox table write.
+
+All timestamps come from the same transaction's `SELECT clock_timestamp()`
+sample per immutable fact, not Instant.now/client time. Preserve original
+created_at; optimistic revisions must be checked. Restoration failures always
+mark the bound ConnectionHolder rollback-only and throw sanitized unavailable,
+even when another exception is already propagating. Suppressed diagnostics, if
+retained internally, contain only typed categories. Restore failure is never a
+typed business denial or a recoverable savepoint event.
+
+### 4.2 Entitlement public seam and trial
+
+Add named interface `entitlement_metering::ivr-activation-trial`,
+`IvrActivationTrial`, with:
+
+```java
+PolicyResult currentPolicy(Witness witness);
+TrialResult issueFirstTrial(TrialCommand command, Witness witness);
+```
+
+Records: Witness as above; CurrentPolicy(UUID id,int versionNo,String policyCode,
+String policyVersion,String promptVersion,String contentSha256,String snapshotSha256);
+PolicyResult(CurrentPolicy policy), with null policy the typed unavailable-current-
+content result, not a technical exception; TrialCommand(UUID subjectId,UUID
+policyVersionId,String eventId,String requestFingerprint); TrialResult(String
+outcome,UUID trialGrantId,UUID entitlementGrantId,UUID entitlementBalanceId,
+UUID originalPolicyVersionId,Instant firstGrantedAt). Validate every field and
+outcome; never return jOOQ records or SQL exceptions publicly.
+
+Both implementation methods are MANDATORY on ivrInboundTransactionManager and
+bind the same source/dsl. Each verifies ivr_role/witness, uses literal
+`SET LOCAL ROLE entitlement_metering_role`, and restores literal ivr_role with
+rollback-only behavior identical to §4.1. currentPolicy performs an exact-column
+SELECT of enabled/published FIRST-TRIAL policy, cardinality zero/one, validates
+positive seconds/days and immutable snapshot descriptor. Reuse the same-module
+`ActivationTrialPolicySnapshot` parser; additionally verify the canonical JSON
+snapshot against snapshot_sha256 and reject duplicate/trailing JSON, invalid
+shape and version/content disagreement. The new implementation owns that stricter
+check; do not change customer parser behavior to sneak in a customer refactor.
+Published metadata can contain the existing policy descriptor; no policy is
+generated by this code. A missing/disabled/unpublished/stale or invalid current
+descriptor yields null policy for the consent-required decision; SQL/connection
+failure throws unavailable. Do not select arbitrary latest/version defaults.
+
+Issuance SQL is exactly:
+
+```sql
+SELECT trial_grant_id,entitlement_grant_id,entitlement_balance_id,outcome,first_granted_at
+FROM entitlement_metering.issue_first_trial(?,'FIRST-TRIAL',?,'IVR_CONFIRM',?,?);
+```
+
+Bind subjectId, expected current policy UUID returned through accepted consent,
+original eventId and exact trial fingerprint. This is an existing SECURITY
+DEFINER SQL function, not a new function or direct trial-table writer. Verify one
+returned row and join/read the original trial/grant/balance under the owner role
+to check IDs, subject, campaign, source identity/fingerprint, units, immutable
+grant/balance relation, first-granted time and expiry. GRANTED/REPLAY/
+ALREADY_GRANTED retain original IDs/times; no expiry renewal, balance reset or
+second Outbox. The function reads prior trial before current policy. Do not add a
+second enabled recheck after it returns. A preexisting trial from ACTIVATION or
+a different IVR event gives ALREADY_GRANTED, not reissuance. A same-action changed
+fingerprint gives P0001/TRIAL_ACTION_CONFLICT; inconsistent prior data gives
+P0001/TRIAL_DATA_INTEGRITY; both fail closed with whole rollback (conflicting
+confirmed identities detected earlier remain 409). A policy disabled between
+preliminary read and the function's sole authoritative selection gives
+P0001/TRIAL_POLICY_NOT_FOUND and whole rollback/503; no accepted consent or
+activation survives that technical attempt. Never catch arbitrary P0001 as a
+consent denial after partial owner writes.
+
+The two new module dependency edges from IVR are
+`activation_consent::ivr-activation-confirmation` and
+`entitlement_metering::ivr-activation-trial`; activation_consent adds only
+`entitlement_metering::ivr-activation-trial`. This is acyclic. Leave customer
+ActivationTrialService, customer activation application/repositories, outbound
+activation lock, migrations, and their credentials unchanged. The existing
+subject discovery and usage reservation public seams remain unchanged.
+
+### 4.3 IVR service, repository and configuration
+
+New `IvrActivationConfirmService` nests Command (path callId plus the exact six
+body fields) and Invocation (command, VerifiedConfirmation, traceId), and returns
+the existing Decision type. Its configuration reuses named inbound write/read
+templates, source/dsl and number/phone/decision/approved-allocation providers.
+Validate manager/source identity, rollbackOnCommitFailure, timeout5 seconds,
+REQUIRES_NEW, READ_COMMITTED, writable/read-only pairing exactly as PA51 does.
+The owner beans use MANDATORY, never REQUIRES_NEW. Unique provider count is one;
+the new verifier's only production implementation is an unavailable default.
+Do not register test providers by package scan or production fallback.
+
+`JooqIvrActivationConfirmRepository` delegates existing IVR begin/restore,
+advisories, own session/call/task/access/claim/link to the existing IVR repository.
+It adds purpose-specific decision SELECT/INSERT, exact session confirmation
+projection/update, platform begin/complete, confirmation Outbox/audit. Its SQL
+touches only IVR-owned tables and existing public platform/audit functions.
+It never reads/writes activation-consent internals/tables or entitlement tables;
+those facts come through the two public owners and existing reservation seam.
+The existing resolve repository's already-authorized nonlocking cross-owner
+reads remain for resolve only; confirmation must not call its activation/consent
+methods. The selector receives already-validated activation/consent facts.
+
+Preserve the existing distinction between **owner return** and **outer pool
+cleanup**: each owner must restore the literal ivr_role and verify its witness.
+At final callback exit, the IVR repository's existing restore verifies ivr_role,
+executes its literal `SET LOCAL ROLE NONE`, verifies configured session LOGIN,
+and removes its enlisted-connection resource before commit. This final neutral
+role cleanup is not an alternative to an owner's guaranteed ivr_role restoration.
+Every replay, alias and fresh result uses that same final cleanup; any failure
+poisons the transaction. No statement is issued after cleanup except transaction
+manager commit/rollback, and no foreign owner method runs under the neutral role.
+
+Prepared additions (column lists must be literal and complete):
+
+* Session SELECT adds confirmed_subject_id, confirmed_at, revision and
+  guidance_status to the existing immutable identity/status fields; call/decision
+  reads cross-check session/call IDs and frozen purpose/source_event identity.
+* `SELECT record_id,revision,outcome,result_type,result_id,result_snapshot,
+  result_sha256 FROM platform.idempotency_begin('IVR_CONFIRM',?,?)`.
+* `SELECT platform.idempotency_complete(?,?,'IVR_DECISION',?,?::jsonb,?)` with
+  returned revision and **redacted** decision projection/hash. Check completion
+  result. No direct platform table reads/writes or upsert of its rows.
+* Freeze INSERT uses the existing decision columns, purpose literal
+  ACTIVATION_NEXT_ACTION, source_event_domain literal IVR_CONFIRM and the first
+  eventId. No UPDATE of any decision. Enforce uq_ivr_decision_call_purpose.
+* Session confirm conditional UPDATE sets status CONFIRMED,
+  confirmed_subject_id=subject_id, confirmed_at=clock_timestamp(),
+  guidance_status=NULL, revision=revision+1 only for the captured id/revision,
+  status RECEIVED, trusted caller and captured subject equality; exactly one row.
+* Consent-required guidance may update only guidance_status to CONSENT_REQUIRED
+  with a checked revision, never prompt/identity. Domain-forbidden origin does
+  not mutate session/call. Fresh suspended/competing rejection may mark only a
+  never-confirmed session REJECTED using existing guarded rules; never alter a
+  current UNKNOWN call, started/task-linked call or unrelated call.
+
+## 5. Exact transaction, replay and selection algorithm
+
+### 5.1 Ordered locks and replay before effects
+
+1. Complete trust/binding/argument checks and number-index computations. Begin
+   write transaction using existing source/manager, verify dedicated LOGIN and
+   exact-four graph, set existing timeout literals (statement2000ms, lock250ms,
+   idle-in-transaction5000ms), establish witness and SET LOCAL ROLE ivr_role.
+2. Acquire `pg_advisory_xact_lock(hashtextextended(?,0))` in global order:
+   rank1 `ivr.caller:<callerHmac>`; any necessary canonical-number discovery keys
+   in existing owner namespace/order (no find/create here); rank3
+   `subject_number.subject:<subjectId>`. Discover current binding using the
+   existing public subject seam and re-read after lifecycle acquisition.
+   Identity change across discovery requires whole rollback and at most one
+   bounded discovery restart; no new earlier-rank lock is taken late.
+   For a verified callerless forbidden branch, skip absent caller/number/subject
+   advisories and the absent-subject activation owner lock; validate the real
+   callerless parent/origin shape and freeze only a forbidden next-action
+   decision. Never invent a HMAC, subject, confirmation candidate or owner token.
+3. Rank4 lock own inbound_session then current call_record; call public
+   lockServiceActivation for the existing activation row. Zero-row head locks
+   nothing; held subject advisory serializes missing-head creation. Verify all
+   captured/current identities and original resolve envelope/fingerprint.
+4. Discover candidate tasks without row locks to obtain access keys. Take all
+   rank7 organization advisories sorted by canonical UUID, rank8 membership
+   logical-pair advisories sorted by text, rank9 account advisories sorted UUID;
+   include subject owner and candidate owner/creator keys that actually exist.
+   Re-read exact granted access facts. No foreign FOR UPDATE/SHARE. For unowned
+   no-task IVR subjects do not manufacture account/membership requirements.
+5. Build the exact confirmation fingerprint. Rank10 call idempotency_begin
+   before any task row lock, expiry housekeeping, consent/trial/claim/reservation.
+   CONFLICT →409 and whole rollback. REPLAY → check result type/UUID, purpose,
+   source, redacted hash and **current** invocation/binding against encrypted
+   identity, return first stored decision without a policy read or any mutation.
+6. NEW → read existing `(callId,ACTIVATION_NEXT_ACTION)` before suspension or
+   any mutable effect. Match fingerprint and encrypted identity: complete only
+   this NEW event alias with the existing redacted result, commit; do not change
+   original source_event_id/consent eventId, append facts, reseal, renew, or
+   housekeeping. Different fingerprint/identity:409 and discard NEW row.
+   CONFIRMED session without decision:503 and discard NEW row. A regenerated
+   event with matching semantics therefore returns the first decision/consent
+   without second issuance, including after mutable activation suspension.
+
+Locking and ephemeral reads are not mutable domain effects. Replays take no task
+row/balance/reservation locks. Current binding checks still apply even when the
+prior decision is old; unavailable identity/cipher inputs fail closed, not stale
+replay. A denied attempt never commits a dangling incomplete idempotency row.
+
+### 5.2 Fresh confirmation and phase-B savepoint
+
+7. Fresh origin must be the same call's original INBOUND_RESOLVE GUIDE_ACTIVATION.
+   Other original actions freeze one REJECT/CONFIRMATION_NOT_ALLOWED with no
+   consent/head/trial/claim/reservation effect, complete event and commit. Invalid
+   parents/identity already failed at step3. Current non-RECEIVED/noneligible
+   attempt likewise cannot activate; current UNKNOWN is preserved, no repair.
+8. Phase A precedence: competing active/UNKNOWN call excluding this call →
+   REJECT_CALL_IN_PROGRESS/CALL_IN_PROGRESS; current unresolved attempt →
+   REJECT/CONFIRMATION_NOT_ALLOWED without destructive writes; fresh SUSPENDED →
+   REJECT_SUSPENDED/ACTIVATION_SUSPENDED. For these normal fresh refusals persist
+   only decision/completion/confirmation-decision fact/audit and permitted own
+   never-confirmed rejection state. No accepted consent/activation/trial facts.
+9. Call recordActivationConfirmation using the rank4 token. Invalid/missing/
+   stale current policy/prompt/digest/key-content matching produces
+   GUIDE_ACTIVATION/CONSENT_REQUIRED, no accepted consent/transition/trial,
+   session stays unconfirmed. Explicit non-key1 is forbidden. Freeze and complete
+   the normal result; later input under this call/purpose cannot replace it.
+   Production ingress should submit only a real key1 event; no auto-confirm loop.
+10. ACCEPTED returns consent/anchor/status/policy ID. Call public
+    issueFirstTrial under entitlement role with IVR_CONFIRM. All owner facts and
+    immutable first-trial Outbox are still in this outer transaction. Missing
+    head first goes INACTIVE1→ACTIVE2; existing INACTIVE advances once; ACTIVE
+    retains revision/anchor; SUSPENDED never advances. No subject owner is added.
+11. Establish exactly one same-connection **attempt savepoint now**, after
+    accepted consent/activation/trial, before selector housekeeping/claim/link/
+    reservation. There must be no tentative task link or reservation yet.
+12. Invoke extracted `IvrCallActionSelector` with explicit server mode
+    POST_ACTIVATION, accepted owner facts, current identity, pre-acquired access
+    keys, existing approved allocation input, repository and usage owner. Its
+    ordered predicates are shared with INITIAL_RESOLVE; callers do not implement
+    competing routing tables. Preserve resolve behavior/constructors, extracting
+    only the already-existing task/access/entitlement/attempt selection block.
+    Its internal `select(Context, TransactionStatus, Object attemptSavepoint)`
+    returns `Selected(Selection selection, Task task, Reservation reservation,
+    int availableSeconds, Instant balanceAsOf, Instant decisionAt)`; Context
+    carries the current session/call/subject/binding, ownership and accepted
+    activation/consent facts, caller HMAC, discovered access-key set and approved
+    allocation. POST_ACTIVATION requires the supplied savepoint; INITIAL_RESOLVE
+    supplies null and retains its existing dial-branch-only savepoint creation.
+    Only the selector rolls back/releases the supplied attempt; the wrapper
+    writes session/decision/completion after Selected returns. It never persists
+    a purpose decision. No second confirmation savepoint or nested transaction.
+13. Rank11 lock candidate task rows sorted UUID, bounded by existing at-most-three
+    discovery. Re-read identity/access-key set; if previously unseen rank7–9
+    keys appear, whole rollback/bounded restart, never acquire earlier locks late.
+    Evaluate task PENDING/revision/claimed-null/current caller/subject/binding/
+    owner/creator/business type and `expires_at > clock_timestamp()` **after**
+    waits. Existing expired PENDING housekeeping stays after replay. Multiple
+    live tasks → TASK_CONFLICT; foreign claim/non-PENDING → TASK_UNAVAILABLE.
+14. Obtain usage.preview on same connection under entitlement role. It applies
+    existing single-eligible-balance selection and approved positive bounds,
+    requested/cap/window predicates; no invented precedence among multiple
+    balances or policy defaults. Positive no-PENDING/CLAIMED task proof is
+    necessary for ENTER_CALLEE, including when an expired task was observed.
+15. DIAL branch executes existing conditional claim then reciprocal link SQL:
+    claim fixes claimed_call_id to this call; link allows only NULL→same task id
+    for this active unstarted pre-savepoint call, captured revision/session/
+    subject and reciprocal claim. Then usage.reserve locks selected balance(s)
+    in UUID order before reservation, rechecks version/status/available units and
+    database time, conditionally increases reserved_units and inserts exactly one
+    HELD reservation/call. No task switch or replacement fallback after failure.
+16. Expected typed denial (zero conditional claim/link, bounded invalidated
+    task/access/entitlement/allocation/competing-call condition) → ROLLBACK TO
+    attempt savepoint, release it, bounded reread of the **same** candidate/current
+    call, select one no-dial result; no new rank keys or replacement task. This
+    removes claim/link/reserved debit/reservation and selector housekeeping after
+    savepoint, but preserves accepted consent/activation/trial. Capture any
+    denial preview/time before rollback as immutable response inputs or resample
+    under the same permitted locks; never use a rolled-back reservation ID.
+17. Success releases savepoint. In either accepted phase-B outcome, conditionally
+    mark session CONFIRMED with equal confirmed subject and database time; freeze
+    one next-action decision **after** final attempt outcome, append only surviving
+    facts/audit, complete event, verify literal ivr_role/witness and commit.
+    A no-dial accepted confirmation remains CONFIRMED; only fresh phase-A rejection
+    may reject a never-confirmed session. Original resolve remains byte-unchanged.
+
+Category-2 output table (callerState ACTIVE after accepted activation):
+
+| Predicate/result | Action/reason | TaskMatch / reservation |
+| --- | --- | --- |
+| Valid PENDING task and positive authorized balance; claim/link/reserve all pass | DIAL_TASK_CALLEE / TASK_CLAIMED | CLAIMED; task and three reservation fields present |
+| Proven no live task and positive selected balance | ENTER_CALLEE / NO_VALID_TASK (or TASK_EXPIRED) | NONE (or existing shared EXPIRED for expired-task evidence); no reservation |
+| No positive available entitlement | GUIDE_PURCHASE / NO_AVAILABLE_ENTITLEMENT | NONE or EXPIRED; no reservation |
+| Binding/access/account/org/membership denial after accepted activation | REJECT / exact existing access reason | REJECTED where task-backed; no reservation |
+| Multiple tasks / no longer claimable task | REJECT / TASK_CONFLICT or TASK_UNAVAILABLE | CONFLICT / REJECTED; no reservation |
+| Allocation ambiguity/invalid approved bounds or inconsistent selected balance | REJECT / DATA_INTEGRITY | NONE or REJECTED; no reservation |
+| Competing current-call-excluded ACTIVE/UNKNOWN call | REJECT_CALL_IN_PROGRESS / CALL_IN_PROGRESS | NONE; no reservation |
+
+For fresh phase-A/consent refusals, use task=null, taskMatch=NONE, all three
+reservation fields=null, availableRecordingSeconds=0 and
+balanceAsOf=decisionAt sampled from the database for that frozen refusal. Zero
+here means no selected authorization on the refused path, not a claim that the
+subject's live entitlement ledger is empty. CallerState is SUSPENDED for a
+suspended head, ACTIVE for an active head, otherwise INACTIVE for an owned
+captured subject or UNREGISTERED for an unowned/absent one. These paths do not
+read/mutate balances merely to populate a refused authorization snapshot.
+
+Use the existing shared selector's EXPIRED evidence behavior; do not silently
+change PA51's documented TASK_EXPIRED result to erase that evidence. No-task
+ENTER_CALLEE is not a reservation or permission to dial: direct authorization
+remains unimplemented. Missing **external approved allocation provider** is 503,
+not an invented purchase/integrity decision. Typed invalid supplied allocation
+is an expected policy denial; SQL/provider/I/O failures are not.
+
+### 5.3 Whole rollback, retry and uncertain commit
+
+Never catch SQL/lock timeout/deadlock/I/O/Outbox/audit/cipher/witness/restoration
+exceptions as category2. No catch-all rollback-to-savepoint. Any category3 error
+rolls back NEW aliases, consent, head/revision/transition, trial/grant/balance,
+session confirmation, claim/link/reservation, decision, Outbox and audit. A
+restoration/rollback failure marks rollback-only and evicts/discards an unusable
+connection; no pooled privileged-role leak and no success response.
+
+At most two write attempts total, only after **known complete rollback** for
+identity/access-key discovery restart or a named unique loser. Eligible unique
+constraints: uq_ivr_decision_call_purpose, uq_service_activation_subject,
+uq_consent_event, uq_activation_transition_action,
+uq_activation_transition_revision, and the existing trial subject/action unique
+keys as named in V006 (uq_trial_grant_subject, uq_trial_grant_source).
+Inspect SQLSTATE23505 **and constraint name**, not exception text alone. No retry
+for unrelated unique/check/FK errors, exhausted restart, deadlock/timeout,
+TRIAL_ACTION_CONFLICT or restoration faults. A loser restarts from identity and
+event replay; it never retries an owner INSERT/function in the failed transaction.
+Concurrent tasks/calls should ordinarily serialize through caller/subject locks;
+tests must also force unique-loser paths with genuine constraints.
+
+TransactionException/commit-acknowledgement loss is **not** permission to resend a
+write. Permit one fresh bounded read-only reconciliation transaction, with
+exact-four LOGIN/witness validation and current identity, original and confirmation
+envelope/fingerprint checks, no `idempotency_begin` and no owner write/row lock.
+Return only a proven committed frozen first-event decision whose
+source_event_id equals this event and whose immutable ID/hash equals the result
+captured after successful completion inside the attempted write callback. This
+proves first-event completion was atomic with the decision. If no such candidate
+was reached, identity changed, the read is inconclusive/unavailable, or the event
+was a NEW alias of an older decision, return503. For an alias, the existing IVR
+grants cannot prove its platform receipt by read-only direct table access; do
+**not** add SELECT privileges or call a mutating function to guess. A later
+ordinary client retry can resolve it via idempotency_begin. Never refresh
+authorization expiry or fabricate trial success on uncertainty.
+
+## 6. Facts, audit, roles and deployment proof
+
+Outbox calls are exactly the existing public platform function and registry:
+
+| Domain / dedupe / event | Payload and producer |
+| --- | --- |
+| ACTIVATION / `trial_grant:<id>` / FIRST_TRIAL_GRANTED | Existing V006 immutable trial/grant/balance/subject/campaign/policy/units/time payload; only the function emits it. Domain remains ACTIVATION even though source action is IVR_CONFIRM. |
+| ACTIVATION_STATUS / `activation_transition:<id>` / ACTIVATION_TRANSITION_APPLIED | activationId,transitionId,subjectId,fromStatus,toStatus,fromRevision,toRevision,sourceChannel,sourceActionDomain,sourceActionEventId,statusEventDomain,statusEventId,occurredAt; activation owner only, new transition only. |
+| IVR_EVENT / `outbound_task:<taskId>:claimed:<callId>` / TASK_CLAIMED | Existing exact taskId,callId,subjectId,ownerAccountId,ownerOrganizationId,claimedAt,reservationId; IVR after successful savepoint release only. |
+| IVR_CONFIRM / `ivr_decision:<decisionId>` / IVR_CONFIRMATION_DECIDED | decisionId,callId,purpose,action,reasonCode,reservationId,taskId,decidedAt; IVR once for each newly frozen next-action decision, including normal refusal. |
+
+Aggregate IDs/types are respectively TRIAL_GRANT/trial ID,
+SERVICE_ACTIVATION/activation ID, OUTBOUND_CALL_TASK/internal task UUID,
+IVR_DECISION/decision UUID. Canonical redacted payload hash; ciphertext argument
+NULL. No separate consent Outbox is invented: the registry's consent event is
+PURCHASE-specific. Existing nested V006 trial Outbox and accepted activation
+fact are deliberately pre-savepoint as required by §9.11; they survive category2
+and roll back on category3. These owner-local new-fact inserts are not permission
+to acquire new earlier-rank business locks afterwards; caller/subject/head/access
+locks are already held. Do not suppress V006's fact or introduce a second local
+transaction to cosmetically reorder it. Task/confirmation facts and audit follow
+the final selector outcome. Same fact/key with different hash is technical
+OUTBOX_DEDUPE_CONFLICT, never ignored.
+
+One redacted `audit.append_fact` for each new frozen confirmation decision uses
+DB decision time, actor_type SERVICE, verified serviceId, action
+IVR_ACTIVATION_CONFIRM, resource_type IVR_DECISION/resource decisionId, reasonCode,
+typed redacted snapshot, fresh trace/correlation IDs. No replay/new-event-alias
+audit/Outbox or unauthorized success audit. Do not log provider inputs, SQL
+parameters/exception messages, full caller/callee, ciphertext/HMAC, access digest,
+signatures/nonces, credentials, keys or envelopes. Existing no-execute-logging
+jOOQ/prepared parameter configuration remains. Catch-path tests scan body,
+headers, log capture, audit, Outbox, snapshots and all record strings.
+
+### 6.1 Exact-four credential and PA25 sequencing
+
+Extend the existing validator once, at the common startup/per-transaction
+admission site. Require session_user equals configured LOGIN, LOGIN NOINHERIT
+and safe flags, exact SET closure excluding session_user equals the four roles,
+each reachable membership ADMIN FALSE/INHERIT FALSE/SET TRUE, no unsafe reachable
+role attributes, direct object/column/routine/schema/default privileges,
+ownership, role/database session-setting bypass or unapproved extra graph edge.
+Do not replace equality by containsAll/subset acceptance. Require the dedicated
+LOGIN's direct four memberships, not an intermediate fifth role. Preserve the
+NOLOGIN/attributes of the four existing targets; do not alter them to fit a test.
+
+On an already-provisioned exact-three disposable IVR LOGIN, the **only** topology
+delta is the operator statement (identifier bound/quoted by the existing trusted
+administrative tooling, never by the app):
+
+```sql
+GRANT activation_consent_role TO <existing_dedicated_ivr_login>
+  WITH ADMIN FALSE, INHERIT FALSE, SET TRUE;
+```
+
+No app startup GRANT, no new SQL file/migration/database role and no direct object
+grant. Password/TLS/pg_hba/secret delivery remain operator prerequisites. Current
+test fixture may create a disposable LOGIN, as before, then records the exact
+three→four membership diff. Production procedure adds one edge to the existing
+credential, not a replacement pool. Coordinated rollout: stop/drain old IVR
+traffic/pool, retain prechange role evidence, apply one edge, deploy PA52 and prove
+startup/current-transaction closure, then resume. PA51 exact-three binary rejects
+four; PA52 binary rejects three. Rollback requires stopping traffic and removing
+exactly the added edge before an old binary restart; never overlap incompatible
+validators or loosen either to permit rolling drift.
+
+PA25 SQL remains **unchanged**: its own four external-name slots/seven LOGINs/
+twelve edges and 24-history/452-ACL oracle are not widened. Run successful PA25
+apply/check **before**, or on an independently provisioned database without the
+separate IVR LOGIN edges. Preserve that evidence. After separate three-role
+provisioning and again after fourth-edge expansion, unchanged PA25 check **and
+apply** must reject PA25_TOPOLOGY_REJECTED atomically with no ACL/history/role
+mutation. Do not pass the IVR LOGIN as a fifth slot or report a post-expansion
+PA25 green result. PA52 startup/current-transaction validator supplies separate
+credential evidence, not a substitute for migration/ACL checks. Runbook/README
+new PA52 overlays supersede current exact-three deployment advice while keeping
+the complete PA51 regions and all historical hashes intact. R6 callerless writer
+inventory/diagnostic procedure remains binding and unchanged.
+
+## 7. S1 exact authoring allowlist
+
+This gate writes **only this plan file**. The following is the complete proposed
+S1 implementation allowlist: **58 exact paths = 21 existing + 21 new production
+Java + 15 new test Java + 1 implementation report**. No directory/wildcard write
+permission, migration, generated checked-in client, lockfile, extra fixture,
+policy resource, hidden follow-up path or review artifact is authorized. If a
+required consumer beyond this finite set is discovered, stop and return an
+exact plan amendment; do not silently broaden it. Paths below are repository
+relative. New implementation tests use normal nonparameterized @Test methods;
+table loops provide cases without changing the identity inventory.
+
+### 7.1 Existing paths (21)
+
+1. `.github/workflows/ci.yml` — live inventory, exact additions, JAR probes and
+   verifier firewall only; preserve fast-contracts, toolchains, dependencies,
+   attestation/security policy and historical inventory witnesses.
+2. `.github/scripts/ci_validation.py` — live class/method constants only.
+3. `.github/scripts/test_ci_validation.py` — corresponding constant expectations,
+   exact three affected decoded-body hashes, existing positive/negative probes.
+4. `backend/pom.xml` — four exact Failsafe includes only; no dependency/plugin change.
+5. `backend/README.md` — additive PA52 current overlay and exact current inventory.
+6. `docs/operations/pa25-production-database-identity-provisioning-runbook.md` —
+   additive PA52 exact-four procedure/sequencing/rollback/evidence overlay.
+7. `docs/14-production-data-model-and-flyway-schema-spec.md` — narrowly reconcile
+   §9.11 REJECT/CONSENT_REQUIRED to GUIDE_ACTIVATION/CONSENT_REQUIRED and clarify
+   forbidden-origin decision-only persistence; additive implementation seam note,
+   no schema dictionary/privilege/function-wave change.
+8. `backend/src/main/java/com/onecall/core/ivr/package-info.java` — two named owner edges.
+9. `backend/src/main/java/com/onecall/core/activation_consent/package-info.java` —
+   one named IVR-trial owner edge.
+10. `backend/src/main/java/com/onecall/core/ivr/internal/inboundresolve/DefaultIvrInboundResolveService.java`
+    — delegate shared task/access/entitlement selector block; preserve resolve semantics.
+11. `backend/src/main/java/com/onecall/core/ivr/internal/inboundresolve/IvrInboundDecisionCodec.java`
+    — purpose-specific confirmation overloads; preserve resolve envelope/entry API.
+12. `backend/src/main/java/com/onecall/core/ivr/internal/inboundresolve/JooqIvrInboundResolveRepository.java`
+    — exact-four runtime validator and mandated privilege-drift closure; existing own SQL unchanged.
+13. `backend/src/main/java/com/onecall/core/ivr/internal/web/IvrBoundaryFilter.java`
+    — exact second route, separate verifier/binder/wrapper and error dispatch.
+14. `backend/src/main/java/com/onecall/core/ivr/internal/web/IvrWebConfiguration.java`
+    — inject the second verifier provider into the filter.
+15. `backend/src/test/java/com/onecall/archtests/architecture/IvrInboundResolveBoundaryTests.java`
+    — exact pre-PA52 adapter ahead of existing inverses/production hashes,
+    identity exclusions and historical CI assertions; retain six method identities.
+16. `backend/src/test/java/com/onecall/archtests/architecture/CustomerCatalogOfferReadAclBoundaryTests.java`
+    — live counts and PA52-stripped historical manifests/identities; keep pins.
+17. `backend/src/test/java/com/onecall/archtests/architecture/ModuleBoundaryTests.java`
+    — exact named-interface/dependency maps and discovered edge projection.
+18. `backend/src/test/java/com/onecall/archtests/IvrInboundResolveConfigurationTests.java`
+    — exact-four assertion and resolve nonregression; retain six identities.
+19. `backend/src/test/java/com/onecall/archtests/IvrInboundResolveWebTests.java`
+    — explicit new filter constructor dependency; resolve assertions unchanged.
+20. `backend/src/test/java/com/onecall/archtests/container/IvrInboundResolveFixture.java`
+    — disposable IVR LOGIN fourth SET edge; no production adapter registration.
+21. `backend/src/test/java/com/onecall/archtests/container/IvrInboundResolveRollbackIT.java`
+    — in existing rollsBackTimeoutAndRestorationFailureWithoutPoolLeak, change
+    obsolete activation-role-as-extra probe to catalog_order_role-as-extra;
+    retain missing-role/admin/inherit/restore probes and all ten identities.
+
+### 7.2 New production paths (21)
+
+22. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmService.java`
+23. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmSemantics.java`
+24. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmRepository.java`
+25. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/JooqIvrActivationConfirmRepository.java`
+26. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/DefaultIvrActivationConfirmService.java`
+27. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmConfiguration.java`
+28. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmProviders.java`
+29. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmUnavailableProviders.java`
+30. `backend/src/main/java/com/onecall/core/ivr/internal/inboundresolve/IvrCallActionSelector.java`
+31. `backend/src/main/java/com/onecall/core/ivr/internal/web/IvrActivationConfirmJsonBinder.java`
+32. `backend/src/main/java/com/onecall/core/ivr/internal/web/IvrActivationConfirmController.java`
+33. `backend/src/main/java/com/onecall/core/activation_consent/ivrconfirmation/IvrActivationConfirmation.java`
+34. `backend/src/main/java/com/onecall/core/activation_consent/ivrconfirmation/package-info.java`
+35. `backend/src/main/java/com/onecall/core/activation_consent/internal/ivrconfirmation/DefaultIvrActivationConfirmation.java`
+36. `backend/src/main/java/com/onecall/core/activation_consent/internal/ivrconfirmation/IvrActivationConfirmationConfiguration.java`
+37. `backend/src/main/java/com/onecall/core/activation_consent/internal/ivrconfirmation/IvrActivationConfirmationSemantics.java`
+38. `backend/src/main/java/com/onecall/core/activation_consent/internal/ivrconfirmation/JooqIvrActivationConfirmationRepository.java`
+39. `backend/src/main/java/com/onecall/core/entitlement_metering/ivractivationtrial/IvrActivationTrial.java`
+40. `backend/src/main/java/com/onecall/core/entitlement_metering/ivractivationtrial/package-info.java`
+41. `backend/src/main/java/com/onecall/core/entitlement_metering/internal/ivractivationtrial/DefaultIvrActivationTrial.java`
+42. `backend/src/main/java/com/onecall/core/entitlement_metering/internal/ivractivationtrial/IvrActivationTrialConfiguration.java`
+
+### 7.3 New test/support paths (15) and report (1)
+
+43. `backend/src/test/java/com/onecall/archtests/IvrActivationConfirmWebTests.java`
+44. `backend/src/test/java/com/onecall/archtests/IvrActivationConfirmConfigurationTests.java`
+45. `backend/src/test/java/com/onecall/archtests/architecture/IvrActivationConfirmBoundaryTests.java`
+46. `backend/src/test/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmSemanticsTests.java`
+47. `backend/src/test/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmServiceTests.java`
+48. `backend/src/test/java/com/onecall/core/ivr/internal/activationconfirm/JooqIvrActivationConfirmRepositoryTests.java`
+49. `backend/src/test/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmCodecTests.java`
+50. `backend/src/test/java/com/onecall/core/activation_consent/internal/ivrconfirmation/IvrActivationConfirmationTests.java`
+51. `backend/src/test/java/com/onecall/core/entitlement_metering/internal/ivractivationtrial/IvrActivationTrialTests.java`
+52. `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmIT.java`
+53. `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmConcurrencyIT.java`
+54. `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmRollbackIT.java`
+55. `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmRoleLeastPrivilegeIT.java`
+56. `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmFixture.java`
+57. `backend/src/test/java/com/onecall/archtests/support/TrustedIvrActivationConfirmTestProviders.java`
+58. `docs/gateflow/pa52-ivr-activation-confirm-foundation-s1-implementation.md`
+
+No tests in the two new support classes. Existing test identities are retained,
+not renamed/removed. Existing migrations/OpenAPI/docs16/protocol/acceptance
+models and scripts/PA25 SQL/other owner/customer code are read-only controls.
+
+## 8. Exact test identities and assertion matrix
+
+New unit classes each have exactly six @Test methods (**9/54**). FQCN is the
+class's exact path in §7 with `backend/src/test/java/` removed, slashes replaced
+by dots and `.java` removed. Each name below is the complete identity suffix;
+loops must execute all listed variants, not merely assert source strings.
+
+| Class | Exact six method names |
+| --- | --- |
+| IvrActivationConfirmWebTests | admitsOnlyExactConfirmationRouteAndMethod; authenticatesCompleteBodyBeforeClosedBinding; rejectsNoncanonicalArgumentsAndHeaders; mapsEveryNormalDecisionAndFrozenProblem; rejectsForgedIdentityWithoutAudienceFallback; redactsErrorsResponsesAndBothErrorDispatchPaths |
+| IvrActivationConfirmConfigurationTests | keepsDefaultBootstrapPoolFreeAndUnavailable; bindsOwnersToExistingInboundSourceAndManager; rejectsMissingAmbiguousAndUnavailableProviders; requiresMandatoryWritableWitnessedOwnerTransactions; requiresExactFourRoleCredentialWithoutSubsetFallback; preservesCustomerTrialAndResolveConfiguration |
+| IvrActivationConfirmBoundaryTests | publishesOnlyNarrowOwnerInterfacesWithoutCycles; enforcesOwnerOnlySqlAndLiteralRoleRestoration; pinsExactAllowlistAndReconstructsPrePa52Bytes; retainsEveryHistoricalManifestAndTestIdentity; enrollsExactCiPomXmlAndPackagedInventory; rejectsSecretProvidersAndMigrationOrWireDrift |
+| IvrActivationConfirmSemanticsTests | fingerprintsExactlyFifteenCanonicalConfirmationFields; excludesEventAndMutableResultsButBindsCurrentIdentity; fingerprintsConsentTransitionAndTrialExactScopes; validatesExplicitTrustedKeyAndClosedText; ordersOriginSuspensionConsentAndPostActivationPredicates; projectsEveryActionWithoutUnbackedReservation |
+| IvrActivationConfirmServiceTests | replaysEventAndNewEventBeforeEveryMutableEffect; rejectsChangedEventPayloadAndCurrentIdentity; requiresOriginalGuidanceAndCurrentContent; commitsConfirmationActivationTrialAndDecisionAtomically; retainsActivationTrialAcrossExpectedAttemptDenial; boundsUniqueRestartAndUncertainCommitRecovery |
+| JooqIvrActivationConfirmRepositoryTests | usesOnlyPreparedOwnedSqlAndPublicFunctions; ordersAdvisoryParentOwnerAccessAndIdempotencyLocks; freezesPurposeSourceAndRedactedCompletionExactly; confirmsSessionWithRevisionAndDatabaseTime; claimsLinksAndReservesOnlyOneOriginalTask; failsClosedOnWitnessSqlAndRestorationFaults |
+| IvrActivationConfirmCodecTests | freezesExactConfirmationDecisionAndIdentityProjection; preservesResolveEnvelopeAndPurposeIsolation; confinesFullCalleeToEncryptedDialPayload; rejectsCorruptRowSnapshotHashAndCipherEnvelope; conflictsChangedTrustedIdentityBeforeDisclosure; replaysOriginalCutoffAndClearsSensitiveBuffers |
+| IvrActivationConfirmationTests | locksExistingHeadWithoutCreatingOrWriting; validatesCurrentPolicyPromptKeyAndContentBeforeAppend; appendsExactIvrConsentAndInactiveToActiveTransition; preservesActiveAnchorAndForbidsSuspendedRestoration; bindsHeldTokenToPhysicalConnectionAndTransaction; restoresLiteralIvrRoleOrMarksWholeTransactionRollbackOnly |
+| IvrActivationTrialTests | readsOnlyCurrentPublishedValidatedPolicyDescriptor; invokesExistingFunctionWithIvrConfirmAction; validatesGrantedReplayAndAlreadyGrantedOriginals; neverRechecksEnabledOrRenewsExistingTrial; rejectsPolicyActionAndPriorDataIntegrityFaults; restoresLiteralIvrRoleOnEveryExit |
+
+Four new PostgreSQL16 IT classes each have exactly ten @Test methods (**4/40**):
+
+| Class | Exact ten method names |
+| --- | --- |
+| IvrActivationConfirmIT | activatesUnownedCallerAndIssuesFirstTrial; confirmsOwnedInactiveSubjectWithoutOwnershipChange; retainsActiveTransitionAndAlreadyGrantedTrial; claimsTaskLinksCallAndReservesAtomically; entersCalleeOnlyWithPositiveNoTaskProof; guidesPurchaseWithoutAvailableEntitlement; freezesMissingStaleAndInvalidContentAsConsentRequired; rejectsForbiddenOriginAndFreshSuspensionWithoutAcceptedEffects; replaysSameAndNewEventWithoutRenewalOrFacts; conflictsChangedPayloadTrustedIdentityAndCurrentBinding |
+| IvrActivationConfirmConcurrencyIT | serializesSameCallAndEventToOneConfirmation; serializesNewEventReplayAndRejectsChangedSemantics; conflictsSameEventAcrossDifferentCalls; allowsOnlyOneCallToClaimOneTask; serializesConfirmationAgainstTaskCancelAndReplace; observesBothSuspensionSerialOrders; observesBothBindingRevocationAndRebindOrders; observesBothOrganizationMembershipAndAccountRevocationOrders; resamplesExpiryAndBalanceAfterLockWaits; recoversNamedConsentActivationDecisionAndTrialUniqueLosers |
+| IvrActivationConfirmRollbackIT | retainsActivationTrialAndConfirmedSessionOnExpectedDenial; undoesTentativeClaimLinkDebitAndReservationWithoutSwitch; rollsWholeTransactionOnOwnerAndTrialSqlFault; rollsWholeTransactionOnDecisionOutboxAuditAndCipherFault; poisonsTransactionOnEveryRoleRestorationFault; preservesCurrentUnknownAndConfirmedSessionOnRefusal; returnsOnlyProvenCommittedFirstEventAfterLostCommitAck; failsClosedForUncommittedOrAliasCommitUncertainty; rollsBackOnLockStatementAndConnectionFailures; redactsAllPersistedFactsErrorsAndCapturedLogs |
+| IvrActivationConfirmRoleLeastPrivilegeIT | provesOnePhysicalConnectionAndTransactionAcrossFourRoles; requiresMandatoryOwnerCallsAndRejectsForeignManager; acceptsOnlyFourExactSafeSetMemberships; rejectsMissingExtraAdminInheritAndIndirectRoleDrift; rejectsDirectPrivilegesOwnershipAndUnsafeRoleSettings; provesIvrCannotWriteForeignTablesAndOwnersCannotWriteIvr; provisionsOnlyOneAddedExistingRoleMembership; preservesMigrationsFunctionsAclAndCustomerTrialBehavior; preservesPa25BeforeProvisioningAndRejectsAfterBothTopologies; rejectsStartupAndCurrentTransactionCredentialDrift |
+
+### 8.1 Required case/detail closure under those identities
+
+Every IT uses actual PostgreSQL16, migrated V001–V024 and a real dedicated
+NOINHERIT LOGIN. No H2/SQLite/container-skip assumption, superuser app connection,
+mock transaction, disabled constraint or setup-only pseudotest. Fixtures may
+seed approved **test-only** policy/number/cipher data and existing owner records;
+never make them a packaged default. Test providers are outside main/JAR and
+recognize complete bodies, exact call/session/service and actual key evidence.
+
+For each row below assert response/Problem, all affected IDs/revisions, row
+counts and full before/after logical database snapshots under diagnostic owners;
+zero unwanted Outbox/audit/receipt/claim/debit is part of the test, not inferred
+from an HTTP code. Audit/Outbox hashes and typed payload key equality are checked.
+
+| Cases / precondition | Predicate, expected result and persisted assertions |
+| --- | --- |
+| Unowned captured subject, no head/trial; owned INACTIVE | Original GUIDE_ACTIVATION + trusted key1/current policy → one IVR consent (original event, exact sourceRef), ACTIVE head/one n→n+1 transition/anchor, one trial+grant+balance, session CONFIRMED, distinct resolve/next decisions; no account/ownership/real-name changes. |
+| ACTIVE with valid ledger and existing trial from customer or IVR | One current IVR consent for this fresh call; original ACTIVE revision/anchor/trial/grant/balance/time retained, ALREADY_GRANTED, no transition/trial fact duplication. Missing ledger or inconsistent trial is technical rollback. |
+| Current policy absent/disabled/unpublished; request prompt/code/version/digest stale; corrupt current descriptor | One GUIDE_ACTIVATION/CONSENT_REQUIRED decision/completion, no accepted owner/reservation rows, unconfirmed session. Current DB policy disable racing preliminary/issue read separately proves TRIAL_POLICY_NOT_FOUND whole rollback; no swallowed P0001. |
+| Request field missing, null, bad enum/digest/length/blank/UTF-8; no key or different key attested | Closed-body422 / semantic400 before SQL; explicit nonkey1 domain-forbidden200; absent/unavailable attestation503, no inferred key from ACCEPT. |
+| Original ENTER_CALLEE, GUIDE_PURCHASE, REJECT or task-dial; no parent; wrong call/session/node/protocol/caller/access | Existing valid foreign-origin call →200 REJECT/CONFIRMATION_NOT_ALLOWED decision only; missing/mismatched identity →409 no receipt; original frozen decision and linked/UNKNOWN/started calls unchanged. |
+| Same event/same fields; new event/same fields after success, refusal, expiry or suspension | Exact first encrypted decision and original cutoff; no policy/expiry/effect calls on replay; alias completes only new receipt, original consent event/decision source preserved; no new audit/fact. |
+| Same or new event changed digest/prompt/policy/key/confirmed subject; changed current binding, replacement, revoked/rebound number; service/node/entry/protocol/caller/access change | Generic409 before payload disclosure/effect; same-mask/different canonical access case included. Changed content after a frozen refusal cannot overwrite that decision. No access HMAC persisted. |
+| Fresh suspended, competing ACTIVE/UNKNOWN calls, current UNKNOWN, confirmed without decision | Exact phase-A outcomes and zero accepted effects; no destructive UNKNOWN/current linked-call change; suspension never resumed by IVR. Confirmed-without-decision503 and whole rollback. A prior matching decision still replays under later suspension but not binding revocation. |
+| One valid task, no task, expired, duplicate live candidates, claimed elsewhere, disabled creator/account/org/membership | Exact ordered selector action/reason/taskMatch; no-task positive-balance requirement; claim conditional revision/DB expiry; reciprocal task/call link; no task-switch/direct fallback. Claims/cancels/replaces serialize with existing writers. |
+| Zero/one/multiple eligible balances; invalid selected ID/request/cap/window; depletion after preview; existing reservation mismatch | Existing usage owner predicates, GUIDE_PURCHASE vs DATA_INTEGRITY typed denial; no invented allocation or balance preference; reserve zero/debit-then-denial is savepoint rollback with unchanged balance. |
+| Expiry equal/just past/just before database time, caller/task/balance waits | Time sampled after relevant lock; expires_at<=clock_timestamp cannot claim, cutoff derives from DB time and approved window, never client clock/transaction-start now; no sleep-only race oracle. |
+| Unique conflict | Force real23505 on named constraint and assert constraint identity, full rollback then one bounded replay/restart; unrelated23505/FK/check errors503 without retry. Probe both subject/action trial uniques and activation/consent/decision loser variants; no orphan owner rows. |
+| Parallel same call/event, different events/changed fields, same event/different calls, competing tasks/calls | Barrier/latch plus pg_locks/pg_stat_activity evidence identifies the waited key; one winner/one frozen decision/trial/reservation, or frozen conflict. Assert both serialized orders, not arbitrary thread completion. |
+| Suspension and binding/org/membership/account revocation races | Owner-appropriate real connections take the same lifecycle advisories. If revoke wins, no stale authorization; if confirmation wins, committed frozen decision retained, later fresh authorization denied/current binding replay conflicts as specified. No out-of-order foreign row lock. |
+| Expected claim/link/reserve/allocation denial after activation | Rollback savepoint removes tentative claim/link/debit/reservation; head/consent/trial retained; session CONFIRMED; exactly one no-dial next decision/completion/fact; original pending task can be claimed on another eligible later call within TTL. |
+| Injected SQL/owner/trial/decision/cipher/Outbox/audit and timeout/I/O fault | Full logical snapshot equality to before transaction, including new receipts/owner facts; no accepted partial success. SQLSTATE/constraint assertions use actual server metadata (P0001 codes,23505,23503,23514,55P03,57014,connection08 as applicable), sanitized public503. |
+| Bad source/manager/connection/login/pid/txid/isolation/autocommit/readOnly; missing/extra role or direct privilege drift | MANDATORY fails outside transaction; all owner entry/exit witnesses equal same bound physical connection+backend PID+txid+LOGIN, exact current_user sequence; role drift rejected startup and next transaction. Four-role positive control first, every mutation negative, restore control afterwards. |
+| Role restoration fails after success or while another exception propagates | Every owner and IVR exit path marks rollback-only; full rollback,503, no role leaked to next checkout; failed reset/connection is discarded. Never downgrade to expected denial. |
+| Commit acknowledgement lost before commit / after successful commit / NEW alias / read fails | No second write or issue invocation. Proven first-event decision only may return200; all inconclusive/alias cases503. Later ordinary retry replays at most once; no authorization extension or duplicated fact. |
+| Redaction and negative dependency/JAR probes | Full sentinel numbers, HMACs, access digest, signatures/nonces, credentials, keys/ciphertext absent from ordinary snapshots/facts/logs/errors/record strings; callee only authenticated encrypted-payload response. Test adapter, fake policy, SDK and secret-file probes fail firewall; legitimate unavailable verifier passes. |
+
+New role IT must actually execute SELECT/INSERT/UPDATE privilege negatives under
+ivr_role against consent/head/transition/trial/grant/balance/reservation and
+owner-role negatives against ivr_decision/session/task. Owner writes succeed only
+inside their public seam with the real four-role credential; IVR role itself has
+no added foreign write grant. Capture current_user/session_user/pid/txid and JDBC
+connection object equality at entry, each switch, restore and completion without
+including credentials or sensitive payload in the evidence.
+
+Existing customer activation/consent/trial/outbound tests are rerun unchanged,
+apart from the exact preauthorized PA51 fixture/topology expectation updates.
+Both customer trial action ACTIVATION and IVR action IVR_CONFIRM must be asserted
+with native calls and original result identities; no customer-manager dependency
+on the dedicated IVR credential. Existing PA51 web/codec/savepoint/role/callerless
+tests prove the selector extraction and second route do not regress resolve.
+
+## 9. Inventory, historical inverses and hash consumers
+
+### 9.1 Exact totals and CI changes
+
+Baseline is historical/source inspection, not a run: 419 production Java /
+446 main files, 27 resources, 24 migrations, 291 test Java files; unit168/1478,
+IT65/944; aggregate233/2422, annotation lines2423, Failsafe includes65.
+
+S1 adds exactly21 production Java,15 test Java (13 test classes +2 supports),
+54 unit and40 IT methods. Required final totals:
+
+| Inventory | Required final value |
+| --- | --- |
+| Production Java / all main files / resources / migrations | 440 / 467 / 27 / 24 |
+| Test Java / Surefire classes+methods | 306 / 177+1532 |
+| Failsafe classes+methods / includes | 69+984 / 69 |
+| All test classes+methods / annotation-line count | 246+2516 / 2517 |
+| New slice classes+methods | unit9+54; IT4+40; aggregate13+94 |
+| Python CI helper test identities | existing91, retained (extend cases inside existing tests) |
+
+The one legacy annotation-comment-line surplus is preserved; new source/comments
+must not add an annotation-regex pseudocase. No parameterized/nested/disabled/
+dynamic tests or accidental setup pseudotests. Source method sets, CI maps,
+Failsafe exact includes and **fresh** Surefire/Failsafe XML class/method sets must
+be equal, no duplicate/missing/extra/audience-crossed/stale/skipped/error/failure.
+Four POM additions are exactly `**/IvrActivationConfirmIT.java`,
+`**/IvrActivationConfirmConcurrencyIT.java`,
+`**/IvrActivationConfirmRollbackIT.java`,
+`**/IvrActivationConfirmRoleLeastPrivilegeIT.java`.
+
+In workflow, add exact `pa52_unit_additions`/`pa52_container_additions` maps with
+§8 identities. Count current totals before stripping PA52; independently assert
+the reconstructed PA51 168/1478+65/944 and line2423, then strip PA51 for all older
+witnesses exactly as before. Change only live comparisons at line215 and
+current source/XML assertions around3420–3440. ci_validation constants become
+177/1532 and integration69/984; update three existing helper expectations near
+97/252/255. Keep historical PA51 message as a labeled reconstructed witness,
+not a false live-total assertion. README gets the same current final inventory.
+
+Full-runtime decoded run blocks are ordered:0 toolchain,1 docker,2 native verify,
+3 exact inventory,4 actual JAR HTTP probes,5 dependency/JAR firewall,6 attestation.
+Only bodies3/4/5 change. Preserve hashes for0/1/2 and exact body count7; keep the
+entire fast-contracts body/hash unchanged
+`d577aac6384bd66ed71bf36b8a36a0ec2e6d2cd0947610ab29cccda610105d75`.
+Preserve original body3/4/5 hashes as independently checked pre-PA52 witnesses,
+then install **computed implementation-body** hashes only for those three in
+test_six_full_decoded_body_sha256. Do not guess those future hashes in this plan.
+Original decoded body hashes, in order:
+
+```text
+8143727d8befaa8dcb401919b35d07ea41eeeab1f20b2b07b734e8b4b05f2444
+4c32d9892772d9b9ea466ddf678b974fceb79404511fad4fdfe177a3dec663e3
+73c31634e01787727e3abbb00c3d7568e4052da5c68ceb5aec3e9b4d6221d54b
+d748fe3ed37c1f631fe1349f818961c080fb67e859b4799ae77bf940ba8d503a
+23ca69d0dc2cd1272434244a5eae3e68faf5b1098c5c56eae53f3b5a8d7a059d
+06ae47a73a08364a604f425b614dbacb70deecedeb70ec80aa22b844a26a98d9
+```
+
+Actual-JAR probes add exact confirmation route default/custom-error checks:
+web-only without enrolled provider/persistence gives sanitized503 for exact POST;
+wrong path/method/query gives404; unavailable trust precedes malformed body.
+No fake production successful request is needed for a smoke. Real HTTP+PG happy
+and denial cases use the test-only fixture application. The class-file firewall
+adds TrustedConfirmationVerifier; the only allowed production implementor is the
+anonymous unavailable default in IvrActivationConfirmUnavailableProviders.
+Keep existing provider interface allowlists, dependency coordinates, packaged
+resource/migration counts/checksums, rejection probes and absent-test-assets checks.
+Add positive unavailable-provider and negative alternate-verifier/fixture cases
+inside existing firewall validation body; no extra dependency or packaged key.
+
+### 9.2 Finite inverse design, no historical blanket repinning
+
+New IvrActivationConfirmBoundaryTests owns exact finite helpers
+`prePa52Source(Path,byte[])`, `isNewProductionPath(Path)`,
+`isNewTestIdentity(String)`. Match normalized **exact paths/identities**, not a
+prefix/regex folder exemption. For each changed existing source/docs/build/CI
+file in §7, store an implementation-current LF hash, independent starting-HEAD
+LF hash, and literal exact-count Base64 current→predecessor hunks. Reverse only
+when the complete current hash matches; predecessor bytes may pass only on their
+independently pinned complete hash. Missing/duplicate/altered hunk, surplus
+prefix/suffix, wrong final hash or unlisted changed path must fail. The adapter's
+own source cannot contain its own current hash; pin its fixed registry/allowlist
+and predecessor consumers, and exclude only the exact13 new test identities and
+21 new production paths. Newly generated current hashes are implementation
+evidence, never a replacement for these predecessor pins.
+
+The PA51 boundary feeds bytes through prePa52Source **before** its existing
+prePa51Source/inverse and NEW_MAIN checks. Its isNewProductionPath and
+isNewTestIdentity compose the exact PA52 sets before PA51 sets. Its own current
+main/identity checks reconstruct the PA51 view (446 files/94 PA51 methods) rather
+than changing old pins. Live current validation belongs to the new PA52 boundary.
+CustomerCatalogOfferReadAclBoundaryTests updates live440/27 and1532/984/2517,
+but strips PA52 before its pre-PA51 and older manifests/identity hashes. Its
+historical2130/hash and PA40A/PA49 witnesses remain unchanged.
+
+This central composition also serves these read-only downstream consumers:
+CustomerOutboundCallTaskBoundaryTests.java:415/:432/:447/:484/:513,
+OperationsCatalogVersionBoundaryTests.java:34,
+OperationsCatalogDraftBoundaryTests.java:46 and
+CustomerCatalogOfferReadAclBoundaryTests.java:139/:156. The first three files are
+**not** write-authorized; their calls to the PA51 adapter must work without
+modification. Do not add PA52 exclusions independently to every historical test.
+ModuleBoundaryTests is explicitly authorized because it pins live dependency/
+named-interface edges, not merely a historical file hash. The prior PA51
+ALLOWLIST114, NEW_MAIN27, INVERSES6 and named method sets remain historical data;
+do not replace them with PA52 allowlists. The new boundary separately pins S1's58.
+
+Require LF and disposable pure-CRLF positive controls for adapters, and negative
+missing/duplicated/renamed/unlisted path, altered hunk/hash, dropped new identity,
+extra IT include/XML method, omitted four-role check, fixture-in-JAR, migration/
+OpenAPI mutation probes. No checkout normalization or migration byte rewrite.
+Pure-CRLF is an in-memory/disposable materialization test, not a repo edit.
+
+### 9.3 Starting LF hash witnesses for changed paths
+
+These values were read/computed during inspection, not validation outcomes.
+All inverses must reconstruct the applicable starting HEAD exactly. Byte hashes
+are SHA256 after CRLF→LF only; raw migrations must additionally remain unchanged.
+
+| Exact path | Starting LF SHA256 |
+| --- | --- |
+| `.github/workflows/ci.yml` | `b9ec19f6a66efb52add3c92de89de02bc503d6850a4f966efaae46ba0206af02` |
+| `.github/scripts/ci_validation.py` | `eb31d9d25962b798fa049116bb5644f79d1af62773c028702a0717c3eb609cad` |
+| `.github/scripts/test_ci_validation.py` | `dc1957488fc7ac7efc40661c3607cdb81d302be7fb54986c31cb81fd033c817e` |
+| `backend/pom.xml` | `f39acf9c824f30a8d06f799b487ee7c8e417d0d7100c284668694117a3c8b383` |
+| `backend/README.md` | `b293fa8f6b0d1300d8333cb092fd81a18cebc91be92195364cb87c3195a54d5a` |
+| `docs/operations/pa25-production-database-identity-provisioning-runbook.md` | `ac28dbf9ca7c798bc1a1fea84cfc7f69e0a41338ad94003cdf2efc6bad96fb74` |
+| `docs/14-production-data-model-and-flyway-schema-spec.md` | `9df5412d8289cdffdeec9ffc3d62a63c782ab932ab423d3999bf8920c583f492` |
+| `backend/src/main/java/com/onecall/core/ivr/package-info.java` | `24520716c13ee87fe3333a8eae3c939818b48999a1a419487114e5d54597a87a` |
+| `backend/src/main/java/com/onecall/core/activation_consent/package-info.java` | `23d42b13980b53e001a4b62a26e361a7e228d9add018bac9cb26e132f7d2e8ca` |
+| `backend/src/main/java/com/onecall/core/ivr/internal/inboundresolve/DefaultIvrInboundResolveService.java` | `9a7cc906bc27df8e669b261b15a63882e7c6a61226baf135fa481d0a5b0be232` |
+| `backend/src/main/java/com/onecall/core/ivr/internal/inboundresolve/IvrInboundDecisionCodec.java` | `92336a91d8cf0c24817f1d7af977d11eeb100a2e90b91b670e838621ada36557` |
+| `backend/src/main/java/com/onecall/core/ivr/internal/inboundresolve/JooqIvrInboundResolveRepository.java` | `57a291c51f11d2fa76cec41689e246af073014a421291d41266babd1f1bb9940` |
+| `backend/src/main/java/com/onecall/core/ivr/internal/web/IvrBoundaryFilter.java` | `7832c897737792701cebab2477d4cff40d70939b29b8998c46ec47a91d1884c2` |
+| `backend/src/main/java/com/onecall/core/ivr/internal/web/IvrWebConfiguration.java` | `2783efd563f9b5db5649200e7d9464795c140310bf9de66a7690abf7051a16a9` |
+| `backend/src/test/java/com/onecall/archtests/architecture/IvrInboundResolveBoundaryTests.java` | `9bd0224087601de6f8c7d3fbda71060fe1475fa706e2cb35a7215b63dc3db330` |
+| `backend/src/test/java/com/onecall/archtests/architecture/CustomerCatalogOfferReadAclBoundaryTests.java` | `147d4898d31b7711fec5f352ad3e046ebb924a89190de25c473cb9597b752358` |
+| `backend/src/test/java/com/onecall/archtests/architecture/ModuleBoundaryTests.java` | `224f1605852762ee9b98f1bb9f86ecaba6c3bf6a11135bfcd53730eef7f55bdb` |
+| `backend/src/test/java/com/onecall/archtests/IvrInboundResolveConfigurationTests.java` | `b884a1cafad021ecdee42b78c036e8cc0c1681f31ed7141de23dc14afb771345` |
+| `backend/src/test/java/com/onecall/archtests/IvrInboundResolveWebTests.java` | `0df8cd8705f20b2fc8dbcbc68f5c5e3623dc5c9d39c0416e618a2ba042b9d25b` |
+| `backend/src/test/java/com/onecall/archtests/container/IvrInboundResolveFixture.java` | `da8c2970375f2609d72e38c8c272970b2f3a53c999a4747670031448a2f3e71a` |
+| `backend/src/test/java/com/onecall/archtests/container/IvrInboundResolveRollbackIT.java` | `9da0110f6c3fdf5735e52fe3b64c56886b3cc00503ed13236aba3d05bd423ed2` |
+
+Read-only immutable controls: OpenAPI LF SHA256
+`d89f14bad0f98b73835d47562c38a19a175a2c7aeb61bfaf9b2bd73a3b1194a1`;
+PA25 SQL LF SHA256
+`f33cdcccd44085e20328492bc0e6080820fb62412f475b636f77d1b03565f8cf`.
+These are the actual starting files, distinct from historical predecessor hashes
+embedded inside earlier overlays. Do not replace either kind with the other.
+
+### 9.4 Exact migration name/hash inventory (all read-only)
+
+The directory is exactly these24 names. Preserve raw bytes and accepted signed
+Flyway checksums from the current PA25 manifest; assert fresh database history
+count24 and all names/checksums, no V025. Canonical LF SHA256 controls:
+
+| Migration | SHA256 |
+| --- | --- |
+| `V001__platform_schemas_roles_idempotency_outbox_audit.sql` | `946a0a13e07a4bfe583587a8cf5b1a24c56e3dcfb8cfeca2e28e84427cf81045` |
+| `V002__identity_organization_and_employee.sql` | `534a0a06c9520856ef555275100e8b8a194de80556b336f6ed4c984c3d9795d5` |
+| `V003__subject_number_and_claim.sql` | `1d3ffb5ffd60d1be5f85b93b87f52c727e7b43dad5929280123cc567ab873fb1` |
+| `V004__catalog_order_and_payment.sql` | `a7ba7a8cbaf5eecaf04f117b53c1b4bfd31c31b04e9432984d6c108b6e496edc` |
+| `V005__ivr_task_session_call.sql` | `2f4cdef48fd5b1cec9b5f4479e99df3359073c94bf2c45cbc5b2cf8e87ba9310` |
+| `V006__trial_entitlement_issuance_reservation_usage.sql` | `830ed14c0acab61bb2ce74fd2f3a314239fc133ef59b76d53b08e1f95f36c475` |
+| `V007__activation_and_consent.sql` | `bd919cf367f6713d26c7e6f1f7148e81d275c838e5e307cde13ebd014e17d659` |
+| `V008__evidence_media.sql` | `2ea0c6fd2be335fddb566ce4c02fae29a0f76656538cef3592b75ca880468e7e` |
+| `V009__sharing.sql` | `ac150576208a8ee3a44fdc111f00cc63ff03f6da8105fe01bade64e30c77b3ae` |
+| `V010__sharing_role_least_privilege.sql` | `fadd30a3c058c8847d734f83b22af3a93b2c79ab92cba1b0d1a8a547e5f4a343` |
+| `V011__sharing_public_read_least_privilege.sql` | `f5fddaf46a4a24bec427e5978364aa585f695b4ee9d03d5deb759eef0930e17b` |
+| `V012__sharing_admission_least_privilege.sql` | `13e6ae056134cd48b2fa8d840119a3268efe8bfc178d4fee24e7e3feac46f828` |
+| `V013__evidence_media_reader_role.sql` | `691f9a773e1a4c2d5f8c46b1be18515e1dccdbeadacfd15c5d113fcf1878e9f6` |
+| `V014__database_runtime_acl_rbac_hardening.sql` | `e0e97abcc86a9e9db354e44f33925f336b3266b267cf7107e821e2420668b85a` |
+| `V015__customer_business_number_read_privileges.sql` | `1697a69fd39a61a9f8f7e0c1d2d699deda965840b58f7ff9937308f5670191c3` |
+| `V016__customer_subject_detail_read_privileges.sql` | `988a9876943ae07a32210bc0380128294fc823817f5b6c3d4a44a28dfdd4696f` |
+| `V017__customer_evidence_read_privileges.sql` | `57f1cac30dabdaee3e08fd43baaf6e696b453473ee8753f4c5da44cb0ecafbad` |
+| `V018__evidence_role_ivr_association_read_privileges.sql` | `892c607787c7bfeb0e8eed0a6235f14563fab515872ee6558263e2feada84817` |
+| `V019__customer_catalog_offer_read_privileges.sql` | `32fc494347cb88acca8b8f3d882cef5d357d76195e501df45cad056f9b50659e` |
+| `V020__customer_order_read_privileges.sql` | `804c46dda94cdfdf609b16057200fe5a9a526f288ef291ad82fc71edeeaf19dd` |
+| `V021__audit_access_event.sql` | `03085c9eb7e1c667fd96237088cdcd4f2c7946024b321425efdb87fa30eadd75` |
+| `V022__operations_trial_policy_drafts.sql` | `b54a022c6afd98192136c6dc47e8010614799cafc79139cde4eb118f77352f8b` |
+| `V023__outbound_task_cancel_identity.sql` | `f797f04e10e7d764f63f98227b9b2b69d540f56482921e94d6815c9db032ed28` |
+| `V024__ivr_callerless_rejected_call.sql` | `5e2f224d9bbae17532e4722fc08fdd31e2269e57d345c680202f64e4eb8ae006` |
+
+V024 additionally remains529 LF bytes/13 LF/zero CR, signed checksum-286515914.
+The existing callerless schema tests and all24 packaged migration pins remain.
+
+## 10. Required validation commands and evidence
+
+**Future implementation commands, not executed by this planning task.** Use
+native pinned Temurin21.0.13+9, Maven wrapper3.9.9, Node22.23.4, working Docker and
+PostgreSQL16. Missing runtime/toolchain/Docker is an evidence blocker, not a
+reason to skip/mock tests. Record command, cwd, start/end time, exit status,
+environment versions, log location/hash, failed attempts and final fresh XML
+identity equality in the one S1 implementation report. Do not claim hosted CI
+green or production ingress/readiness from local success.
+
+From repository root:
+
+```bash
+git diff --check
+python3 -B -m unittest discover -s .github/scripts -p test_ci_validation.py
+node --version
+npm --prefix api/openapi ci
+npm --prefix api/openapi run check:s3
+```
+
+Expected: clean diff; helper91 passing without network; exact Node pin; existing
+OpenAPI checks unchanged. Generated client/bundle output remains ignored scratch,
+not an added authoring path. Run unchanged A2/A3/A4/A5 commands as encoded in the
+unchanged fast-contracts workflow; record historical acceptance-validator drift
+separately, never rewrite models/fixtures to claim PA52 success.
+
+From `backend`, focused unit selection:
+
+```bash
+./mvnw -B -ntp -Dtest=IvrActivationConfirmWebTests,IvrActivationConfirmConfigurationTests,IvrActivationConfirmBoundaryTests,IvrActivationConfirmSemanticsTests,IvrActivationConfirmServiceTests,JooqIvrActivationConfirmRepositoryTests,IvrActivationConfirmCodecTests,IvrActivationConfirmationTests,IvrActivationTrialTests test
+```
+
+Expected new-unit9/54, no skips/errors/failures. Run the existing PA51 focused
+unit command in README unchanged as a nonregression (9/54), plus
+ModuleBoundaryTests, CustomerCatalogOfferReadAclBoundaryTests,
+CustomerOutboundCallTaskBoundaryTests, OperationsCatalogVersionBoundaryTests,
+OperationsCatalogDraftBoundaryTests, customer activation/trial tests via the
+full clean unit/native verification below. Do not mistake focused XML for the
+full required class set.
+
+```bash
+./mvnw -B -ntp -Pcontainer-smoke -Dit.test=IvrActivationConfirmIT,IvrActivationConfirmConcurrencyIT,IvrActivationConfirmRollbackIT,IvrActivationConfirmRoleLeastPrivilegeIT verify
+./mvnw -B -ntp clean test
+./mvnw -B -ntp -Pcontainer-smoke clean verify
+```
+
+Expected focused IT4/40 with real PostgreSQL16; clean unit177/1532; full final
+native177/1532+69/984=246/2516, zero failures/errors/skips. The clean full run
+replaces focused XML and must be the report's final-tree verification result.
+No `-DskipTests`, disabled containers, reduced native profile or cached report
+substitution. Capture backend PID/transaction/role sequences, blocking-order
+observations, actual constraint/SQLSTATE, database snapshots and before/after
+PA25 evidence without sensitive output.
+
+After the full run, from root, execute the **actual** full-runtime bodies3/4/5
+(inventory, HTTP/JAR, firewall) with the same bash error semantics. One exact
+dependency-free extraction command is:
+
+```bash
+python3 -B - <<'PY'
+from pathlib import Path
+import re
+import subprocess
+text = Path('.github/workflows/ci.yml').read_text()
+job = text.split('\n  full-runtime:\n', 1)[1]
+job = re.split(r'\n  [A-Za-z0-9_-]+:\n', job, maxsplit=1)[0]
+lines = job.splitlines(keepends=True)
+bodies = []
+for index, line in enumerate(lines):
+    match = re.fullmatch(r'        run: (.*)\n', line)
+    if not match:
+        continue
+    if match[1] != '|':
+        bodies.append(match[1])
+        continue
+    body = []
+    for following in lines[index + 1:]:
+        if following.strip() and not following.startswith('          '):
+            break
+        body.append(following[10:] if following.strip() else '\n')
+    bodies.append(''.join(body).rstrip('\n') + '\n')
+assert len(bodies) == 7
+for body in bodies[3:6]:
+    subprocess.run(['bash', '-euo', 'pipefail', '-c', body], cwd='backend', check=True)
+PY
+```
+
+Expected exact source=CI=POM=fresh XML equality, actual packaged default/web
+HTTP probes for both error paths, dependency/class-file/packaged-secret firewall
+and all existing positive/negative controls. Preserve JAVA_HOME/toolchain used
+by native build. Mutations run only in memory/disposable `/tmp` materializations,
+never against checked-in migrations. After any source fix, rerun relevant
+focused tests and a final clean full native verification with fresh XML and
+extracted checks. Report all failures honestly; a previous passing PA51 run or
+partial PA52 pass is not completion.
+
+Final read-only scope checks from root:
+
+```bash
+git diff --check
+git diff --name-only 64fa3ede1764bc98c9d71554da673c1153bea1e6
+git diff --exit-code 64fa3ede1764bc98c9d71554da673c1153bea1e6 -- backend/src/main/resources/db/migration api/openapi/onecall-v1.openapi.yaml backend/ops/postgresql/pa25-runtime-identities.sql docs/16-production-ivr-protocol-spec.md
+```
+
+Also compare tracked/untracked task outputs to the exact58-path S1 registry;
+`git diff` alone misses new untracked paths. Keep this plan/the old blocked
+artifact/controller checkpoints unchanged during implementation. The new
+boundary must enforce the source/identity/hunk mutations and raw migration
+equality, not just print an inventory message. No commit is required by these
+commands; staging/commit remains a separate expressly authorized action.
+
+## 11. Documentation decision, residuals and completion report
+
+Documentation is **required**, not deferred: additive PA52 README/runbook
+overlays with exact-four admission, same-connection ownership, policy/error
+authority, uncertainty behavior, current counts and PA25/rollout sequencing;
+narrow docs14 §9.11 reconciliation; S1 evidence report. No OpenAPI/docs16 edit is
+needed because their wire contract is already authoritative. Preserve all PA51
+historical regions, migration/ACL/checksum/pin evidence and the old blocked plan.
+Do not edit project-execution-control in this task or treat this plan as its
+approval. Future review/closeout artifacts require their own gate authority.
+
+| Residual / limit | Owner and destination |
+| --- | --- |
+| Q1 real ingress proof, service/node/body/DTMF attribution and nonce/security windows | IVR/Security/Platform; later production ingress integration/enrollment acceptance. Test adapters do not close it. |
+| Q2 approved current prompt/consent/trial/allocation bounds and cutoff content | Product/Finance/Entitlement with IVR/Backend; explicit approved deployment inputs. Missing content stays typed consent-required, missing technical providers503. |
+| Q3 credential/TLS/pg_hba, independent HMAC and D06/D08 custody/history | Security/Database/SRE; deployment/key-readiness runbook. Four-role capability is trusted backend authority, not a sandbox against arbitrary application code. |
+| R1 switch B-leg/durable redial/recording acceptance | IVR/Telephony; separate real-line work unit; no readiness claim. |
+| R2 all lifecycle/task/call writers cooperate with the lock protocol | Each owning module and Database/Backend; integration/release writer inventory and concurrency acceptance. Noncooperating direct writers remain a deployment risk. |
+| R3 exact inventory/inverse maintenance and native runtime availability | Backend/CI and Controller; implementation/review evidence. An unlisted required write path or unsatisfied native inventory is a return-to-plan issue. |
+| R4 historical protocol/acceptance validator drift | Protocol/Data and Acceptance/spec owners; separate accepted-spec maintenance, never change frozen sources to hide drift. |
+| R5 uncertain commit/read-only alias limitation and historical decryption keys | Backend/Database/Security/SRE; operational reconciliation readiness.503 on inconclusive alias is intentional fail-closed behavior, not automatic retry issuance. |
+| R6 callerless application-only invariant/direct writer scan | Backend/IVR/Database/SRE; unchanged PA51 diagnostic/writer completeness gate; this operation neither repairs nor weakens it. |
+| R7 coordinated exact-three→four credential cutover, PA25-before sequencing | Database/SRE/Platform with Backend; pre-provisioning evidence, explicit single-edge change, startup/current-tx proof and drained rollback procedure. |
+
+No material scope/feasibility blocker remains at plan time after Option A.
+Implementation must return a genuine newly evidenced contradiction rather than
+invent DDL/privileges/policy values or expand the operation. Runtime test passes,
+review acceptance, hosted checks and production prerequisites remain unproven.
+
+S1 completion report must state: actual delivered operation and exact changed
+paths/counts; owner/role/connection and transaction evidence; request/normal/
+Problem/replay matrix; PostgreSQL16 serial-order/savepoint/whole-rollback/
+uncertainty results; every validation command/exit and final XML totals; exact
+hash/inverse/JAR/firewall/PA25 evidence; preserved failed attempts; documentation
+changes and finding status; residual owner/destination table; deviations or
+blockers; and explicit gate/external-action status. Never label implementation
+complete on source-only assertions, mocks, skipped containers or old evidence.
+
+Planning completion: this v2 artifact only; no tests/build/native/OpenAPI/CI
+validation executed by the planner, no subagents, no stage/commit/push/PR/merge/
+approval/ready/reviewer request/external comment, and **no gate transition or
+plan-review entry**. Stop after the artifact and concise completion message.

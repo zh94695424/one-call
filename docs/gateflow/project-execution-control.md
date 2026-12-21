@@ -224,6 +224,42 @@
   approve, mark ready, request reviewers, comment externally or enter plan
   review.
 
+### PA52 renewed plan v2 return and plan-review entry
+
+- Fresh GPT task `pa52-plan-v2-gpt-20261221-190627` exited `0`; all 107
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message.
+  No retry or provider switch occurred.
+- Plan v2 artifact:
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2.md`, 103,253
+  bytes / SHA256
+  `c2a67002cef72ce2ef654842a9a622551938aaebbc5f5fefa8c598d411231143`.
+  The historical blocked plan remains unchanged. No product, test, migration,
+  schema, CI/POM, README/runbook or Control path was edited by the planner.
+- Controller intake confirms the plan directly addresses accepted B1 under
+  renewed Option A: one narrow same-connection activation-consent public
+  seam, one entitlement IVR-trial public seam, exact four-role credential
+  closure with one authorized SET edge, `IVR_CONFIRM` use of existing V006
+  `issue_first_trial`, and OpenAPI/docs16 `GUIDE_ACTIVATION` plus
+  `CONSENT_REQUIRED` wire authority. It preserves V001-V024, adds no schema/
+  function/migration, keeps production trust/key providers unavailable and
+  classifies external residuals.
+- Proposed implementation is one behavior-increment slice S1 with exactly
+  58 authoring paths (21 existing, 21 new production Java, 15 new tests and
+  one implementation report) and 94 proposed new test methods (9 unit
+  classes/54 methods plus 4 PostgreSQL16 IT classes/40 methods). It includes
+  an exact PA52-before-PA51 inverse chain rather than historical repinning,
+  detailed transaction/replay/role/savepoint/failure rules, and final-tree
+  validation obligations. These are plan proposals, not executed evidence.
+- There is no planning blocker or blocking open question after Option A.
+  Plan acceptance is not yet granted. Current gate / next entry point is
+  independent A/B `plan review` using the `planreview` skill against this
+  exact checkpoint. Reviewer A uses fresh `deepseekv41`, Reviewer B uses
+  fresh `gpt56terra`; both inspect the same frozen snapshot and submit their
+  own timestamped artifacts before Controller reads either conclusion. No
+  implementation, staging beyond this review checkpoint, push, PR, merge,
+  approval, ready action, reviewer request or external comment is authorized.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
