@@ -402,6 +402,51 @@
   `implementation S1`, delegated to fresh GPT/high under `sub-agents`;
   implementation stops after its evidence artifact and before code review.
 
+### PA52 S1 implementation blocked - Decision purpose model outside allowlist
+
+- Fresh GPT/high implementation task
+  `pa52-s1-implementation-gpt-20261221-200348` exited `0`; all 66 nonempty
+  JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message.
+  It stopped before production edits rather than broadening authority.
+  Only allowed path 58, the implementation report, was authored:
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-s1-implementation.md`,
+  13,395 bytes / SHA256
+  `c0d811835747c6c89f6a5c1cf7770037bbd56f06d37c6d872b4a1a4fa8709c05`.
+  It is a blocked implementation-entry artifact, not S1 implementation.
+- Controller independently accepts `PA52-S1-B1`: accepted plan §§3.3/4.3
+  require reusing the existing `IvrInboundResolveService.Decision` and the
+  existing DTO projection, but that declaring file is outside the closed
+  58-path allowlist. Its record hardcodes
+  `public String purpose() { return "INBOUND_RESOLVE"; }`; `IvrDecisionDtos`
+  and `IvrInboundDecisionCodec.projection` read that value. The same returned
+  type therefore cannot project the required confirmation purpose
+  `ACTIVATION_NEXT_ACTION` without either an authorized model change or a
+  duplicated purpose-specific return/projection contract.
+- A disposable native Java probe compiled the actual interface/dependencies
+  and reproduced the immutable record/fixed purpose; its assertion failed as
+  expected. No schema/database/provider/runtime blocker is established.
+  No migration, Java source, test, CI/POM or docs14/README/runbook change was
+  authored; HEAD/index remained unchanged and no build/container/CI validation
+  was run.
+- Decision: accept B1 as a bounded accepted-plan defect and return to plan
+  `fix`, not product implementation. The minimal design direction is to add
+  exactly `backend/src/main/java/com/onecall/core/ivr/internal/inboundresolve/IvrInboundResolveService.java`
+  to the S1 allowlist and make the existing `Decision` carry an explicit
+  purpose while preserving the existing 13-argument resolve constructor and
+  behavior for `INBOUND_RESOLVE`; confirmation uses the same model with
+  `ACTIVATION_NEXT_ACTION`. Existing DTO/codec projection remains the single
+  owner path, with purpose-aware new codec overload validation. No separate
+  duplicate Decision model or goal expansion is intended.
+- Current gate / next entry point is fresh GPT `plan fix 2`: amend accepted
+  plan v2 and add
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2-fix-2.md`
+  only. It must update the exact allowlist/count/inverse/test obligations for
+  the added existing path (59 total: 22 existing + 21 new production + 15 new
+  tests/support + 1 report), preserve all 94 method identities/goals/schema
+  boundaries, and stop before fresh A/B plan re-review. No implementation
+  resumes until the amended plan is re-reviewed and accepted.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
