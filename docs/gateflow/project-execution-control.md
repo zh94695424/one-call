@@ -583,6 +583,48 @@
   Reviewer B uses fresh `gpt56terra`; they submit isolated artifacts before
   Controller reads either. No implementation resumes until amendment acceptance.
 
+### PA52 plan v2 fix 3 independent A/B re-review and acceptance
+
+- Both reviewers completed and submitted before Controller read either
+  conclusion. Reviewer A task
+  `pa52-plan-fix3-rereview-a-deepseekv41-20261221-204805` exited `0`; all 176
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message.
+  Artifact `docs/reviews/plan-review-20261221-205319.md`, 13,982 bytes / SHA256
+  `783674c6ac2a300958172177e2aa2982db52f6f3542797b7c97c3d9b3bb78031`;
+  conclusion `pass`.
+- Reviewer B task
+  `pa52-plan-fix3-rereview-b-gpt56terra-20261221-204805` exited `0`; all 63
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events and a nonempty last message. Its 173-byte stderr
+  is the known recovered closed-stdin diagnostic, not a failed turn. Artifact
+  `docs/reviews/plan-review-20261221-205535.md`, 6,617 bytes / SHA256
+  `388feb658ae04be111268423f0bee9acab8f7a26c8a42ab3730545cb3c769fca`;
+  conclusion `pass`.
+- Both independently confirm `PA52-S1-B2` `已修复`: `CustomerBoundaryFilter`
+  joins the allowlist as existing item 23, the only confirmation bypass is
+  exact-route/canonical/REQUEST/POST/null-query and runs after the higher
+  precedence IVR trust filter, the PA52 current -> PA51 current -> pre-PA51
+  inverse is ordered correctly, and the 60-path closure is unique. Reviewer A
+  also rechecks `PA52-S1-B1` `已修复`. Both retain prior Outbox/result-type/
+  precedence/selector/purpose/role/transaction/replay/rollback/redaction
+  contracts and raise no material finding.
+- Controller independently verified the frozen plan/fix-3 LF blobs and hashes,
+  current `CustomerBoundaryFilter` LF blob
+  `665e76e3c6d33f02147e241dd2aed1c767aab3f7a8846cf8b2ec316030cd9ec7`,
+  exactly 60 unique numbered allowlist paths (1..60, 60 unique paths), and the
+  two worktrees contain only their respective review artifact. The static
+  evidence supports acceptance; no source implementation, migration, test,
+  compiler, database, container or native validation is claimed.
+- Decision: accept amended Plan v2 at its frozen blob
+  `d7fa67879fc2b5a0c1a6cf16140d777893bb8b888140e66045eca0333f4b7a16`.
+  Current gate / next entry point is `accepted plan amendment commit`: stage
+  only the two review artifacts and this Control, commit with
+  `gateflow: accept PA52 plan amendment for CustomerBoundaryFilter bypass`,
+  then resume S1 implementation from a fresh GPT/high task with the exact
+  60-path allowlist. No merge, approve, ready action, reviewer request or
+  external comment is authorized.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
