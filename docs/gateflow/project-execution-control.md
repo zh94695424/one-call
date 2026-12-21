@@ -356,6 +356,44 @@
   implementation, commit/push/PR/merge/approval/ready/reviewer request or
   external comment is authorized beyond this review checkpoint.
 
+### PA52 plan v2 independent A/B re-review and acceptance
+
+- Both re-reviewers completed and submitted before Controller read either
+  conclusion. Reviewer A task
+  `pa52-plan-rereview-a-deepseekv41-20261221-195538` exited `0`; all 157
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message.
+  Artifact `docs/reviews/plan-review-20261221-195946.md`, 14,290 bytes /
+  SHA256
+  `caa8ad3c7258106054c327b820069b1f92455e41cd0a321a6123fe19b41b65d4`;
+  conclusion `pass`.
+- Reviewer B task
+  `pa52-plan-rereview-b-gpt56terra-20261221-195538` exited `0`; all 55
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message.
+  Artifact `docs/reviews/plan-review-20261221-200115.md`, 8,419 bytes /
+  SHA256
+  `078866e9ea061229843c150f13bf2ca7866da3ea45ec86bdf4a9eec22b504238`;
+  conclusion `pass`.
+- Both direct the same corrected checkpoint
+  `47906a260911b3223ff2b447ef4ce5af30f017b7`. Both verify all 23 §9.3
+  LF/blob hashes and 24 migration hashes, the exact §10.17 nine-key Outbox
+  payload with no `decidedAt`, `ACTIVATION_CONFIRMATION` persisted result
+  type, explicit 422 enum vs docs14 400 eventId precedence, and authorized
+  minimal PA51 selector reuse. All three accepted findings and both OQ
+  clarifications are `已修复`/`已闭合`; no new material contradiction or
+  regression was found.
+- Controller accepts corrected Plan v2. It remains one behavior slice S1, a
+  closed 58-path allowlist and 94 proposed new test methods, with no new
+  schema/database role/SQL function/migration and all Q1-Q3/R1-R7 residuals
+  classified. Current gate / next entry point is `accepted plan commit`:
+  stage only the two new re-review artifacts and this Control (plan v2 and
+  fix evidence are already in its checkpoint parent), commit with
+  `gateflow: accept plan for PA52-ivr-activation-confirm-foundation`, then
+  proceed to implementation S1. No implementation, push, PR, merge, approval,
+  ready action, reviewer request or external comment is authorized in the
+  accepted-plan commit itself.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
