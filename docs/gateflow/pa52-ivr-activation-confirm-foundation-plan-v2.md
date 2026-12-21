@@ -59,9 +59,13 @@ allocation amounts or deployment identities are supplied by this work.
 Goal/design alignment: PostgreSQL remains the authority; application interfaces
 preserve module ownership; two purpose-specific decisions coexist without
 rewriting resolve; all effects use one existing transaction manager/data source;
-the only credential expansion is the authorized membership. Extracting a small
-shared selector is necessary to avoid a second routing implementation, not a new
-workflow framework. No independent consent/trial endpoint is introduced.
+the only credential expansion is the authorized membership. Control's accepted
+OQ-2 clarification explicitly authorizes extracting PA51's existing shared
+task/access/entitlement selection block into `IvrCallActionSelector` as reuse
+under the renewed goal, to avoid a second routing implementation. This is not
+further goal expansion or a new workflow framework. No independent consent/trial
+endpoint is introduced; PA51 regression and exact finite-inverse obligations
+remain binding.
 
 ### 1.1 Direct evidence and design consequences
 
@@ -155,10 +159,20 @@ No body callId, sessionId, protocolVersion, purpose, caller, binding, subject,
 key, allocation input or callee is allowed. No trimming/coercion/case folding/
 Unicode normalization/defaulting. Structural missing/null/non-string/unknown/
 duplicate fields, malformed JSON/UTF-8, and oversize bodies map to 422
-`VALIDATION_FAILED`; nonblank/length/digest/enum semantic failures map to 400
-`IVR_ARGUMENT_INVALID` (in particular blank/overlong eventId before any effect).
-Missing/stale **current server policy/content** is a normal 200; it does not make
-an absent required request field legal.
+`VALIDATION_FAILED`. After closed structural binding, apply docs/14 §9.11 step 1's
+operation-specific exception: a blank or over-128-character string `eventId`
+maps to 400 `IVR_ARGUMENT_INVALID` before idempotency_begin or any domain effect.
+That explicit eventId rule takes precedence over docs16's general closed-schema
+length mapping; missing/null/non-string eventId remains structural 422.
+All other closed-schema type/length failures (including policyCode, policyVersion
+and promptVersion outside 1–64), a contentSha256 not matching `^[0-9a-f]{64}$`, and
+any string `decision` other than `ACCEPT` map to 422 `VALIDATION_FAILED`, under
+OpenAPI/docs16 wire authority (docs16 §1 unknown-enum rule and §4 error mapping).
+Do not inherit PA51 resolve's enum-as-400 behavior for this separate binder or
+invent a blanket nonblank/semantic-400 rule for the other body strings. A
+schema-valid policy/prompt/digest that does not match **current server
+policy/content** is a normal 200 `GUIDE_ACTIVATION/CONSENT_REQUIRED`, not malformed
+input; missing/stale current content does not make an absent required field legal.
 
 Add a separate `IvrActivationConfirmProviders.TrustedConfirmationVerifier` with
 `verify(HttpServletRequest, byte[] completeBody)` returning the existing typed
@@ -515,7 +529,7 @@ Prepared additions (column lists must be literal and complete):
   reads cross-check session/call IDs and frozen purpose/source_event identity.
 * `SELECT record_id,revision,outcome,result_type,result_id,result_snapshot,
   result_sha256 FROM platform.idempotency_begin('IVR_CONFIRM',?,?)`.
-* `SELECT platform.idempotency_complete(?,?,'IVR_DECISION',?,?::jsonb,?)` with
+* `SELECT platform.idempotency_complete(?,?,'ACTIVATION_CONFIRMATION',?,?::jsonb,?)` with
   returned revision and **redacted** decision projection/hash. Check completion
   result. No direct platform table reads/writes or upsert of its rows.
 * Freeze INSERT uses the existing decision columns, purpose literal
@@ -562,8 +576,9 @@ Prepared additions (column lists must be literal and complete):
    no-task IVR subjects do not manufacture account/membership requirements.
 5. Build the exact confirmation fingerprint. Rank10 call idempotency_begin
    before any task row lock, expiry housekeeping, consent/trial/claim/reservation.
-   CONFLICT →409 and whole rollback. REPLAY → check result type/UUID, purpose,
-   source, redacted hash and **current** invocation/binding against encrypted
+   CONFLICT →409 and whole rollback. REPLAY → check result type is exactly
+   ACTIVATION_CONFIRMATION, result UUID, purpose, source, redacted hash and
+   **current** invocation/binding against encrypted
    identity, return first stored decision without a policy read or any mutation.
 6. NEW → read existing `(callId,ACTIVATION_NEXT_ACTION)` before suspension or
    any mutable effect. Match fingerprint and encrypted identity: complete only
@@ -610,8 +625,12 @@ replay. A denied attempt never commits a dangling incomplete idempotency row.
     POST_ACTIVATION, accepted owner facts, current identity, pre-acquired access
     keys, existing approved allocation input, repository and usage owner. Its
     ordered predicates are shared with INITIAL_RESOLVE; callers do not implement
-    competing routing tables. Preserve resolve behavior/constructors, extracting
-    only the already-existing task/access/entitlement/attempt selection block.
+    competing routing tables. This extraction of only the already-existing
+    task/access/entitlement/attempt selection block is explicitly authorized reuse
+    under Control's accepted OQ-2 clarification, not a second routing path or a
+    broader refactor. Preserve all PA51 method identities, the existing nine-arg
+    DefaultIvrInboundResolveService constructor and resolve behavior, with unchanged
+    service/IT/concurrency regressions and the exact §9.2 finite inverses.
     Its internal `select(Context, TransactionStatus, Object attemptSavepoint)`
     returns `Selected(Selection selection, Task task, Reservation reservation,
     int availableSeconds, Instant balanceAsOf, Instant decisionAt)`; Context
@@ -730,7 +749,7 @@ Outbox calls are exactly the existing public platform function and registry:
 | ACTIVATION / `trial_grant:<id>` / FIRST_TRIAL_GRANTED | Existing V006 immutable trial/grant/balance/subject/campaign/policy/units/time payload; only the function emits it. Domain remains ACTIVATION even though source action is IVR_CONFIRM. |
 | ACTIVATION_STATUS / `activation_transition:<id>` / ACTIVATION_TRANSITION_APPLIED | activationId,transitionId,subjectId,fromStatus,toStatus,fromRevision,toRevision,sourceChannel,sourceActionDomain,sourceActionEventId,statusEventDomain,statusEventId,occurredAt; activation owner only, new transition only. |
 | IVR_EVENT / `outbound_task:<taskId>:claimed:<callId>` / TASK_CLAIMED | Existing exact taskId,callId,subjectId,ownerAccountId,ownerOrganizationId,claimedAt,reservationId; IVR after successful savepoint release only. |
-| IVR_CONFIRM / `ivr_decision:<decisionId>` / IVR_CONFIRMATION_DECIDED | decisionId,callId,purpose,action,reasonCode,reservationId,taskId,decidedAt; IVR once for each newly frozen next-action decision, including normal refusal. |
+| IVR_CONFIRM / `ivr_decision:<decisionId>` / IVR_CONFIRMATION_DECIDED | decisionId,callId,purpose,action,reasonCode,reservationId,taskId,authorizedRecordingSeconds,authorizationExpiresAt; IVR once for each newly frozen next-action decision, including normal refusal. |
 
 Aggregate IDs/types are respectively TRIAL_GRANT/trial ID,
 SERVICE_ACTIVATION/activation ID, OUTBOUND_CALL_TASK/internal task UUID,
@@ -947,13 +966,25 @@ For each row below assert response/Problem, all affected IDs/revisions, row
 counts and full before/after logical database snapshots under diagnostic owners;
 zero unwanted Outbox/audit/receipt/claim/debit is part of the test, not inferred
 from an HTTP code. Audit/Outbox hashes and typed payload key equality are checked.
+Within `freezesPurposeSourceAndRedactedCompletionExactly` and
+`redactsAllPersistedFactsErrorsAndCapturedLogs`, assert the
+IVR_CONFIRMATION_DECIDED payload key set equals exactly
+`{decisionId,callId,purpose,action,reasonCode,reservationId,taskId,authorizedRecordingSeconds,authorizationExpiresAt}`
+from docs14 §10.17, with no `decidedAt` or other extra key. Database decision time
+remains in the frozen decision and separately authorized audit contract, not this
+Outbox payload. Within `freezesPurposeSourceAndRedactedCompletionExactly`,
+`replaysEventAndNewEventBeforeEveryMutableEffect` and
+`replaysSameAndNewEventWithoutRenewalOrFacts`, assert the persisted
+`platform.idempotency_record.result_type = 'ACTIVATION_CONFIRMATION'` for the
+first completion, same-event replay and new-event alias; observe persisted rows
+through diagnostic owners in the IT, never add a runtime direct-table read.
 
 | Cases / precondition | Predicate, expected result and persisted assertions |
 | --- | --- |
 | Unowned captured subject, no head/trial; owned INACTIVE | Original GUIDE_ACTIVATION + trusted key1/current policy → one IVR consent (original event, exact sourceRef), ACTIVE head/one n→n+1 transition/anchor, one trial+grant+balance, session CONFIRMED, distinct resolve/next decisions; no account/ownership/real-name changes. |
 | ACTIVE with valid ledger and existing trial from customer or IVR | One current IVR consent for this fresh call; original ACTIVE revision/anchor/trial/grant/balance/time retained, ALREADY_GRANTED, no transition/trial fact duplication. Missing ledger or inconsistent trial is technical rollback. |
 | Current policy absent/disabled/unpublished; request prompt/code/version/digest stale; corrupt current descriptor | One GUIDE_ACTIVATION/CONSENT_REQUIRED decision/completion, no accepted owner/reservation rows, unconfirmed session. Current DB policy disable racing preliminary/issue read separately proves TRIAL_POLICY_NOT_FOUND whole rollback; no swallowed P0001. |
-| Request field missing, null, bad enum/digest/length/blank/UTF-8; no key or different key attested | Closed-body422 / semantic400 before SQL; explicit nonkey1 domain-forbidden200; absent/unavailable attestation503, no inferred key from ACCEPT. |
+| Request field missing/null/non-string/unknown/duplicate, malformed JSON/UTF-8 or oversize; invalid decision/digest/length; no key or different key attested | Assert §3.1's exact precedence before SQL: structural failures422; blank/overlong string eventId400; other closed-schema length failures, non-ACCEPT decision and malformed lowercase-hex digest422. Schema-valid stale policy/prompt/digest gives200 GUIDE_ACTIVATION/CONSENT_REQUIRED; explicit nonkey1 domain-forbidden200; absent/unavailable attestation503, no inferred key from ACCEPT. Cover these variants inside the existing web argument/binding and normal-decision identities. |
 | Original ENTER_CALLEE, GUIDE_PURCHASE, REJECT or task-dial; no parent; wrong call/session/node/protocol/caller/access | Existing valid foreign-origin call →200 REJECT/CONFIRMATION_NOT_ALLOWED decision only; missing/mismatched identity →409 no receipt; original frozen decision and linked/UNKNOWN/started calls unchanged. |
 | Same event/same fields; new event/same fields after success, refusal, expiry or suspension | Exact first encrypted decision and original cutoff; no policy/expiry/effect calls on replay; alias completes only new receipt, original consent event/decision source preserved; no new audit/fact. |
 | Same or new event changed digest/prompt/policy/key/confirmed subject; changed current binding, replacement, revoked/rebound number; service/node/entry/protocol/caller/access change | Generic409 before payload disclosure/effect; same-mask/different canonical access case included. Changed content after a frozen refusal cannot overwrite that decision. No access HMAC persisted. |
@@ -1101,9 +1132,14 @@ Pure-CRLF is an in-memory/disposable materialization test, not a repo edit.
 
 ### 9.3 Starting LF hash witnesses for changed paths
 
-These values were read/computed during inspection, not validation outcomes.
-All inverses must reconstruct the applicable starting HEAD exactly. Byte hashes
-are SHA256 after CRLF→LF only; raw migrations must additionally remain unchanged.
+These are source witnesses, not runtime validation outcomes. All 23 values below
+(21 changed-path rows plus two read-only controls) were recomputed directly from
+`git show 64fa3ede1764bc98c9d71554da673c1153bea1e6:<path>` and cross-checked against
+fix-start `ace18d27377bca417465172967e69a3960e14822`; the blobs are identical at
+both commits. Convention throughout this section: SHA256 of committed blob bytes
+after CRLF→LF replacement only (these blobs already contain LF and no CR), never
+raw CRLF checkout bytes or a Git object ID. All inverses must reconstruct the
+original plan's starting HEAD exactly; raw migrations additionally stay unchanged.
 
 | Exact path | Starting LF SHA256 |
 | --- | --- |
@@ -1127,12 +1163,12 @@ are SHA256 after CRLF→LF only; raw migrations must additionally remain unchang
 | `backend/src/test/java/com/onecall/archtests/IvrInboundResolveConfigurationTests.java` | `b884a1cafad021ecdee42b78c036e8cc0c1681f31ed7141de23dc14afb771345` |
 | `backend/src/test/java/com/onecall/archtests/IvrInboundResolveWebTests.java` | `0df8cd8705f20b2fc8dbcbc68f5c5e3623dc5c9d39c0416e618a2ba042b9d25b` |
 | `backend/src/test/java/com/onecall/archtests/container/IvrInboundResolveFixture.java` | `da8c2970375f2609d72e38c8c272970b2f3a53c999a4747670031448a2f3e71a` |
-| `backend/src/test/java/com/onecall/archtests/container/IvrInboundResolveRollbackIT.java` | `9da0110f6c3fdf5735e52fe3b64c56886b3cc00503ed13236aba3d05bd423ed2` |
+| `backend/src/test/java/com/onecall/archtests/container/IvrInboundResolveRollbackIT.java` | `597251f47f5a7a949a4bb7abad57f79cddd0c653cf1973d6cbbd5db3435812a7` |
 
 Read-only immutable controls: OpenAPI LF SHA256
-`d89f14bad0f98b73835d47562c38a19a175a2c7aeb61bfaf9b2bd73a3b1194a1`;
+`3bf14789e725f4be18014d805c69d0cb808f47bda4c6b1db8c80068d63e04c0f`;
 PA25 SQL LF SHA256
-`f33cdcccd44085e20328492bc0e6080820fb62412f475b636f77d1b03565f8cf`.
+`e4250b368b4e25b8bebe03f632c4ad96d5232a96623a7c93fd50060263f9b7d2`.
 These are the actual starting files, distinct from historical predecessor hashes
 embedded inside earlier overlays. Do not replace either kind with the other.
 

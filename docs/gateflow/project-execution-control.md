@@ -320,6 +320,42 @@
   Option A goal, 58-path allowlist, 94-method proposal, one-slice rationale,
   V001-V024 and historical evidence, and stop before plan re-review.
 
+### PA52 plan v2 fix 1 return and re-review entry
+
+- Fresh GPT task `pa52-plan-v2-fix1-gpt-20261221-194548` exited `0`; all 68
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message.
+  Only plan v2 and the new fix artifact changed; no retry/provider switch.
+- Corrected plan v2:
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2.md`, 106,458
+  bytes / SHA256
+  `516f93ed93c0a5b95846b51f4195d955590289a26789a54e1a363bfbe7895878`.
+  Fix evidence:
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2-fix-1.md`,
+  14,969 bytes / SHA256
+  `65981068938f02d5778b37dc74f91093a3373e5a90e9c58549dbb5b908110f86`.
+- Controller directly verified all accepted corrections: the three §9.3
+  witnesses now use the committed-blob LF hashes and all 23 entries were
+  recomputed; `IVR_CONFIRMATION_DECIDED` now uses docs/14 §10.17's exact
+  nine-key payload including `authorizedRecordingSeconds` and
+  `authorizationExpiresAt`; idempotency completion/replay uses
+  `ACTIVATION_CONFIRMATION`; unknown closed-body `decision` enum is 422
+  `VALIDATION_FAILED` while docs/14's explicit blank/overlong eventId remains
+  400 with precedence stated; selector extraction is explicitly authorized
+  reuse with PA51 regression obligations.
+- The renewed Option A scope, exact-four credential, one-slice rationale,
+  58-path allowlist, 94 proposed methods, no schema/role/function/migration,
+  transaction/replay/savepoint/concurrency/rollback/redaction contracts and
+  residual classifications remain intact. Historical blocked plan, PA51
+  evidence, plan-review artifacts and migrations remain unchanged.
+- Decision: corrected findings are ready for fresh independent A/B plan
+  re-review, not acceptance. Current gate / next entry point is `re-review`
+  under `planreview` skill on this exact checkpoint. Reviewer A uses fresh
+  `deepseekv41`, Reviewer B uses fresh `gpt56terra`; both submit isolated
+  timestamped artifacts before Controller reads either conclusion. No
+  implementation, commit/push/PR/merge/approval/ready/reviewer request or
+  external comment is authorized beyond this review checkpoint.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
