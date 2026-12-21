@@ -721,6 +721,52 @@
   before Controller reads either conclusion. No implementation resumes until
   the amendment is re-reviewed and accepted.
 
+### PA52 plan v2 fix 4 A/B re-review, accepted B4 finding and fix 5 entry
+
+- Both reviewers submitted before Controller read either conclusion. Reviewer A
+  task `pa52-plan-fix4-rereview-a-deepseekv41-20261221-212333` exited `0`; all
+  164 nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message.
+  Artifact `docs/reviews/plan-review-20261221-213358.md`, 15,093 bytes /
+  SHA256 `e0fc995683992fd1a14d2d41556f44e70d3e8dabb05746881e82a60d09c67388`;
+  conclusion `pass-with-risks` with one medium finding.
+- Reviewer B task
+  `pa52-plan-fix4-rereview-b-gpt56terra-20261221-212333` exited `0`; all 51
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events and a nonempty last message. Its 173-byte stderr
+  is the known recovered closed-stdin diagnostic. Artifact
+  `docs/reviews/plan-review-20261221-212926.md`, 5,273 bytes / SHA256
+  `a3d5080916c75fa53a073764f69d4c19c6a5895d5e64b93e1363d65a198031aa`;
+  conclusion `pass`.
+- Both confirm the seven unallowlisted B3 consumers are fixed exactly and the
+  final 67-path/32-witness inventory is internally consistent. Controller
+  independently reproduced A's medium finding and accepts it as
+  `PA52-S1-B4`: the already-allowlisted
+  `backend/src/test/java/com/onecall/archtests/architecture/IvrInboundResolveBoundaryTests.java:279`
+  reads the live workflow and requires `"!= 1478:"`, `"expected exactly 1478
+  Surefire unit/module tests"`, `"current_method_totals == [1478, 944]"` and
+  `"current_line_scan_total == 2423"`, while the plan's own workflow edits
+  replace those live values with `1532/984/2517`. Fix 4 did not enumerate this
+  path's prospective literal edit/hash/tamper obligation, so literal
+  implementation would leave it red or require an unwitnessed ad-hoc edit.
+  Reviewer B's pass did not cover this direct pin.
+- Resolution: add no new path because item 15 already authorizes the file.
+  The closure remains 67 paths and 32 section 9.3 starting witnesses. Plan fix
+  5 must explicitly enumerate line 279's live-vs-historical literals and exact
+  prospective full/hunk evidence and tamper probes, update the item 15/§9.1/
+  consumer-matrix obligations, and preserve the historical PA52->PA51
+  reconstruction. OQ-A is resolved by advancing only the four live strings (or
+  an explicitly bounded adapter use); OQ-B is `deferred-with-owner` as the
+  already-stated hard requirement that `isNewProductionPath` composes the 21
+  PA52 production paths before PA51 sets, verified by S1 native tests. R-A is
+  fixed by this amendment; R-B/R-C remain classified with later S1 native
+  execution owners.
+- Current gate / next entry point is fresh GPT `plan fix 5`, changing only
+  plan v2 and adding
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2-fix-5.md`.
+  Do not implement, resume S1, alter allowlist size, change final inventory or
+  reopen accepted fixes until fresh independent A/B re-review passes.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
