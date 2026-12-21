@@ -1036,6 +1036,10 @@
   After recording the commit, the next gate is
   `ready-to-open-draft-PR`. Do not merge, approve, mark ready, request
   reviewers or comment externally.
+- Accepted deepreview commit:
+  `57cea8583e5b8aa76f5dbb6f329f29c8d6b7616d`, containing exactly the two
+  aggregate artifacts and Control; cached whitespace check passed and index is
+  clean. Current gate / next entry point is `ready-to-open-draft-PR`.
 
 ## Historical resume checkpoint - PA50 (completed)
 
