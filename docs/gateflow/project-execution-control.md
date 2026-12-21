@@ -518,6 +518,13 @@
   implementation S1 from a fresh task. No product implementation, push, PR,
   merge, approval, ready action, reviewer request or external comment occurs
   in this commit.
+- Accepted plan amendment commit:
+  `a3d788ede310756006ad403b0b9a2e9c3c752343`, message
+  `gateflow: accept PA52 plan amendment for Decision purpose`. Current gate /
+  next entry point is resumed `implementation S1` through a fresh GPT/high
+  task against amended plan v2 and its exact59-path allowlist. The prior
+  blocked S1 report is preserved history; the resumed implementation uses the
+  same evidence path only after producing the required full S1 delivery.
 
 ## Historical resume checkpoint - PA51 (merged)
 
