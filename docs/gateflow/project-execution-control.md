@@ -990,6 +990,53 @@
   conclusion, and may not merge, approve, mark ready, request reviewers, push,
   create/mutate a PR or comment externally.
 
+### PA51 S1 aggregate deepreview intake and acceptance
+
+- Both fresh aggregate reviewers completed and submitted before the Controller
+  read either conclusion. Reviewer A task
+  `pa51-s1-aggregate-a-deepseekv41-20261221-113627` exited `0`; all 195
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message.
+  Artifact `docs/reviews/code-review-20261221-114333.md`, 6,187 bytes /
+  SHA256
+  `ae9d5623a2dfc9a8a7e52b9b746dda6bf569fa2631d85813a7040a3ce8c67692`.
+- Reviewer B task
+  `pa51-s1-aggregate-b-gpt56terra-20261221-113627` exited `0`; all 60
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events. Its 173-byte stderr is the same recovered
+  closed-stdin diagnostic and not a failed turn. Artifact
+  `docs/reviews/code-review-20261221-114219.md`, 3,629 bytes / SHA256
+  `65e1b33b8fb40b7e36f073e075d7b3f83873c7c385f68591ba0e333a9c67976c`.
+  Both imported hashes equal their isolated submissions. No retry or provider
+  switch occurred.
+- Both reviewers independently inspected accepted HEAD
+  `581b1e2858a5352442adf413f640e8d94a7059e2` / tree
+  `4099c0a4888e706b0509349fb3bc3ad89c4f0806` against merge-base
+  `344ab786a93239f0018275dacfc715207c051362`: 134 paths / 6789 insertions /
+  202 deletions, exactly 114 implementation-closure paths plus gate evidence.
+  Both report no material finding, no blocking open question and no regression;
+  both reconfirm `PA51-CR-F1` and Reviewer B F1 `已修复`. Reviewer A also
+  independently matched the 114-path set, migration/V024 facts, module/OpenAPI
+  projections, CI source inventory and 91 helper tests.
+- Residual adjudication: neither reviewer reran the full native suite; that is
+  an explicit independent-execution limitation, while the final-tree
+  Controller/author evidence remains 168/1478 unit +65/944 PostgreSQL16 IT
+  with zero failures/errors/skips. The ALLOWLIST size-only registry surface is
+  nonblocking and the live set was independently matched. Reviewer B's
+  `git diff --check 344ab786..HEAD` observation is one blank line at EOF in
+  historical `docs/reviews/plan-review-20261214-192038.md:68`; Controller
+  rejects it as a material defect because historical evidence is immutable,
+  it is outside the 114-path implementation closure, and the accepted slice's
+  cached whitespace check was clean. External/deployment residuals Q1-Q3 and
+  R1-R7 keep their named existing owners/destinations.
+- Decision: accept aggregate deepreview. Current gate is
+  `accepted deepreview commit`: stage only the two new aggregate review
+  artifacts and this Control, commit with
+  `gateflow: accept deepreview for PA51-ivr-inbound-resolve-foundation`.
+  After recording the commit, the next gate is
+  `ready-to-open-draft-PR`. Do not merge, approve, mark ready, request
+  reviewers or comment externally.
+
 ## Historical resume checkpoint - PA50 (completed)
 
 ### PA50 customer outbound-call-task foundation - goal confirmed
