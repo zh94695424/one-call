@@ -19,6 +19,14 @@ selected exactly one additional S1 existing path: the shared Decision declaratio
 The original inspection/base above and all historical artifacts remain evidence;
 this amendment neither implements S1 nor claims re-review or acceptance.
 
+Plan-only fix-3 (`pa52-plan-v2-fix3-gpt-20261221-203337`) starts at
+`47fe27b16bdcaae7c93906be5db7b79dc5adfd79`. Control's accepted PA52-S1-B2
+intake at `docs/gateflow/project-execution-control.md:537` adds exactly the
+existing CustomerBoundaryFilter path as item23. The closure is now60; original
+inspection/base, fix-1/fix-2, reviews and blocked S1 evidence remain immutable.
+Only this binding plan and new fix-3 evidence are authored; stop before plan
+re-review. No S1 implementation, validation pass or acceptance is claimed.
+
 ## 1. Binding goal, alignment and boundaries
 
 Implement only `confirmIvrActivation`, exactly
@@ -144,6 +152,22 @@ percent-encoded non-ASCII text remains valid within the code-point bound.
 Retain exact resolve admission. All other IVR paths/methods remain 404, not a
 fallback to customer/employee authentication or another operation. ERROR dispatch
 from either admitted route is sanitized for default/custom error paths.
+
+The production REQUEST chain is IVR `HIGHEST_PRECEDENCE` first, then global
+CustomerBoundaryFilter `HIGHEST_PRECEDENCE + 1`. After the IVR filter's exact
+route validation, complete-envelope verification, binding and typed admission,
+the customer filter must pass only the exact confirmation route onward without
+customer authentication. Preserve its existing exact resolve bypass verbatim.
+The new bypass independently requires REQUEST dispatch, POST, canonical context
+path, exact raw request URI/decoded servlet-path agreement, one canonical UTF-8
+callId segment and a null query (even an empty query is forbidden), per the exact
+§9.2 insertion. It does not confer IVR authentication: only the higher-order IVR
+filter may admit an invocation, and the controller still requires its private
+typed wrapper. No `/api/v1/ivr/**` exemption, customer bearer fallback, trusted
+request-attribute marker, dependency on IVR internals or filter-order change.
+No body/header/provider work is duplicated in the customer filter; invalid or
+noncanonical routes never take its bypass. All existing customer, operations,
+public route, authentication, admission and error behavior stays unchanged.
 
 The complete body is at most 8192 bytes. Authenticate the bounded complete
 envelope **before binding**, retaining the PA51 `null` complete-body sentinel for
@@ -898,8 +922,9 @@ inventory/diagnostic procedure remains binding and unchanged.
 
 ## 7. S1 exact authoring allowlist
 
-This gate writes **only this plan file**. The following is the complete proposed
-S1 implementation allowlist: **59 exact paths = 22 existing + 21 new production
+This plan-fix gate writes **only this plan and its new fix-3 evidence**. The
+following is the complete proposed S1 implementation allowlist:
+**60 exact paths = 23 existing + 21 new production
 Java + 15 new test Java + 1 implementation report**. No directory/wildcard write
 permission, migration, generated checked-in client, lockfile, extra fixture,
 policy resource, hidden follow-up path or review artifact is authorized. If a
@@ -908,7 +933,7 @@ exact plan amendment; do not silently broaden it. Paths below are repository
 relative. New implementation tests use normal nonparameterized @Test methods;
 table loops provide cases without changing the identity inventory.
 
-### 7.1 Existing paths (22)
+### 7.1 Existing paths (23)
 
 1. `.github/workflows/ci.yml` — live inventory, exact additions, JAR probes and
    verifier firewall only; preserve fast-contracts, toolchains, dependencies,
@@ -958,49 +983,53 @@ table loops provide cases without changing the identity inventory.
 22. `backend/src/main/java/com/onecall/core/ivr/internal/inboundresolve/IvrInboundResolveService.java`
     — the exact purpose-aware record and legacy constructor in §3.3 only;
     preserve the rest of the interface and register the §9.2 inverse.
+23. `backend/src/main/java/com/onecall/core/customer_iam/internal/web/CustomerBoundaryFilter.java`
+    — only the exact §9.2 confirmation-route bypass after IVR admission;
+    preserve the exact resolve bypass and every other route/auth/error branch.
+    No IVR-internal import, new dependency or registration/order change.
 
 ### 7.2 New production paths (21)
 
-23. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmService.java`
-24. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmSemantics.java`
-25. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmRepository.java`
-26. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/JooqIvrActivationConfirmRepository.java`
-27. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/DefaultIvrActivationConfirmService.java`
-28. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmConfiguration.java`
-29. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmProviders.java`
-30. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmUnavailableProviders.java`
-31. `backend/src/main/java/com/onecall/core/ivr/internal/inboundresolve/IvrCallActionSelector.java`
-32. `backend/src/main/java/com/onecall/core/ivr/internal/web/IvrActivationConfirmJsonBinder.java`
-33. `backend/src/main/java/com/onecall/core/ivr/internal/web/IvrActivationConfirmController.java`
-34. `backend/src/main/java/com/onecall/core/activation_consent/ivrconfirmation/IvrActivationConfirmation.java`
-35. `backend/src/main/java/com/onecall/core/activation_consent/ivrconfirmation/package-info.java`
-36. `backend/src/main/java/com/onecall/core/activation_consent/internal/ivrconfirmation/DefaultIvrActivationConfirmation.java`
-37. `backend/src/main/java/com/onecall/core/activation_consent/internal/ivrconfirmation/IvrActivationConfirmationConfiguration.java`
-38. `backend/src/main/java/com/onecall/core/activation_consent/internal/ivrconfirmation/IvrActivationConfirmationSemantics.java`
-39. `backend/src/main/java/com/onecall/core/activation_consent/internal/ivrconfirmation/JooqIvrActivationConfirmationRepository.java`
-40. `backend/src/main/java/com/onecall/core/entitlement_metering/ivractivationtrial/IvrActivationTrial.java`
-41. `backend/src/main/java/com/onecall/core/entitlement_metering/ivractivationtrial/package-info.java`
-42. `backend/src/main/java/com/onecall/core/entitlement_metering/internal/ivractivationtrial/DefaultIvrActivationTrial.java`
-43. `backend/src/main/java/com/onecall/core/entitlement_metering/internal/ivractivationtrial/IvrActivationTrialConfiguration.java`
+24. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmService.java`
+25. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmSemantics.java`
+26. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmRepository.java`
+27. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/JooqIvrActivationConfirmRepository.java`
+28. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/DefaultIvrActivationConfirmService.java`
+29. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmConfiguration.java`
+30. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmProviders.java`
+31. `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmUnavailableProviders.java`
+32. `backend/src/main/java/com/onecall/core/ivr/internal/inboundresolve/IvrCallActionSelector.java`
+33. `backend/src/main/java/com/onecall/core/ivr/internal/web/IvrActivationConfirmJsonBinder.java`
+34. `backend/src/main/java/com/onecall/core/ivr/internal/web/IvrActivationConfirmController.java`
+35. `backend/src/main/java/com/onecall/core/activation_consent/ivrconfirmation/IvrActivationConfirmation.java`
+36. `backend/src/main/java/com/onecall/core/activation_consent/ivrconfirmation/package-info.java`
+37. `backend/src/main/java/com/onecall/core/activation_consent/internal/ivrconfirmation/DefaultIvrActivationConfirmation.java`
+38. `backend/src/main/java/com/onecall/core/activation_consent/internal/ivrconfirmation/IvrActivationConfirmationConfiguration.java`
+39. `backend/src/main/java/com/onecall/core/activation_consent/internal/ivrconfirmation/IvrActivationConfirmationSemantics.java`
+40. `backend/src/main/java/com/onecall/core/activation_consent/internal/ivrconfirmation/JooqIvrActivationConfirmationRepository.java`
+41. `backend/src/main/java/com/onecall/core/entitlement_metering/ivractivationtrial/IvrActivationTrial.java`
+42. `backend/src/main/java/com/onecall/core/entitlement_metering/ivractivationtrial/package-info.java`
+43. `backend/src/main/java/com/onecall/core/entitlement_metering/internal/ivractivationtrial/DefaultIvrActivationTrial.java`
+44. `backend/src/main/java/com/onecall/core/entitlement_metering/internal/ivractivationtrial/IvrActivationTrialConfiguration.java`
 
 ### 7.3 New test/support paths (15) and report (1)
 
-44. `backend/src/test/java/com/onecall/archtests/IvrActivationConfirmWebTests.java`
-45. `backend/src/test/java/com/onecall/archtests/IvrActivationConfirmConfigurationTests.java`
-46. `backend/src/test/java/com/onecall/archtests/architecture/IvrActivationConfirmBoundaryTests.java`
-47. `backend/src/test/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmSemanticsTests.java`
-48. `backend/src/test/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmServiceTests.java`
-49. `backend/src/test/java/com/onecall/core/ivr/internal/activationconfirm/JooqIvrActivationConfirmRepositoryTests.java`
-50. `backend/src/test/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmCodecTests.java`
-51. `backend/src/test/java/com/onecall/core/activation_consent/internal/ivrconfirmation/IvrActivationConfirmationTests.java`
-52. `backend/src/test/java/com/onecall/core/entitlement_metering/internal/ivractivationtrial/IvrActivationTrialTests.java`
-53. `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmIT.java`
-54. `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmConcurrencyIT.java`
-55. `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmRollbackIT.java`
-56. `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmRoleLeastPrivilegeIT.java`
-57. `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmFixture.java`
-58. `backend/src/test/java/com/onecall/archtests/support/TrustedIvrActivationConfirmTestProviders.java`
-59. `docs/gateflow/pa52-ivr-activation-confirm-foundation-s1-implementation.md`
+45. `backend/src/test/java/com/onecall/archtests/IvrActivationConfirmWebTests.java`
+46. `backend/src/test/java/com/onecall/archtests/IvrActivationConfirmConfigurationTests.java`
+47. `backend/src/test/java/com/onecall/archtests/architecture/IvrActivationConfirmBoundaryTests.java`
+48. `backend/src/test/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmSemanticsTests.java`
+49. `backend/src/test/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmServiceTests.java`
+50. `backend/src/test/java/com/onecall/core/ivr/internal/activationconfirm/JooqIvrActivationConfirmRepositoryTests.java`
+51. `backend/src/test/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmCodecTests.java`
+52. `backend/src/test/java/com/onecall/core/activation_consent/internal/ivrconfirmation/IvrActivationConfirmationTests.java`
+53. `backend/src/test/java/com/onecall/core/entitlement_metering/internal/ivractivationtrial/IvrActivationTrialTests.java`
+54. `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmIT.java`
+55. `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmConcurrencyIT.java`
+56. `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmRollbackIT.java`
+57. `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmRoleLeastPrivilegeIT.java`
+58. `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmFixture.java`
+59. `backend/src/test/java/com/onecall/archtests/support/TrustedIvrActivationConfirmTestProviders.java`
+60. `docs/gateflow/pa52-ivr-activation-confirm-foundation-s1-implementation.md`
 
 No tests in the two new support classes. Existing test identities are retained,
 not renamed/removed. Existing migrations/OpenAPI/docs16/protocol/acceptance
@@ -1064,8 +1093,9 @@ classes or methods, and no edits to the out-of-scope PA51 codec/service tests):
   resolve row; no re-seal, renewal or mutable effect. Exercise mismatched-purpose
   stored candidates as integrity failures, not fallback to another purpose.
 * `IvrActivationConfirmBoundaryTests.pinsExactAllowlistAndReconstructsPrePa52Bytes`
-  and `retainsEveryHistoricalManifestAndTestIdentity`: assert size59, the added
-  exact model path, its complete §9.2 hash/hunk inverse and PA52-before-PA51 order;
+  and `retainsEveryHistoricalManifestAndTestIdentity`: assert size60, both added
+  exact existing paths (model and customer filter), their complete §9.2 hash/hunk
+  inverses and PA52-before-PA51 order;
   include all new path/hunk/purpose tamper variants under these identities.
   `enrollsExactCiPomXmlAndPackagedInventory` retains exact final counts in §9.1.
   `IvrActivationConfirmConfigurationTests.preservesCustomerTrialAndResolveConfiguration`
@@ -1073,6 +1103,47 @@ classes or methods, and no edits to the out-of-scope PA51 codec/service tests):
   web/codec/service/IT regressions run unchanged, except already-authorized §7
   fixture/filter/topology edits; no new test path is required for this amendment.
 
+
+Fix-3 adds cases only inside these existing proposed method identities; no new
+test class or method is implied:
+
+* `IvrActivationConfirmWebTests.admitsOnlyExactConfirmationRouteAndMethod`:
+  exercise the real registered IVR→customer→controller REQUEST chain, not an
+  isolated IVR-filter success. Pin the two production registration orders and
+  `/*` mappings; exact resolve still reaches its controller; exact confirmation
+  reaches its IVR controller with no customer bearer/provider and no customer
+  authentication invocation, only after the proper IVR verifier and wrapper.
+  Include root and canonical nonempty context paths and canonical non-ASCII
+  callIds. An IVR denial/unavailability stops before the customer/controller;
+  a customer bearer cannot substitute for missing/denied IVR trust.
+* `IvrActivationConfirmWebTests.rejectsNoncanonicalArgumentsAndHeaders`:
+  loop bad methods, missing/extra callId segments, subpaths/suffixes/trailing
+  slash, duplicate slash, empty/nonempty query, context/URI/servlet-path mismatch,
+  matrix/traversal/encoded slash/backslash, malformed UTF-8/percent, lowercase
+  percent and encoded-unreserved aliases. Assert no bypass/controller entry in
+  both the full chain and direct production customer-filter path-gate probes
+  (the higher-order rejection alone cannot prove the independent customer gate).
+  Include ambiguous/double-decoding attempts without introducing a second pass.
+* `IvrActivationConfirmWebTests.rejectsForgedIdentityWithoutAudienceFallback`
+  and `redactsErrorsResponsesAndBothErrorDispatchPaths`: retain trust-wrapper,
+  customer-bearer rejection and both sanitized IVR ERROR paths; the added
+  REQUEST-only bypass changes no customer/operations/public error handling.
+* `IvrActivationConfirmConfigurationTests.preservesCustomerTrialAndResolveConfiguration`:
+  retain both registrations and all existing customer/operations/public route,
+  authentication, deny and error cases; exercise representative existing exact
+  public/operations passes and customer auth success/denial through the chain,
+  including unrelated IVR routes never becoming public. Do not modify those
+  modules' existing tests/configurations or weaken their assertions.
+* `IvrActivationConfirmIT.activatesUnownedCallerAndIssuesFirstTrial` and
+  `confirmsOwnedInactiveSubjectWithoutOwnershipChange`: use the existing proposed
+  fixture's real HTTP+PostgreSQL chain with production CustomerWebConfiguration
+  and IvrWebConfiguration. Reach both real controllers without customer auth,
+  confirm expected frozen purpose and database effects, and prove denied IVR
+  trust has no controller/database effect. No extra fixture path/method identity.
+* `IvrActivationConfirmBoundaryTests.pinsExactAllowlistAndReconstructsPrePa52Bytes`
+  and `retainsEveryHistoricalManifestAndTestIdentity`: add the customer-filter
+  exact-hunk/full-file/two-stage inverse and all §9.2 negatives, retaining the
+  model-specific fix-2 cases, exact94 identities and unchanged inventory.
 
 Every IT uses actual PostgreSQL16, migrated V001–V024 and a real dedicated
 NOINHERIT LOGIN. No H2/SQLite/container-skip assumption, superuser app connection,
@@ -1145,8 +1216,9 @@ Baseline is historical/source inspection, not a run: 419 production Java /
 IT65/944; aggregate233/2422, annotation lines2423, Failsafe includes65.
 
 S1 adds exactly21 production Java,15 test Java (13 test classes +2 supports),
-54 unit and40 IT methods. Fix-2 modifies one additional existing Java file; it
-adds no file/class/test method/resource, so commands and all following inventory
+54 unit and40 IT methods. Fix-2 and fix-3 each modify one additional existing
+Java file (Decision declaration and customer filter respectively); neither adds
+a file/class/test method/resource, so commands and all following inventory
 values are unchanged. Required final totals:
 
 | Inventory | Required final value |
@@ -1245,19 +1317,127 @@ hash for precisely this replacement is
 `610e1c790bb0789a35b65e0f88be5e9efa7efaf2807a3bbe623c7f633fd91be1`;
 this is a computed plan witness, not an implemented-file claim. Store these
 exact block bytes as a single Base64 hunk pair with replacement count exactly1,
-not a pattern matching arbitrary constructors/accessors. The remaining 21
+not a pattern matching arbitrary constructors/accessors. The remaining 22
 existing paths retain their independently pinned predecessor hashes and require
 the already specified exact implementation-current hunks. Final implementation
-must check all 22 existing-path inverses, including this one, in the size59
+must check all 23 existing-path inverses, including this one, in the size60
 allowlist registry. A different model edit requires return to plan, not repinning.
 
 Negative probes in the same proposed boundary identities must remove/duplicate/
-rename this entry, omit it from size59, exchange its path with an unlisted file,
+rename this entry, omit it from size60, exchange its path with an unlisted file,
 alter either constructor/default/purpose validator/redacted string, keep an old
 hardcoded accessor, change either block byte/hash, or add prefix/suffix bytes.
 Each must fail. Exact predecessor and exact current LF/CRLF forms pass; unknown
-intermediate or third-state bytes do not. An old size58 registry or applying the
+intermediate or third-state bytes do not. An old size58/59 registry or applying the
 PA51 view before stripping this model edit must fail, not bless a new manifest.
+
+Fix-3's additional finite inverse entry is exactly
+`backend/src/main/java/com/onecall/core/customer_iam/internal/web/CustomerBoundaryFilter.java`.
+This file was already modified by PA51. Its **PA52 predecessor = historical PA51
+current** LF SHA256 is
+`665e76e3c6d33f02147e241dd2aed1c767aab3f7a8846cf8b2ec316030cd9ec7`.
+The complete prospective PA52 current LF SHA256 is
+`5f660b7bec81f1e10b14f8561d1bb4fe9ce4427afefcf812c8dec00120cd73f4`.
+These are computed plan witnesses, not claims that source was edited or run.
+
+Make exactly one insertion immediately after the unchanged resolve bypass and
+before the existing `String operationsPath` line. No imports, helpers,
+constructors, existing bypasses or other bytes change. For the finite inverse,
+the **current hunk** is this entire indented block **plus** the next anchor line
+`        String operationsPath = request.getServletPath();` and its LF:
+
+```java
+        if (request.getDispatcherType() == jakarta.servlet.DispatcherType.REQUEST
+                && "POST".equals(request.getMethod()) && request.getQueryString() == null) {
+            String contextPath = request.getContextPath();
+            String requestUri = request.getRequestURI();
+            String prefix = "/api/v1/ivr/calls/";
+            String suffix = "/activation-confirmations";
+            String segmentPattern = "(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+";
+            if (contextPath != null && contextPath.matches("(?:/" + segmentPattern + ")*")
+                    && requestUri != null && requestUri.startsWith(contextPath + prefix)
+                    && requestUri.endsWith(suffix)
+                    && requestUri.length() > contextPath.length() + prefix.length() + suffix.length()) {
+                String rawCallId = requestUri.substring(contextPath.length() + prefix.length(),
+                        requestUri.length() - suffix.length());
+                if (rawCallId.matches(segmentPattern)) {
+                    boolean canonicalRoute = false;
+                    try {
+                        boolean canonical = true;
+                        String callId = null;
+                        for (String rawSegment : (contextPath + "/" + rawCallId).substring(1).split("/", -1)) {
+                            var bytes = new ByteArrayOutputStream();
+                            for (int offset = 0; offset < rawSegment.length(); offset++) {
+                                if (rawSegment.charAt(offset) == '%') {
+                                    bytes.write(Integer.parseInt(rawSegment.substring(offset + 1, offset + 3), 16));
+                                    offset += 2;
+                                } else {
+                                    bytes.write(rawSegment.charAt(offset));
+                                }
+                            }
+                            String decoded = StandardCharsets.UTF_8.newDecoder()
+                                    .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                                    .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+                                    .decode(java.nio.ByteBuffer.wrap(bytes.toByteArray())).toString();
+                            String encoded = java.net.URLEncoder.encode(decoded, StandardCharsets.UTF_8)
+                                    .replace("+", "%20").replace("*", "%2A").replace("%7E", "~");
+                            if (!encoded.equals(rawSegment) || decoded.isBlank() || decoded.indexOf('\0') >= 0
+                                    || decoded.indexOf('/') >= 0 || decoded.indexOf('\\') >= 0
+                                    || decoded.indexOf(';') >= 0 || decoded.equals(".") || decoded.equals("..")) {
+                                canonical = false;
+                                break;
+                            }
+                            callId = decoded;
+                        }
+                        canonicalRoute = canonical && callId != null && callId.codePointCount(0, callId.length()) <= 128
+                                && (prefix + callId + suffix).equals(request.getServletPath());
+                    } catch (java.nio.charset.CharacterCodingException | IllegalArgumentException invalidRoute) {
+                    }
+                    if (canonicalRoute) {
+                        chain.doFilter(incoming, outgoing);
+                        return;
+                    }
+                }
+            }
+        }
+```
+
+The **predecessor hunk** is only that exact eight-space-indented anchor line
+including its LF. Store both literal UTF-8/LF byte sequences as one Base64 pair,
+with current-hunk match/replacement count exactly1. Hunk SHA256 guards:
+
+| Guard | LF SHA256 |
+| --- | --- |
+| Current hunk (block + anchor + LF) | `629dbd504f2a862124f39b2a7685979db875d99a53b9d51185c722807f712ab4` |
+| Predecessor hunk (anchor + LF) | `8373bc080da71dc87e9f58766e14ccb0c7ce6994802a3ca3b278d031a7e64a7b` |
+
+The reporting decoder, unreserved-literal/uppercase-percent round trip and
+context-segment checks independently enforce §3.1 without importing IVR code.
+The last decoded segment is the callId; context segments are also canonical,
+nonempty and not dot/traversal segments. Only callId has the128-code-point
+bound. No second decoding, normalization, broad regex route allowance or trust
+attribute is introduced. The downstream chain call stays outside the parsing
+catch, so controller exceptions are not swallowed into customer fallthrough.
+
+Run this PA52 inverse **before** the existing PA51 inverse. Its output must be
+the complete PA51-current file above, including PA51's resolve bypass. Only then
+may the unchanged historical PA51 current→predecessor hunk run; its independently
+pinned final predecessor hash remains
+`2d3fa8a09fd7b3547ba60c3fe2323911ed28cd271625f0a110c7df2c1e3ed9b0`.
+Never overwrite PA51's two hashes, Base64 hunk pair, INVERSES6 or ALLOWLIST114.
+Full PA52-current or exact PA52-predecessor LF/CRLF forms pass the PA52 adapter;
+unknown/partially stripped bytes fail. The two-stage composition must reproduce
+the existing pre-PA51 manifest. Wrong order must fail at PA51's full-file guard,
+not be made to pass by repinning or by accepting the pre-PA51 file in PA52.
+
+Under the same existing boundary identities, require customer-filter negatives:
+missing/duplicate/renamed inverse entry or path, unlisted replacement path,
+removed/duplicated/altered bypass or anchor, altered method/query/context/path/
+UTF-8/canonicalization condition, broad IVR prefix exemption, changed resolve or
+customer/operations/public branch, altered hunk/hash, surplus prefix/suffix,
+wrong inverse order, and stale size58/59 allowlist or22-entry inverse registry.
+All fail; changing any other file byte cannot be hidden by reversing this hunk.
+The model's fix-2 hunk/hash/default/purpose negatives remain required as well.
 
 The PA51 boundary feeds bytes through prePa52Source **before** its existing
 prePa51Source/inverse and NEW_MAIN checks. Its isNewProductionPath and
@@ -1278,33 +1458,39 @@ modification. Do not add PA52 exclusions independently to every historical test.
 ModuleBoundaryTests is explicitly authorized because it pins live dependency/
 named-interface edges, not merely a historical file hash. The prior PA51
 ALLOWLIST114, NEW_MAIN27, INVERSES6 and named method sets remain historical data;
-do not replace them with PA52 allowlists. The new boundary separately pins S1's59.
+do not replace them with PA52 allowlists. The new boundary separately pins S1's60.
 
-Fix-2 lockstep consumers (only paths already in §7):
+Fix-2/fix-3 lockstep consumers (only paths already in §7):
 
-* New `IvrActivationConfirmBoundaryTests` owns size59/existing22, the model
-  inverse, current440 Java/467 main files, all94 new identities and tamper cases.
-* Existing `IvrInboundResolveBoundaryTests` reconstructs the model before its
-  production manifest hash and existing historical adapters; retain its six
+* New `IvrActivationConfirmBoundaryTests` owns size60/existing23, the model
+  and customer-filter inverses, current440 Java/467 main files, all94 new identities and tamper cases.
+* Existing `IvrInboundResolveBoundaryTests` reconstructs the model and customer
+  filter before its production manifest hash and existing historical adapters; retain its six
   method identities, PA51 ALLOWLIST114/NEW_MAIN27/INVERSES6, 446/419 manifests,
   and94 PA51 method identities/hashes. Its shared adapter also protects the
   read-only outbound/catalog consumers listed above; none needs a new write path.
 * `CustomerCatalogOfferReadAclBoundaryTests` keeps the same planned current
   counts and pre-PA52→pre-PA51 manifest/identity composition; include the model
-  bytes through the shared adapter, with no historical hash replacement.
+  and customer-filter bytes through the shared adapter, with no historical hash
+  replacement. The read-only outbound/catalog consumers also see the original
+  PA51-current customer filter before their existing PA51/older hash inverses.
 * `ModuleBoundaryTests` still changes only the three already-planned exact named
   dependency strings (two IVR edges, one activation-consent edge). The model
-  adds no inter-module dependency. Its 14-module set and 19 discovered unique
+  and independent customer route check add no inter-module dependency. Its 14-module set and 19 discovered unique
   module-edge multiset stay unchanged: all three named edges refine module
-  relationships already present. Do not increment either count for fix-2.
+  relationships already present. Do not increment either count for fix-2/fix-3.
 * `.github/workflows/ci.yml`, `.github/scripts/ci_validation.py`,
   `.github/scripts/test_ci_validation.py`, `backend/pom.xml` and
   `backend/README.md` retain §9.1's planned counts/maps/includes and §10 commands.
   Existing91 Python identities, four added Failsafe includes, and three changed
   full-runtime body hashes do not grow because of this existing-file change.
-  Hash consumers use the extra finite inverse; no broad file/hash exclusion.
+  Hash consumers use both extra finite inverses; no broad file/hash exclusion.
   `docs/operations/pa25-production-database-identity-provisioning-runbook.md`
-  and docs14 need no additional fix-2 change beyond §7's prior S1 scope.
+  and docs14 need no additional fix-2/fix-3 change beyond §7's prior S1 scope.
+  CustomerWebConfiguration/IvrWebConfiguration registration orders and dispatcher
+  types stay unchanged (the latter retains only its prior verifier injection).
+  Existing web/integration consumers gain only the §8.1 in-identity assertions;
+  no existing customer/operations/public test/configuration requires a new path.
 
 Require LF and disposable pure-CRLF positive controls for adapters, and negative
 missing/duplicated/renamed/unlisted path, altered hunk/hash, dropped new identity,
@@ -1314,19 +1500,21 @@ Pure-CRLF is an in-memory/disposable materialization test, not a repo edit.
 
 ### 9.3 Starting LF hash witnesses for changed paths
 
-These are source witnesses, not runtime validation outcomes. Fix-2 recomputed
-all **24 witness entries = 22 changed-existing-path entries + two read-only
+These are source witnesses, not runtime validation outcomes. Fix-3 recomputed
+all **25 witness entries = 23 changed-existing-path entries + two read-only
 controls** directly from `git show
-1fdaacfa028b907ff122f15b9c6fe1b68c9f70c0:<path>` and audited each against original
+47fe27b16bdcaae7c93906be5db7b79dc5adfd79:<path>` and audited each against original
 plan-start `64fa3ede1764bc98c9d71554da673c1153bea1e6`; all blobs are identical.
-The prior fix-1 audit at `ace18d27377bca417465172967e69a3960e14822` remains
-historical evidence. Convention: SHA256 of committed blob bytes after CRLF→LF
-replacement only; all24 starting blobs already have zero CR. Never use raw CRLF
-checkout hashes or Git object IDs. All22 inverses must reconstruct the original
-plan/start-of-fix-2 bytes exactly; raw migrations additionally stay unchanged.
-The final two table rows are immutable OpenAPI and PA25 SQL controls, not new
-write authority. All23 previously published values are unchanged; the sole
-added value is the Decision-declaring interface.
+The prior fix-1 and fix-2 audits at
+`ace18d27377bca417465172967e69a3960e14822` and
+`1fdaacfa028b907ff122f15b9c6fe1b68c9f70c0` remain historical evidence.
+Convention: SHA256 of committed blob bytes after CRLF→LF replacement only;
+all25 starting blobs already have zero CR. Never use raw CRLF checkout hashes
+or Git object IDs. All23 inverses must reconstruct the original plan/start-of-
+fix-3 bytes exactly; raw migrations additionally stay unchanged. The final two
+rows are immutable OpenAPI and PA25 SQL controls, not write authority. All24
+previously published values are unchanged; the sole added value is the existing
+CustomerBoundaryFilter. Its PA52 predecessor is PA51 current, not pre-PA51 bytes.
 
 | Exact path | Starting LF SHA256 |
 | --- | --- |
@@ -1352,6 +1540,7 @@ added value is the Decision-declaring interface.
 | `backend/src/test/java/com/onecall/archtests/IvrInboundResolveWebTests.java` | `0df8cd8705f20b2fc8dbcbc68f5c5e3623dc5c9d39c0416e618a2ba042b9d25b` |
 | `backend/src/test/java/com/onecall/archtests/container/IvrInboundResolveFixture.java` | `da8c2970375f2609d72e38c8c272970b2f3a53c999a4747670031448a2f3e71a` |
 | `backend/src/test/java/com/onecall/archtests/container/IvrInboundResolveRollbackIT.java` | `597251f47f5a7a949a4bb7abad57f79cddd0c653cf1973d6cbbd5db3435812a7` |
+| `backend/src/main/java/com/onecall/core/customer_iam/internal/web/CustomerBoundaryFilter.java` | `665e76e3c6d33f02147e241dd2aed1c767aab3f7a8846cf8b2ec316030cd9ec7` |
 | `api/openapi/onecall-v1.openapi.yaml` | `3bf14789e725f4be18014d805c69d0cb808f47bda4c6b1db8c80068d63e04c0f` |
 | `backend/ops/postgresql/pa25-runtime-identities.sql` | `e4250b368b4e25b8bebe03f632c4ad96d5232a96623a7c93fd50060263f9b7d2` |
 
@@ -1498,7 +1687,7 @@ git diff --name-only 64fa3ede1764bc98c9d71554da673c1153bea1e6
 git diff --exit-code 64fa3ede1764bc98c9d71554da673c1153bea1e6 -- backend/src/main/resources/db/migration api/openapi/onecall-v1.openapi.yaml backend/ops/postgresql/pa25-runtime-identities.sql docs/16-production-ivr-protocol-spec.md
 ```
 
-Also compare tracked/untracked task outputs to the exact59-path S1 registry;
+Also compare tracked/untracked task outputs to the exact60-path S1 registry;
 `git diff` alone misses new untracked paths. Keep this plan/the old blocked
 artifact/controller checkpoints unchanged during implementation. The new
 boundary must enforce the source/identity/hunk mutations and raw migration
@@ -1543,7 +1732,7 @@ changes and finding status; residual owner/destination table; deviations or
 blockers; and explicit gate/external-action status. Never label implementation
 complete on source-only assertions, mocks, skipped containers or old evidence.
 
-Planning completion: this v2 artifact only; no tests/build/native/OpenAPI/CI
+Planning completion: this amended v2 artifact and new fix-3 evidence only; no tests/build/native/OpenAPI/CI
 validation executed by the planner, no subagents, no stage/commit/push/PR/merge/
 approval/ready/reviewer request/external comment, and **no gate transition or
 plan-review entry**. Stop after the artifact and concise completion message.

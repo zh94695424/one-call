@@ -553,6 +553,36 @@
   retain all94 method identities and final inventory. Stop for fresh A/B plan
   re-review; resume implementation only after acceptance.
 
+### PA52 plan v2 fix 3 return and re-review entry
+
+- Fresh GPT task `pa52-plan-v2-fix3-gpt-20261221-203337` exited `0`; all 60
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message.
+  Only amended plan v2 and fix-3 evidence were written.
+- Amended plan v2:
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2.md`, 132,470
+  bytes / SHA256
+  `d7fa67879fc2b5a0c1a6cf16140d777893bb8b888140e66045eca0333f4b7a16`.
+  Fix-3 evidence:
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2-fix-3.md`,
+  21,819 bytes / SHA256
+  `dac33bf742b71e62be7d0b6781fffb2ac7d6a47c87097c9cfdea17f5327c700d`.
+- Controller directly verified: `CustomerBoundaryFilter.java` is added as
+  existing path23 and closure is60=23 existing+21 new production+15 tests/
+  support+1 report. The plan specifies only exact canonical POST confirmation
+  path bypass after higher-order IVR trust, with independent method/context/
+  raw-URI/query/encoding checks, no broad IVR exemption, no customer bearer
+  fallback and preserved resolve/customer/operations/public behavior.
+- Fix 3 adds the exact PA52 current→PA51 predecessor hunk and full hashes for
+  CustomerBoundaryFilter, orders PA52 inverse before existing PA51 inverse, and
+  audits all25 §9.3 LF/blob witnesses. Existing94 method identities, POM/XML/
+  source counts, prior purpose-aware Decision fix, Outbox/result-type/wire/
+  selector/exact-four-role contracts and all historical pins remain intact.
+- Current gate / next entry point is fresh independent A/B plan re-review under
+  Planreview on this exact checkpoint. Reviewer A uses fresh `deepseekv41`,
+  Reviewer B uses fresh `gpt56terra`; they submit isolated artifacts before
+  Controller reads either. No implementation resumes until amendment acceptance.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
