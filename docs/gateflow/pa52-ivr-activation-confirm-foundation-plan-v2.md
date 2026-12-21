@@ -38,9 +38,23 @@ bounded amendments in §9.2.1 and become items24–30. The current closure is
 **67 = 30 existing + 21 new production Java + 15 new test/support + 1 report**;
 §9.3 has32 witnesses =30 changed-existing +2 immutable controls, with all25 prior
 values unchanged. Final inventories and all94 proposed new method identities
-are unchanged. Only this plan and new fix-4 evidence may be authored now; no
-source/test/POM/CI/current-doc/control/history edit, S1 validation, acceptance,
-implementation resumption or review entry is authorized by this amendment.
+are unchanged. That amendment authored only this plan and new fix-4 evidence;
+no source/test/POM/CI/current-doc/control/history edit, S1 validation, acceptance,
+implementation resumption or review entry was authorized by it.
+
+Plan-only fix-5 (`pa52-plan-v2-fix5-gpt-20261221-213619`) starts at
+`3a96bbebd1a4f49decc151262b1dd153ab998c52`, against frozen pre-fix-5 LF SHA256
+`340f2b452c4942d65ac360ee758df582c2f364b839c781b5b8b22f41de9d56aa`.
+Control's accepted PA52-S1-B4 at
+`docs/gateflow/project-execution-control.md:724` requires item15's direct live
+workflow assertion to advance with §9.1. Section9.2.2 now pins its complete
+adapter-plus-live-literal file, not an ambiguous isolated intermediate. OQ-A is
+resolved by exactly four live string updates. OQ-B remains a hard requirement:
+compose the exact21 PA52 production paths before PA51 sets; Backend/CI/Controller
+own the deferred S1 native proof, not a waiver. B1/B2/B3 closures remain intact.
+Only this plan and new fix-5 evidence are authored in this gate; no implementation,
+validation, acceptance, review entry or external action is authorized. Scope
+remains67 paths/32 witnesses and all existing final inventory/identity totals.
 
 ## 1. Binding goal, alignment and boundaries
 
@@ -978,8 +992,10 @@ table loops provide cases without changing the identity inventory.
 14. `backend/src/main/java/com/onecall/core/ivr/internal/web/IvrWebConfiguration.java`
     — inject the second verifier provider into the filter.
 15. `backend/src/test/java/com/onecall/archtests/architecture/IvrInboundResolveBoundaryTests.java`
-    — exact pre-PA52 adapter ahead of existing inverses/production hashes,
-    identity exclusions and historical CI assertions; retain six method identities.
+    — exact pre-PA52 adapter ahead of existing inverses/production hashes and
+    identity checks, plus the four direct live workflow literals at original
+    line279; §9.2.2 pins the complete seven-hunk composition and both directions.
+    Retain six method identities and all reconstructed PA51/older assertions.
 16. `backend/src/test/java/com/onecall/archtests/architecture/CustomerCatalogOfferReadAclBoundaryTests.java`
     — live counts and PA52-stripped historical manifests/identities; keep pins.
 17. `backend/src/test/java/com/onecall/archtests/architecture/ModuleBoundaryTests.java`
@@ -1265,6 +1281,8 @@ Java file (Decision declaration and customer filter respectively); neither adds
 a file/class/test method/resource, so commands and all following inventory
 values are unchanged. Fix-4 additionally changes seven existing test files only;
 it adds no source/test file, method identity, POM include or annotation line.
+Fix-5 enumerates item15's already-authorized adapter composition and four live
+workflow string updates (§9.2.2); it adds no path, method, class or annotation.
 Required final totals:
 
 | Inventory | Required final value |
@@ -1289,13 +1307,13 @@ Four POM additions are exactly `**/IvrActivationConfirmIT.java`,
 In workflow, add exact `pa52_unit_additions`/`pa52_container_additions` maps with
 §8 identities. Count current totals before stripping PA52; independently assert
 the reconstructed PA51 168/1478+65/944 and line2423, then strip PA51 for all older
-witnesses exactly as before. Change only live comparisons at line215 and
-current source/XML assertions around3420–3440. ci_validation constants become
+witnesses exactly as before. Change the live comparison at line215, its failure
+message at line216, and current source/XML assertions around3420–3440. ci_validation constants become
 177/1532 and integration69/984; update three existing helper expectations near
 97/252/255. Keep historical PA51 message as a labeled reconstructed witness,
 not a false live-total assertion. README gets the same current final inventory.
-The seven independent live consumers in §9.2.1 advance with these targets, not
-through historical adapters: current workflow strings must assert1532/984,
+The seven independent live consumers in §9.2.1 and item15's direct live
+workflow check in §9.2.2 advance with these targets, not through historical adapters: current workflow strings must assert1532/984,
 2517,177/69 and69 includes, with current sum2516 and246 classes. POM retains
 its65 existing includes plus exactly the four named additions; helper live
 constants/JSON become177/1532/69/984; helper tests keep all91 identities and
@@ -1497,10 +1515,12 @@ All fail; changing any other file byte cannot be hidden by reversing this hunk.
 The model's fix-2 hunk/hash/default/purpose negatives remain required as well.
 
 The PA51 boundary feeds bytes through prePa52Source **before** its existing
-prePa51Source/inverse and NEW_MAIN checks. Its isNewProductionPath and
+prePa51Source/inverse and NEW_MAIN checks. Section9.2.2 specifies the exact
+complete item15 composition, including its separate, unadapted live CI read. Its isNewProductionPath and
 isNewTestIdentity compose the exact PA52 sets before PA51 sets. Its own current
 main/identity checks reconstruct the PA51 view (446 files/94 PA51 methods) rather
-than changing old pins. Live current validation belongs to the new PA52 boundary.
+than changing old pins. Full live inventory validation belongs to the new PA52 boundary; item15
+additionally retains its direct live workflow literal assertion (§9.2.2).
 CustomerCatalogOfferReadAclBoundaryTests updates live440/27 and1532/984/2517,
 but strips PA52 before its pre-PA51 and older manifests/identity hashes. Its
 historical2130/hash and PA40A/PA49 witnesses remain unchanged.
@@ -1513,7 +1533,7 @@ matrix together with the exact-path/line witnesses in §9.2.1:
 | Consumer / layer | Live responsibility | Historical responsibility |
 | --- | --- | --- |
 | New IvrActivationConfirmBoundaryTests | size67/existing30; all30 inverses;440 production/467 main files;306 test Java; all94 new identities; exact source=CI=POM=fresh XML | Independently pinned PA52 predecessor bytes for all30 paths, never a new historical hash |
-| IvrInboundResolveBoundaryTests | Existing six method identities unchanged; PA52 additions recognized only by exact registry | prePa52Source before prePa51Source, production/identity manifests and NEW_MAIN checks; PA51 ALLOWLIST114/NEW_MAIN27/INVERSES6,446/419 and94 PA51 identities/hashes unchanged |
+| IvrInboundResolveBoundaryTests (§7 item15; §9.2.2) | Existing six methods unchanged; enrollsExactSourceCiPomAndXmlMethods directly reads live ci.yml and requires !=1532, the1532 Surefire failure message, current [1532,984] and2517; exact21 PA52 production paths before PA51 sets (OQ-B) | Seven-hunk full-file pin; prePa52Source before prePa51Source, production/identity manifests and NEW_MAIN checks; PA51 ALLOWLIST114/NEW_MAIN27/INVERSES6,446/419 and94 PA51 identities/hashes unchanged |
 | CustomerCatalogOfferReadAclBoundaryTests | Already planned440/27 and1532/984/2517 | Shared PA52→PA51→older composition;2130/hash, PA40A/PA49 witnesses unchanged |
 | OperationsCatalogVersionBoundaryTests (§7 item24) | Direct Files.walk440/306 | Existing PA25/contract/hash calls, including PA51 adapter at line34, unchanged |
 | OperationsCatalogDraftBoundaryTests (§7 item25) | Direct Files.walk440/306; exact five owner files unchanged | Existing PA25/contract/hash calls, including PA51 adapter at line46, unchanged |
@@ -1531,6 +1551,8 @@ PA52 exclusions, repin PA51/PA49 or replace PA51's registry with PA52's. The new
 boundary separately pins67 paths and all30 changed-existing inverse entries;
 the seven existing tests are write-authorized **only** for §9.2.1's literal
 changes. All their other bytes and all53 existing method identities stay fixed.
+Item15 is separate: only the full seven-hunk §9.2.2 composition is authorized;
+its six identities remain unchanged and do not expand the53-method B3 group.
 
 Workflow/CI helpers/POM/README keep91 Python identities, four new Failsafe
 includes and only three changed runtime decoded-body hashes. Runbook/docs14 gain
@@ -1722,6 +1744,165 @@ time is not this native proof. Residual R3 stays with Backend/CI/Controller for
 S1 execution, review and final verification; no runtime or historical pin risk
 is waived. Fix-4 selects bounded amendments, not a delivered/validated fix.
 
+### 9.2.2 B4 item15: exact composed adapter and live-workflow witness
+
+This closes PA52-S1-B4/OQ-A without adding any authoring path or weakening a
+test. The source is §7 item15, already in the30 inverses/32 starting witnesses:
+`backend/src/test/java/com/onecall/archtests/architecture/IvrInboundResolveBoundaryTests.java`.
+The predecessor is the committed blob at fix-5 HEAD
+`3a96bbebd1a4f49decc151262b1dd153ab998c52` (also identical at original inspection
+and fix-4 HEADs); SHA256 uses UTF-8 bytes with CRLF→LF only. No historical hash,
+Base64 Change, PA51 registry, method identity or assertion constant is repinned.
+
+The original line279 in `enrollsExactSourceCiPomAndXmlMethods` reads live
+`../.github/workflows/ci.yml`, not reconstructed bytes. Replace exactly these
+four quoted literals in that one assertion (one occurrence each):
+
+| Current live literal | Prospective live literal | Workflow origin |
+| --- | --- | --- |
+| `!= 1478:` | `!= 1532:` | line215, live Surefire comparison |
+| `expected exactly 1478 Surefire unit/module tests` | `expected exactly 1532 Surefire unit/module tests` | line216, that comparison's failure message |
+| `current_method_totals == [1478, 944]` | `current_method_totals == [1532, 984]` | line3420, live source method totals |
+| `current_line_scan_total == 2423` | `current_line_scan_total == 2517` | line3421, live annotation scan |
+
+Keep `String ci=Files.readString(Path.of("../.github/workflows/ci.yml"))`, the
+unconditional `assertThat(ci).contains(...)`, the method name, all six existing
+test identities, and PA51's `unit==54`/`integration==40` checks. The four old
+quoted literals occur1 each in S0 and0 in S7; new quoted literals occur0 each
+in S0 and1 each in S7. Do not replace bare numbers, encoded historical bytes,
+PA51 reconstructed totals168/1478+65/944 or line2423. The live source/CI/fresh
+XML totals remain177/1532+69/984,246/2516 and2517; these are not PA51 witnesses.
+
+#### Complete prospective file, not a four-string-only intermediate
+
+H1–H6 below concretize only the already-required adapters: exact PA52 production
+and method predicates before PA51 sets; PA52 inverse before PA51 inverse; skip
+only the21 exactly registered new production paths before building the PA51
+manifest; strip PA52 before existing NEW_MAIN/hash checks, PA51 inverse mutation
+probes and historical method scans. The central new boundary owns these helpers
+and must normalize exact repository/backend paths itself, without delegating
+back to these wrappers (no recursion). H7 is the bounded four-literal update.
+No imports, fields, new methods, comment/annotation lines or other edits to this
+file are authorized. This exact composition supersedes generic item15 adapter
+wording; if it cannot satisfy native verification, return to plan, never silently
+edit or repin a third-state file.
+
+Each hunk is the removed/added block below including all indentation and its
+trailing LF, excluding diff metadata. Store exactly seven Base64 Change pairs
+in original source order H1→H7; adjacent H1/H2/H3 are deliberately separate
+pairs, not a tool-dependent coalesced hunk. Every block occurs exactly once in
+its applicable stage; no global replacement. Source line numbers are S0 lines.
+
+```diff
+--- a/backend/src/test/java/com/onecall/archtests/architecture/IvrInboundResolveBoundaryTests.java
++++ b/backend/src/test/java/com/onecall/archtests/architecture/IvrInboundResolveBoundaryTests.java
+@@ -210,1 +210,1 @@
+-    public static boolean isNewProductionPath(Path path){return NEW_MAIN.containsKey(path(path));}
++    public static boolean isNewProductionPath(Path path){return IvrActivationConfirmBoundaryTests.isNewProductionPath(path)||NEW_MAIN.containsKey(path(path));}
+@@ -211,1 +211,1 @@
+-    public static boolean isNewTestIdentity(String identity){int split=identity.indexOf('#');return split>0&&METHODS.getOrDefault(identity.substring(0,split),Set.of()).contains(identity.substring(split+1));}
++    public static boolean isNewTestIdentity(String identity){if(IvrActivationConfirmBoundaryTests.isNewTestIdentity(identity))return true;int split=identity.indexOf('#');return split>0&&METHODS.getOrDefault(identity.substring(0,split),Set.of()).contains(identity.substring(split+1));}
+@@ -212,1 +212,2 @@
+-    public static byte[] prePa51Source(Path path,byte[] bytes){
++    public static byte[] prePa51Source(Path path,byte[] bytes){
++        bytes=IvrActivationConfirmBoundaryTests.prePa52Source(path,bytes);
+@@ -242,1 +243,2 @@
+-            String name=path(file);byte[] bytes=Files.readAllBytes(file);current.add(name);
++            if(IvrActivationConfirmBoundaryTests.isNewProductionPath(file))continue;
++            String name=path(file);byte[] bytes=IvrActivationConfirmBoundaryTests.prePa52Source(file,Files.readAllBytes(file));current.add(name);
+@@ -249,1 +251,1 @@
+-            Path file=Path.of("..").resolve(name);byte[] bytes=Files.readAllBytes(file);byte[] restored=prePa51Source(file,bytes);
++            Path file=Path.of("..").resolve(name);byte[] bytes=IvrActivationConfirmBoundaryTests.prePa52Source(file,Files.readAllBytes(file));byte[] restored=prePa51Source(file,bytes);
+@@ -273,1 +275,1 @@
+-            Path source=Path.of("src/test/java/"+entry.getKey().replace('.','/')+".java");var names=pattern.matcher(Files.readString(source)).results().map(m->m.group(1)).toList();
++            Path source=Path.of("src/test/java/"+entry.getKey().replace('.','/')+".java");var names=pattern.matcher(new String(IvrActivationConfirmBoundaryTests.prePa52Source(source,Files.readAllBytes(source)),StandardCharsets.UTF_8)).results().map(m->m.group(1)).toList();
+@@ -279,1 +281,1 @@
+-        assertThat(ci).contains("!= 1478:","expected exactly 1478 Surefire unit/module tests","current_method_totals == [1478, 944]","current_line_scan_total == 2423");
++        assertThat(ci).contains("!= 1532:","expected exactly 1532 Surefire unit/module tests","current_method_totals == [1532, 984]","current_line_scan_total == 2517");
+```
+
+| Hunk | S0 line | Removed/predecessor block LF SHA256 | Added/current block LF SHA256 |
+| --- | --- | --- | --- |
+| H1 | 210 | `c242084f7c162fae8f62c83bf1979d0288071b21be642153996e25d5f1800e1c` | `34bb149d4acdc98f78f23a2e5e82decee1ec4b445d8b0387710c54cd4c68207c` |
+| H2 | 211 | `9e9c176f68af0b046656845309300bc714a51db3e261c11bf97f45276a5d12f0` | `c371ee81062a626a1de8ecef726078990b45f2d95972290364eb2143d6c2ded9` |
+| H3 | 212 | `b09a99d37bc5fa53afa27d4ff831c9b6f7a176f9e5bb2cd9888679e841af2682` | `469d0b7eeaa558625306270bb884cfe5fabb69acb084374c0430d7d8b7378f95` |
+| H4 | 242 | `e3e99ec45618efa8e38066513b647c97140bf914d956b7b122cdccba058e0f12` | `a3c56540e6d557c56a022f3fba5950ea665ae834d749629c369391b34ec2c3db` |
+| H5 | 249 | `dd8c82767d92533c019477ba87a7740bbe57a80abe1ee113cb337edeed90837a` | `eed6eba9d1a911fe829b01ab7684ed7a1e584885ed595084414cd8d4392d8f47` |
+| H6 | 273 | `4be8fb5ec6488f1a76c1427af9842301044ace451d1682a9fe3ad895c1cff378` | `382fb7c3d557b69e2921edc494545cf72f43e03a2f3d9b97840c4a410a8da720` |
+| H7 | 279 | `69d0fbb5f8d7db1024f317905ea46d7137f710308939d64115b41eacb3ec51ee` | `fe6601dc4fb8c7713e3df6902c5fc7e74a60ddffc786a1e29622a2008d2cdc82` |
+
+| State | LF bytes | Complete LF SHA256 |
+| --- | --- | --- |
+| S0 (committed PA52 predecessor) | 119684 | `9bd0224087601de6f8c7d3fbda71060fe1475fa706e2cb35a7215b63dc3db330` |
+| S1 (internal stage only) | 119745 | `5c54d8fdfcf2b399f171d6cf735df35ce3944b2a2a2e87beb029b0db55034eb1` |
+| S2 (internal stage only) | 119822 | `d1c4d7aee99c4ce7c719702bfc621e3d29e6acb9420f637e19a68ee62cafe97f` |
+| S3 (internal stage only) | 119897 | `6178182ab7fc2f3b42988da347e399bb2ef216281274fd724b9f07fd7f625622` |
+| S4 (internal stage only) | 120036 | `3f384f63d3cc26a26cc7a64d1823eefd266b1e196b1f431ed0bf5ebbe213276d` |
+| S5 (internal stage only) | 120090 | `c17a774a87c8ad466b7847bdbe1cc1c7e325880d50bcdece8b1eccbb62cc0d93` |
+| S6 (adapter-only; forbidden external state) | 120183 | `693a5431d7e6162d7a9d59197cdf1bc11e27f6685306a6095e5e66d6bdc86400` |
+| S7 (complete prospective PA52 current) | 120183 | `e29dfe4c22ae809b26aa3f40c72af057dc4e0e9b893a3f075504c81a6d1b5663` |
+
+The four-string-only candidate (H7 applied directly to S0) is
+119684 LF bytes, SHA256 `391671b3e5245f78fa198a2fa7ba50542688d2cc705e729e3712d260e2a58f1d`;
+it is **not** the prospective file. S6 is adapter-only, also not current.
+The sole complete prospective hash to install in item15's PA52 inverse is S7
+`e29dfe4c22ae809b26aa3f40c72af057dc4e0e9b893a3f075504c81a6d1b5663`; the independent predecessor remains S0
+`9bd0224087601de6f8c7d3fbda71060fe1475fa706e2cb35a7215b63dc3db330`. These are plan byte witnesses, not delivered code.
+
+#### Ordered inverse, positive and tamper-negative obligations
+
+Forward derivation starts at exact S0; for H1→H7 verify the entire incoming
+stage hash, exact block hash/count1, replacement, and entire outgoing stage
+hash. Runtime `prePa52Source` accepts only normalized exact S0 (idempotent
+predecessor) or S7 (current); S1–S6 and the live-only candidate are never
+publicly accepted. For S7 reverse H7→H1, checking S7→S6→…→S0 full hashes and
+the corresponding added/removed block hashes/count1 at each step. Merely
+reaching S0 after unordered replacements is insufficient. The internal S6
+checkpoint is not permission to accept S6 as input. Only after the complete
+item15 inverse reaches S0 may the existing PA51 inverse/older chain proceed.
+PA51's six old inverse records/Base64 pairs/current/predecessor hashes,
+ALLOWLIST114, NEW_MAIN27, METHODS94,446/419 and PRE_MANIFEST_HASH stay verbatim.
+
+Required future proof stays inside existing proposed boundary identities
+`pinsExactAllowlistAndReconstructsPrePa52Bytes`,
+`retainsEveryHistoricalManifestAndTestIdentity` and
+`enrollsExactCiPomXmlAndPackagedInventory`, and the six old item15 methods:
+
+- Positive: native item15 at final tree/backend cwd reads the actual live
+  workflow and passes all four current strings; source=CI=POM=fresh XML proves
+  the final totals. Exact S0 and S7 LF/pure-CRLF inputs pass; ordered round trip
+  produces byte-identical S0 and then the unchanged PA51/older witnesses.
+- Independently revert each of the four quoted test literals against the final
+  live workflow: `enrollsExactSourceCiPomAndXmlMethods` must fail. Independently
+  mutate the actual corresponding workflow comparison/message/totals/scan token
+  with the test unchanged: its direct live assertion must fail. Check these
+  strings occur only at the intended live statements, not comments, dead text
+  or duplicate historical labels; no adapter may supply the live `ci` variable.
+  Native exact-set inventory also rejects missing/surplus methods, wrong
+ 177/69/69 class/include counts and stale/failing/skipped XML.
+- Reject S1–S6, the live-only candidate, each single hunk reverted/removed/
+  duplicated/altered, any combination not exactly S0/S7, prefix/suffix bytes,
+  wrong full/hunk/stage hash, swapped/missing/duplicate stage, and every wrong
+  reverse order **before** accepting a manifest. Reversed list H1→H7 and any
+  adjacent swap must fail even though disjoint raw replacements could commute.
+  Reject omitted/renamed/duplicate item15 inverse/path or a31-witness/29-inverse
+  registry. Corrupt historical PA51 literals/hash/Base64 witnesses: the retained
+  historical checks still fail; never rebaseline them to make a negative pass.
+- OQ-B remains mandatory: H1 must recognize all21 exact new PA52 production
+  paths before PA51 NEW_MAIN and reject unregistered sibling/prefix/suffix paths;
+  H2 likewise composes only the94 exact new method identities. Native downstream
+  `CustomerOutboundCallTaskBoundaryTests` line519 and
+  `CustomerCatalogOfferReadAclBoundaryTests` line140 still reconstruct419;
+  omitting one new path, admitting an extra path, bypassing H1 or applying PA51
+  before PA52 must fail. Their constants/historical pins are not changed.
+
+Item15 adds6 unchanged identities alongside, not into, the53 B3 identities;
+all94 proposed new identities and the67/30/32 registry/witness counts remain.
+The S1 report must record all these commands/exits, exact S7/S0 and stage/hunk
+hashes, per-token expected failures, clean restoration and OQ-B downstream
+native proof. Backend/CI/Controller retain deferred execution ownership (R3;
+review R-B/R-C); this plan-only byte evidence claims no native pass.
+
 ### 9.3 Starting LF hash witnesses for changed paths and immutable controls
 
 Read-only recomputation uses `git show <commit>:<exact-path>` at original
@@ -1734,8 +1915,11 @@ All25 prior table witnesses are unchanged; exactly seven witnesses are added.
 The30 changed-existing inverses must reconstruct these predecessor bytes exactly.
 The final two rows are immutable OpenAPI/PA25 SQL controls, not write authority;
 raw migration bytes additionally remain unchanged. CustomerBoundaryFilter's
-PA52 predecessor is still PA51 current, not pre-PA51 bytes. New §9.2.1 hashes
+PA52 predecessor is still PA51 current, not pre-PA51 bytes. Sections9.2.1/9.2.2 hashes
 are separately pinned prospective current bytes, not historical repinning.
+Fix-5 adds zero witness rows: item15's existing predecessor remains unchanged;
+all32 committed blobs are also identical at fix-5 HEAD
+3a96bbebd1a4f49decc151262b1dd153ab998c52.
 
 | Exact path | Starting LF SHA256 |
 | --- | --- |
@@ -1849,7 +2033,17 @@ ModuleBoundaryTests, CustomerCatalogOfferReadAclBoundaryTests,
 CustomerOutboundCallTaskBoundaryTests, OperationsCatalogVersionBoundaryTests,
 OperationsCatalogDraftBoundaryTests, customer activation/trial tests via the
 full clean unit/native verification below. Do not mistake focused XML for the
-full required class set.
+full required class set. Explicitly run all eight affected live-consumer
+classes (item15 plus the seven B3 classes), including all six item15 methods:
+
+```bash
+./mvnw -B -ntp -Dtest=IvrInboundResolveBoundaryTests,OperationsCatalogVersionBoundaryTests,OperationsCatalogDraftBoundaryTests,CustomerOrderCreationBoundaryTests,CustomerOrderReadBoundaryTests,OperationsTrialPolicyWriteBoundaryTests,CustomerOutboundCallTaskBoundaryTests,EvidenceRoleIvrAssociationAclBoundaryTests test
+```
+
+Record §9.2.2's full-file and each stage/hunk hash, live-literal positives,
+independent token reversions, ordered inverse/third-state negatives and exact
+new-path composition proof. These future native executions are mandatory and
+not replaced by the fix-5 documentation byte audit.
 
 ```bash
 ./mvnw -B -ntp -Pcontainer-smoke -Dit.test=IvrActivationConfirmIT,IvrActivationConfirmConcurrencyIT,IvrActivationConfirmRollbackIT,IvrActivationConfirmRoleLeastPrivilegeIT verify
@@ -1953,7 +2147,11 @@ review acceptance, hosted checks and production prerequisites remain unproven.
 
 S1 completion report must state: actual delivered operation and exact changed
 paths/counts; all seven B3 live-consumer executions, their unchanged53 method
-identities, per-file full/hunk hashes, all30 inverse round trips and32
+identities, plus item15's six unchanged methods and direct live workflow check;
+§9.2.2's complete item15 prospective hash, seven stage/hunk pairs, rejection of
+adapter-only/live-only/mixed/third states, each four-token reversion and OQ-B
+exact21-path positive/negative native proof; per-file full/hunk hashes,
+all30 inverse round trips and32
 predecessor/control witnesses, live-versus-historical tamper negatives,
 CI/helper/POM/workflow/README lockstep and fresh XML exact-set proof;
 owner/role/connection and transaction evidence; request/normal/
@@ -1964,7 +2162,7 @@ changes and finding status; residual owner/destination table; deviations or
 blockers; and explicit gate/external-action status. Never label implementation
 complete on source-only assertions, mocks, skipped containers or old evidence.
 
-Planning completion: this amended v2 artifact and new fix-4 evidence only; no tests/build/native/OpenAPI/CI
+Planning completion: this amended v2 artifact and new fix-5 evidence only; no tests/build/native/OpenAPI/CI
 validation executed by the planner, no subagents, no stage/commit/push/PR/merge/
 approval/ready/reviewer request/external comment, and **no gate transition or
 plan-review entry**. Stop after the artifact and concise completion message.

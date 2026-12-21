@@ -767,6 +767,34 @@
   Do not implement, resume S1, alter allowlist size, change final inventory or
   reopen accepted fixes until fresh independent A/B re-review passes.
 
+### PA52 plan v2 fix 5 return and re-review entry
+
+- Fresh GPT task `pa52-plan-v2-fix5-gpt-20261221-213619` exited `0`; all 72
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events and a nonempty last message. Its 220-byte stderr
+  contains author-side scratch-audit diagnostics documented in the artifact;
+  no failed attempt wrote a repository file.
+- Only plan v2 and new fix-5 evidence changed. Plan v2 is 173,010 bytes / LF
+  SHA256 `4d394c300612efe96fd2ea8ec173855e65dd0f89958dcbe413e7dff3bb464045`;
+  fix-5 evidence is 16,378 bytes / LF SHA256
+  `61650e6e6fff013bb0d002d9369e4da0dbea500366ec20b4e8af4b27c66e93f7`.
+- Controller verified that B4 is now specifically covered in item 15 and
+  §9.2.2: the four live workflow literals advance from `1478/944/2423` to
+  `1532/984/2517`, while historical PA51 reconstruction stays frozen. The
+  complete item-15 prospective S7 is pinned at 120,183 bytes / SHA256
+  `e29dfe4c22ae809b26aa3f40c72af057dc4e0e9b893a3f075504c81a6d1b5663`,
+  with ordered H1-H7 block/stage hashes and S1-S6/live-only intermediate
+  rejection. The closure remains exactly 67 paths and 32 starting witnesses;
+  the final inventory, 94 new identities, six item-15 identities and 53
+  existing B3-class identities are unchanged. This remains plan/byte evidence;
+  no product test or native validation is claimed.
+- Current gate / next entry point is fresh independent A/B `plan re-review`
+  under Planreview on this exact checkpoint. Reviewer A uses fresh
+  `deepseekv41`, Reviewer B uses fresh `gpt56terra`; both inspect the same
+  frozen commit in separate worktrees and submit their own timestamped
+  artifacts before Controller reads either conclusion. No implementation
+  resumes until both results are validated and adjudicated.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
