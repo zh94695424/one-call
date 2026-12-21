@@ -260,6 +260,66 @@
   implementation, staging beyond this review checkpoint, push, PR, merge,
   approval, ready action, reviewer request or external comment is authorized.
 
+### PA52 plan v2 independent A/B review intake and fix entry
+
+- Both reviewers completed and submitted before Controller read either
+  conclusion. Reviewer A task
+  `pa52-plan-review-a-deepseekv41-20261221-192800` exited `0`; all 255
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message.
+  Artifact `docs/reviews/plan-review-20261221-194034.md`, 17,850 bytes /
+  SHA256
+  `e2a51b8f685300a95d02de7cd0c09cc08729d8be7617eef04c8f6ad249d863e2`;
+  conclusion `pass-with-risks`.
+- Reviewer B task
+  `pa52-plan-review-b-gpt56terra-20261221-192800` exited `0`; all 47
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events. Its 173-byte stderr is the known recovered
+  closed-stdin diagnostic, not a failed turn. Artifact
+  `docs/reviews/plan-review-20261221-193226.md`, 7,428 bytes / SHA256
+  `67578966fa2d6384a05c08190c618c00c9c9c8cc8b614459fa09d1b20163af5b`;
+  conclusion `pass`.
+- Controller independently reproduced Reviewer A's three findings and accepts
+  them:
+  - `PA52-PLAN-R-A-F1` (medium): three §9.3 entries use raw CRLF hashes while
+    the table claims LF-normalized starting-HEAD hashes. Direct committed-blob
+    hashes are `IvrInboundResolveRollbackIT.java`
+    `597251f47f5a7a949a4bb7abad57f79cddd0c653cf1973d6cbbd5db3435812a7`,
+    OpenAPI
+    `3bf14789e725f4be18014d805c69d0cb808f47bda4c6b1db8c80068d63e04c0f`,
+    PA25 SQL
+    `e4250b368b4e25b8bebe03f632c4ad96d5232a96623a7c93fd50060263f9b7d2`.
+    Correct the plan and state the LF/blob convention once.
+  - `PA52-PLAN-R-A-F2` (medium): §6 gives
+    `IVR_CONFIRMATION_DECIDED` payload keys as `decisionId,...taskId,decidedAt`,
+    but cited docs/14 §10.17 requires
+    `decisionId,callId,purpose,action,reasonCode,reservationId,taskId,authorizedRecordingSeconds,authorizationExpiresAt`.
+    Align the plan and its typed key-set assertion to §10.17; no docs14
+    reconciliation is authorized for this divergence.
+  - `PA52-PLAN-R-A-F3` (low): §4.3 uses idempotency result type
+    `IVR_DECISION`, while cited docs/14 §9.11 step 11 fixes
+    `ACTIVATION_CONFIRMATION`. Use the accepted literal and assert the
+    persisted result type.
+- Controller resolves Reviewer A's open questions:
+  - OQ-1 is accepted as a required clarification: docs/16 explicitly maps a
+    closed-body unknown enum to `422 VALIDATION_FAILED`, so request
+    `decision` other than `ACCEPT` must be 422 under the user-confirmed
+    OpenAPI/docs16 wire authority. Preserve docs/14's explicit §9.11
+    blank/overlong `eventId` `400 IVR_ARGUMENT_INVALID` rule and make the
+    operation-specific precedence explicit; do not leave the enum ambiguous.
+  - OQ-2 is within the already confirmed goal: extracting the shared action
+    selector from the PA51 service is the minimal reuse needed to avoid a
+    second routing implementation and must preserve PA51 behavior and tests.
+    The plan must state this authorized reuse explicitly, with no new goal
+    expansion.
+- Decision: current gate / next entry point is `fix`. One fresh GPT task may
+  modify only
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2.md` and add
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2-fix-1.md`.
+  It must address accepted findings/OQ clarifications, preserve the renewed
+  Option A goal, 58-path allowlist, 94-method proposal, one-slice rationale,
+  V001-V024 and historical evidence, and stop before plan re-review.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
