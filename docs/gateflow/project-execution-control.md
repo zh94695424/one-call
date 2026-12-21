@@ -162,6 +162,68 @@
   unit; it must also settle the public wire projection. This task does not
   choose a new role/grant/function/schema or production value.
 
+### PA52 renewed goal confirmation - Option A four-role owner seam
+
+- On 2026-12-21 the user explicitly chose **Option A** after Controller
+  returned `PA52-PLAN-B1`. This renewed Goal Confirmation supersedes only the
+  earlier PA52 restriction that prevented changing IVR credential topology or
+  adding an IVR-capable activation owner seam. The historical blocked plan
+  remains immutable evidence; it is not the current plan.
+- Authorized same-connection seam: PA52 may add a narrow
+  `activation_consent`-owned public application interface used by the IVR
+  confirmation transaction to execute the accepted activation/consent
+  operation on the existing IVR physical connection and outer transaction.
+  It must use `Propagation.MANDATORY`, current-transaction/connection witness
+  validation, exact role switch to the existing `activation_consent_role`,
+  and guaranteed literal restoration to `ivr_role`; restoration failure makes
+  the transaction rollback-only and fails closed. The IVR module may call
+  only that public owner interface, never the activation-consent internal
+  repository or foreign tables.
+- Authorized credential topology change: the dedicated PA51/PA52 IVR LOGIN
+  may have exactly one added SET membership to the existing
+  `activation_consent_role`. Its accepted reachable role set becomes exactly
+  four roles: `ivr_role`, `subject_number_role`,
+  `entitlement_metering_role`, `activation_consent_role`. The runtime
+  validator must pin that exact four-role set; missing/extra/admin/inherit/
+  direct-object privileges or replacement by a subset still fail closed.
+  This is a deliberate, user-authorized expansion from three to four existing
+  roles. It grants no new database role, table, column, policy, function,
+  migration or direct object privilege.
+- Trial handling stays owner-mediated: use the existing V006
+  `entitlement_metering.issue_first_trial` through the existing
+  `entitlement_metering_role` on the same outer transaction with action domain
+  `IVR_CONFIRM`. The customer activation-command pool, customer account/
+  workspace caller, and hardcoded customer `ACTIVATION` action are not
+  reuse candidates. No V025 or V001-V024 byte change is authorized.
+- Wire authority is now explicit: public OpenAPI `confirmIvrActivation` and
+  docs/16 win the prior projection conflict. Missing, stale or invalid
+  current prompt/policy/content returns the normal `200 IvrDecision`
+  `GUIDE_ACTIVATION` with reason `CONSENT_REQUIRED`; it is not a
+  `REJECT`/`CONSENT_REQUIRED` result. PA52 may reconcile the contradictory
+  docs/14 §9.11 wording as part of this bounded goal. Domain-forbidden
+  confirmation still returns `200 REJECT` + `CONFIRMATION_NOT_ALLOWED`;
+  identity/fingerprint conflicts remain the frozen 409 Problems and replay
+  precedes all mutable effects.
+- All earlier confirmed success signals remain binding: exact route/method
+  and closed payload; immutable `(eventId, callId)` replay; original
+  `GUIDE_ACTIVATION` origin; atomic confirmation/consent/activation/first
+  trial and post-activation action selection; same-owner writes; savepoint
+  and technical-failure behavior; least-privilege/redaction; fresh
+  PostgreSQL16 concurrency/rollback evidence; source/CI/POM/XML inventory;
+  full native verify and independent A/B reviews.
+- Non-goals remain production mTLS/signature/nonce windows, KMS/cipher/key
+  custody, provider SDKs, real telephony/B-leg, recording, settlement,
+  payment, sharing, unrelated IVR operations, a new orchestration/Redis/
+  approval platform, and any new table/column/database role/SQL function/
+  migration. Preserve V001-V024 and historical PA51 artifacts.
+- Blocking open questions: none after Option A. Current gate / next entry
+  point is fresh GPT `plan`, expected artifact
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2.md`. The
+  historical blocked plan must not be overwritten. Planning stops after the
+  artifact and must not implement, stage, commit, push, create a PR, merge,
+  approve, mark ready, request reviewers, comment externally or enter plan
+  review.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
