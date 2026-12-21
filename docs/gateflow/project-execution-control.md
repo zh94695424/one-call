@@ -624,6 +624,19 @@
   then resume S1 implementation from a fresh GPT/high task with the exact
   60-path allowlist. No merge, approve, ready action, reviewer request or
   external comment is authorized.
+- Accepted plan amendment commit:
+  `fd71890b93525d2bca65f47caa72a08c0e7dbec5`, message
+  `gateflow: accept PA52 plan amendment for CustomerBoundaryFilter bypass`.
+  Corrected Plan v2 remains LF blob SHA256
+  `d7fa67879fc2b5a0c1a6cf16140d777893bb8b888140e66045eca0333f4b7a16`
+  and governs resumed implementation S1.
+- Current gate / next entry point is resumed `implementation S1`, delegated to
+  a fresh GPT/high task under `sub-agents` with the exact 60-path allowlist.
+  The implementation may edit only those paths and must stop after the S1
+  implementation report, before code review. Preserve the historical blocked
+  implementation reports and all accepted evidence; do not stage, commit,
+  push, create a PR, merge, approve, mark ready, request reviewers, comment
+  externally or enter another gate.
 
 ## Historical resume checkpoint - PA51 (merged)
 
