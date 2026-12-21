@@ -1100,6 +1100,58 @@
   start independent A/B `PR review` on that exact frozen PR head and
   `origin/main` base. The PR remains draft throughout.
 
+### PA51 S1 independent A/B PR review intake and acceptance
+
+- Both fresh PR reviewers completed and submitted before the Controller read
+  either conclusion. Reviewer A task
+  `pa51-pr64-review-a-deepseekv41-20261221-114601` exited `0`; all 172
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message.
+  Artifact `docs/reviews/pr-64-review-20261221-115146.md`, 9,144 bytes /
+  SHA256
+  `73457aefd0462b248ceb4c51c8879664486c2f6d304b9e0379971edd1c676458`.
+- Reviewer B task
+  `pa51-pr64-review-b-gpt56terra-20261221-114601` exited `0`; all 61
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events. Its 173-byte stderr is the same recovered
+  closed-stdin diagnostic and not a failed turn. Artifact
+  `docs/reviews/pr-64-review-20261221-115128.md`, 3,600 bytes / SHA256
+  `c9efe8031f5acf7ddf33343ec4c5ca56852d0b932e5e9413c1b5b3780e205c18`.
+  Both imported hashes equal their isolated submissions. No retry or provider
+  switch occurred.
+- Both reviewed the same frozen PR #64 head
+  `1cf20b552dd8b4bed0a431c6288b610d0dd4ac6f` / tree
+  `e0c981b89f16cc12d052267e4649a20ddade7560` against merge-base
+  `344ab786...`: 136 paths / +6966 / -202. Both report no material finding and
+  no blocking question. Post-aggregate bookkeeping did not modify runtime,
+  source, tests, migrations or CI and therefore does not invalidate the
+  accepted runtime evidence. Reviewer B could not access `gh` in WSL and
+  explicitly recorded hosted metadata/checks unavailable, not green; Reviewer
+  A used public REST metadata, and Controller used authenticated `gh`.
+- Controller verified PR #64 is OPEN/draft, head exact
+  `1cf20b55...`, base `main`, reviewDecision empty. At intake, `classify`,
+  `fast-contracts` and `fast-java` had reached SUCCESS while `full-runtime`
+  remained IN_PROGRESS (`mergeStateStatus=UNSTABLE`). This is explicit
+  hosted-CI non-green status, not a passed hosted check and not a semantic PR
+  defect. No GitHub reviewer request, approval, ready, merge or external
+  comment occurred.
+- Residual adjudication: Reviewer A's future cooperating-writer transition
+  uncertainty stays with R2/R6 and the release integration owner; it is not a
+  current evidenced defect because the accepted partition makes the resolve
+  service the sole authorized callerless writer. The historical blank-line
+  EOF warning remains rejected-as-material for the prior recorded reason;
+  ALLOWLIST size-only is pre-existing/nonblocking; runtime was not
+  independently rerun by reviewers and remains backed by final-tree
+  author/Controller evidence. Q1-Q3/R1-R7 deployment residuals keep named
+  owners/destinations.
+- Decision: accept the PR review. Current gate is
+  `accepted PR review commit`: stage only the two PR review artifacts and
+  Control, commit with
+  `gateflow: accept PR review for PA51-ivr-inbound-resolve-foundation`,
+  push, verify local/remote/PR head equality, then record `draft-PR-pass` and
+  perform `final closeout`. The PR remains draft; no merge, approval,
+  mark-ready, reviewer request or external comment is authorized.
+
 ## Historical resume checkpoint - PA50 (completed)
 
 ### PA50 customer outbound-call-task foundation - goal confirmed
