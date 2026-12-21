@@ -4,7 +4,7 @@
 >
 > Design source: `docs/12-technology-stack-and-system-architecture.md`
 >
-> Branch: `codex/pa51-ivr-inbound-resolve-foundation`
+> Branch: `codex/pa52-ivr-activation-confirm-foundation`
 >
 > Dispatch protocol: `sub-agents` via one-shot runner processes
 >
@@ -34,7 +34,85 @@
 > `turn.failed` events, empty stderr, and final message `ROUTE_OK`. It is
 > runtime-ready as Reviewer B's current primary.
 
-## Active resume checkpoint - PA51
+## Active resume checkpoint - PA52
+
+### PA52 IVR activation-confirm foundation - goal confirmed
+
+- Merge intake verified on 2026-12-21: PR #64 is `MERGED`, final reviewed
+  head `2cf66dc538241c0762d3afb4bc6603dfbc2ffb31`, merge commit
+  `212eb6e9982391055c8409e22e3f985b840d6703`; fetched `origin/main`
+  resolves exactly that merge commit. PA51 is complete at
+  `final closeout pass`; its historical checkpoint and worktree remain
+  preserved.
+- New independent managed worktree:
+  `C:\Users\Administrator\.codex\worktrees\pa52-ivr-activation-confirm-foundation\codex-call`;
+  branch `codex/pa52-ivr-activation-confirm-foundation`, clean and based
+  exactly on `origin/main` `212eb6e9982391055c8409e22e3f985b840d6703`.
+- Work unit: `PA52-ivr-activation-confirm-foundation`, a bounded
+  architecture-sensitive backend feature. On 2026-12-21 the user explicitly
+  confirmed this proposed goal after discussion rejected the broader tentative
+  production-integration scope until external ingress/policy/key/telephony
+  decisions exist.
+- Goal: implement the next already-frozen IVR S1 protocol operation,
+  `confirmIvrActivation`, at the exact
+  `POST /api/v1/ivr/calls/{callId}/activation-confirmations` contract while
+  reusing PA51's trusted-invocation, strict-binding, replay-before-effects,
+  owner-transaction, role/witness and fail-closed patterns.
+- Motivation and direct evidence: docs/12 §9.1 steps 3-4 define explicit
+  trusted-caller activation confirmation, consent snapshot, internal
+  activation and one-time trial; docs/16 `resolve` S1 message map freezes
+  `activation-confirm.request`/`decision` to the exact operation and
+  `eventId + callId` identity; current production web admits only
+  `IvrBoundaryFilter.ROUTE = /api/v1/ivr/inbound/resolve` and has no
+  activation-confirm controller/service path. Existing schema, owner seams,
+  codec, test providers and PostgreSQL fixtures should be reused rather than
+  creating a second orchestration path.
+- Confirmed success signals:
+  - exact route/method, authenticated verified transport facts and closed
+    canonical payload with no audience fallback;
+  - immutable identity `(eventId, callId)` replay returns the first decision
+    before every mutable effect; changed trusted identity/input/current
+    binding conflicts with no disclosure or side effects;
+  - one owner-safe transaction performs only the approved confirmation,
+    consent snapshot, internal activation and FIRST_TRIAL issuance/reservation
+    semantics, with unique-race/replay/concurrency behavior proven against
+    PostgreSQL 16;
+  - expected policy denial rolls back the bounded tentative savepoint while
+    technical/uncertain-commit failures fail closed and never fabricate or
+    repeat issuance;
+  - cross-owner work uses existing public owner interfaces/database
+    functions, never direct foreign-table writes from IVR; credentials,
+    connection/transaction and literal role restoration are verified;
+  - responses, Problems, audit/Outbox and logs preserve PA51 redaction,
+    least-privilege and fail-closed boundaries;
+  - exact source/CI/POM/fresh-XML inventory, real PostgreSQL16 concurrency,
+    rollback and happy/failure tests, full native verify and independent A/B
+    code/aggregate/PR review pass.
+- Confirmed scope boundary and non-goals: implement only
+  `confirmIvrActivation` against accepted V001-V024, docs12/14/16 and existing
+  owner seams. Do not implement production mTLS/signature/nonce windows,
+  KMS/cipher/key custody, provider SDKs, real telephony/B-leg, recording,
+  settlement, payment, sharing, unrelated IVR protocol operations, a new
+  orchestration platform, Redis/session infrastructure, generalized approval
+  workflow or new schema expansion. If the existing accepted schema/seams
+  cannot satisfy the confirmed operation, stop the plan and return the direct
+  blocker for renewed user scope confirmation rather than inventing tables,
+  columns, policies, keys or production values.
+- Risks/constraints carried into plan: preserve V001-V024 and all historical
+  PA51 evidence, keep production providers fail-closed, do not let test
+  adapters become production defaults, classify external Q1-Q3/R1-R7
+  residuals with their existing owners, and keep schema/transaction/state
+  true sources explicit. There is no PA52-specific slice-threshold override;
+  apply Gateflow's default small-behavior-increment principle and do not
+  invent fixed slice counts.
+- Blocking open questions: none for this bounded goal. Current gate / next
+  entry point is `plan`, dispatched to fresh GPT through
+  `codex-agent-run --provider gpt --sandbox danger-full-access --no-persist`
+  under the `sub-agents` protocol. Planning must stop after its artifact and
+  must not implement, stage, commit, push, create a PR, merge, approve, mark
+  ready, request reviewers, comment externally or enter plan review.
+
+## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
 
