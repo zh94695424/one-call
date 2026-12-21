@@ -795,6 +795,45 @@
   artifacts before Controller reads either conclusion. No implementation
   resumes until both results are validated and adjudicated.
 
+### PA52 plan v2 fix 5 independent A/B re-review and acceptance
+
+- Both reviewers submitted before Controller read either conclusion. Reviewer A
+  task `pa52-plan-fix5-rereview-a-deepseekv41-20261221-214336` exited `0`; all
+  229 nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message.
+  Artifact `docs/reviews/plan-review-20261221-215239.md`, 12,462 bytes /
+  SHA256 `453321c93794b064fb4384beb890ef3107a7061ac1265db8dd0a08caa0b2c4d8`;
+  conclusion `pass`.
+- Reviewer B task
+  `pa52-plan-fix5-rereview-b-gpt56terra-20261221-214336` exited `0`; all 57
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events and a nonempty last message. Its 173-byte stderr
+  is the known recovered closed-stdin diagnostic. Artifact
+  `docs/reviews/plan-review-20261221-215140.md`, 8,277 bytes / SHA256
+  `dfb7c0ef0102c5323dc47603f1e993c19504aa9397a97644160777a9a1cf03f7`;
+  conclusion `pass`.
+- Both independently reconstruct S0->S7/H1-H7, confirm S7 120,183 bytes /
+  `e29dfe4c22ae809b26aa3f40c72af057dc4e0e9b893a3f075504c81a6d1b5663`,
+  verify the four live CI literals advance to `1532/984/2517` without weakening
+  the assertion, preserve PA51 reconstructed totals, accept only S0/S7 while
+  rejecting intermediate/wrong-order states, and find no unenumerated
+  live-inventory consumer. `PA52-S1-B4` is `已修复`; B1-B3 and all prior
+  accepted fixes remain intact. A's two minor enumeration notes (item-16
+  prospective witness and workflow-internal historical witness) are
+  `deferred-with-owner` to Backend/CI/Controller S1 proof; neither is blocking
+  or a final-byte contradiction.
+- Decision: accept amended Plan v2 at LF blob SHA256
+  `4d394c300612efe96fd2ea8ec173855e65dd0f89958dcbe413e7dff3bb464045`.
+  The closure is exactly 67 paths = 30 existing + 21 new production + 15
+  test/support + 1 report and 32 section 9.3 witnesses, with the final inventory
+  and 94 proposed identities unchanged. Current gate / next entry point is
+  `accepted plan amendment commit`: stage only the two review artifacts and this
+  Control, commit with
+  `gateflow: accept PA52 plan amendment for live inventory consumers`, then
+  resume S1 implementation from a fresh GPT/high task with the exact 67-path
+  allowlist. No merge, approve, ready action, reviewer request or external
+  comment is authorized.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
