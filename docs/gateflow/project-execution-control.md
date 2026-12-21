@@ -848,6 +848,42 @@
   evidence; do not stage, commit, push, create a PR, merge, approve, mark ready,
   request reviewers, comment externally or enter another gate.
 
+### PA52 resumed S1 blocked - current risk observation authority
+
+- Fresh GPT/high task
+  `pa52-s1-implementation-retry3-gpt-20261221-215446` exited `0`; all 122
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message. It
+  changed no repository file; HEAD `49698531…`, index, all 32 starting
+  witnesses and earlier blocked reports remain unchanged.
+- Controller accepts `PA52-S1-B5`: plan §3.2 requires current active binding
+  and risk to be checked before replay disclosure, while §4.2 requires
+  `IvrSubjectIdentity` unchanged and §4.3 restricts the new confirmation
+  repository to IVR-owned SQL/public functions. `IvrSubjectIdentity.Identity`
+  exposes ACTIVE/ABSENT/DISABLED/CONFLICT, subject/binding/ownership identity,
+  but no risk state; `DefaultIvrSubjectIdentity` reads binding and ownership,
+  not `subject_number.subject_risk_state`. The existing 67-path authority
+  includes neither subject seam nor risk-reading SQL for the new repository.
+- Direct native evidence `/tmp/pa52-s1-retry3-risk-preflight-G7EoF5pE/blocker.md`
+  ran the two unchanged production subject sources against fresh PostgreSQL
+  16.16 with all 24 migrations and the exact-four LOGIN. `discover()` returned
+  identical ACTIVE projections before risk, with a valid OPEN risk and after
+  CLEARED risk. The existing grant permits a diagnostic IVR SELECT, so this is
+  missing plan query/seam authority, not a DB privilege/schema blocker. The
+  probe is feasibility evidence only, not S1 validation.
+- Current gate / next entry point is fresh GPT `plan fix 6`, changing only
+  plan v2 and adding
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2-fix-6.md`.
+  Reconcile the exact current-risk predicate and its precedence relative to
+  replay/conflict; choose the minimal authorized authority: either an exact
+  owner seam change with path/interface/transaction rules, or an explicitly
+  bounded nonlocking SELECT in an already authorized owner under its existing
+  grant. Update allowlist/hash/witness/inverse arithmetic, positive/tamper and
+  native PostgreSQL obligations while preserving no schema/migration/role/
+  function, 94 proposed methods unless explicitly justified, final inventory,
+  all prior B1-B4 fixes and historical pins. Do not implement or resume S1
+  until fresh A/B re-review accepts the amendment.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
