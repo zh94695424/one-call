@@ -107,10 +107,60 @@
   invent fixed slice counts.
 - Blocking open questions: none for this bounded goal. Current gate / next
   entry point is `plan`, dispatched to fresh GPT through
-  `codex-agent-run --provider gpt --sandbox danger-full-access --no-persist`
+  `codex-agent-run --provider gpt --sandbox workspace-write --no-persist`
   under the `sub-agents` protocol. Planning must stop after its artifact and
   must not implement, stage, commit, push, create a PR, merge, approve, mark
   ready, request reviewers, comment externally or enter plan review.
+
+### PA52 plan return - activation owner/credential blocker accepted
+
+- Fresh GPT task `pa52-plan-gpt-20261221-182026` exited `0`; all 44 nonempty
+  JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events and a nonempty last message. Stderr contains
+  repeated nonfatal runner gitdir-resolution diagnostics for the Windows
+  `D:/...` worktree path; the task nevertheless read the repository and wrote
+  only its authorized artifact. No retry/provider switch occurred.
+- Blocked plan artifact:
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan.md`, 17,559
+  bytes / SHA256
+  `5babdc1ced6ee4776612d2a5fa58ffeb58db5a174166ddeece6e870ce24dd3df`.
+  It is a feasibility report, not a code-generation-ready accepted plan.
+- Controller independently accepts `PA52-PLAN-B1`: the required
+  IVR-capable activation/consent owner operation and its same-outer-
+  transaction credential authority do not exist. Direct evidence:
+  - `CustomerSubjectActivationService` accepts only an account/workspace
+    customer caller with `MINIAPP`/`WEB`; its implementation rejects the
+    anonymous IVR shape, uses an independent `activationCommandDataSource`
+    with `REQUIRES_NEW`, and writes the customer `ACTIVATION` action domain.
+  - `ActivationTrialService`/`DefaultActivationTrialService` bind the
+    activation-command pool/manager and hardcode action domain `ACTIVATION`;
+    another caller's active IVR transaction is not enlisted and is not the
+    required `IVR_CONFIRM` authority.
+  - `OutboundTaskActivationLock` is bound to the outbound-task transaction
+    manager and only locks/reads the activation head; it cannot append the
+    confirmation consent, activation transition or first trial.
+  - `JooqIvrInboundResolveRepository.validateIdentity` requires the PA51
+    LOGIN's exact reachable role set to be only `ivr_role`,
+    `subject_number_role`, `entitlement_metering_role`. V007 grants
+    activation writes to `activation_consent_role` and gives `ivr_role` only
+    selected reads, so the exact-three-role credential cannot execute the
+    required owner write/switch path.
+  - V006's `issue_first_trial` correctly accepts `IVR_CONFIRM`, proving trial
+    schema support only; it does not provide the missing activation/consent
+    owner operation.
+- The plan also records a secondary wire-projection discrepancy that must be
+  decided before coding: OpenAPI `confirmIvrActivation` describes stale or
+  missing content as `GUIDE_ACTIVATION` + `CONSENT_REQUIRED`, while docs/14
+  §9.11 phase B says `REJECT` + `CONSENT_REQUIRED`. No side was silently
+  chosen.
+- Decision: accept B1 as a genuine blocking open question. The current
+  existing-seam/V001-V024-only goal cannot enter plan review or implementation.
+  Preserve the blocked plan artifact and stop at renewed user scope
+  confirmation. A feasible resumed goal must explicitly authorize either a
+  bounded IVR-capable owner seam and the exact credential/role topology needed
+  to use it on the same connection, or a separate prerequisite owner work
+  unit; it must also settle the public wire projection. This task does not
+  choose a new role/grant/function/schema or production value.
 
 ## Historical resume checkpoint - PA51 (merged)
 
