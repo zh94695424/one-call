@@ -526,6 +526,33 @@
   blocked S1 report is preserved history; the resumed implementation uses the
   same evidence path only after producing the required full S1 delivery.
 
+### PA52 resumed S1 blocked - global customer filter rejects confirmation route
+
+- Fresh GPT/high task
+  `pa52-s1-implementation-retry1-gpt-20261221-202733` exited `0`; all 87
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message.
+  It changed no repository files and stopped at a concrete closed-scope
+  blocker, preserving HEAD/index/history.
+- Controller accepts `PA52-S1-B2`: `CustomerBoundaryFilter.doFilter` globally
+  intercepts requests after the IVR filter. Its only IVR bypass at lines48-53
+  is for exact `POST /api/v1/ivr/inbound/resolve`. The new
+  `POST /api/v1/ivr/calls/{callId}/activation-confirmations` falls through to
+  customer admission and is rejected 404 at lines132-135. The declaring file
+  is outside the 59-path allowlist.
+- Current gate / next entry point is fresh GPT `plan fix 3`, changing only
+  plan v2 and adding
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2-fix-3.md`.
+  Add exactly `backend/src/main/java/com/onecall/core/customer_iam/internal/web/CustomerBoundaryFilter.java`
+  as existing path23: closure becomes 60 =23 existing +21 new production
+  +15 tests/support +1 report. Specify one minimal exact-route bypass for the
+  already-IVR-authenticated activation-confirm path and retain the existing
+  resolve bypass plus every customer/operations/public admission and error
+  behavior. Recompute the PA52→PA51 current/predecessor hunk/hashes for this
+  already-PA51-modified file, update size60/inverse/tamper/test obligations,
+  retain all94 method identities and final inventory. Stop for fresh A/B plan
+  re-review; resume implementation only after acceptance.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
