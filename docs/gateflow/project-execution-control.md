@@ -393,6 +393,14 @@
   proceed to implementation S1. No implementation, push, PR, merge, approval,
   ready action, reviewer request or external comment is authorized in the
   accepted-plan commit itself.
+- Accepted plan commit:
+  `ecb8f27c1f1f13a0a70a51615a8e17b43e88483a`, message
+  `gateflow: accept plan for PA52-ivr-activation-confirm-foundation`.
+  Corrected plan v2 remains SHA256
+  `516f93ed93c0a5b95846b51f4195d955590289a26789a54e1a363bfbe7895878`
+  and governs implementation S1. Current gate / next entry point is
+  `implementation S1`, delegated to fresh GPT/high under `sub-agents`;
+  implementation stops after its evidence artifact and before code review.
 
 ## Historical resume checkpoint - PA51 (merged)
 
