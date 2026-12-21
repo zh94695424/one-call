@@ -170,7 +170,7 @@ class OutboundTaskCancelIdentitySchemaIT {
                 execute(connection, "INSERT INTO ivr.outbound_call_task(id,task_id,caller_binding_id,subject_id,owner_account_id,created_by_account_id,caller_number_hmac,callee_ciphertext,callee_masked,business_type,status,reason_code,expires_at,idempotency_key,request_fingerprint,created_at,updated_at,terminal_at) VALUES (?,'legacy-task-id',?,?,?,?,?,'v1.fixture.AAAA','123*56','EVIDENCE_CALL','CANCELLED','TASK_CANCELLED',clock_timestamp()-interval '1 second','legacy',repeat('a',64),clock_timestamp()-interval '31 seconds',clock_timestamp(),clock_timestamp())", UUID.randomUUID(), binding, subject, account, account, hmac);
                 legacy = one(connection, "SELECT to_jsonb(task)::text FROM ivr.outbound_call_task task");
             }
-            assertThat(flyway(cluster, null).migrate().migrationsExecuted).isEqualTo(1); flyway(cluster, null).validate();
+            assertThat(flyway(cluster, "023").migrate().migrationsExecuted).isEqualTo(1); flyway(cluster, "023").validate();
             try (var connection = cluster.admin()) {
                 assertThat(guard(connection)).isEqualTo(before);
                 assertThat(one(connection, "SELECT version||'|'||script||'|'||checksum||'|'||description FROM flyway_schema_history WHERE version='023'"))
@@ -192,8 +192,8 @@ class OutboundTaskCancelIdentitySchemaIT {
     @Test
     void createsFreshTwentyThreeAndRepeatsMigrationWithoutEffects() throws Exception {
         try (var cluster = new CustomerBusinessNumbersFixture()) {
-            startCluster(cluster, null);
-            var flyway = flyway(cluster, null);
+            startCluster(cluster, "023");
+            var flyway = flyway(cluster, "023");
             flyway.validate();
             try (var connection = cluster.admin()) {
                 assertThat(one(connection, "SELECT count(*) FROM flyway_schema_history WHERE success")).isEqualTo("23");
@@ -223,7 +223,7 @@ class OutboundTaskCancelIdentitySchemaIT {
                 checks = Integer.parseInt(one(connection, "SELECT count(*) FROM pg_constraint WHERE conrelid='ivr.outbound_call_task'::regclass"));
                 indexes = Integer.parseInt(one(connection, "SELECT count(*) FROM pg_index WHERE indrelid='ivr.outbound_call_task'::regclass"));
             }
-            flyway(cluster, null).migrate();
+            flyway(cluster, "023").migrate();
             try (var connection = cluster.admin()) {
                 assertThat(one(connection, "SELECT string_agg(attname::text,',' ORDER BY attnum) FROM pg_attribute WHERE attrelid='ivr.outbound_call_task'::regclass AND attnum>0 AND NOT attisdropped")).isEqualTo(columns + ",cancel_idempotency_key,cancel_request_fingerprint");
                 assertThat(Integer.parseInt(one(connection, "SELECT count(*) FROM pg_constraint WHERE conrelid='ivr.outbound_call_task'::regclass"))).isEqualTo(checks + 3);
@@ -332,7 +332,7 @@ class OutboundTaskCancelIdentitySchemaIT {
             startCluster(cluster, "22");
             String before;
             try (var connection = cluster.admin()) { before = guard(connection); }
-            flyway(cluster, null).migrate();
+            flyway(cluster, "023").migrate();
             try (var connection = cluster.admin()) {
                 assertThat(guard(connection)).isEqualTo(before).contains("|ivr_owner|false|search_path=ivr, pg_temp|");
                 assertTrigger(connection);
@@ -374,7 +374,7 @@ class OutboundTaskCancelIdentitySchemaIT {
                     assertThat(one(connection, "SELECT count(*) FROM pg_attribute WHERE attrelid='ivr.outbound_call_task'::regclass AND attname LIKE 'cancel_%' AND NOT attisdropped")).isEqualTo("0");
                     assertThat(one(connection, "SELECT tgtype FROM pg_trigger WHERE tgname='trg_outbound_call_task_guard'")).isEqualTo("19");
                 }
-                assertThat(flyway(cluster, null).migrate().migrationsExecuted).isEqualTo(1);
+                assertThat(flyway(cluster, "023").migrate().migrationsExecuted).isEqualTo(1);
             } finally { Files.deleteIfExists(migration); Files.deleteIfExists(directory); }
         }
     }
@@ -383,7 +383,7 @@ class OutboundTaskCancelIdentitySchemaIT {
     void provisionsExactTwentyThreeHistoryAndFourHundredFiftyTwoAclTuples() throws Exception {
         for (String mode : List.of("apply", "check", "apply", "check")) assertThat(provision(mode).getExitCode()).isZero();
         try (var connection = fixture.admin()) {
-            assertThat(one(connection, "SELECT count(*) FROM flyway_schema_history WHERE success")).isEqualTo("23");
+            assertThat(one(connection, "SELECT count(*) FROM flyway_schema_history WHERE success")).isEqualTo("24");
             assertThat(acls(connection)).isEqualTo(OperationsAuditAccessEventRoleLeastPrivilegeIT.current452Oracle());
         }
     }

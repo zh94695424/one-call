@@ -17,8 +17,8 @@ class OperationsTrialPolicyDraftSchemaIT {
     @AfterEach void stop(){if(base!=null)base.close();}
     void upgrade(){assertThat(Flyway.configure().dataSource(base.url,"fixture_admin",base.password).locations("classpath:db/migration").target("022").load().migrate().migrationsExecuted).isEqualTo(1);}
     void provisionCurrent() throws Exception {
-        assertThat(Flyway.configure().dataSource(base.url,"fixture_admin",base.password).locations("classpath:db/migration").target("023").load().migrate().migrationsExecuted).isEqualTo(1);
-        assertThat(value("SELECT count(*) FROM public.flyway_schema_history WHERE success")).isEqualTo("23");
+        assertThat(Flyway.configure().dataSource(base.url,"fixture_admin",base.password).locations("classpath:db/migration").target("024").load().migrate().migrationsExecuted).isEqualTo(2);
+        assertThat(value("SELECT count(*) FROM public.flyway_schema_history WHERE success")).isEqualTo("24");
         base.provision();
     }
     String value(String query,Object...parameters) throws Exception {try(var connection=base.admin()){return OperationsIvrSessionReadFixture.one(connection,query,parameters);}}

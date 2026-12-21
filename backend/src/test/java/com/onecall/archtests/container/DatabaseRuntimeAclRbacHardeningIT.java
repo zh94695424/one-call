@@ -125,9 +125,9 @@ class DatabaseRuntimeAclRbacHardeningIT {
             assertOracle();
             assertThat(identities().equals(privateBefore)).isTrue();
             var current = Flyway.configure().dataSource(url, "fixture_admin", password).locations("classpath:db/migration").load();
-            assertThat(current.migrate().migrationsExecuted).isEqualTo(9);
+            assertThat(current.migrate().migrationsExecuted).isEqualTo(10);
             current.validate();
-            assertThat(current.info().applied()).hasSize(23);
+            assertThat(current.info().applied()).hasSize(24);
             psql("apply"); psql("check");
         }
     }
@@ -324,9 +324,9 @@ class DatabaseRuntimeAclRbacHardeningIT {
             }
             assertThat(latest.migrate().migrationsExecuted).isZero(); latest.validate();
             var current = Flyway.configure().dataSource(url, "fixture_admin", password).locations("classpath:db/migration").load();
-            assertThat(current.migrate().migrationsExecuted).isEqualTo(9);
+            assertThat(current.migrate().migrationsExecuted).isEqualTo(10);
             current.validate();
-            assertThat(current.info().applied()).hasSize(23);
+            assertThat(current.info().applied()).hasSize(24);
             psql("apply"); psql("check"); psql("apply"); psql("check");
         }
     }
@@ -603,11 +603,12 @@ class DatabaseRuntimeAclRbacHardeningIT {
     private static void assertFrozen() throws Exception {
         try (var paths = Files.list(MIGRATIONS)) {
             var resources = paths.filter(path -> path.getFileName().toString().matches("V\\d{3}__.*\\.sql")).sorted().toList();
-            assertThat(resources).hasSize(23);
+            assertThat(resources).hasSize(24);
             assertThat(resources.stream().map(path -> path.getFileName().toString().substring(1, 4)).toList())
-                    .containsExactlyElementsOf(java.util.stream.IntStream.rangeClosed(1, 23).mapToObj(version -> "%03d".formatted(version)).toList());
+                    .containsExactlyElementsOf(java.util.stream.IntStream.rangeClosed(1, 24).mapToObj(version -> "%03d".formatted(version)).toList());
             for (Path path : resources) {
                 String version = path.getFileName().toString().substring(1, 4);
+                if (version.equals("024")) assertThat(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readString(path, StandardCharsets.UTF_8).replace("\r\n", "\n").getBytes(StandardCharsets.UTF_8)))).isEqualTo("5e2f224d9bbae17532e4722fc08fdd31e2269e57d345c680202f64e4eb8ae006");
                 if (FROZEN.containsKey(version)) assertThat(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readString(path, StandardCharsets.UTF_8)
                         .replace("\r\n", "\n").replace("\r", "\n").getBytes(StandardCharsets.UTF_8)))).isEqualTo(FROZEN.get(version));
             }

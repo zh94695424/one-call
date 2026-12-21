@@ -45,6 +45,12 @@ public final class CustomerBoundaryFilter implements Filter {
             throws IOException, ServletException {
         HttpServletRequest request = (HttpServletRequest) incoming;
         HttpServletResponse response = (HttpServletResponse) outgoing;
+        if ("POST".equals(request.getMethod()) && "/api/v1/ivr/inbound/resolve".equals(request.getServletPath())
+                && (request.getContextPath() + "/api/v1/ivr/inbound/resolve").equals(request.getRequestURI())
+                && request.getQueryString() == null) {
+            chain.doFilter(incoming, outgoing);
+            return;
+        }
         String operationsPath = request.getServletPath();
         if (operationsPath != null && ("POST".equals(request.getMethod())
                 && ("/api/v1/operations/trial-policies".equals(operationsPath)

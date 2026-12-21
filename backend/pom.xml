@@ -241,6 +241,10 @@
                 <include>**/CustomerOutboundCallTaskConcurrencyIT.java</include>
                 <include>**/CustomerOutboundCallTaskCancellationIT.java</include>
                 <include>**/OutboundTaskCancelIdentitySchemaIT.java</include>
+                <include>**/IvrInboundResolveIT.java</include>
+                <include>**/IvrInboundResolveConcurrencyIT.java</include>
+                <include>**/IvrInboundResolveRollbackIT.java</include>
+                <include>**/IvrCallerlessRejectedCallSchemaIT.java</include>
               </includes>
               <failIfNoTests>true</failIfNoTests>
             </configuration>

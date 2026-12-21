@@ -104,7 +104,7 @@ final class OperationsTrialPolicyReadFixture implements AutoCloseable {
                     }
                 }
                 seedLegacyProjectionRows();
-                assertThat(org.flywaydb.core.Flyway.configure().dataSource(base.url, "fixture_admin", base.password).locations("classpath:db/migration").target("023").load().migrate().migrationsExecuted).isEqualTo(2);
+                assertThat(org.flywaydb.core.Flyway.configure().dataSource(base.url, "fixture_admin", base.password).locations("classpath:db/migration").target("024").load().migrate().migrationsExecuted).isEqualTo(3);
                 base.provision();
             }
             try (var connection = admin()) {

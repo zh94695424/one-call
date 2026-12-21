@@ -3697,7 +3697,8 @@ DECLARE
   ["020","V020__customer_order_read_privileges.sql",207560051,"customer order read privileges"],
   ["021","V021__audit_access_event.sql",134234351,"audit access event"],
   ["022","V022__operations_trial_policy_drafts.sql",-1778894221,"operations trial policy drafts"],
-  ["023","V023__outbound_task_cancel_identity.sql",-572904005,"outbound task cancel identity"]
+  ["023","V023__outbound_task_cancel_identity.sql",-572904005,"outbound task cancel identity"],
+  ["024","V024__ivr_callerless_rejected_call.sql",-286515914,"ivr callerless rejected call"]
 ]$history$::jsonb;
     expected_routines jsonb := $routines${
   "platform.idempotency_begin": {
@@ -4049,7 +4050,7 @@ BEGIN
             )
             SELECT 1 FROM ((SELECT * FROM expected EXCEPT SELECT * FROM actual)
                 UNION ALL (SELECT * FROM actual EXCEPT SELECT * FROM expected)) difference
-        ) OR (SELECT count(*) FROM public.flyway_schema_history) <> 23 THEN
+        ) OR (SELECT count(*) FROM public.flyway_schema_history) <> 24 THEN
             RAISE EXCEPTION 'rejected';
         END IF;
         failure_category := 'PA25_SETTINGS_REJECTED';

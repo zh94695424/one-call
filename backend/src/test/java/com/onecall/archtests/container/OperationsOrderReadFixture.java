@@ -68,8 +68,12 @@ final class OperationsOrderReadFixture implements AutoCloseable {
         @Bean static org.springframework.beans.factory.config.BeanPostProcessor productionErrorFilterAfterWitness() {
             return new org.springframework.beans.factory.config.BeanPostProcessor() {
                 @Override public Object postProcessAfterInitialization(Object bean, String beanName) {
-                    if ("operationsErrorBoundaryFilterRegistration".equals(beanName) && bean instanceof FilterRegistrationBean<?> registration)
+                    if (Set.of("operationsErrorBoundaryFilterRegistration", "ivrBoundaryFilterRegistration").contains(beanName)
+                            && bean instanceof FilterRegistrationBean<?> registration) {
+                        assertThat(registration.getOrder()).as("production boundary filters retain equal highest precedence: " + beanName)
+                                .isEqualTo(org.springframework.core.Ordered.HIGHEST_PRECEDENCE);
                         registration.setOrder(org.springframework.core.Ordered.HIGHEST_PRECEDENCE + 1);
+                    }
                     return bean;
                 }
             };
@@ -142,18 +146,24 @@ final class OperationsOrderReadFixture implements AutoCloseable {
         for (var entry : context.getBeansOfType(FilterRegistrationBean.class).entrySet())
             if (entry.getValue().determineDispatcherTypes() != null && entry.getValue().determineDispatcherTypes().contains(DispatcherType.ERROR))
                 errorDispatch.put(entry.getKey(), entry.getValue());
-        assertThat(errorDispatch.keySet()).as("ERROR-dispatch registrations are exactly the test witness plus the production boundary filter"
-                + " (production bean renamed, absent or a second ERROR filter appeared?)")
-                .containsExactlyInAnyOrder("errorWitnessRegistration", "operationsErrorBoundaryFilterRegistration");
+        assertThat(errorDispatch.keySet()).as("ERROR-dispatch registrations are exactly the test witness plus the Operations and IVR production boundaries"
+                + " (production bean renamed, absent or an additional ERROR filter appeared?)")
+                .containsExactlyInAnyOrder("errorWitnessRegistration", "operationsErrorBoundaryFilterRegistration", "ivrBoundaryFilterRegistration");
         var production = errorDispatch.get("operationsErrorBoundaryFilterRegistration");
+        var ivr = errorDispatch.get("ivrBoundaryFilterRegistration");
         var observer = errorDispatch.get("errorWitnessRegistration");
         assertThat(production.getOrder()).as("production ERROR filter order pin not applied: bean-name/order pinning did not match"
                 + " operationsErrorBoundaryFilterRegistration; witness-before-boundary evidence would be tie-break dependent")
                 .isEqualTo(org.springframework.core.Ordered.HIGHEST_PRECEDENCE + 1);
+        assertThat(ivr.getOrder()).as("production IVR ERROR filter receives the same fixture-only offset as Operations")
+                .isEqualTo(org.springframework.core.Ordered.HIGHEST_PRECEDENCE + 1);
+        assertThat(ivr.getOrder()).as("production boundaries retain equal precedence").isEqualTo(production.getOrder());
         assertThat(observer.getOrder()).as("test ERROR witness keeps highest precedence")
                 .isEqualTo(org.springframework.core.Ordered.HIGHEST_PRECEDENCE);
         assertThat(observer.getOrder()).as("test ERROR witness runs before the production ERROR boundary filter")
                 .isLessThan(production.getOrder());
+        assertThat(observer.getOrder()).as("test ERROR witness runs before the production IVR ERROR boundary filter")
+                .isLessThan(ivr.getOrder());
     }
     Connection admin() throws Exception { return base.admin(); }
     Connection runtime() throws Exception { return DriverManager.getConnection(base.url, login, base.password); }

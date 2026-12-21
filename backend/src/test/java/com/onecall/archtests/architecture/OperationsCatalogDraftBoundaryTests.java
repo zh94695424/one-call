@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 class OperationsCatalogDraftBoundaryTests {
     String source(String name) throws Exception { return Files.readString(Path.of("src/main/java/com/onecall/core/" + name)); }
     String owner(String name) throws Exception { return source("catalog_order/internal/operationsdraft/" + name + ".java"); }
-    @Test void scansExactPlannedProductionAndTestFiles() throws Exception { try (var production = Files.walk(Path.of("src/main/java")); var tests = Files.walk(Path.of("src/test/java")); var owner = Files.list(Path.of("src/main/java/com/onecall/core/catalog_order/internal/operationsdraft"))) { assertThat(production.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(393); assertThat(tests.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(276); assertThat(owner.map(path -> path.getFileName().toString()).toList()).containsExactlyInAnyOrder("CatalogDraftConfiguration.java", "DefaultOperationsCatalogDraftCommand.java", "CatalogDraftRepository.java", "JooqCatalogDraftRepository.java", "CatalogDraftSemantics.java"); } }
+    @Test void scansExactPlannedProductionAndTestFiles() throws Exception { try (var production = Files.walk(Path.of("src/main/java")); var tests = Files.walk(Path.of("src/test/java")); var owner = Files.list(Path.of("src/main/java/com/onecall/core/catalog_order/internal/operationsdraft"))) { assertThat(production.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(419); assertThat(tests.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(291); assertThat(owner.map(path -> path.getFileName().toString()).toList()).containsExactlyInAnyOrder("CatalogDraftConfiguration.java", "DefaultOperationsCatalogDraftCommand.java", "CatalogDraftRepository.java", "JooqCatalogDraftRepository.java", "CatalogDraftSemantics.java"); } }
     @Test void reusesExistingOperationsOwnedNamedInterfaceWithoutNewEdge() throws Exception {
         assertThat(source("operations_iam/operationscommand/package-info.java")).contains("operations-catalog-sale-command");
         assertThat(source("operations_iam/internal/web/OperationsCatalogDraftController.java")).doesNotContain("com.onecall.core.catalog_order");
@@ -43,7 +43,7 @@ class OperationsCatalogDraftBoundaryTests {
                     : OperationsTrialPolicyWriteBoundaryTests.historicalBytes(Path.of(pin.getKey()), Files.readAllBytes(Path.of(pin.getKey())));
             assertThat(HexFormat.of().formatHex(sha256.digest(historical))).as(pin.getKey()).isEqualTo(pin.getValue());
         }
-        String current = Files.readString(Path.of(pa25Path)).replace("\r\n", "\n");
+        String current = new String(IvrInboundResolveBoundaryTests.prePa51Source(Path.of(pa25Path),Files.readAllBytes(Path.of(pa25Path))),StandardCharsets.UTF_8).replace("\r\n", "\n");
         assertThat(HexFormat.of().formatHex(sha256.digest(current.getBytes(StandardCharsets.UTF_8)))).isEqualTo("8e6b7df6b00e7a5eec9e0e19ecde6157c19a7f30b5c4a2456e88004b57f51c6c");
         String preS3 = CustomerOutboundCallTaskBoundaryTests.preS3Pa25(current);
         assertThat(HexFormat.of().formatHex(sha256.digest(preS3.getBytes(StandardCharsets.UTF_8)))).isEqualTo("5e7eab16f9d86773204323d086d8fe5062456d23ad5e2e42ed99ea9e9ff9eadc");

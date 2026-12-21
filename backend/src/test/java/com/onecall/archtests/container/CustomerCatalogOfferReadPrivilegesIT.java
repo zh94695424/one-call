@@ -480,7 +480,7 @@ public class CustomerCatalogOfferReadPrivilegesIT {
     @Test void pa25ApplyAndCheckRequireNineteenHistoryAndExact432Oracle() throws Exception {
         for (String mode : List.of("apply", "check")) assertThat(fixture.psql(mode).getExitCode()).isNotZero();
         upgrade();
-        assertThat(Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password).locations("classpath:db/migration").load().migrate().migrationsExecuted).isEqualTo(4);
+        assertThat(Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password).locations("classpath:db/migration").load().migrate().migrationsExecuted).isEqualTo(5);
         fixture.provision();
         for (String tuple : OperationsAuditAccessEventRoleLeastPrivilegeIT.current452Oracle()) {
             String[] fields = tuple.split("\\|", -1);
@@ -498,7 +498,7 @@ public class CustomerCatalogOfferReadPrivilegesIT {
         try (var connection = fixture.admin()) { authidBefore = one(connection, "SELECT jsonb_agg(to_jsonb(role) ORDER BY oid)::text FROM pg_authid role"); edgesBefore = strings(connection, edgeQuery); }
         assertThat(edgesBefore).hasSize(11);
         upgrade();
-        assertThat(Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password).locations("classpath:db/migration").load().migrate().migrationsExecuted).isEqualTo(4);
+        assertThat(Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password).locations("classpath:db/migration").load().migrate().migrationsExecuted).isEqualTo(5);
         for (String mode : List.of("apply", "check", "apply", "check")) { var result = fixture.psql(mode); assertThat(result.getExitCode()).isZero(); assertThat(result.getStdout().strip()).isEqualTo("PA25_"+mode.toUpperCase(Locale.ROOT)+"_OK logins=7 effective_roles=9 memberships=12"); }
         try (var connection = fixture.admin()) {
             assertThat(one(connection, "SELECT jsonb_agg(to_jsonb(role) ORDER BY oid)::text FROM pg_authid role")).isEqualTo(authidBefore);

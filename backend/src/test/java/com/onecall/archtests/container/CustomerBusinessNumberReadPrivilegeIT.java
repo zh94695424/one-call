@@ -44,7 +44,7 @@ class CustomerBusinessNumberReadPrivilegeIT {
     private void upgrade() { assertThat(current().migrate().migrationsExecuted).isEqualTo(1); current().validate(); }
     private void latest() {
         var latest = Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password).locations("classpath:db/migration").load();
-        assertThat(latest.migrate().migrationsExecuted).isEqualTo(8); latest.validate(); assertThat(latest.info().applied()).hasSize(23);
+        assertThat(latest.migrate().migrationsExecuted).isEqualTo(9); latest.validate(); assertThat(latest.info().applied()).hasSize(24);
     }
     private List<String> strings(Connection connection, String sql) throws SQLException {
         List<String> values = new ArrayList<>(); try (var statement = connection.createStatement(); var rows = statement.executeQuery(sql)) { while (rows.next()) values.add(rows.getString(1)); } return values;

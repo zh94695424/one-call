@@ -33,7 +33,7 @@ class CustomerCatalogOfferReadAclBoundaryTests {
             "V017__customer_evidence_read_privileges.sql",
             "V018__evidence_role_ivr_association_read_privileges.sql",
             "V019__customer_catalog_offer_read_privileges.sql",
-            "V020__customer_order_read_privileges.sql", "V021__audit_access_event.sql", "V022__operations_trial_policy_drafts.sql", "V023__outbound_task_cancel_identity.sql");
+            "V020__customer_order_read_privileges.sql", "V021__audit_access_event.sql", "V022__operations_trial_policy_drafts.sql", "V023__outbound_task_cancel_identity.sql", "V024__ivr_callerless_rejected_call.sql");
     private static final Path ROOT = Path.of("..");
     private static String hash(byte[] bytes) throws Exception { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)); }
     private static byte[] lf(byte[] bytes) { return new String(bytes, StandardCharsets.UTF_8).replace("\r\n", "\n").getBytes(StandardCharsets.UTF_8); }
@@ -51,11 +51,11 @@ class CustomerCatalogOfferReadAclBoundaryTests {
         method.setAccessible(true); return (String) method.invoke(null);
     }
     static void assertCurrentMigrationNames(Collection<String> names) {
-        assertThat(names).hasSize(23); assertThat(new HashSet<>(names)).hasSize(23).isEqualTo(MIGRATIONS);
+        assertThat(names).hasSize(24); assertThat(new HashSet<>(names)).hasSize(24).isEqualTo(MIGRATIONS);
     }
     static void currentMigrationProof() throws Exception {
         try (var files = Files.list(Path.of("src/main/resources/db/migration"))) { assertCurrentMigrationNames(files.map(path -> path.getFileName().toString()).toList()); }
-        var historical = new TreeSet<>(MIGRATIONS); historical.remove("V023__outbound_task_cancel_identity.sql"); historical.remove("V022__operations_trial_policy_drafts.sql"); historical.remove("V021__audit_access_event.sql"); assertThat(historical).hasSize(20); historical.remove("V020__customer_order_read_privileges.sql"); assertThat(historical).hasSize(19);
+        var historical = new TreeSet<>(MIGRATIONS); historical.remove("V024__ivr_callerless_rejected_call.sql"); historical.remove("V023__outbound_task_cancel_identity.sql"); historical.remove("V022__operations_trial_policy_drafts.sql"); historical.remove("V021__audit_access_event.sql"); assertThat(historical).hasSize(20); historical.remove("V020__customer_order_read_privileges.sql"); assertThat(historical).hasSize(19);
         historical.remove(V019); assertThat(historical).hasSize(18).noneMatch(name -> name.startsWith("V019"));
         for (String extra : List.of("V022__unexpected.sql", "V021__unexpected.sql", "V020__unexpected.sql", "V019__unexpected.sql")) { var hostile = new ArrayList<>(MIGRATIONS); hostile.add(extra); assertThatThrownBy(() -> assertCurrentMigrationNames(hostile)).isInstanceOf(AssertionError.class); }
         var missing = new ArrayList<>(historical); assertThatThrownBy(() -> assertCurrentMigrationNames(missing)).isInstanceOf(AssertionError.class);
@@ -133,10 +133,10 @@ class CustomerCatalogOfferReadAclBoundaryTests {
     }
     @Test void migrationOnlyAddsOnePackagedResource() throws Exception {
         currentMigrationProof();
-        try (var source=Files.walk(Path.of("src/main/java")); var resources=Files.walk(Path.of("src/main/resources"))) { assertThat(source.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(393); assertThat(resources.filter(Files::isRegularFile).count()).isEqualTo(26); }
+        try (var source=Files.walk(Path.of("src/main/java")); var resources=Files.walk(Path.of("src/main/resources"))) { assertThat(source.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(419); assertThat(resources.filter(Files::isRegularFile).count()).isEqualTo(27); }
         String ci = Files.readString(ROOT.resolve(".github/workflows/ci.yml")); assertThat(ci).contains("entries.count('BOOT-INF/classes/db/migration/"+V019+"') == 1");
         List<String> manifest=new ArrayList<>();
-        for(String directory:List.of("src/main/java","src/main/resources")) try(var files=Files.walk(Path.of(directory))) { for(Path file:files.filter(Files::isRegularFile).toList()) manifest.add(file.toString().replace('\\','/')+" "+hash(lf(Files.readAllBytes(file)))); }
+        for(String directory:List.of("src/main/java","src/main/resources")) try(var files=Files.walk(Path.of(directory))) { for(Path file:files.filter(Files::isRegularFile).toList()) if(!IvrInboundResolveBoundaryTests.isNewProductionPath(file)) manifest.add(file.toString().replace('\\','/')+" "+hash(lf(IvrInboundResolveBoundaryTests.prePa51Source(file,Files.readAllBytes(file))))); }
         Collections.sort(manifest); assertThat(manifest).hasSize(419); assertThat(hash((String.join("\n",manifest)+"\n").getBytes(StandardCharsets.UTF_8))).isEqualTo("4b776f3715d1af1735706d3ef37cd2879fdf758ded986605d60599434d47f635");
         var historicalManifest=new ArrayList<String>();
         for(String directory:List.of("src/main/java","src/main/resources")) try(var files=Files.walk(Path.of(directory))) { for(Path file:files.filter(Files::isRegularFile).filter(path -> !OperationsTrialPolicyWriteBoundaryTests.isNewProductionPath(path) && !path.getFileName().toString().equals("V023__outbound_task_cancel_identity.sql") && !path.getFileName().toString().equals("V022__operations_trial_policy_drafts.sql")).toList()) historicalManifest.add(file.toString().replace('\\','/')+" "+hash(lf(OperationsTrialPolicyWriteBoundaryTests.prePa49Source(file,Files.readAllBytes(file))))); }
@@ -152,11 +152,12 @@ class CustomerCatalogOfferReadAclBoundaryTests {
                 while(matcher.find()) { assertThat(identities.add(fqcn+"#"+matcher.group(1))).isTrue(); if(path.getFileName().toString().endsWith("IT.java")) integration++;else unit++; }
             }
         }
-        assertThat(unit).isEqualTo(1424); assertThat(integration).isEqualTo(904); assertThat(annotations).isEqualTo(2329);
-        assertThat(hash((String.join("\n",identities)+"\n").getBytes(StandardCharsets.UTF_8))).isEqualTo("581917cd59cf0196c468a9562bcbc339253bf65f71efbd2d9cbe947e34de0bf6");
+        assertThat(unit).isEqualTo(1478); assertThat(integration).isEqualTo(944); assertThat(annotations).isEqualTo(2423);
+        var prePa51Identities=new TreeSet<>(identities); prePa51Identities.removeIf(IvrInboundResolveBoundaryTests::isNewTestIdentity);
+        assertThat(hash((String.join("\n",prePa51Identities)+"\n").getBytes(StandardCharsets.UTF_8))).isEqualTo("581917cd59cf0196c468a9562bcbc339253bf65f71efbd2d9cbe947e34de0bf6");
         var historicalIdentities=new TreeSet<>(identities); historicalIdentities.removeIf(identity -> CustomerOutboundCallTaskBoundaryTests.isNewTestIdentity(identity) || identity.startsWith("com.onecall.archtests.OperationsTrialPolicyWriteConfigurationTests#") || identity.startsWith("com.onecall.archtests.OperationsTrialPolicyWriteWebTests#") || identity.startsWith("com.onecall.archtests.architecture.OperationsTrialPolicyWriteBoundaryTests#") || identity.startsWith("com.onecall.archtests.container.OperationsTrialPolicyDraftSchemaIT#") || identity.startsWith("com.onecall.archtests.container.OperationsTrialPolicyWriteFixture#") || identity.startsWith("com.onecall.archtests.container.OperationsTrialPolicyWriteLifecycleIT#") || identity.startsWith("com.onecall.archtests.container.OperationsTrialPolicyWriteRoleLeastPrivilegeIT#") || identity.startsWith("com.onecall.core.entitlement_metering.internal.operationspolicy.OperationsTrialPolicyCommandTests#") || identity.startsWith("com.onecall.core.entitlement_metering.internal.operationspolicy.TrialPolicyWriteSemanticsTests#") || identity.startsWith("com.onecall.core.operations_iam.internal.web.TrialPolicyWriteRequestBinderTests#"));
         assertThat(historicalIdentities).hasSize(2130); assertThat(hash((String.join("\n",historicalIdentities)+"\n").getBytes(StandardCharsets.UTF_8))).isEqualTo("565ebcaa31372c088f33857ff7539b0f0a97509c1f7e5172dfb8cd5f2b3cb9dc");
-        String ci=Files.readString(ROOT.resolve(".github/workflows/ci.yml")); assertThat(ci).contains("pa40a_unit_additions", "pa40a_container_additions", "method_totals == [1127, 738]", "line_scan_total == 1866", "current_method_totals == [1424, 904]", "current_line_scan_total == 2329");
+        String ci=Files.readString(ROOT.resolve(".github/workflows/ci.yml")); assertThat(ci).contains("pa40a_unit_additions", "pa40a_container_additions", "method_totals == [1127, 738]", "line_scan_total == 1866", "current_method_totals == [1478, 944]", "current_line_scan_total == 2423");
         assertThat(Files.readString(Path.of("pom.xml"))).contains("<include>**/CustomerCatalogOfferReadPrivilegesIT.java</include>", "<include>**/CustomerCatalogOffersIT.java</include>");
     }
 }
