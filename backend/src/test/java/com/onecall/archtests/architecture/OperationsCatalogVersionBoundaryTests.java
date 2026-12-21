@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 public final class OperationsCatalogVersionBoundaryTests {
     String source(String path) throws Exception { return Files.readString(Path.of("src/main/java/com/onecall/core/" + path)); }
-    @Test void scansExactProductionFiles() throws Exception { try (var java = Files.walk(Path.of("src/main/java")); var tests = Files.walk(Path.of("src/test/java"))) { assertThat(java.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(393); assertThat(tests.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(276); } }
+    @Test void scansExactProductionFiles() throws Exception { try (var java = Files.walk(Path.of("src/main/java")); var tests = Files.walk(Path.of("src/test/java"))) { assertThat(java.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(419); assertThat(tests.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(291); } }
     @Test void commandPortIsOperationsIamOwned() throws Exception { assertThat(source("operations_iam/operationscommand/package-info.java")).contains("operations-catalog-sale-command"); assertThat(source("operations_iam/internal/web/OperationsCatalogVersionController.java")).doesNotContain("com.onecall.core.catalog_order"); }
     @Test void catalogOrderImplementsNamedPortWithoutReverseEdge() throws Exception { assertThat(source("catalog_order/package-info.java")).contains("operations_iam::operations-catalog-sale-command", "operations_iam::employee-authority-read", "operations_iam::operations-subject-read"); assertThat(source("operations_iam/package-info.java")).doesNotContain("catalog_order").contains("operations_audit"); }
     @Test void employeeAuthorityPortIsOperationsIamOwned() throws Exception { assertThat(source("operations_iam/employeeauthority/package-info.java")).contains("employee-authority-read"); assertThat(source("operations_iam/employeeauthority/EmployeeAuthorityReadPort.java")).contains("TransactionWitness", "revision").doesNotContain("java.sql", "org.jooq", "org.springframework"); }
@@ -31,7 +31,7 @@ public final class OperationsCatalogVersionBoundaryTests {
                     : OperationsTrialPolicyWriteBoundaryTests.historicalBytes(Path.of(pin.getKey()), Files.readAllBytes(Path.of(pin.getKey())));
             assertThat(HexFormat.of().formatHex(sha256.digest(historical))).as(pin.getKey()).isEqualTo(pin.getValue());
         }
-        String current = Files.readString(Path.of(pa25Path)).replace("\r\n", "\n");
+        String current = new String(IvrInboundResolveBoundaryTests.prePa51Source(Path.of(pa25Path),Files.readAllBytes(Path.of(pa25Path))),StandardCharsets.UTF_8).replace("\r\n", "\n");
         assertThat(HexFormat.of().formatHex(sha256.digest(current.getBytes(StandardCharsets.UTF_8)))).isEqualTo("8e6b7df6b00e7a5eec9e0e19ecde6157c19a7f30b5c4a2456e88004b57f51c6c");
         String preS3 = CustomerOutboundCallTaskBoundaryTests.preS3Pa25(current);
         assertThat(HexFormat.of().formatHex(sha256.digest(preS3.getBytes(StandardCharsets.UTF_8)))).isEqualTo("5e7eab16f9d86773204323d086d8fe5062456d23ad5e2e42ed99ea9e9ff9eadc");

@@ -44,7 +44,7 @@ class ModuleBoundaryTests {
             Map.entry("operations_iam", Set.of("operations_audit")),
             Map.entry("subject_number", Set.of("operations_iam::operations-subject-read")),
             Map.entry("activation_consent", Set.of("subject_number", "entitlement_metering::activation-trial", "operations_iam::subject-lifecycle-command", "operations_iam::employee-administrator-lock", "operations_iam::operations-subject-read")),
-            Map.entry("ivr", Set.of("subject_number::outbound-task-binding-display", "activation_consent::outbound-task-activation-lock",
+            Map.entry("ivr", Set.of("subject_number::ivr-subject-identity", "entitlement_metering::ivr-call-usage-reservation", "subject_number::outbound-task-binding-display", "activation_consent::outbound-task-activation-lock",
                     "entitlement_metering", "evidence", "operations_iam::operations-subject-read")),
             Map.entry("catalog_order", Set.of("customer_iam", "subject_number", "operations_iam::operations-subject-read", "operations_iam::operations-catalog-sale-command", "operations_iam::employee-authority-read", "activation_consent::purchase-consent")),
             Map.entry("entitlement_metering", Set.of("catalog_order", "subject_number", "operations_iam::operations-subject-read", "operations_iam::operations-trial-policy-command", "operations_iam::employee-authority-read")),
@@ -111,8 +111,8 @@ class ModuleBoundaryTests {
                 .as(name + " discovered edges must stay within allowedDependencies")
                 .containsAll(targets));
         assertThat(discovered.values().stream().flatMap(Set::stream))
-                .as("exactly eighteen production edges exist: retained fifteen plus PA50 three named owner edges")
-                .containsExactlyInAnyOrder("activation_consent", "sharing", "evidence", "subject_number", "activation_consent", "evidence", "catalog_order", "entitlement_metering", "operations_iam", "operations_iam", "operations_iam", "operations_iam", "operations_iam", "operations_iam", "operations_iam", "ivr", "subject_number", "activation_consent");
+                .as("nineteen production edges include the PA51 owner contracts")
+                .containsExactlyInAnyOrder("activation_consent", "sharing", "evidence", "subject_number", "activation_consent", "evidence", "catalog_order", "entitlement_metering", "operations_iam", "operations_iam", "operations_iam", "operations_iam", "operations_iam", "operations_iam", "operations_iam", "ivr", "subject_number", "activation_consent", "entitlement_metering");
     }
 
     @Test

@@ -288,6 +288,35 @@ V021 adds exactly **+1** `operations_iam_role` routine EXECUTE versus PA42: `aud
 
 Operator signal: `OPERATIONS_AUDIT_ACCESS_APPEND_FAILED` WARN contains only a fixed failure classification, never tokens, actor ids, trace content or SQL. Sequential pool borrowals can increase latency and fail closed under saturation; this is not a hard five-second HTTP SLA. Retention/purge belongs to Q13 Operations/Backend; capacity belongs to the growth/capacity unit; sustained unauthenticated probe amplification and starvation belong to Security + Operations; metric/alert integration belongs to observability/security-operations. No limiter, queue, second pool, retention implementation or production-readiness claim is added here.
 
+<!-- PA51 BEGIN -->
+## PA51 Current IVR Inbound Resolve Boundary — 2026-12-18
+
+The only new operation is raw exact `POST /api/v1/ivr/inbound/resolve`, with no query/path aliases. Web is opt-in. Persistence separately requires profile `persistence`, `onecall.ivr-inbound.enabled=true` and external `onecall.ivr-inbound.datasource.url`, `.username`, `.password`. Default bootstrap creates no inbound pool. The separate NOINHERIT LOGIN must reach exactly `ivr_role`, `subject_number_role`, `entitlement_metering_role`; no elevated attributes, admin option, object ownership or direct ACL is accepted. Both owner collaborators share one inbound connection and transaction, with witness checks and literal role restoration.
+
+Trusted transport/body/node/line attribution, mTLS/signature/timestamp/nonce verification, canonical caller/access facts and SERVICE UUID are external IVR/Security/Platform inputs (Q7/Q15/Q25). Compatible PHONE_NUMBER/D06 cipher, independent canonical-number HMAC, IVR_DECISION/D08 cipher/key retention and approved consent/prompt/allocation/cutoff inputs are external owner prerequisites. Missing/ambiguous/unavailable capability fails closed; no permissive verifier, algorithm, default quota or provisioning recipe is shipped. An explicitly verified callerless observation can freeze REJECT/CALLER_UNTRUSTED; absent verification capability is 503, never a callerless decision.
+
+V024 is the exact authorized callerless-parent migration: `V024__ivr_callerless_rejected_call.sql`, description `ivr callerless rejected call`, 529 bytes / 13 LF lines, signed Flyway line CRC32 `-286515914`, LF SHA256 `5e2f224d9bbae17532e4722fc08fdd31e2269e57d345c680202f64e4eb8ae006`. Apply V023→V024 before enabling the application; current history requires all 24 migrations and the unchanged 452 ACL tuples. Retain V024 when rolling the application back; no reverse migration or ACL change is authorized.
+
+V024 enforces caller triplet counts 0/3 and permits absence only for terminal REJECTED calls. It does not attest ingress origin or require a reciprocal decision. `DefaultIvrInboundResolveService` is the sole authorized callerless writer and commits one verified real REJECTED session, terminal CALLER_UNTRUSTED call and immutable decision atomically. Shared-role capability is not authorization for another writer. No fabricated caller, login, account, activation, consent, trial, task or reservation is created for this branch.
+
+PA25 apply/check is defined for its own four-slot graph and twelve membership edges. It must run **before or independently of provisioning the separate PA51 LOGIN** (and without other separate-login edges touching that graph). After that LOGIN exists, its three external edges are not admitted by PA25's unchanged topology oracle: on an otherwise valid database expect `PA25_TOPOLOGY_REJECTED`, not a post-provisioning green PA25 claim. The PA51 application startup/current-transaction validator is authoritative for that separate credential; it does not replace PA25's history/ACL evidence. Preserve the pre-provisioning PA25 evidence and independent current migration/ACL checks; do not pass the PA51 LOGIN as a fifth/fallback slot, omit a failure, grant extra edges or relax PA25. The identical sequencing statement and negative-evidence obligation belong in backend README and the runbook's new current PA51 section, leaving historical sections intact.
+
+On a disposable validation database, retain successful PA25 apply/check evidence before adding the separate exact-three-role PA51 LOGIN. After adding only those three edges, unchanged PA25 check **and apply** must fail `PA25_TOPOLOGY_REJECTED` without partial ACL/history/membership mutation. PA51 startup/current-transaction admission must independently accept the exact credential and reject missing/extra/admin/inherit/wrong-role drift. This is an operator evidence obligation; these instructions do not provision a production credential or claim production execution.
+
+Replay checks the exact immutable call/session/current binding and semantic fingerprint before all effects and returns the stored decision without expiry renewal or a second reservation. Dial requires one database-time conditional claim, reciprocal link and HELD reservation in one transaction. Expected denial rolls back the tentative savepoint; technical failures roll back the whole transaction. The internal authenticated dial response may carry the callee; persisted ordinary snapshots/audit/Outbox omit full numbers, ciphertext and HMAC. No real switch/B-leg or production readiness claim is made.
+
+Current inventory: 24 migrations, 27 resources, 419 production Java files / 446 main files, 291 test Java files; Surefire 168 classes / 1478 methods and Failsafe 65 / 944, 2423 annotation lines and 65 explicit IT includes. These are required inventories; execution status is recorded only in the PA51 implementation artifact.
+
+```bash
+./mvnw -B -ntp -Dtest=IvrInboundResolveWebTests,IvrInboundResolveConfigurationTests,IvrInboundResolveBoundaryTests,IvrInboundResolveServiceTests,IvrInboundResolveSemanticsTests,IvrInboundDecisionCodecTests,JooqIvrInboundResolveRepositoryTests,IvrSubjectIdentityTests,IvrCallUsageReservationTests test
+./mvnw -B -ntp -Pcontainer-smoke -Dit.test=IvrInboundResolveIT,IvrInboundResolveConcurrencyIT,IvrInboundResolveRollbackIT,IvrCallerlessRejectedCallSchemaIT verify
+./mvnw -B -ntp clean test
+./mvnw -B -ntp -Pcontainer-smoke verify
+```
+
+R6 callerless direct-writer inventory and bounded committed-state diagnostics belong to Database/IVR/Backend at the release integration gate; Database/SRE own execution/completeness. See the current PA51 section of the PA25 runbook. Unapproved writers or a nonzero/unknown scan block deployment. External Q1–Q3 trust/policy/keys/credentials remain deployment prerequisites.
+<!-- PA51 END -->
+
 ## PA50 Current Outbound-Call Task Cancellation Boundary — 2026-12-10
 
 This PA50 overlay is current and supersedes the PA50 S1 and PA49 runtime,

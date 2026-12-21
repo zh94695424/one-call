@@ -145,6 +145,83 @@ V021 adds exactly **+1** `operations_iam_role` routine EXECUTE versus PA42: `aud
 
 Operator signal: `OPERATIONS_AUDIT_ACCESS_APPEND_FAILED` WARN contains only a fixed failure classification, never tokens, actor ids, trace content or SQL. Sequential pool borrowals can increase latency and fail closed under saturation; this is not a hard five-second HTTP SLA. Retention/purge belongs to Q13 Operations/Backend; capacity belongs to the growth/capacity unit; sustained unauthenticated probe amplification and starvation belong to Security + Operations; metric/alert integration belongs to observability/security-operations. No limiter, queue, second pool, retention implementation or production-readiness claim is added here.
 
+<!-- PA51 BEGIN -->
+## PA51 Current Callerless Migration and Separate Inbound Credential — 2026-12-18
+
+V024 is the exact authorized callerless-parent migration: `V024__ivr_callerless_rejected_call.sql`, description `ivr callerless rejected call`, 529 bytes / 13 LF lines, signed Flyway line CRC32 `-286515914`, LF SHA256 `5e2f224d9bbae17532e4722fc08fdd31e2269e57d345c680202f64e4eb8ae006`. Apply V023→V024 before enabling the application; current history requires all 24 migrations and the unchanged 452 ACL tuples. Retain V024 when rolling the application back; no reverse migration or ACL change is authorized.
+
+V024 enforces caller triplet counts 0/3 and permits absence only for terminal REJECTED calls. It does not attest ingress origin or require a reciprocal decision. `DefaultIvrInboundResolveService` is the sole authorized callerless writer and commits one verified real REJECTED session, terminal CALLER_UNTRUSTED call and immutable decision atomically. Shared-role capability is not authorization for another writer. No fabricated caller, login, account, activation, consent, trial, task or reservation is created for this branch.
+
+PA25 apply/check is defined for its own four-slot graph and twelve membership edges. It must run **before or independently of provisioning the separate PA51 LOGIN** (and without other separate-login edges touching that graph). After that LOGIN exists, its three external edges are not admitted by PA25's unchanged topology oracle: on an otherwise valid database expect `PA25_TOPOLOGY_REJECTED`, not a post-provisioning green PA25 claim. The PA51 application startup/current-transaction validator is authoritative for that separate credential; it does not replace PA25's history/ACL evidence. Preserve the pre-provisioning PA25 evidence and independent current migration/ACL checks; do not pass the PA51 LOGIN as a fifth/fallback slot, omit a failure, grant extra edges or relax PA25. The identical sequencing statement and negative-evidence obligation belong in backend README and the runbook's new current PA51 section, leaving historical sections intact.
+
+On a disposable validation database, retain successful PA25 apply/check evidence before adding the separate exact-three-role PA51 LOGIN. After adding only those three edges, unchanged PA25 check **and apply** must fail `PA25_TOPOLOGY_REJECTED` without partial ACL/history/membership mutation. PA51 startup/current-transaction admission must independently accept the exact credential and reject missing/extra/admin/inherit/wrong-role drift. This is an operator evidence obligation; these instructions do not provision a production credential or claim production execution.
+
+R6 is an accepted application-only invariant with a remaining noncooperating direct-writer capability. Backend/IVR own runtime verifier/codec/transaction enforcement; Database/IVR/Backend own external-writer inventory and triage at the release integration gate. Database/SRE own the bounded read-only scan and completeness evidence. A clean scan cannot authenticate a forged compatible triplet, decrypt a payload or prevent later writes. No new trigger, role, grant, policy, scanner service or repair is authorized.
+
+Run the following only with an **existing privileged PA25 diagnostic/database-owner identity** that already has SELECT visibility over every listed `ivr.call_record` caller/scan column, `ivr.inbound_session` field, `ivr.ivr_decision` field and `entitlement_metering.usage_reservation.call_id`. A missing required SELECT is a reported permission blocker; PA51 adds no role/grant/policy/service to satisfy it. Return only UUIDs/counts, never caller values, ciphertext, HMAC, payload or credentials.
+
+Set psql `after_record_id` to the empty string for the first page (SQL NULL includes the zero UUID), then to each returned `next_cursor`. Each committed-snapshot invocation checks at most 1000 rows with a 2000ms statement timeout. Continue until `checked_rows=0`; record every page and any timeout/error. An incomplete, timeout or unknown scan is never clean. Multi-page execution spans snapshots; concurrent/later changes require another pass. A nonzero/unknown scan or unapproved writer blocks deployment pending owner triage; never adopt/repair rows silently.
+
+```sql
+BEGIN READ ONLY;
+SET LOCAL statement_timeout = '2000ms';
+WITH batch AS (
+    SELECT id, call_id, session_id, status, ended_at, end_reason,
+           task_id, subject_id, callee_ciphertext, callee_masked,
+           access_number_masked, node_id, protocol_version,
+           started_at, bridged_at, recording_started_at, recording_ended_at,
+           authoritative_seconds
+    FROM ivr.call_record
+    WHERE caller_ciphertext IS NULL AND caller_number_hmac IS NULL
+      AND caller_masked IS NULL
+      AND (NULLIF(:'after_record_id', '')::uuid IS NULL
+           OR id > NULLIF(:'after_record_id', '')::uuid)
+    ORDER BY id LIMIT 1000
+), checked AS (
+    SELECT current_call.id,
+           (current_call.status IS DISTINCT FROM 'REJECTED'
+            OR current_call.ended_at IS NULL
+            OR current_call.end_reason IS DISTINCT FROM 'CALLER_UNTRUSTED'
+            OR num_nonnulls(current_call.task_id, current_call.subject_id,
+                 current_call.callee_ciphertext, current_call.callee_masked,
+                 current_call.started_at, current_call.bridged_at,
+                 current_call.recording_started_at, current_call.recording_ended_at,
+                 current_call.authoritative_seconds) <> 0
+            OR session_row.id IS NULL
+            OR session_row.trusted_caller IS DISTINCT FROM FALSE
+            OR session_row.status IS DISTINCT FROM 'REJECTED'
+            OR num_nonnulls(session_row.caller_ciphertext, session_row.caller_number_hmac,
+                 session_row.caller_masked, session_row.subject_id,
+                 session_row.confirmed_subject_id, session_row.confirmed_at,
+                 session_row.guidance_status) <> 0
+            OR (session_row.call_id, session_row.access_number_masked,
+                session_row.node_id, session_row.protocol_version)
+               IS DISTINCT FROM (current_call.call_id, current_call.access_number_masked,
+                current_call.node_id, current_call.protocol_version)
+            OR decision_row.id IS NULL
+            OR decision_row.session_id IS DISTINCT FROM current_call.session_id
+            OR decision_row.action IS DISTINCT FROM 'REJECT'
+            OR decision_row.reason_code IS DISTINCT FROM 'CALLER_UNTRUSTED'
+            OR num_nonnulls(decision_row.reservation_id, decision_row.source_event_domain,
+                 decision_row.source_event_id) <> 0
+            OR EXISTS (SELECT 1 FROM entitlement_metering.usage_reservation reservation_row
+                       WHERE reservation_row.call_id = current_call.call_id)) AS incompatible
+    FROM batch current_call
+    LEFT JOIN ivr.inbound_session session_row ON session_row.id = current_call.session_id
+    LEFT JOIN ivr.ivr_decision decision_row
+      ON decision_row.call_id = current_call.call_id AND decision_row.purpose = 'INBOUND_RESOLVE'
+)
+SELECT count(*) AS checked_rows,
+       (SELECT id FROM batch ORDER BY id DESC LIMIT 1) AS next_cursor,
+       count(*) FILTER (WHERE incompatible) AS incompatible_rows,
+       array_agg(id ORDER BY id) FILTER (WHERE incompatible) AS incompatible_record_ids
+FROM checked;
+COMMIT;
+```
+
+This documents the required operator procedure and residual ownership; no production scan, provisioning or readiness pass is asserted. Runtime inputs and validation commands are in the backend README PA51 section.
+<!-- PA51 END -->
+
 ## PA50 Current Outbound-Call Task Cancellation Boundary — 2026-12-10
 
 This PA50 overlay is current and supersedes the PA50 S1 and PA49 runtime,

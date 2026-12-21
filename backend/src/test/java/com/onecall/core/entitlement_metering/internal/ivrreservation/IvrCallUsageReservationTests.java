@@ -1,0 +1,23 @@
+package com.onecall.core.entitlement_metering.internal.ivrreservation;
+
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import com.onecall.core.entitlement_metering.ivrreservation.IvrCallUsageReservation.*;
+import java.nio.file.*;
+import java.time.*;
+import java.util.*;
+import org.junit.jupiter.api.Test;
+
+class IvrCallUsageReservationTests {
+    private final UUID subject=UUID.randomUUID(),id=UUID.randomUUID();private final Instant at=Instant.parse("2026-12-18T00:00:00Z");
+    private ApprovedInput input(){return new ApprovedInput("SOLE_ELIGIBLE","v1",30L,null,Duration.ofSeconds(20),null);}
+    private IvrBalanceSelection.Balance balance(UUID owner,Instant start,Instant end,long granted,long immutable,String type){return new IvrBalanceSelection.Balance(id,owner,granted,immutable,0,0,"AVAILABLE",type,start,end,1);}
+    private IvrBalanceSelection.Balance balance(){return balance(subject,at.minusSeconds(1),at.plusSeconds(1),100,100,"RECORDING_SECONDS");}
+    private String source()throws Exception{return Files.readString(Path.of("src/main/java/com/onecall/core/entitlement_metering/internal/ivrreservation/DefaultIvrCallUsageReservation.java"));}
+    @Test void sharesSingleEligibleSelectorBetweenPreviewAndReserve()throws Exception{assertThat(IvrBalanceSelection.select(subject,input(),List.of(balance()),at).balanceId()).isEqualTo(id);assertThat(source().split("IvrBalanceSelection.select",-1)).hasSize(3);assertThat(IvrBalanceSelection.select(subject,input(),List.of(balance(),balance()),at).denial()).isEqualTo(Denial.DATA_INTEGRITY);}
+    @Test void rejectsAbsentAmbiguousAndUnapprovedPolicyInputs(){for(ApprovedInput value:Arrays.asList(null,new ApprovedInput("FIFO","v1",30L,null,Duration.ofSeconds(20),null),new ApprovedInput("SOLE_ELIGIBLE","v1",null,null,Duration.ofSeconds(20),null),new ApprovedInput("SOLE_ELIGIBLE","v1",0L,null,Duration.ofSeconds(20),null),new ApprovedInput("SOLE_ELIGIBLE","v1",30L,null,Duration.ZERO,null))){assertThat(IvrBalanceSelection.select(subject,value,List.of(balance()),at).denial()).isEqualTo(Denial.DATA_INTEGRITY);}assertThat(IvrBalanceSelection.select(subject,new ApprovedInput("SOLE_ELIGIBLE","v1",30L,null,Duration.ofSeconds(20),UUID.randomUUID()),List.of(balance()),at).denial()).isEqualTo(Denial.DATA_INTEGRITY);}
+    @Test void checksGrantSubjectTypeValidityAndPositiveUnits(){for(var b:List.of(balance(UUID.randomUUID(),at.minusSeconds(1),at.plusSeconds(1),100,100,"RECORDING_SECONDS"),balance(subject,at.plusSeconds(1),at.plusSeconds(2),100,100,"RECORDING_SECONDS"),balance(subject,at.minusSeconds(1),at,100,100,"RECORDING_SECONDS"),balance(subject,at.minusSeconds(1),at.plusSeconds(1),100,99,"RECORDING_SECONDS"),balance(subject,at.minusSeconds(1),at.plusSeconds(1),100,100,"AI_SECONDS"))){assertThat(IvrBalanceSelection.select(subject,input(),List.of(b),at).denial()).isEqualTo(!subject.equals(b.subjectId()) || b.granted()!=b.grantUnits()?Denial.DATA_INTEGRITY:Denial.NO_AVAILABLE_ENTITLEMENT);}assertThat(IvrBalanceSelection.units(new ApprovedInput("SOLE_ELIGIBLE","v1",Long.MAX_VALUE,17L,Duration.ofSeconds(20),null),100)).isEqualTo(17);}
+    @Test void conditionsDebitAndCreatesOneCallReservation()throws Exception{assertThat(source()).contains("FOR UPDATE","revision=? AND status='AVAILABLE' AND granted_units=? AND granted_units-reserved_units-consumed_units>=?","reserved_units=reserved_units+?,revision=revision+1","INSERT INTO entitlement_metering.usage_reservation","WHERE call_id=? FOR UPDATE","subject.equals(row.get(\"subject_id\"").doesNotContain("UPDATE entitlement_metering.entitlement_grant","usage_fact");}
+    @Test void returnsTypedDenialWithoutRollbackOnlyOrSecondBalance()throws Exception{assertThat(source()).contains("return denied(Denial.DATA_INTEGRITY","!preview.balanceId().equals(current.balanceId())","if (changed != 1)").doesNotContain("REQUIRES_NEW","Propagation.NESTED","throw new Denial","commit(");assertThat(source().indexOf("if (changed != 1)")).isLessThan(source().indexOf("INSERT INTO entitlement_metering.usage_reservation"));}
+    @Test void requiresMandatoryWitnessAndRestoresIvrRole()throws Exception{var owner=new DefaultIvrCallUsageReservation(mock(javax.sql.DataSource.class),mock(org.jooq.DSLContext.class));assertThatThrownBy(()->owner.preview(subject,input(),new Witness("login",1,2))).isInstanceOf(IllegalStateException.class);assertThat(source()).contains("Propagation.MANDATORY","ivrInboundTransactionManager","SET LOCAL ROLE entitlement_metering_role","SET LOCAL ROLE ivr_role","finally","setRollbackOnly()","witness.transactionId()","witness.pid()").doesNotContain("source.getConnection()");}
+}

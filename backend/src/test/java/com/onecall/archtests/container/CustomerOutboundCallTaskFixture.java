@@ -30,8 +30,16 @@ final class CustomerOutboundCallTaskFixture implements AutoCloseable {
         base.start("22");
         var flyway = org.flywaydb.core.Flyway.configure().dataSource(base.url, "fixture_admin", base.password)
                 .locations("classpath:db/migration").load();
-        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(1);
+        var migration = flyway.migrate();
+        assertThat(migration.migrationsExecuted).isEqualTo(2);
+        assertThat(migration.migrations).extracting(applied -> applied.version).containsExactly("023", "024");
+        assertThat(migration.migrations).extracting(applied -> java.nio.file.Path.of(applied.filepath).getFileName().toString())
+                .containsExactly("V023__outbound_task_cancel_identity.sql", "V024__ivr_callerless_rejected_call.sql");
         flyway.validate();
+        assertThat(flyway.info().applied()).extracting(applied -> applied.getVersion().getVersion())
+                .containsExactlyElementsOf(java.util.stream.IntStream.rangeClosed(1, 24).mapToObj(version -> "%03d".formatted(version)).toList());
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("024");
+        assertThat(flyway.info().pending()).isEmpty();
         base.provision();
         try (var connection = admin()) {
             assertThat(one(connection, "SHOW server_version_num")).startsWith("16");

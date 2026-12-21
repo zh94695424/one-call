@@ -413,6 +413,7 @@ Map.entry("src/main/java/com/onecall/core/ivr/package-info.java", new Inverse("d
 "backend/src/main/resources/db/migration/V022__operations_trial_policy_drafts.sql b54a022c6afd98192136c6dc47e8010614799cafc79139cde4eb118f77352f8b")) + "\n";
     private static final String CURRENT_MANIFEST_HASH = "4efa8c18303939f9828c4bc9575ad64fc17ba77a10882cf2032a874e9e37cd71";
     public static boolean isNewTestIdentity(String identity) {
+        if (IvrInboundResolveBoundaryTests.isNewTestIdentity(identity)) return true;
         return List.of(
                 "com.onecall.core.ivr.internal.customeroutboundtask.OutboundCallTaskSemanticsTests#",
                 "com.onecall.core.ivr.internal.customeroutboundtask.CustomerOutboundCallTaskServiceTests#",
@@ -429,6 +430,7 @@ Map.entry("src/main/java/com/onecall/core/ivr/package-info.java", new Inverse("d
                 .stream().anyMatch(identity::startsWith);
     }
     public static boolean isNewProductionPath(Path path) {
+        if (IvrInboundResolveBoundaryTests.isNewProductionPath(path)) return true;
         String name = path.toString().replace('\\','/');
         return NEW_PRODUCTION.stream().anyMatch(name::endsWith);
     }
@@ -440,6 +442,9 @@ Map.entry("src/main/java/com/onecall/core/ivr/package-info.java", new Inverse("d
             "pa25-production-database-identity-provisioning-runbook.md", List.of("e79688d720e2abe92a7ffc3e44aabe4eaa86dabbd736221bf0109da454f764c4", "c2428d180a55be7a971df73905ba46c121f8307b1f19753fcc69f023e46dc7cc"));
     private static byte[] preS3Documentation(Path path, byte[] bytes) {
         List<String> pins = PA50_DOC_HASHES.get(path.getFileName().toString());
+        String incomingHash = hash(lf(bytes));
+        if (pins != null && (incomingHash.equals(pins.get(1)) || path.getFileName().toString().equals("README.md") && incomingHash.equals(INVERSES.get("README.md").originalHash()))) return lf(bytes);
+        bytes = IvrInboundResolveBoundaryTests.prePa51Source(path, bytes);
         if (pins == null) return bytes;
         String text = new String(bytes, StandardCharsets.UTF_8).replace("\r\n", "\n");
         String actual = hash(text.getBytes(StandardCharsets.UTF_8));
@@ -455,6 +460,9 @@ Map.entry("src/main/java/com/onecall/core/ivr/package-info.java", new Inverse("d
         return predecessor;
     }
     public static byte[] prePa50Source(Path path, byte[] bytes) {
+        String incoming = hash(lf(bytes));
+        String inputName = path.toString().replace('\\','/');
+        if (INVERSES.entrySet().stream().anyMatch(entry -> (inputName.endsWith(entry.getKey()) || !inputName.contains("/") && entry.getKey().endsWith("/"+inputName)) && incoming.equals(entry.getValue().originalHash()))) return lf(bytes);
         bytes = preS3Documentation(path, bytes);
         String name = path.toString().replace('\\','/');
         var candidate = INVERSES.entrySet().stream().filter(entry -> name.endsWith(entry.getKey()) || !name.contains("/") && entry.getKey().endsWith("/" + name)).toList();
@@ -472,6 +480,8 @@ Map.entry("src/main/java/com/onecall/core/ivr/package-info.java", new Inverse("d
         return text.getBytes(StandardCharsets.UTF_8);
     }
     public static String preS3Pa25(String source) {
+        if (!hash(lf(source.getBytes(StandardCharsets.UTF_8))).equals("8e6b7df6b00e7a5eec9e0e19ecde6157c19a7f30b5c4a2456e88004b57f51c6c"))
+            source = new String(IvrInboundResolveBoundaryTests.prePa51Source(Path.of("ops/postgresql/pa25-runtime-identities.sql"), source.getBytes(StandardCharsets.UTF_8)), StandardCharsets.UTF_8);
         String text = source.replace("\r\n", "\n");
         assertThat(hash(text.getBytes(StandardCharsets.UTF_8))).isEqualTo("8e6b7df6b00e7a5eec9e0e19ecde6157c19a7f30b5c4a2456e88004b57f51c6c");
         for (String[] change : List.<String[]>of(
@@ -488,7 +498,7 @@ Map.entry("src/main/java/com/onecall/core/ivr/package-info.java", new Inverse("d
     }
     @Test void publishesOnlyThreeNarrowOwnerInterfacesWithoutModuleCycle() {
         var modules = ApplicationModules.of(OneCallApplication.class); modules.verify();
-        assertThat(modules.stream().mapToLong(module -> module.getDirectDependencies(modules).uniqueModules().count()).sum()).isEqualTo(18);
+        assertThat(modules.stream().mapToLong(module -> module.getDirectDependencies(modules).uniqueModules().count()).sum()).isEqualTo(19);
         assertThat(modules.getModuleByName("ivr").orElseThrow().getNamedInterfaces().getByName("customer-outbound-task")).isPresent();
         assertThat(modules.getModuleByName("subject_number").orElseThrow().getNamedInterfaces().getByName("outbound-task-binding-display")).isPresent();
         assertThat(modules.getModuleByName("activation_consent").orElseThrow().getNamedInterfaces().getByName("outbound-task-activation-lock")).isPresent();
@@ -500,7 +510,7 @@ Map.entry("src/main/java/com/onecall/core/ivr/package-info.java", new Inverse("d
         for (String directory : List.of("src/main/java","src/main/resources")) try (var files = Files.walk(Path.of(directory))) {
             for (Path path : files.filter(Files::isRegularFile).toList()) {
                 byte[] bytes = Files.readAllBytes(path); String name = "backend/" + path.toString().replace('\\','/');
-                current.add(name + " " + hash(lf(bytes)));
+                if (!IvrInboundResolveBoundaryTests.isNewProductionPath(path)) current.add(name + " " + hash(lf(IvrInboundResolveBoundaryTests.prePa51Source(path,bytes))));
                 if (!isNewProductionPath(path) && !name.endsWith("/V023__outbound_task_cancel_identity.sql")) old.add(name + " " + hash(lf(prePa50Source(path,bytes))));
             }
         }
@@ -509,7 +519,7 @@ Map.entry("src/main/java/com/onecall/core/ivr/package-info.java", new Inverse("d
         assertThat(current).hasSize(419); assertThat(hash((String.join("\n",current) + "\n").getBytes(StandardCharsets.UTF_8))).isEqualTo(CURRENT_MANIFEST_HASH);
         for (String name : PA50_DOC_HASHES.keySet()) {
             Path path = name.equals("README.md") ? Path.of(name) : Path.of("../docs/operations").resolve(name);
-            String text = Files.readString(path).replace("\r\n", "\n");
+            String text = new String(IvrInboundResolveBoundaryTests.prePa51Source(path, Files.readAllBytes(path)), StandardCharsets.UTF_8).replace("\r\n", "\n");
             assertThat(hash(text.getBytes(StandardCharsets.UTF_8))).isEqualTo(PA50_DOC_HASHES.get(name).getFirst());
             byte[] predecessor = preS3Documentation(path, text.getBytes(StandardCharsets.UTF_8));
             assertThat(hash(predecessor)).isEqualTo(PA50_DOC_HASHES.get(name).get(1));
@@ -555,8 +565,8 @@ Map.entry("src/main/java/com/onecall/core/ivr/package-info.java", new Inverse("d
         String original = sharing.replace("\"catalog_order::customer-order-query\", \"ivr::customer-outbound-task\"", "\"catalog_order::customer-order-query\"");
         assertThat(hash(original.getBytes(StandardCharsets.UTF_8))).isEqualTo("9192112831e74ee07747d4796e0896a4def4ed037368aed04393efd5d6eaf9c6");
         String pom = Files.readString(Path.of("pom.xml"));
-        assertThat(java.util.regex.Pattern.compile("<include>\\*\\*/[A-Za-z0-9]+IT\\.java</include>").matcher(pom).results().count()).isEqualTo(61);
-        assertThat(Files.readString(Path.of("../.github/scripts/ci_validation.py"))).contains("UNIT_CLASSES = 159", "UNIT_METHODS = 1424", "integration_classes\": 61", "integration_methods\": 904");
+        assertThat(java.util.regex.Pattern.compile("<include>\\*\\*/[A-Za-z0-9]+IT\\.java</include>").matcher(pom).results().count()).isEqualTo(65);
+        assertThat(Files.readString(Path.of("../.github/scripts/ci_validation.py"))).contains("UNIT_CLASSES = 168", "UNIT_METHODS = 1478", "integration_classes\": 65", "integration_methods\": 944");
     }
     private static void registry(List<String> values) { assertThat(values).hasSize(66).doesNotHaveDuplicates().containsExactlyElementsOf(REGISTRY); }
     private static byte[] lf(byte[] bytes) { return new String(bytes,StandardCharsets.UTF_8).replace("\r\n","\n").getBytes(StandardCharsets.UTF_8); }
@@ -590,7 +600,7 @@ Map.entry("src/main/java/com/onecall/core/ivr/package-info.java", new Inverse("d
     }
     @Test void keepsFrozenOpenApiAndExactOutboxPayloadRegistryUnchanged() throws Exception {
         assertThat(hash(Files.readAllBytes(Path.of("../api/openapi/onecall-v1.openapi.yaml")))).isEqualTo("d89f14bad0f98b73835d47562c38a19a175a2c7aeb61bfaf9b2bd73a3b1194a1");
-        assertThat(hash(lf(Files.readAllBytes(Path.of("../docs/14-production-data-model-and-flyway-schema-spec.md"))))).isEqualTo("4c1a823d5a989d274fbd4eff0bbf3250bbb3ca80ccf85d25d6226d01a86f895f");
+        assertThat(hash(lf(IvrInboundResolveBoundaryTests.prePa51Source(Path.of("../docs/14-production-data-model-and-flyway-schema-spec.md"),Files.readAllBytes(Path.of("../docs/14-production-data-model-and-flyway-schema-spec.md")))))).isEqualTo("4c1a823d5a989d274fbd4eff0bbf3250bbb3ca80ccf85d25d6226d01a86f895f");
         String repository = Files.readString(Path.of("src/main/java/com/onecall/core/ivr/internal/customeroutboundtask/JooqOutboundCallTaskRepository.java"));
         String append = repository.substring(repository.indexOf("@Override public void appendCancelled"), repository.indexOf("@Override public boolean findCompetingCall"));
         var fields = java.util.regex.Pattern.compile("payload.put\\(\"([^\"]+)\"").matcher(append);
@@ -599,7 +609,8 @@ Map.entry("src/main/java/com/onecall/core/ivr/package-info.java", new Inverse("d
         assertThat(append).contains("task.id()", ":cancelled", "NULL,?)", "sha256(canonical)").doesNotContain("clientReference", "cipher", "hmac", "cancelKey", "UUID.fromString");
     }
     @Test void rejectsProvisioningHistoryAclAndTriggerEnrollmentDrift() throws Exception {
-        String script = Files.readString(Path.of("ops/postgresql/pa25-runtime-identities.sql"));
+        String currentScript = Files.readString(Path.of("ops/postgresql/pa25-runtime-identities.sql"));
+        String script = new String(IvrInboundResolveBoundaryTests.prePa51Source(Path.of("ops/postgresql/pa25-runtime-identities.sql"), currentScript.getBytes(StandardCharsets.UTF_8)), StandardCharsets.UTF_8);
         assertThat(hash(lf(script.getBytes(StandardCharsets.UTF_8)))).isEqualTo("8e6b7df6b00e7a5eec9e0e19ecde6157c19a7f30b5c4a2456e88004b57f51c6c");
         assertThat(script).contains("V023__outbound_task_cancel_identity.sql", "-572904005", "cancel_idempotency_key", "cancel_request_fingerprint", "ivr.guard_outbound_call_task");
         var oracle = Class.forName("com.onecall.archtests.container.OperationsAuditAccessEventRoleLeastPrivilegeIT").getDeclaredMethod("current452Oracle");
@@ -607,6 +618,6 @@ Map.entry("src/main/java/com/onecall/core/ivr/package-info.java", new Inverse("d
         @SuppressWarnings("unchecked") var tuples = (Set<String>) oracle.invoke(null);
         assertThat(tuples).hasSize(452).contains("ivr_role|column|ivr.outbound_call_task|cancel_idempotency_key|UPDATE|ivr_owner|false", "ivr_role|column|ivr.outbound_call_task|cancel_request_fingerprint|UPDATE|ivr_owner|false");
         for (String token : List.of("-572904005", "cancel_request_fingerprint", "ivr.guard_outbound_call_task"))
-            assertThat(hash(lf(script.replace(token, "TAMPER").getBytes(StandardCharsets.UTF_8)))).isNotEqualTo("8e6b7df6b00e7a5eec9e0e19ecde6157c19a7f30b5c4a2456e88004b57f51c6c");
+            assertThatThrownBy(() -> IvrInboundResolveBoundaryTests.prePa51Source(Path.of("ops/postgresql/pa25-runtime-identities.sql"), currentScript.replace(token, "TAMPER").getBytes(StandardCharsets.UTF_8))).isInstanceOf(AssertionError.class);
     }
 }

@@ -93,7 +93,7 @@ class OperationsIvrSessionReadBoundaryTests {
         assertThat(exercised).containsExactlyInAnyOrder(OperationsReadContext.Role.values());
         var modules = org.springframework.modulith.core.ApplicationModules.of(com.onecall.core.OneCallApplication.class); modules.verify();
         assertThat(source("ivr/package-info.java")).contains("operations_iam::operations-subject-read"); assertThat(source("operations_iam/package-info.java")).doesNotContain("ivr", "evidence");
-        int count = modules.stream().mapToInt(module -> (int) module.getDirectDependencies(modules).uniqueModules().count()).sum(); assertThat(count).isEqualTo(18);
+        int count = modules.stream().mapToInt(module -> (int) module.getDirectDependencies(modules).uniqueModules().count()).sum(); assertThat(count).isEqualTo(19);
     }
     @Test
     void frozenInputsEighteenMigrationsAndIndependentVerifierRemainExact() throws Exception {
@@ -172,14 +172,13 @@ class OperationsIvrSessionReadBoundaryTests {
                 for (var entry : map.entrySet()) {
                     String path = entry.getKey();
                     String raw = entry.getValue().get(0), canonical = entry.getValue().get(1);
-                    // Temporary README/runbook bytes have already crossed the PA50/PA42/PA36 inverse boundary.
-                    // Keep their frozen hash check below; do not reapply a current-source inverse.
+                    // Disposable frozen copies have already crossed the finite inverse chain.
+                    // Their independent historical digest below remains authoritative.
                     byte[] bytes = root.equals(java.nio.file.Path.of("..")) ? historicalBytes.apply(path)
-                            : Set.of("backend/README.md", "docs/operations/pa25-production-database-identity-provisioning-runbook.md").contains(path) ? java.nio.file.Files.readAllBytes(root.resolve(path))
-                            : com.onecall.archtests.architecture.OperationsTrialPolicyWriteBoundaryTests.historicalBytes(root.resolve(path), java.nio.file.Files.readAllBytes(root.resolve(path)));
+                            : java.nio.file.Files.readAllBytes(root.resolve(path));
                     String actualRaw = sha256.apply(bytes);
                     String actualLf = sha256.apply(new String(bytes, charset).replace("\r\n", "\n").getBytes(charset));
-                    assertThat(actualRaw.equals(raw) || actualRaw.equals(canonical) || actualLf.equals(canonical)).isTrue();
+                    assertThat(actualRaw.equals(raw) || actualRaw.equals(canonical) || actualLf.equals(canonical)).as(path+" frozen raw/LF bytes").isTrue();
                     assertThat(actualLf).as(path).isEqualTo(canonical);
                     byte[] pathBytes = path.getBytes(charset), rawBytes = HexFormat.of().parseHex(raw), lfBytes = HexFormat.of().parseHex(canonical);
                     binary.writeBytes(pathBytes); binary.write(0); binary.writeBytes(rawBytes); binary.writeBytes(lfBytes);
@@ -193,7 +192,7 @@ class OperationsIvrSessionReadBoundaryTests {
                 assertThat(migrations).hasSize(18);
                 for (int index = 0; index < 18; index++) assertThat(migrations.get(index)).startsWith("V%03d__".formatted(index + 1));
                 try (var files = java.nio.file.Files.list(root.resolve("backend/src/main/resources/db/migration"))) {
-                    assertThat(files.map(path -> path.getFileName().toString()).filter(name -> !root.equals(java.nio.file.Path.of("..")) || !Set.of("V019__customer_catalog_offer_read_privileges.sql", "V020__customer_order_read_privileges.sql", "V021__audit_access_event.sql", "V022__operations_trial_policy_drafts.sql", "V023__outbound_task_cancel_identity.sql").contains(name)).sorted().toList()).isEqualTo(migrations);
+                    assertThat(files.map(path -> path.getFileName().toString()).filter(name -> !root.equals(java.nio.file.Path.of("..")) || !Set.of("V019__customer_catalog_offer_read_privileges.sql", "V020__customer_order_read_privileges.sql", "V021__audit_access_event.sql", "V022__operations_trial_policy_drafts.sql", "V023__outbound_task_cancel_identity.sql", "V024__ivr_callerless_rejected_call.sql").contains(name)).sorted().toList()).isEqualTo(migrations);
                 }
             } catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
         };
@@ -207,7 +206,7 @@ class OperationsIvrSessionReadBoundaryTests {
             for (boolean crlf : List.of(false, true)) {
                 for (String row : frozen.strip().lines().toList()) {
                     String path = row.split(" ")[0];
-                    String canonical = (path.endsWith("onecall-v1.openapi.yaml") || path.endsWith("14-production-data-model-and-flyway-schema-spec.md") || path.endsWith("15-production-openapi-surface-spec.md") ? java.nio.file.Files.readString(java.nio.file.Path.of("..").resolve(path), charset) : new String(historicalBytes.apply(path), charset)).replace("\r\n", "\n");
+                    String canonical = new String(historicalBytes.apply(path), charset).replace("\r\n", "\n");
                     var destination = temporary.resolve(path);
                     java.nio.file.Files.createDirectories(destination.getParent());
                     java.nio.file.Files.writeString(destination, crlf ? canonical.replace("\n", "\r\n") : canonical, charset);
@@ -341,7 +340,7 @@ class OperationsIvrSessionReadBoundaryTests {
                 }
                 var expectedNames=currentPins.keySet().stream().filter(name -> name.startsWith("backend/src/main/resources/db/migration/")).map(name -> java.nio.file.Path.of(name).getFileName().toString()).sorted().toList();
                 assertThat(expectedNames).hasSize(23);
-                try(var paths=java.nio.file.Files.list(root.resolve("backend/src/main/resources/db/migration"))) { assertThat(paths.map(path -> path.getFileName().toString()).sorted().toList()).isEqualTo(expectedNames); }
+                try(var paths=java.nio.file.Files.list(root.resolve("backend/src/main/resources/db/migration"))) { assertThat(paths.map(path -> path.getFileName().toString()).filter(name -> !name.equals("V024__ivr_callerless_rejected_call.sql")).sorted().toList()).isEqualTo(expectedNames); }
             } catch(java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
         };
         verifyCurrentBytes.accept(java.nio.file.Path.of(".."));

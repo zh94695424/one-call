@@ -1393,7 +1393,7 @@ class PostgresContainerIT {
 
         flyway.validate();
         assertThat(flyway.info().pending()).isEmpty();
-        assertThat(flyway.info().all()).hasSize(23);
+        assertThat(flyway.info().all()).hasSize(24);
         assertThat(flyway.info().applied()).hasSize(13);
         var aboveTarget = java.util.Arrays.stream(flyway.info().all())
                 .filter(info -> info.getVersion().getVersion().equals("014")).toList();
@@ -1425,6 +1425,12 @@ class PostgresContainerIT {
         assertThat(v023.getFirst().getScript()).isEqualTo("V023__outbound_task_cancel_identity.sql");
         assertThat(v023.getFirst().getState()).isEqualTo(org.flywaydb.core.api.MigrationState.ABOVE_TARGET);
         assertThat(v023.getFirst().getState().isApplied()).isFalse();
+        var v024 = java.util.Arrays.stream(flyway.info().all()).filter(info -> info.getVersion().getVersion().equals("024")).toList();
+        assertThat(v024).hasSize(1);
+        assertThat(v024.getFirst().getScript()).isEqualTo("V024__ivr_callerless_rejected_call.sql");
+        assertThat(v024.getFirst().getChecksum()).isEqualTo(-286515914);
+        assertThat(v024.getFirst().getState()).isEqualTo(org.flywaydb.core.api.MigrationState.ABOVE_TARGET);
+        assertThat(v024.getFirst().getState().isApplied()).isFalse();
         assertThat(java.util.Arrays.stream(flyway.info().all()).filter(info -> info.getState().isApplied())
                 .map(info -> info.getState()).distinct().toList())
                 .containsExactly(org.flywaydb.core.api.MigrationState.SUCCESS);
@@ -10821,7 +10827,7 @@ class PostgresContainerIT {
                 "V016__customer_subject_detail_read_privileges.sql",
                 "V017__customer_evidence_read_privileges.sql",
                 "V018__evidence_role_ivr_association_read_privileges.sql", "V019__customer_catalog_offer_read_privileges.sql",
-                "V020__customer_order_read_privileges.sql", "V021__audit_access_event.sql", "V022__operations_trial_policy_drafts.sql", "V023__outbound_task_cancel_identity.sql");
+                "V020__customer_order_read_privileges.sql", "V021__audit_access_event.sql", "V022__operations_trial_policy_drafts.sql", "V023__outbound_task_cancel_identity.sql", "V024__ivr_callerless_rejected_call.sql");
     }
 
     /**

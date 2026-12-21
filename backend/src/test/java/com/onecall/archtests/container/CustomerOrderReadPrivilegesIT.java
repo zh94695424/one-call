@@ -68,7 +68,7 @@ public class CustomerOrderReadPrivilegesIT {
     void upgrade() {
         var flyway = Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password)
                 .locations("classpath:db/migration").load();
-        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(4);
+        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(5);
         flyway.validate();
         assertThat(flyway.migrate().migrationsExecuted).isZero();
     }
@@ -116,7 +116,7 @@ public class CustomerOrderReadPrivilegesIT {
             for (String version : List.of("020", "021")) assertThat(one(connection, "SELECT count(*) FROM flyway_schema_history WHERE version='" + version + "'")).isEqualTo("1");
             assertThat(one(connection, "SELECT count(*) FROM audit.audit_access_event")).isEqualTo("0");
         }
-        String before = fixture.businessSnapshot(); assertThat(Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password).locations("classpath:db/migration").target("023").load().migrate().migrationsExecuted).isEqualTo(2); fixture.provision(); assertThat(fixture.businessSnapshot()).isEqualTo(before);
+        String before = fixture.businessSnapshot(); assertThat(Flyway.configure().dataSource(fixture.url, "fixture_admin", fixture.password).locations("classpath:db/migration").target("024").load().migrate().migrationsExecuted).isEqualTo(3); fixture.provision(); assertThat(fixture.businessSnapshot()).isEqualTo(before);
         try (var connection = fixture.admin()) { assertThat(acls(connection)).isEqualTo(OperationsAuditAccessEventRoleLeastPrivilegeIT.current452Oracle()); }
     }
     void historicalProvision() throws Exception {
@@ -143,7 +143,7 @@ public class CustomerOrderReadPrivilegesIT {
             complete.removeAll(CustomerCatalogOfferReadPrivilegesIT.current432Oracle());
             var expectedDelta = new TreeSet<>(orderReadDeltaOracle()); expectedDelta.add(OperationsAuditAccessEventRoleLeastPrivilegeIT.TUPLE); expectedDelta.addAll(OperationsAuditAccessEventRoleLeastPrivilegeIT.cancelIdentityDeltaOracle());
             assertThat(complete).isEqualTo(expectedDelta);
-            assertThat(one(connection, "SELECT count(*) FROM flyway_schema_history WHERE success")).isEqualTo("23");
+            assertThat(one(connection, "SELECT count(*) FROM flyway_schema_history WHERE success")).isEqualTo("24");
             assertThat(one(connection, "SELECT count(*) FROM flyway_schema_history WHERE version='020'")).isEqualTo("1");
         }
         fixture.close(); fixture = new CustomerBusinessNumbersFixture(); fixture.start(null);
