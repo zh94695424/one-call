@@ -1041,6 +1041,44 @@
   aggregate artifacts and Control; cached whitespace check passed and index is
   clean. Current gate / next entry point is `ready-to-open-draft-PR`.
 
+### PA51 S1 ready-to-open-draft-PR
+
+- Readiness evidence at Controller bookkeeping HEAD `de8caab3`: branch
+  `codex/pa51-ivr-inbound-resolve-foundation` contains only the PA51 work-unit
+  commits from merge-base `344ab786...`; aggregate-review content makes 136
+  paths / 6907 insertions / 202 deletions, all under repository backend,
+  `.github` and documentation domains. There are 114 implementation paths and
+  22 gate/review evidence paths; tracked status and non-private untracked
+  files are empty.
+- Accepted S1 implementation, code-review fix, independent A/B re-review and
+  aggregate deepreview are complete. All accepted findings are `已修复`; no
+  blocking open question or unclassified current-scope risk remains.
+- What changed: PA51 adds the opt-in fail-closed IVR inbound resolve
+  foundation (route/filter/binder/controller, replay and owner transaction,
+  subject/reservation collaborators, exact V024 callerless rejection fence),
+  configuration/providers, focused unit/web/architecture/PostgreSQL16 tests,
+  CI exact-inventory/firewall guards and README/PA25 runbook/docs14 updates.
+- What was verified: final product/test tree passes 168/1478 unit and 65/944
+  real PostgreSQL16 integration methods with zero failures/errors/skips,
+  plus LF/CRLF focused methods and malformed-byte probes; CI helper 91/91,
+  OpenAPI check, actual JAR/firewall/inventory probes and immutable
+  predecessor witnesses remain recorded in the implementation/fix artifacts.
+  Hosted CI, production provisioning and real telephony are not claimed.
+- Residual owners/destinations stay explicit: Q1-Q3 ingress/policy/key and
+  credential readiness with IVR/Security/Platform/Product/Finance/
+  Entitlement/Database/SRE; R1 real telephony with IVR/Telephony; R2
+  cooperating writers with owner services; R3 inventory with Backend/CI and
+  Controller; R4 historical validator drift with Protocol/Data/Acceptance;
+  R5 uncertain commit/key retention with Backend/Database/Security/SRE; R6
+  application-only callerless enforcement/writer scan with Backend/IVR/
+  Database/SRE; R7 PA25/separate-LOGIN sequencing with Database/SRE/Platform/
+  Backend. These require later deployment/data work units or explicit user
+  decisions and do not block this local slice gate.
+- Decision: ready-to-open-draft-PR is satisfied. Proceed through `push`,
+  `create draft PR`, then `PR review`; use a draft PR only, with no merge,
+  approval, mark-ready, reviewer request or external comment. No GitHub issue
+  is associated with PA51, so no issue link/comment mutation is required.
+
 ## Historical resume checkpoint - PA50 (completed)
 
 ### PA50 customer outbound-call-task foundation - goal confirmed
