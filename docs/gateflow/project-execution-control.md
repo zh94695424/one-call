@@ -638,6 +638,60 @@
   push, create a PR, merge, approve, mark ready, request reviewers, comment
   externally or enter another gate.
 
+### PA52 resumed S1 blocked again - unallowlisted live inventory consumers
+
+- Fresh GPT/high task
+  `pa52-s1-implementation-retry2-gpt-20261221-205834` exited `0`; all 90
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message. It
+  changed no repository file, left HEAD `d962fc82ac07a941ed53ce5499dc9d8f73966919`
+  and the index unchanged, and stopped on a concrete scope blocker. Its
+  disposable evidence is `/tmp/pa52-s1-retry2-preflight-9iWdMwzh/blocker.md`;
+  it is blocker evidence, not S1 implementation or validation.
+- Controller accepts `PA52-S1-B3` and expands its direct evidence through a
+  source audit of every unallowlisted current-inventory consumer. The frozen
+  plan assumes the central inverse/current adapter keeps downstream tests
+  read-only, but independent live assertions bypass that adapter:
+  - `OperationsCatalogVersionBoundaryTests.java:12`,
+    `OperationsCatalogDraftBoundaryTests.java:20`,
+    `CustomerOrderCreationBoundaryTests.java:100`, and
+    `CustomerOrderReadBoundaryTests.java:70` directly `Files.walk` and require
+    production/test Java counts `419/291`; at the accepted final `440/306`
+    they fail. The two operations tests are especially explicit: their own
+    controller-observed line-level count methods never call the inverse.
+  - `OperationsTrialPolicyWriteBoundaryTests.java:100` also directly requires
+    `419/291` and the old `UNIT_CLASSES = 168` / `UNIT_METHODS = 1478`
+    `ci_validation.py` constants. It was omitted from the first blocker list.
+  - `CustomerOutboundCallTaskBoundaryTests.java:568` directly counts live POM
+    IT includes and requires `65`; the accepted S1 adds four, for `69`.
+    Line 569 directly requires the live CI helper's old
+    `168/1478/65/944` constants.
+  - `EvidenceRoleIvrAssociationAclBoundaryTests.java:179` directly requires
+    the live workflow to contain the old `[1478, 944]`, `2423`, and
+    `168/65` current-inventory assertions. The plan's future live workflow
+    must move to `1532/984`, `2517`, and `177/69`; keeping an old labeled
+    reconstruction is not the same assertion, so this consumer must be
+    explicitly reconciled rather than left read-only by assumption.
+- The other raw `Files.walk` users in the architecture tests were inspected
+  and do not directly pin these global Java/POM/CI totals: their matching
+  directory/class sets are outside the PA52 additions. The accepted central
+  adapters remain required for the genuine historical manifest/identity calls;
+  this finding does not authorize weakening them or deleting/skipping tests.
+- Current gate / next entry point is fresh GPT `plan fix 4`: amend only
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2.md` and add
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2-fix-4.md`.
+  Audit and explicitly reconcile all seven unallowlisted live-inventory
+  consumers above, including exact live-count/POM/CI-helper/workflow
+  expectations. Authorize the minimum exact existing test paths that must
+  change, recompute the closed allowlist arithmetic, every changed-path
+  LF/blob witness and prospective inverse/hunk (or prove an unchanged path
+  needs no write and stays green), record positive and tamper-negative test
+  obligations, and preserve the 94 proposed new method identities, all prior
+  accepted fixes and the unchanged final 440/306, 177/1532, 69/984, 246/2516,
+  2517 and 69-include inventory. Do not resume implementation or modify any
+  source/test/POM/CI/migration/current doc until the amendment is independently
+  re-reviewed and accepted.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
