@@ -447,6 +447,44 @@
   boundaries, and stop before fresh A/B plan re-review. No implementation
   resumes until the amended plan is re-reviewed and accepted.
 
+### PA52 plan v2 fix 2 return and re-review entry
+
+- Fresh GPT task `pa52-plan-v2-fix2-gpt-20261221-201314` exited `0`; all 56
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message.
+  Only plan v2 and fix-2 evidence were edited.
+- Amended plan v2:
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2.md`, 119,536
+  bytes / SHA256
+  `25021947f467ff6a20b3bef98781e4730a9d3629c780d02484d4b2af5ce312cb`.
+  Fix-2 evidence:
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2-fix-2.md`,
+  15,066 bytes / SHA256
+  `b7de8a6429dea1c3947f6713cd9650682590a4d768ba7ad855099e00741b0e21`.
+- Controller directly verified the accepted B1 repair: the plan adds exactly
+  `IvrInboundResolveService.java`, expands the allowlist to 59 exact paths
+  (22 existing +21 new production +15 tests/support +1 report), and defines
+  one shared 14-argument purpose-aware `Decision` with a compatible
+  13-argument constructor defaulting resolve to `INBOUND_RESOLVE`.
+  Confirmation uses the same type explicitly carrying
+  `ACTIVATION_NEXT_ACTION`; unchanged DTO/codec projection reads the carried
+  purpose, and purpose-specific codec/replay validation prevents cross-use.
+  The original inventory remains 440 production Java / 467 main files /
+  27 resources / 24 migrations / 306 test Java; class/method totals and all
+  94 proposed new methods remain unchanged.
+- Fix 2 adds the exact model inverse and audits all 24 §9.3 witnesses
+  (22 changed existing paths plus two immutable controls), including the
+  model predecessor LF hash
+  `1f65372f99c1ca151addd5d92d604f57bd4b88b70eb96580fe8e2d8894536da3`.
+  Historical blocked report/plans/reviews/PA51 pins and all prior accepted
+  corrections remain unchanged. No product source or test was edited.
+- Decision: ready for fresh independent A/B plan re-review, not resumed
+  implementation or acceptance of the amendment. Current gate / next entry
+  point is `re-review` using Planreview on this exact checkpoint. Reviewer A
+  uses fresh `deepseekv41`, Reviewer B uses fresh `gpt56terra`; artifacts are
+  isolated and submitted before Controller reads either. No implementation,
+  push, PR, merge, approval, ready action, reviewer request or external comment.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
