@@ -910,6 +910,45 @@
   Controller reads either conclusion. No implementation resumes until both
   results are validated and adjudicated.
 
+### PA52 plan v2 fix 6 A/B re-review adjudication and acceptance
+
+- Both reviewers submitted before Controller read either. A task
+  `pa52-plan-fix6-rereview-a-deepseekv41-20261222-091022` exited `0`; all 297
+  nonempty JSONL records are valid, exactly one `turn.completed`, zero
+  `turn.failed`/`error`, known 173-byte stderr diagnostic and a nonempty last
+  message. Artifact `docs/reviews/plan-review-20261222-092002.md`, 13,476 bytes
+  / SHA256 `2f7fcdad74553053d65c61f9f508b52a7d24e1b5994afa7dda55b4c66d855a67`;
+  conclusion `pass`, `PA52-S1-B5` `已修复`.
+- B task `pa52-plan-fix6-rereview-b-gpt56terra-20261222-091022` exited `0`; all
+  49 nonempty JSONL records are valid, exactly one `turn.completed`, zero
+  `turn.failed`/`error`, known 173-byte stderr diagnostic and a nonempty last
+  message. Artifact `docs/reviews/plan-review-20261222-091553.md`, 8,720 bytes
+  / SHA256 `1ba688fd20ab884c7f46d887f8b801c6440fa890ff6e9294cd1bcc0a1e78e46a`;
+  conclusion `fail` on one high finding.
+- B F-1 argued that conclusive OPEN must map to 409 in both ordinary writable
+  retries and lost-ack read-only reconciliation. Controller adjudicates it
+  `rejected-with-reason`: the plan explicitly defines two distinct state
+  machines and tests. Ordinary fresh/replay requests return generic 409 before
+  disclosure. Only the bounded read-only post-commit-ack-loss reconciliation
+  may return 200, and only when it proves the original event committed and the
+  binding is currently eligible; it intentionally returns fail-closed sanitized
+  503 for OPEN/changed/unavailable/alias uncertainty and never reclassifies
+  OPEN as safe or discloses a stale result. Both outcomes are explicit in
+  §3.2/§5.3 and §8.1, so there is no implementation ambiguity. The deliberate
+  client-visible distinction remains a low residual owned by Backend/S1 to
+  assert distinctly; it is not a blocking contract contradiction.
+- Controller accepts A's verified closure: the prepared EXISTS query uses only
+  existing V005 columns/grants at literal ivr_role on the same MANDATORY
+  connection/witness, rank6 nonlocking, no schema/role/function/grant/migration,
+  and OPEN-before-replay/fail-closed restoration semantics are executable.
+  All 67 paths, 32 starting witnesses, 94 identities, final inventory and
+  B1-B4/S0-S7 contracts remain unchanged. Decision: accept plan v2 LF blob
+  `885a1d8e2a93ff8b851ce1402028dc0847257db87c0904d1b268ecd95695f2bf`.
+  Current gate / next entry point is `accepted plan amendment commit`: stage
+  only these two review artifacts and Control, commit with
+  `gateflow: accept PA52 plan amendment for current risk observation`, then
+  resume S1 implementation from a fresh GPT/high task. No external action.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
