@@ -884,6 +884,32 @@
   all prior B1-B4 fixes and historical pins. Do not implement or resume S1
   until fresh A/B re-review accepts the amendment.
 
+### PA52 plan v2 fix 6 return and re-review entry
+
+- Fresh GPT task `pa52-plan-v2-fix6-gpt-20261221-220700` exited `0`; all 130
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message. Only
+  plan v2 and new fix-6 evidence changed.
+- Plan v2 is 189,200 bytes / LF SHA256
+  `885a1d8e2a93ff8b851ce1402028dc0847257db87c0904d1b268ecd95695f2bf`;
+  fix-6 evidence is 13,845 bytes / LF SHA256
+  `07d94589e27b6a5d396807f46bf20e862ba564b5c26ee8ee1ee42d644289484c`.
+- Controller verified the accepted B5 response: `hasOpenCurrentBindingRisk` is
+  one bounded nonlocking `SELECT EXISTS (...) WHERE caller_number_binding_id=?
+  AND state='OPEN'` under the existing `ivr_role` grants on the same mandatory
+  connection/witness, returning only Boolean; it adds no grant, schema, role,
+  function or migration. Identity/current-risk/replay/effects precedence is
+  explicit, including OPEN-before-replay refusal and failure reconciliation.
+  The 67-path closure, 32 starting witnesses, 94 proposed methods, final
+  inventory and B1-B4 contracts remain unchanged. Native tests remain future
+  S1 obligations; no implementation is claimed.
+- Current gate / next entry point is fresh independent A/B `plan re-review`
+  using Planreview on this exact checkpoint. Reviewer A uses fresh
+  `deepseekv41`, Reviewer B uses fresh `gpt56terra`; both inspect this frozen
+  commit in separate worktrees and submit timestamped artifacts before
+  Controller reads either conclusion. No implementation resumes until both
+  results are validated and adjudicated.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed

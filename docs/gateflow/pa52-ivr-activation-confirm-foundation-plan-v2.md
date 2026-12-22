@@ -56,6 +56,17 @@ Only this plan and new fix-5 evidence are authored in this gate; no implementati
 validation, acceptance, review entry or external action is authorized. Scope
 remains67 paths/32 witnesses and all existing final inventory/identity totals.
 
+Plan-only fix-6 (`pa52-plan-v2-fix6-gpt-20261221-220700`) starts at
+`ea97c5645a21134d90f65798ce918ba343ff37ef`, against pre-fix LF SHA256
+`4d394c300612efe96fd2ea8ec173855e65dd0f89958dcbe413e7dff3bb464045`.
+Control's accepted PA52-S1-B5 at
+`docs/gateflow/project-execution-control.md:851` establishes missing application
+query authority, not missing schema or privileges. Sections3.2/4.3 now authorize
+one bounded current-binding risk SELECT under the existing IVR grant. No public
+subject seam, existing source path or historical inverse gains an edit. Closure
+stays67/30/32 and94 proposed methods; §§9.2.1/9.2.2 remain byte-identical.
+This amendment and its fix-6 evidence are plan-only, not S1 or acceptance.
+
 ## 1. Binding goal, alignment and boundaries
 
 Implement only `confirmIvrActivation`, exactly
@@ -324,6 +335,42 @@ conflicts. Missing parents/subject or inconsistent parent links is generic 409
 without creating a new call. Confirmed session without a matching confirmation
 decision is an integrity failure, 503 with no mutation.
 
+**B5 current-risk gate (normative precedence).** Current risk means any V003
+`OPEN` row for the exact currently discovered, captured ACTIVE caller binding;
+all three risk types (`RECYCLED`, `CONFLICT`, `MANUAL_REVIEW`) block equally.
+No rows, or only `CLEARED` rows, pass this gate; clearing one row does not pass
+while another is OPEN. Do not infer risk from ACTIVE, from a latest timestamp,
+from the original resolve decision, or from activation status. This is the
+current caller-binding gate, not the all-binding customer subject-read policy.
+It neither scans other subjects/bindings nor claims to authorize them.
+
+After trust/structural validation, precedence is: (1) missing/inconsistent
+parents or changed trusted/captured/current identity, including disabled,
+replaced, revoked or rebound binding, gives generic409
+`SESSION_IDENTITY_MISMATCH`; (2) for that validated binding, the exact §4.3 risk
+read must succeed and return false; true gives the same generic409, on both
+fresh and replay attempts; (3) only then compare event/decision fingerprints
+and return immutable replay/complete a NEW alias; (4) only an otherwise fresh
+request reaches domain refusals, current content, activation/trial or selector
+effects. OPEN is a current-eligibility refusal before the decision algorithm,
+not a new frozen REJECT, not a new Problem code, and not permission to replace
+or redact an existing decision. Thus an OPEN attempt writes no receipt, decision,
+session guidance, consent, trial, audit or Outbox and exposes no stored payload.
+Changed event content plus OPEN still gives generic409 without opening the
+confirmation envelope. Identity/cipher/SQL inputs that cannot be validated fail
+closed503 rather than assuming a risk-free binding. A valid callerless forbidden
+origin has no binding: skip this query only after proving that exact parent
+shape, then retain the existing decision-only forbidden path.
+
+Once OPEN is cleared, an identical retry may again replay the original immutable
+decision (including its original expired cutoff); clearance never renews it.
+Later activation suspension still does not suppress an otherwise eligible
+replay. Risk is a live gate, never a sixteenth fingerprint field, stored identity
+field, response key or persisted risk snapshot. No confirmation payload may
+be opened and no full callee may be projected or disclosed before this gate
+passes. Original resolve identity verification remains necessary; its internal
+open may inspect only the captured identity/origin, never disclose its payload.
+
 Owner fingerprints use the same canonical byte rules:
 
 * Consent: exact §10.17 set `{accountId:null,action:"ACCEPT",channel:"IVR",
@@ -445,7 +492,8 @@ Problems reuse `IvrProblemWriter`: exactly
 `application/problem+json`, no detail/instance/SQL/provider exception text.
 Titles/statuses and no-store/Pragma/nosniff headers are unchanged. Ordering:
 route 404 → provider authentication/rate denial → required header/body validation
-→ provider consistency/number inputs → parent/current identity 409 → event/
+→ provider consistency/number inputs → parent/current identity 409 → current-risk
+gate (OPEN409, unavailable503) → event/
 decision fingerprint 409 → fresh domain decisions → typed post-activation
 decisions → technical 503. Unexpected web/programming exceptions map to sanitized
 500 INTERNAL; storage/role/policy-provider/integrity failures map to 503
@@ -642,6 +690,62 @@ The existing resolve repository's already-authorized nonlocking cross-owner
 reads remain for resolve only; confirmation must not call its activation/consent
 methods. The selector receives already-validated activation/consent facts.
 
+**Sole B5 exception to the preceding SQL restriction:** the new IVR-owned
+repository (item34), through its already-listed interface (item33), may read
+current risk. Add exactly this internal signature, using the existing
+`IvrInboundResolveRepository.Witness` type, not a new subject public seam:
+
+```java
+boolean hasOpenCurrentBindingRisk(UUID bindingId, Witness witness);
+```
+
+Its implementation is proxy-admitted with
+`@Transactional(transactionManager="ivrInboundTransactionManager",
+propagation=Propagation.MANDATORY)`, never self-invoked as a substitute for
+admission. Use the existing qualified inbound source and transaction-aware DSL,
+the same enlisted physical connection, READ_COMMITTED and non-autocommit.
+Support the existing writable attempt and read-only reconciliation transaction;
+the connection readOnly flag must match the bound transaction, never be changed
+by this method. Require nonnull validated bindingId and the caller's exact
+`(session_user,pg_backend_pid(),txid_current())` witness with current_user
+`ivr_role` immediately before and after this single prepared statement:
+
+```sql
+SELECT EXISTS (SELECT 1 FROM subject_number.subject_risk_state WHERE caller_number_binding_id=? AND state='OPEN') AS risk_open
+```
+
+Bind only that UUID, not HMAC, subjectId, eventId or client-selected identifiers.
+Exactly one row with a nonnull Boolean `risk_open` is required. Return only that
+boolean; no risk id/type/source/time/revision, number, row object or SQL exception
+leaves the repository. V003's unique binding/type key and three-type constraint
+bound the matching binding to at most three rows; EXISTS returns one scalar and
+may short-circuit. No `SELECT *`, joins, unbounded subject search, latest-row
+heuristic, dynamic SQL, cache, DML, function call, `FOR UPDATE` or `FOR SHARE`.
+V005 lines620–626 already grant ivr_role schema USAGE and SELECT of
+`caller_number_binding_id,risk_type,state,revision`; this query uses only two
+of those columns. No new grant or role switch is needed or allowed here.
+
+The risk read is rank6, after rank1 caller, explicit rank2
+`subject_number.number:<callerHmac>`, rank3 subject lifecycle, rank4 parent/head
+locks and current-identity revalidation, before rank7–9 access and rank10
+idempotency. Do not rely on `discover()` to take rank2: its read-only discovery
+does not do so. Discovery/restart must not acquire rank2 after rank3. Hold these
+transaction advisories until commit/rollback; risk creates/OPEN/CLEARED updates
+must cooperate by taking the same canonical-number then subject lifecycle
+advisories before their own rows. No foreign row locks compensate for a missing
+writer protocol. R2's writer inventory and both serial-order tests remain
+release obligations, not a claim that V003's triggers acquire advisories.
+
+This method starts and ends at ivr_role with no `SET ROLE`, including false/true
+and exceptions. A witness/connection/role mismatch or query failure marks the
+bound transaction rollback-only and raises sanitized unavailable; never catch it
+as false or a business denial. Preserve each public owner's literal restoration
+to ivr_role and the existing outer final `SET LOCAL ROLE NONE` cleanup. If either
+cleanup fails, discard the connection and return503, even on a would-be409 or
+replay. SQL/parameters/risk facts must not appear in logs, errors, audit, Outbox,
+record strings or persisted snapshots. The selector receives only the already
+passed live gate, not authority to issue additional foreign reads.
+
 Preserve the existing distinction between **owner return** and **outer pool
 cleanup**: each owner must restore the literal ivr_role and verify its witness.
 At final callback exit, the IVR repository's existing restore verifies ivr_role,
@@ -684,8 +788,8 @@ Prepared additions (column lists must be literal and complete):
    exact-four graph, set existing timeout literals (statement2000ms, lock250ms,
    idle-in-transaction5000ms), establish witness and SET LOCAL ROLE ivr_role.
 2. Acquire `pg_advisory_xact_lock(hashtextextended(?,0))` in global order:
-   rank1 `ivr.caller:<callerHmac>`; any necessary canonical-number discovery keys
-   in existing owner namespace/order (no find/create here); rank3
+   rank1 `ivr.caller:<callerHmac>`; explicit rank2
+   `subject_number.number:<callerHmac>` (no find/create here); rank3
    `subject_number.subject:<subjectId>`. Discover current binding using the
    existing public subject seam and re-read after lifecycle acquisition.
    Identity change across discovery requires whole rollback and at most one
@@ -698,6 +802,10 @@ Prepared additions (column lists must be literal and complete):
    lockServiceActivation for the existing activation row. Zero-row head locks
    nothing; held subject advisory serializes missing-head creation. Verify all
    captured/current identities and original resolve envelope/fingerprint.
+   Then perform the §4.3 rank6 current-risk read for that validated binding.
+   OPEN → generic409 and whole rollback before idempotency or confirmation
+   payload open; read/witness failure →503. This gate precedes steps4–6 on
+   every attempt, including unique-loser restarts and both replay forms.
 4. Discover candidate tasks without row locks to obtain access keys. Take all
    rank7 organization advisories sorted by canonical UUID, rank8 membership
    logical-pair advisories sorted by text, rank9 account advisories sorted UUID;
@@ -721,7 +829,7 @@ Prepared additions (column lists must be literal and complete):
 
 Locking and ephemeral reads are not mutable domain effects. Replays take no task
 row/balance/reservation locks. Current binding checks still apply even when the
-prior decision is old; unavailable identity/cipher inputs fail closed, not stale
+prior decision is old; current-risk must pass too. Unavailable identity/cipher inputs fail closed, not stale
 replay. A denied attempt never commits a dangling incomplete idempotency row.
 
 ### 5.2 Fresh confirmation and phase-B savepoint
@@ -859,6 +967,11 @@ TransactionException/commit-acknowledgement loss is **not** permission to resend
 write. Permit one fresh bounded read-only reconciliation transaction, with
 exact-four LOGIN/witness validation and current identity, original and confirmation
 envelope/fingerprint checks, no `idempotency_begin` and no owner write/row lock.
+Reconciliation acquires rank1 caller, rank2 canonical-number and rank3 subject
+advisories in the same order, rereads parents/current identity without row locks,
+then runs the same rank6 query before opening confirmation payload. OPEN, changed
+identity or unavailable risk returns503 (no proven eligible reconciliation), not
+a stale200; normal writable client retries use §3.2's generic409 risk refusal.
 Return only a proven committed frozen first-event decision whose
 source_event_id equals this event and whose immutable ID/hash equals the result
 captured after successful completion inside the attempted write callback. This
@@ -951,7 +1064,7 @@ inventory/diagnostic procedure remains binding and unchanged.
 
 ## 7. S1 exact authoring allowlist
 
-This plan-fix gate writes **only this plan and its new fix-4 evidence**. The
+This plan-fix gate writes **only this plan and its new fix-6 evidence**. The
 following is the complete proposed S1 implementation allowlist:
 **67 exact paths = 30 existing + 21 new production
 Java + 15 new test/support Java + 1 implementation report**. No directory/wildcard write
@@ -961,6 +1074,14 @@ required consumer beyond this finite set is discovered, stop and return an
 exact plan amendment; do not silently broaden it. Paths below are repository
 relative. New implementation tests use normal nonparameterized @Test methods;
 table loops provide cases without changing the identity inventory.
+
+Fix-6 adds zero paths: items33/34 own the exact risk method/query, item35 the
+gate ordering, items54/56/57/61–65 its existing proposed tests/fixture. These
+are already new S1 paths; item12 remains validator-only with existing SQL
+unchanged. The two subject discovery sources remain outside write authority.
+No new seam declaration/implementation, public named interface or module edge
+is needed. Item7's existing additive implementation-seam note must document
+this exact read/gate/lock exception without changing schema or wire contracts.
 
 ### 7.1 Existing paths (30)
 
@@ -1120,6 +1241,61 @@ Four new PostgreSQL16 IT classes each have exactly ten @Test methods (**4/40**):
 
 ### 8.1 Required case/detail closure under those identities
 
+Fix-6 adds case loops, not identities. The following native PG16 evidence is
+mandatory in the existing four IT classes (production services/proxies, migrated
+V001–V024, exact-four LOGIN; diagnostic connections only for seed/observation):
+
+* `IvrActivationConfirmIT.conflictsChangedPayloadTrustedIdentityAndCurrentBinding`
+  and `replaysSameAndNewEventWithoutRenewalOrFacts`: absent risk and each/all
+  CLEARED types allow the normal fresh/replay paths; each of the three OPEN
+  types, mixed OPEN/CLEARED and clearing only one of multiple OPEN rows refuse
+  with generic409. Use a still-ACTIVE binding and unchanged discover projection.
+  Test OPEN before first confirmation (zero receipts/effects), and insert OPEN
+  after a committed dial decision: same-event and NEW-event replay refuse before
+  payload open, with byte-identical decision/consent/trial/reservation/cutoff and
+  no alias receipt/audit/Outbox. Clear all OPEN rows using valid V003 lifecycle
+  updates; both replay forms return the original bytes, not renewed expiry.
+  Also test unrelated-binding OPEN (no cross-binding scan), identity change plus
+  OPEN (identity first), changed payload plus OPEN (no disclosure), and later
+  suspension with absent/CLEARED risk (unchanged replay precedence).
+* `IvrActivationConfirmConcurrencyIT.observesBothBindingRevocationAndRebindOrders`:
+  add risk INSERT and OPEN↔CLEARED serial orders under the actual rank2/rank3
+  keys. Use latches plus pg_locks/pg_stat_activity, not sleep-only ordering.
+  Risk-writer-first OPEN refuses; confirmation-first commits once, writer waits
+  until completion and subsequent replay refuses. Clearance-first permits the
+  frozen replay; replay-first OPEN refuses and clearing later cannot change it
+  retroactively. Include absent-row insertion, not just updates to locked rows.
+* `IvrActivationConfirmRoleLeastPrivilegeIT.provesOnePhysicalConnectionAndTransactionAcrossFourRoles`,
+  `requiresMandatoryOwnerCallsAndRejectsForeignManager` and
+  `provesIvrCannotWriteForeignTablesAndOwnersCannotWriteIvr`: prove the exact
+  query succeeds at ivr_role using the unchanged column grant, same connection,
+  LOGIN/PID/txid before/after, no switch and no foreign row lock. Calls outside a
+  transaction, with another manager/source/witness or wrong role fail503. Native
+  SELECT of ungranted risk `id,source,observed_at,cleared_at` fails42501;
+  INSERT/UPDATE/DELETE at ivr_role fail42501. No broad table grant is introduced.
+* `IvrActivationConfirmRollbackIT.rollsBackOnLockStatementAndConnectionFailures`,
+  `poisonsTransactionOnEveryRoleRestorationFault`, both existing uncertainty
+  methods and `redactsAllPersistedFactsErrorsAndCapturedLogs`: inject risk-query
+  timeout/connection/witness failures, owner-return and outer-reset failures on
+  risk refusal and eligible replay; require rollback, no pool role leak,503 and
+  no stored result disclosure. Lost-ack reconciliation with OPEN returns503,
+  absent/CLEARED returns only an otherwise proven first-event result; alias
+  uncertainty stays503. Assert no second write/issuance and no raw SQL, UUID
+  parameter, risk details or sentinel payload in captured logs/Problems/facts.
+
+Existing `IvrActivationConfirmServiceTests.replaysEventAndNewEventBeforeEveryMutableEffect`
+and `rejectsChangedEventPayloadAndCurrentIdentity` assert identity→risk→replay→
+effects call order and zero confirmation codec opens on OPEN. Existing repository
+`usesOnlyPreparedOwnedSqlAndPublicFunctions` permits precisely §4.3's exception,
+checks UUID binding/one nonnull scalar and rejects broad/locking SQL; its
+`ordersAdvisoryParentOwnerAccessAndIdempotencyLocks` and
+`failsClosedOnWitnessSqlAndRestorationFaults` cover ordering/rollback. Existing
+boundary `enforcesOwnerOnlySqlAndLiteralRoleRestoration` and
+`rejectsSecretProvidersAndMigrationOrWireDrift` must positively admit the exact
+exception and reject any other foreign risk SQL, moved query owner, missing
+predicate, dropped live gate, cache, grant or migration change. Native execution
+of these assertions remains future S1 evidence, not this plan's byte audit.
+
 Fix-2 adds assertions only within the existing proposed identities (no new
 classes or methods, and no edits to the out-of-scope PA51 codec/service tests):
 
@@ -1148,7 +1324,7 @@ classes or methods, and no edits to the out-of-scope PA51 codec/service tests):
   resolve row; no re-seal, renewal or mutable effect. Exercise mismatched-purpose
   stored candidates as integrity failures, not fallback to another purpose.
 * `IvrActivationConfirmBoundaryTests.pinsExactAllowlistAndReconstructsPrePa52Bytes`
-  and `retainsEveryHistoricalManifestAndTestIdentity`: assert size60, both added
+  and `retainsEveryHistoricalManifestAndTestIdentity`: assert current size67, both added
   exact existing paths (model and customer filter), their complete §9.2 hash/hunk
   inverses and PA52-before-PA51 order;
   include all new path/hunk/purpose tamper variants under these identities.
@@ -1283,6 +1459,11 @@ values are unchanged. Fix-4 additionally changes seven existing test files only;
 it adds no source/test file, method identity, POM include or annotation line.
 Fix-5 enumerates item15's already-authorized adapter composition and four live
 workflow string updates (§9.2.2); it adds no path, method, class or annotation.
+Fix-6 adds one internal repository method/query in already-new S1 files and case
+loops inside existing proposed test methods: zero files/classes/test identities/
+annotations/includes/resources. Arithmetic is still67=30+21+15+1;32=30+2;
+419+21=440 production,291+15=306 test Java;168+9=177 /1478+54=1532 unit;
+65+4=69 /944+40=984 IT;233+13=246 /2422+94=2516;2423+94=2517 annotation lines.
 Required final totals:
 
 | Inventory | Required final value |
@@ -1903,6 +2084,39 @@ hashes, per-token expected failures, clean restoration and OQ-B downstream
 native proof. Backend/CI/Controller retain deferred execution ownership (R3;
 review R-B/R-C); this plan-only byte evidence claims no native pass.
 
+### 9.2.3 B5 bounded-query and unchanged inverse closure
+
+Fix-6 adds zero changed-existing paths/inverse entries. All30 predecessor pins,
+the seven B3 prospective files/hunks and the entire item15 S0–S7/H1–H7 contract
+remain unchanged. In particular S7 remains
+`e29dfe4c22ae809b26aa3f40c72af057dc4e0e9b893a3f075504c81a6d1b5663`;
+S0 remains `9bd0224087601de6f8c7d3fbda71060fe1475fa706e2cb35a7215b63dc3db330`.
+The risk method's item33/34 files have no predecessor at starting HEAD, so there
+is no invented forward/inverse hunk or prospective complete-file hash for them.
+Implementation must pin their actual complete LF hashes in the exact21 new
+production registry and preserve §9.2's current hashes/hunks for all30 existing
+paths. Do not precompute a fictitious S1 file from this SQL fragment. Item7's
+additive note remains part of its existing implementation-time inverse, not a
+new entry or a reason to replace its independently pinned starting bytes.
+
+Boundary positives must accept only this one exact constant prepared query,
+its UUID binding and the §3.2 ordering, on LF and disposable CRLF forms.
+The SQL literal itself is126 UTF-8 bytes without a terminator, SHA256
+`8ecacf085eee3bcdbf89567e013bb47dc2b99bb6fd1ccd0b3003658c938a8790`;
+the displayed SQL line including one LF is127 bytes, SHA256
+`6a54bee39c4e03bd610ce7b2808f208fc2e9449bc1c70d60446b0026a182cbb0`.
+These are query-only byte witnesses, not implementation-current file hashes.
+Negatives independently remove `caller_number_binding_id=?`, remove/change
+`state='OPEN'`, substitute subject/HMAC/event binding, use newest-risk-only or
+CLEARED-as-blocking logic, append row locks, read ungranted columns, introduce
+another foreign-table query, relocate it to item12/subject/owner code, omit the
+MANDATORY/witness guard or bypass risk on either replay/reconciliation. Every
+mutation fails the corresponding exact-source or behavioral assertion; full
+file/hash drift still fails the registry even if an SQL substring survives.
+Retain all prior missing/duplicate/path/hunk/stage/order/inventory negatives.
+No risk SQL exception may become a general foreign-read exception in the
+architecture tests or a blanket allowlist exclusion.
+
 ### 9.3 Starting LF hash witnesses for changed paths and immutable controls
 
 Read-only recomputation uses `git show <commit>:<exact-path>` at original
@@ -1920,6 +2134,10 @@ are separately pinned prospective current bytes, not historical repinning.
 Fix-5 adds zero witness rows: item15's existing predecessor remains unchanged;
 all32 committed blobs are also identical at fix-5 HEAD
 3a96bbebd1a4f49decc151262b1dd153ab998c52.
+Fix-6 adds zero rows. Recompute these same32 against
+ea97c5645a21134d90f65798ce918ba343ff37ef; they remain the original starting
+witnesses, not the prior amended plan hash. Separate B5 source evidence and the
+exact query-byte witness are recorded in fix-6; they do not enlarge this table.
 
 | Exact path | Starting LF SHA256 |
 | --- | --- |
@@ -2004,6 +2222,14 @@ reason to skip/mock tests. Record command, cwd, start/end time, exit status,
 environment versions, log location/hash, failed attempts and final fresh XML
 identity equality in the one S1 implementation report. Do not claim hosted CI
 green or production ingress/readiness from local success.
+
+The same focused unit/IT/full-native commands below must execute §8.1's B5 case
+loops without a new test identity. Report absent/OPEN/CLEARED, both replay forms,
+clearance without renewal, writer serial orders, query/role/witness/cleanup
+failures, lost-ack live-risk recheck and SQL/redaction negatives separately.
+The prior B5 standalone PG16.16 probe established only that discover() omits
+risk and that the existing IVR grant permits SELECT; it is not any of those
+confirmation tests and cannot satisfy the required4/40 or94-method evidence.
 
 From repository root:
 
@@ -2126,6 +2352,9 @@ needed because their wire contract is already authoritative. Preserve all PA51
 historical regions, migration/ACL/checksum/pin evidence and the old blocked plan.
 Do not edit project-execution-control in this task or treat this plan as its
 approval. Future review/closeout artifacts require their own gate authority.
+The existing additive docs14 seam note and README overlay also record the
+single bounded IVR risk read, identity→risk→replay→effects order and generic409
+OPEN refusal (503 for uncertain reconciliation), with no new schema/grant.
 
 | Residual / limit | Owner and destination |
 | --- | --- |
@@ -2133,14 +2362,15 @@ approval. Future review/closeout artifacts require their own gate authority.
 | Q2 approved current prompt/consent/trial/allocation bounds and cutoff content | Product/Finance/Entitlement with IVR/Backend; explicit approved deployment inputs. Missing content stays typed consent-required, missing technical providers503. |
 | Q3 credential/TLS/pg_hba, independent HMAC and D06/D08 custody/history | Security/Database/SRE; deployment/key-readiness runbook. Four-role capability is trusted backend authority, not a sandbox against arbitrary application code. |
 | R1 switch B-leg/durable redial/recording acceptance | IVR/Telephony; separate real-line work unit; no readiness claim. |
-| R2 all lifecycle/task/call writers cooperate with the lock protocol | Each owning module and Database/Backend; integration/release writer inventory and concurrency acceptance. Noncooperating direct writers remain a deployment risk. |
+| R2 all lifecycle/task/call writers cooperate with the lock protocol | Each owning module and Database/Backend; integration/release writer inventory and concurrency acceptance, including risk INSERT/OPEN/CLEARED under rank2 canonical-number then rank3 subject. Noncooperating direct writers remain a deployment risk; V003 triggers do not supply advisory serialization. |
 | R3 exact inventory/inverse maintenance and native runtime availability | Backend/CI and Controller; implementation/review evidence. An unlisted required write path or unsatisfied native inventory is a return-to-plan issue. |
 | R4 historical protocol/acceptance validator drift | Protocol/Data and Acceptance/spec owners; separate accepted-spec maintenance, never change frozen sources to hide drift. |
 | R5 uncertain commit/read-only alias limitation and historical decryption keys | Backend/Database/Security/SRE; operational reconciliation readiness.503 on inconclusive alias is intentional fail-closed behavior, not automatic retry issuance. |
 | R6 callerless application-only invariant/direct writer scan | Backend/IVR/Database/SRE; unchanged PA51 diagnostic/writer completeness gate; this operation neither repairs nor weakens it. |
 | R7 coordinated exact-three→four credential cutover, PA25-before sequencing | Database/SRE/Platform with Backend; pre-provisioning evidence, explicit single-edge change, startup/current-tx proof and drained rollback procedure. |
 
-No material scope/feasibility blocker remains at plan time after Option A.
+This amendment specifies the B5 application-query authority without claiming
+independent acceptance or S1 feasibility validation. No new schema/grant is needed.
 Implementation must return a genuine newly evidenced contradiction rather than
 invent DDL/privileges/policy values or expand the operation. Runtime test passes,
 review acceptance, hosted checks and production prerequisites remain unproven.
@@ -2155,6 +2385,8 @@ all30 inverse round trips and32
 predecessor/control witnesses, live-versus-historical tamper negatives,
 CI/helper/POM/workflow/README lockstep and fresh XML exact-set proof;
 owner/role/connection and transaction evidence; request/normal/
+current-risk gate, exact SQL/UUID binding, unchanged subject-seam/column-grant
+proof, absent/OPEN/CLEARED serial orders and no-disclosure replay evidence;
 Problem/replay matrix; PostgreSQL16 serial-order/savepoint/whole-rollback/
 uncertainty results; every validation command/exit and final XML totals; exact
 hash/inverse/JAR/firewall/PA25 evidence; preserved failed attempts; documentation
@@ -2162,7 +2394,7 @@ changes and finding status; residual owner/destination table; deviations or
 blockers; and explicit gate/external-action status. Never label implementation
 complete on source-only assertions, mocks, skipped containers or old evidence.
 
-Planning completion: this amended v2 artifact and new fix-5 evidence only; no tests/build/native/OpenAPI/CI
+Planning completion: this amended v2 artifact and new fix-6 evidence only; no tests/build/native/OpenAPI/CI
 validation executed by the planner, no subagents, no stage/commit/push/PR/merge/
 approval/ready/reviewer request/external comment, and **no gate transition or
 plan-review entry**. Stop after the artifact and concise completion message.
