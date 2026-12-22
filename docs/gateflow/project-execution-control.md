@@ -1050,6 +1050,46 @@
   product/plan blocker. No staging, commit, push, PR, merge, approval, ready,
   reviewer/external action or later gate is authorized.
 
+### PA52 S1 retry 7 substantial partial implementation - tool context stop
+
+- Fresh GPT/high task
+  `pa52-s1-implementation-retry7-gpt-20261222-181905` exited `0`; all 164
+  nonempty JSONL records are valid, one `turn.completed`, zero
+  `turn.failed`/`error`, empty stderr and a nonempty last message. It made
+  substantial authorized progress before context/tool semantics again caused
+  it to stop editing: 60 exact files in the final 67-path allowlist are now
+  changed or newly added, with zero out-of-allowlist task paths; nothing is
+  staged or committed and S1/validation is incomplete.
+- The 60 paths include the production service/owner/repository/controller/binder
+  set, resolve/selectors/filter adapters, updated architecture/live-inventory
+  tests, POM/CI helpers/workflow, six new unit test classes, boundary/web/config
+  tests, fixture/provider support and `IvrActivationConfirmIT`. The remaining
+  seven authorized paths are: `backend/README.md`, the PA25 provisioning
+  runbook, docs14, `IvrActivationConfirmConcurrencyIT`,
+  `IvrActivationConfirmRollbackIT`,
+  `IvrActivationConfirmRoleLeastPrivilegeIT`, and the final S1 report.
+- Current known functional defect (not yet fixed, no plan change): in
+  `DefaultIvrActivationTrial.java`, the original `trial_grant.id` is compared
+  with `entitlement_grant.source_ref_id`; frozen V006 explicitly inserts and
+  validates `entitlement_grant.source_ref_id = trial_policy_version_id`.
+  Retained retry-7 native logs also show a confirmation HTTP-500 versus
+  expected-200 path. All are normal implementation/fix work in authorized
+  files, not accepted blockers.
+- The runner again refused further edits after a long context created an
+  apparent conflict around the absent dedicated tool, although its
+  `exec_command` calls to the controlled `apply_patch <<'PATCH'` program had
+  successfully authored all 60 paths. Controller's settled routing is:
+  `exec_command` is only the runner transport for the literal apply_patch
+  program; invoking that program is the authorized apply_patch interface and
+  is not ad-hoc shell editing. A fresh focused continuation must not
+  re-litigate this.
+- Current gate / next entry point remains resumed `implementation S1` on this
+  exact dirty state. Continue/repair the 60 paths, fix the V006 source_ref
+  comparison and observed tests, add the remaining seven authorized paths, and
+  complete all plan validation/reporting. Preserve all prior attempts and
+  partial work. No staging, commit, push, PR, merge, approval, ready,
+  reviewer/external action or later gate is authorized.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
