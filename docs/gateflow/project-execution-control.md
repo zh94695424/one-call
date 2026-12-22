@@ -991,6 +991,39 @@
   and prohibitions on staging, commit, push, PR, merge, approval, readiness,
   reviewer requests, external comments or later gates.
 
+### PA52 S1 retry 5 partial delivery stopped on runner tool wiring
+
+- Fresh GPT/high task
+  `pa52-s1-implementation-retry5-gpt-20261222-180455` exited `0`; all 75
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message. It
+  delivered only two authorized partial source edits and explicitly did not
+  claim S1 completion. Disposable evidence is
+  `/tmp/pa52-s1-retry5-20261222-EynMC3e0/`.
+- Retained partial edits (uncommitted, unstaged):
+  `IvrInboundResolveService.java` now has the purpose-aware 14-field Decision
+  and compatible 13-argument INBOUND_RESOLVE constructor;
+  `IvrInboundDecisionCodec.java` now has confirmation identity/codec overloads,
+  purpose checks and bounded envelope guards. The author reports 12 existing
+  focused tests passed with fresh XML, `git diff --check` passed, HEAD remains
+  `f570f828480efed8cc3b20a8bf9cd09b69794daa` and nothing is staged. These are
+  partial implementation evidence, not completed S1 or final acceptance.
+- Controller classifies the stop as runner tool wiring, not a product/plan
+  blocker: the runner tool set did not expose a dedicated `apply_patch` tool,
+  while its shell `apply_patch <<'PATCH'` route had successfully applied the
+  two authorized edits. The retry prompt had not explicitly permitted that
+  runner route after requiring apply_patch.
+- Current gate / next entry point remains resumed `implementation S1`.
+  Dispatch a fresh GPT/high task on the same worktree and dirty two-file state.
+  Explicitly authorize and require the runner's controlled
+  `apply_patch <<'PATCH'` shell route for all remaining repository edits; this
+  is the same apply_patch mechanism, not a blanket shell-edit authorization.
+  Preserve/continue/extend the two authorized partial edits as needed, do not
+  revert or commit them, and implement all remaining S1 paths and validation.
+  Stop only on a genuine unavoidable blocker with direct evidence; no staging,
+  commit, push, PR, merge, approval, ready, reviewer/external action or later
+  gate is authorized.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
