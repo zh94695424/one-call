@@ -961,6 +961,36 @@
   do not stage, commit, push, create a PR, merge, approve, mark ready, request
   reviewers, comment externally or enter another gate.
 
+### PA52 S1 retry 4 incomplete attempt - no new blocker accepted
+
+- Fresh GPT/high task
+  `pa52-s1-implementation-retry4-gpt-20261222-092254` exited `0`; all 121
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message. It
+  did not claim completion: it delivered only partial preflight evidence at
+  `/tmp/pa52-s1-retry4-selector-preflight-PMUwx4yg/preflight-not-complete.md`.
+- Controller classifies this as an incomplete implementation attempt, not a
+  completed gate and not a new accepted plan blocker. The task changed no
+  repository file; HEAD `cecc8a382c8f4a70a81dbccd17ec8a9e87f9f2d9`, index,
+  all 32 starting witnesses, migrations and the preserved report are unchanged.
+- The preflight observed that unallowlisted
+  `JooqIvrInboundResolveRepositoryTests` reads source-location literals from
+  `DefaultIvrInboundResolveService`. A naive relocation breaks those two
+  existing tests, but the author explicitly did not establish impossibility:
+  retaining compatible low-level helper/call structure in the already
+  authorized original service can preserve the assertions without changing
+  the unallowlisted test. Both original methods pass at baseline; the
+  extraction-source probes are compatibility constraints, not product tests or
+  evidence that the accepted plan is infeasible. No PA52-S1-B6 is accepted.
+- Current gate / next entry point remains resumed `implementation S1`.
+  Dispatch one fresh GPT/high task from the same accepted plan and exact
+  67-path allowlist. It must carry the compatibility constraint forward,
+  proceed through actual implementation and required native validation, and
+  stop only on a genuinely unavoidable, directly evidenced blocker. Repeated
+  open-ended preflight without edits is not completion. Preserve all reports
+  and prohibitions on staging, commit, push, PR, merge, approval, readiness,
+  reviewer requests, external comments or later gates.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
