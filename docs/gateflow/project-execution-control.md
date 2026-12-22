@@ -948,6 +948,18 @@
   only these two review artifacts and Control, commit with
   `gateflow: accept PA52 plan amendment for current risk observation`, then
   resume S1 implementation from a fresh GPT/high task. No external action.
+- Accepted plan amendment commit:
+  `5dbbfcb13eca7026e1f34245dd63fc4a57006193`, message
+  `gateflow: accept PA52 plan amendment for current risk observation`.
+  Accepted Plan v2 LF blob
+  `885a1d8e2a93ff8b851ce1402028dc0847257db87c0904d1b268ecd95695f2bf`
+  governs resumed implementation S1.
+- Current gate / next entry point is resumed `implementation S1`, delegated to
+  a fresh GPT/high task under `sub-agents` with the exact 67-path allowlist.
+  It may edit only those paths and must stop after the complete S1 report before
+  code review. Preserve all historical blocked reports and accepted evidence;
+  do not stage, commit, push, create a PR, merge, approve, mark ready, request
+  reviewers, comment externally or enter another gate.
 
 ## Historical resume checkpoint - PA51 (merged)
 
