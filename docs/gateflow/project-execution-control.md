@@ -1024,6 +1024,32 @@
   commit, push, PR, merge, approval, ready, reviewer/external action or later
   gate is authorized.
 
+### PA52 S1 retry 6 partial production additions - runner patch-tool semantics
+
+- Fresh GPT/high task
+  `pa52-s1-implementation-retry6-gpt-20261222-181206` exited `0`; all 48
+  nonempty JSONL records are valid, one `turn.completed`, zero
+  `turn.failed`/`error`, empty stderr and a nonempty last message. It preserved
+  the two retry-5 edits and added eight authorized production Java files:
+  entitlement IVR-trial public/implementation/configuration plus IVR
+  activation-confirm service/providers/semantics and confirmation JSON binder.
+  No files outside the 67-path allowlist changed; nothing was staged or
+  committed and S1 remains incomplete/unvalidated.
+- The task again ended at a runner-tool interpretation issue: the dedicated
+  apply_patch tool is absent from this runner, while the controlled shell
+  `apply_patch <<'PATCH'` route actually applied its authorized file changes.
+  Controller records this as the same tool-wiring issue, not a product/plan
+  blocker. Disposable evidence is `/tmp/pa52-s1-retry6-20261222-cYYxS9/`.
+- Current gate / next entry point remains resumed `implementation S1` on the
+  same dirty authorized state. A fresh GPT/high continuation must treat the
+  runner's exposed `apply_patch <<'PATCH'` command as the authorized
+  apply_patch interface, continue editing only through it, and not stop again
+  because a separately named tool is absent. This is not permission to use
+  cat/python/sed or ad-hoc shell writes. Complete the remaining production,
+  tests, reports and native validation; stop only on a genuine unavoidable
+  product/plan blocker. No staging, commit, push, PR, merge, approval, ready,
+  reviewer/external action or later gate is authorized.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
