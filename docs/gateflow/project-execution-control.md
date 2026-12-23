@@ -11,8 +11,13 @@
 > Dispatch providers: by user decision on 2026-12-01, ONECALL planning,
 > implementation and fixes use GPT through `codex-agent-run`; Qwen4 Max is
 > retired. By user decision on 2026-12-18, independent Reviewer A's primary
-> is `deepseekv41` / `deepseek-V4.1-Flash` through `codex-agent-run`; the
-> older `ds` routes are retained manual reserves. Reviewer B's primary is
+> was `deepseekv41` / `deepseek-V4.1-Flash` through `codex-agent-run`. On
+> 2026-12-23 the user explicitly reassigned Reviewer A to the DeepSeek official
+> model route `codex-agent-run --provider ds`: `https://api.deepseek.com`,
+> Responses wire API, model `deepseek-flash`, credential in the private
+> `DEEPSEEK_API_KEY`. The funded official-route smoke test exited 0 with four
+> valid JSONL records, one `turn.completed`, zero failed/error events, empty
+> stderr and last message `ROUTE_OK`. Reviewer B's primary is
 > `gpt56terra` / `gpt-5.6-terra`. `glm54` is a retained
 > manual-reserve role after its provider route failed. A/B use fresh isolated
 > inputs, submit before the Controller reads either conclusion, and never
@@ -1174,6 +1179,17 @@
   not unblock Reviewer A; no credential material is recorded. Current gate
   remains `code review`, awaiting a funded credential or explicit independent
   Reviewer A replacement assignment.
+- On 2026-12-23 the user explicitly replaced Reviewer A's provider with the
+  DeepSeek official profile. Private credential inspection confirmed provider
+  `ds` uses `https://api.deepseek.com`, Responses wire API and model
+  `deepseek-flash`; the credential remains only in `DEEPSEEK_API_KEY`. An
+  isolated read-only `codex-agent-run --provider ds --sandbox read-only
+  --no-persist` smoke test exited `0`: all four nonempty JSONL records are
+  valid, exactly one `turn.completed`, zero failed/error events, empty stderr
+  and last message `ROUTE_OK`. Reviewer B's completed pass artifact remains
+  valid for frozen candidate `a958a3c0…`; no B re-review is required. Current
+  gate stays `code review` with a fresh independent Reviewer A run required on
+  the same commit.
 
 ## Historical resume checkpoint - PA51 (merged)
 
