@@ -1218,6 +1218,16 @@
   active route is now the official DeepSeek `deepseek-flash` model. A fresh
   independent A code review of frozen commit `a958a3c0…` is authorized under
   `deepreview`; B's pass remains retained.
+- First official-A code-review run
+  `pa52-s1-code-review-a-official-ds-final-20261223-101725` exited `1`. The
+  provider request failed with `No tool output found for tool call
+  call_00_La7lWUOyOFNXYGzKWFsS5871` after an `exec_command` router error
+  (`CreateProcess ... No such file or directory`) and no matching
+  function-call output in the transcript. It produced an artifact before the
+  next provider request detected the orphaned call, but had no
+  `turn.completed`. Per DeepSeek protocol that artifact is quarantined and was
+  not read or imported. A single fresh same-provider retry on a new worktree,
+  `pa52-s1-code-review-a-official-ds-retry1-20261223-103340`, is in-flight.
 
 ## Historical resume checkpoint - PA51 (merged)
 
