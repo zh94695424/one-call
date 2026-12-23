@@ -16,10 +16,21 @@ public interface IvrInboundResolveService {
     record Task(String taskId, String businessType, String calleeMasked, String calleeNumber) {
         @Override public String toString() { return "Task[redacted]"; }
     }
-    record Decision(UUID decisionId, String callId, Action action, CallerState callerState, TaskMatch taskMatch,
+    record Decision(UUID decisionId, String callId, String purpose, Action action, CallerState callerState, TaskMatch taskMatch,
             String reasonCode, int availableRecordingSeconds, Instant balanceAsOf, UUID reservationId,
             Integer authorizedRecordingSeconds, Instant authorizationExpiresAt, Instant decisionAt, Task task) {
-        public String purpose() { return "INBOUND_RESOLVE"; }
+        public Decision {
+            if (!"INBOUND_RESOLVE".equals(purpose) && !"ACTIVATION_NEXT_ACTION".equals(purpose)) {
+                throw new IllegalArgumentException("invalid decision purpose");
+            }
+        }
+        public Decision(UUID decisionId, String callId, Action action, CallerState callerState, TaskMatch taskMatch,
+                String reasonCode, int availableRecordingSeconds, Instant balanceAsOf, UUID reservationId,
+                Integer authorizedRecordingSeconds, Instant authorizationExpiresAt, Instant decisionAt, Task task) {
+            this(decisionId, callId, "INBOUND_RESOLVE", action, callerState, taskMatch, reasonCode,
+                    availableRecordingSeconds, balanceAsOf, reservationId, authorizedRecordingSeconds,
+                    authorizationExpiresAt, decisionAt, task);
+        }
         @Override public String toString() { return "Decision[redacted]"; }
     }
     Decision resolve(Invocation invocation);

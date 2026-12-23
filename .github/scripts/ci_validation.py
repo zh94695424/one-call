@@ -22,8 +22,8 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 
-UNIT_CLASSES = 168
-UNIT_METHODS = 1478
+UNIT_CLASSES = 177
+UNIT_METHODS = 1532
 TEST_METHOD = re.compile(r"@Test\s+(?:public\s+)?void\s+(\w+)\s*\(")
 UNSUPPORTED_TEST = re.compile(
     r"@(?:[\w.]+\.)?(?:ParameterizedTest|RepeatedTest|TestFactory|TestTemplate|"
@@ -111,8 +111,8 @@ def validate_unit_reports(source_root, report_dir, started_ns,
 
 WORKFLOW = ".github/workflows/ci.yml"
 PR_ACTIONS = {"opened", "reopened", "synchronize", "ready_for_review", "converted_to_draft"}
-INVENTORY = {"unit_classes": 168, "unit_methods": 1478,
-             "integration_classes": 65, "integration_methods": 944}
+INVENTORY = {"unit_classes": 177, "unit_methods": 1532,
+             "integration_classes": 69, "integration_methods": 984}
 OUTPUTS = {"full_required", "runtime_tree", "tested_sha", "reason",
            "origin_run", "origin_attempt", "origin_artifact"}
 

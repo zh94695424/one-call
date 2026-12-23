@@ -51,6 +51,59 @@ public final class CustomerBoundaryFilter implements Filter {
             chain.doFilter(incoming, outgoing);
             return;
         }
+        if (request.getDispatcherType() == jakarta.servlet.DispatcherType.REQUEST
+                && "POST".equals(request.getMethod()) && request.getQueryString() == null) {
+            String contextPath = request.getContextPath();
+            String requestUri = request.getRequestURI();
+            String prefix = "/api/v1/ivr/calls/";
+            String suffix = "/activation-confirmations";
+            String segmentPattern = "(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+";
+            if (contextPath != null && contextPath.matches("(?:/" + segmentPattern + ")*")
+                    && requestUri != null && requestUri.startsWith(contextPath + prefix)
+                    && requestUri.endsWith(suffix)
+                    && requestUri.length() > contextPath.length() + prefix.length() + suffix.length()) {
+                String rawCallId = requestUri.substring(contextPath.length() + prefix.length(),
+                        requestUri.length() - suffix.length());
+                if (rawCallId.matches(segmentPattern)) {
+                    boolean canonicalRoute = false;
+                    try {
+                        boolean canonical = true;
+                        String callId = null;
+                        for (String rawSegment : (contextPath + "/" + rawCallId).substring(1).split("/", -1)) {
+                            var bytes = new ByteArrayOutputStream();
+                            for (int offset = 0; offset < rawSegment.length(); offset++) {
+                                if (rawSegment.charAt(offset) == '%') {
+                                    bytes.write(Integer.parseInt(rawSegment.substring(offset + 1, offset + 3), 16));
+                                    offset += 2;
+                                } else {
+                                    bytes.write(rawSegment.charAt(offset));
+                                }
+                            }
+                            String decoded = StandardCharsets.UTF_8.newDecoder()
+                                    .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                                    .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+                                    .decode(java.nio.ByteBuffer.wrap(bytes.toByteArray())).toString();
+                            String encoded = java.net.URLEncoder.encode(decoded, StandardCharsets.UTF_8)
+                                    .replace("+", "%20").replace("*", "%2A").replace("%7E", "~");
+                            if (!encoded.equals(rawSegment) || decoded.isBlank() || decoded.indexOf('\0') >= 0
+                                    || decoded.indexOf('/') >= 0 || decoded.indexOf('\\') >= 0
+                                    || decoded.indexOf(';') >= 0 || decoded.equals(".") || decoded.equals("..")) {
+                                canonical = false;
+                                break;
+                            }
+                            callId = decoded;
+                        }
+                        canonicalRoute = canonical && callId != null && callId.codePointCount(0, callId.length()) <= 128
+                                && (prefix + callId + suffix).equals(request.getServletPath());
+                    } catch (java.nio.charset.CharacterCodingException | IllegalArgumentException invalidRoute) {
+                    }
+                    if (canonicalRoute) {
+                        chain.doFilter(incoming, outgoing);
+                        return;
+                    }
+                }
+            }
+        }
         String operationsPath = request.getServletPath();
         if (operationsPath != null && ("POST".equals(request.getMethod())
                 && ("/api/v1/operations/trial-policies".equals(operationsPath)

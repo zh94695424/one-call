@@ -207,9 +207,10 @@ Map.entry("com.onecall.core.subject_number.internal.ivrinbound.IvrSubjectIdentit
         if(suffix.size()==1)return suffix.getFirst();
         return value;
     }
-    public static boolean isNewProductionPath(Path path){return NEW_MAIN.containsKey(path(path));}
-    public static boolean isNewTestIdentity(String identity){int split=identity.indexOf('#');return split>0&&METHODS.getOrDefault(identity.substring(0,split),Set.of()).contains(identity.substring(split+1));}
+    public static boolean isNewProductionPath(Path path){return IvrActivationConfirmBoundaryTests.isNewProductionPath(path)||NEW_MAIN.containsKey(path(path));}
+    public static boolean isNewTestIdentity(String identity){if(IvrActivationConfirmBoundaryTests.isNewTestIdentity(identity))return true;int split=identity.indexOf('#');return split>0&&METHODS.getOrDefault(identity.substring(0,split),Set.of()).contains(identity.substring(split+1));}
     public static byte[] prePa51Source(Path path,byte[] bytes){
+        bytes=IvrActivationConfirmBoundaryTests.prePa52Source(path,bytes);
         Inverse inverse=INVERSES.get(path(path));if(inverse==null)return bytes;
         return reverse(path,bytes,inverse);
     }
@@ -239,14 +240,15 @@ Map.entry("com.onecall.core.subject_number.internal.ivrinbound.IvrSubjectIdentit
         assertThat(ALLOWLIST).hasSize(114);assertThat(NEW_MAIN).hasSize(27);assertThat(INVERSES).hasSize(6);
         var current=new ArrayList<String>();var predecessor=new ArrayList<String>();
         for(String directory:List.of("src/main/java","src/main/resources"))try(var files=Files.walk(Path.of(directory))){for(Path file:files.filter(Files::isRegularFile).toList()){
-            String name=path(file);byte[] bytes=Files.readAllBytes(file);current.add(name);
+            if(IvrActivationConfirmBoundaryTests.isNewProductionPath(file))continue;
+            String name=path(file);byte[] bytes=IvrActivationConfirmBoundaryTests.prePa52Source(file,Files.readAllBytes(file));current.add(name);
             if(NEW_MAIN.containsKey(name)){assertThat(hash(lf(bytes))).as(name).isEqualTo(NEW_MAIN.get(name));continue;}
             predecessor.add(name+" "+hash(lf(prePa51Source(file,bytes))));
         }}
         assertThat(current).hasSize(446);Collections.sort(predecessor);assertThat(predecessor).hasSize(419);
         assertThat(hash((String.join("\n",predecessor)+"\n").getBytes(StandardCharsets.UTF_8))).isEqualTo(PRE_MANIFEST_HASH);
         for(String name:INVERSES.keySet()){
-            Path file=Path.of("..").resolve(name);byte[] bytes=Files.readAllBytes(file);byte[] restored=prePa51Source(file,bytes);
+            Path file=Path.of("..").resolve(name);byte[] bytes=IvrActivationConfirmBoundaryTests.prePa52Source(file,Files.readAllBytes(file));byte[] restored=prePa51Source(file,bytes);
             assertThat(hash(lf(restored))).isEqualTo(INVERSES.get(name).predecessorHash());
             for(String bad:List.of("X"+new String(bytes,StandardCharsets.UTF_8),new String(bytes,StandardCharsets.UTF_8)+"X"))assertThatThrownBy(()->prePa51Source(file,bad.getBytes(StandardCharsets.UTF_8))).isInstanceOf(AssertionError.class);
             assertThat(prePa51Source(file,new String(bytes,StandardCharsets.UTF_8).replace("\r\n","\n").replace("\n","\r\n").getBytes(StandardCharsets.UTF_8))).isEqualTo(restored);
@@ -270,13 +272,13 @@ Map.entry("com.onecall.core.subject_number.internal.ivrinbound.IvrSubjectIdentit
         var pattern=Pattern.compile("@"+"Test\\s+(?:public\\s+)?void\\s+(\\w+)\\s*\\(");
         int unit=0,integration=0;
         for(var entry:METHODS.entrySet()){
-            Path source=Path.of("src/test/java/"+entry.getKey().replace('.','/')+".java");var names=pattern.matcher(Files.readString(source)).results().map(m->m.group(1)).toList();
+            Path source=Path.of("src/test/java/"+entry.getKey().replace('.','/')+".java");var names=pattern.matcher(new String(IvrActivationConfirmBoundaryTests.prePa52Source(source,Files.readAllBytes(source)),StandardCharsets.UTF_8)).results().map(m->m.group(1)).toList();
             assertThat(names).doesNotHaveDuplicates().containsExactlyInAnyOrderElementsOf(entry.getValue());
             assertThat(ci).contains(entry.getKey());for(String method:entry.getValue())assertThat(ci).contains("'"+method+"'");
             if(entry.getKey().endsWith("IT")){integration+=names.size();assertThat(pom).contains("**/"+source.getFileName());}else unit+=names.size();
         }
         assertThat(unit).isEqualTo(54);assertThat(integration).isEqualTo(40);
-        assertThat(ci).contains("!= 1478:","expected exactly 1478 Surefire unit/module tests","current_method_totals == [1478, 944]","current_line_scan_total == 2423");
+        assertThat(ci).contains("!= 1532:","expected exactly 1532 Surefire unit/module tests","current_method_totals == [1532, 984]","current_line_scan_total == 2517");
     }
     @Test void forbidsUnapprovedWritesProvidersAndSensitiveProjections()throws Exception{
         for(String name:NEW_MAIN.keySet())if(name.endsWith(".java")){

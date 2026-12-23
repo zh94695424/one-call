@@ -565,8 +565,8 @@ Map.entry("src/main/java/com/onecall/core/ivr/package-info.java", new Inverse("d
         String original = sharing.replace("\"catalog_order::customer-order-query\", \"ivr::customer-outbound-task\"", "\"catalog_order::customer-order-query\"");
         assertThat(hash(original.getBytes(StandardCharsets.UTF_8))).isEqualTo("9192112831e74ee07747d4796e0896a4def4ed037368aed04393efd5d6eaf9c6");
         String pom = Files.readString(Path.of("pom.xml"));
-        assertThat(java.util.regex.Pattern.compile("<include>\\*\\*/[A-Za-z0-9]+IT\\.java</include>").matcher(pom).results().count()).isEqualTo(65);
-        assertThat(Files.readString(Path.of("../.github/scripts/ci_validation.py"))).contains("UNIT_CLASSES = 168", "UNIT_METHODS = 1478", "integration_classes\": 65", "integration_methods\": 944");
+        assertThat(java.util.regex.Pattern.compile("<include>\\*\\*/[A-Za-z0-9]+IT\\.java</include>").matcher(pom).results().count()).isEqualTo(69);
+        assertThat(Files.readString(Path.of("../.github/scripts/ci_validation.py"))).contains("UNIT_CLASSES = 177", "UNIT_METHODS = 1532", "integration_classes\": 69", "integration_methods\": 984");
     }
     private static void registry(List<String> values) { assertThat(values).hasSize(66).doesNotHaveDuplicates().containsExactlyElementsOf(REGISTRY); }
     private static byte[] lf(byte[] bytes) { return new String(bytes,StandardCharsets.UTF_8).replace("\r\n","\n").getBytes(StandardCharsets.UTF_8); }

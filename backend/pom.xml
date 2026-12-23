@@ -245,6 +245,10 @@
                 <include>**/IvrInboundResolveConcurrencyIT.java</include>
                 <include>**/IvrInboundResolveRollbackIT.java</include>
                 <include>**/IvrCallerlessRejectedCallSchemaIT.java</include>
+                <include>**/IvrActivationConfirmIT.java</include>
+                <include>**/IvrActivationConfirmConcurrencyIT.java</include>
+                <include>**/IvrActivationConfirmRollbackIT.java</include>
+                <include>**/IvrActivationConfirmRoleLeastPrivilegeIT.java</include>
               </includes>
               <failIfNoTests>true</failIfNoTests>
             </configuration>

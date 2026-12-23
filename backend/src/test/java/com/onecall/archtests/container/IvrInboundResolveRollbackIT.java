@@ -48,7 +48,7 @@ class IvrInboundResolveRollbackIT {
             f.start();
             for(String[] drift:List.of(
                 new String[]{"REVOKE entitlement_metering_role FROM ","GRANT entitlement_metering_role TO "," WITH ADMIN FALSE, INHERIT FALSE, SET TRUE"},
-                new String[]{"GRANT activation_consent_role TO ","REVOKE activation_consent_role FROM ",""},
+                new String[]{"GRANT catalog_order_role TO ","REVOKE catalog_order_role FROM ",""},
                 new String[]{"GRANT ivr_role TO ","GRANT ivr_role TO "," WITH ADMIN FALSE, INHERIT FALSE, SET TRUE"},
                 new String[]{"ALTER ROLE ","ALTER ROLE ",""})) {
                 String before=f.snapshot();

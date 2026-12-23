@@ -1090,6 +1090,46 @@
   partial work. No staging, commit, push, PR, merge, approval, ready,
   reviewer/external action or later gate is authorized.
 
+### PA52 S1 implementation returned - candidate ready for code review
+
+- Fresh GPT/high task
+  `pa52-s1-implementation-retry8-gpt-20261222-185719` exited `0` after a long
+  iterative implementation and native-validation pass. Its 980 nonempty JSONL
+  records are all valid, with one `turn.completed`, zero `turn.failed`, and one
+  recovered tool-router `error` event for a closed stdin; stderr is 687 bytes
+  of the corresponding transient closed-stdin/bad probe-path diagnostics. The
+  turn completed and delivered the authorized artifact; the failures were not
+  silent or represented as passing tests.
+- Exactly the final 67 allowlisted paths are authored, with zero task files
+  outside the allowlist. The implementation report is
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-s1-implementation.md`,
+  116,225 bytes / raw SHA256
+  `172e6a3dd49c226d4a438de776f6eaaef695c5f4de1958a54afd97da54393836`;
+  it records all retained failed/partial attempts and reports the final correct
+  V006 `source_ref_id = trial_policy_version_id` semantics plus repaired
+  confirmation/risk/replay/reconciliation behavior.
+- Controller independently verified final evidence in
+  `/tmp/pa52-retry8-pBh4GqLK`: `full-clean-final4.log` ends in BUILD SUCCESS,
+  with its authentic Surefire XML at 177 classes / 1532 methods / 0
+  failures-errors-skips and Failsafe XML at 69 classes / 984 methods / 0
+  failures-errors-skips; aggregate 246/2516 and annotation lines 2517. The
+  report records clean unfiltered units, explicit four-IT and item15/B3
+  commands, OpenAPI/Python91/JAR/firewall/extracted inventory evidence with
+  authentic exits. Earlier failed native attempts remain preserved and are
+  not claimed green. `git diff --check` passes; protected migrations, OpenAPI,
+  PA25 SQL and docs16 are unchanged; nothing is staged. Two untracked Python
+  `__pycache__/*.pyc` test byproducts are generated artifacts outside the
+  authoring allowlist and will be excluded from all commits.
+- Controller accepts the implementation candidate for independent review, not
+  slice acceptance. Current gate / next entry point is paired independent
+  `code review` using the Deepreview skill on one frozen implementation
+  checkpoint. Reviewer A uses fresh `deepseekv41`, Reviewer B uses fresh
+  `gpt56terra`; each reviews the same implementation commit and submits only
+  its own timestamped artifact before Controller reads either conclusion.
+  Findings will be adjudicated and fixed/re-reviewed before any accepted slice
+  commit. No merge, approval, ready action, reviewer request, external comment
+  or later gate is authorized.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed

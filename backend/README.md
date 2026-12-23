@@ -1,3 +1,52 @@
+## PA52 IVR Activation Confirmation Current Overlay
+
+This overlay supersedes PA51 exact-three IVR deployment advice only. Historical
+sections and their manifests remain evidence, not current provisioning commands.
+PA52 adds `POST /api/v1/ivr/calls/{callId}/activation-confirmations` through the
+dedicated trusted confirmation verifier; no customer identity, audience fallback,
+provider default, schema migration, role, function or wire-contract change is added.
+Default bootstrap remains pool-free and unavailable until explicitly configured.
+
+The existing inbound datasource and transaction manager own one writable READ
+COMMITTED physical connection. The dedicated NOINHERIT LOGIN must have exactly
+four direct SET memberships: `ivr_role`, `subject_number_role`,
+`activation_consent_role`, `entitlement_metering_role`, each ADMIN FALSE, INHERIT
+FALSE, SET TRUE. Owner calls are MANDATORY and restore literal `ivr_role` on all
+exits. Startup and every transaction reject credential, ownership, ACL and unsafe
+role-setting drift. There is no startup provisioning or second pool.
+
+After captured/current identity validation, a nonlocking parameterized EXISTS
+query at `ivr_role` checks OPEN risks on exactly the current ACTIVE binding,
+before any confirmation replay payload is opened. Any OPEN type returns generic
+409; technical failures return sanitized 503. Absent/all-CLEARED risks permit
+otherwise valid frozen same/new-event replay without renewed trial, expiry,
+reservation, audit or Outbox facts. Lost commit acknowledgement uses read-only
+reconciliation: only a proven committed first-event result may return 200;
+OPEN, alias, uncommitted and inconclusive reconciliation return 503.
+
+Fresh accepted consent, activation, permanent first trial, session confirmation
+and next-action decision commit atomically. Expected post-activation attempt
+denials roll back only tentative claim/link/reservation/debit to the savepoint;
+technical/owner/cipher/role faults roll back the whole transaction. V006 remains
+authoritative: entitlement grant `source_ref_id` is the original trial policy
+version ID, not the trial grant ID. Replays never renew its immutable original.
+
+Current source contract is 440 production Java / 467 main files including 27
+resources / 24 migrations / 306 test Java. Execution enrollment is 177 unit
+classes / 1532 methods and 69 PG16 IT classes / 984 methods, aggregate 246/2516,
+2517 annotation lines, 69 Failsafe includes and 91 Python helper identities.
+These are required inventories, not a claim that a local validation has passed.
+Run `./mvnw -B -ntp -Pcontainer-smoke clean verify` from `backend`; preserve fresh
+XML and command logs. Local outcomes belong in the PA52 S1 implementation report.
+
+Before changing IVR credentials, run unchanged PA25 apply/check on the original
+topology and preserve its 24-history/452-ACL evidence. Then stop/drain IVR, add
+only the existing activation role SET edge, deploy PA52 and validate before
+resuming. Unchanged PA25 apply/check must reject both separate IVR topologies;
+never widen its four input slots/seven LOGINs/twelve edges. Rollback drains PA52,
+removes exactly that edge and restarts the exact-three binary. See the additive
+PA52 procedure in the PA25 runbook; incompatible validators must not overlap.
+
 ## PA36 Current Runtime Boundary (V018)
 
 This section is authoritative. Everything after `<!-- PA36 HISTORICAL BODY -->` is retained historical/non-current evidence, including all formerly undated PA25 instructions and counts. Do not use those old three-input commands for current provisioning.
