@@ -1228,6 +1228,24 @@
   `turn.completed`. Per DeepSeek protocol that artifact is quarantined and was
   not read or imported. A single fresh same-provider retry on a new worktree,
   `pa52-s1-code-review-a-official-ds-retry1-20261223-103340`, is in-flight.
+- The one permitted same-provider retry exited `1` with an identical
+  provider/runtime protocol failure. Its 407 JSONL records are valid, with one
+  `error`, one `turn.failed`, no `turn.completed`, empty stderr and no last
+  message: `No tool output found for tool call
+  call_00_AIz2cEWPg39aE9nHOD0t5867`. That tool-call id appears only in the
+  error and `turn.failed`, with no corresponding output item. The transcript
+  again records a completed `file_change` before the next provider request
+  rejects the orphaned call, so its generated
+  `code-review-20261223-103927.md` is quarantined and was not read/imported.
+- Per sub-agents retry policy, two same-provider official-DeepSeek attempts
+  have now failed identically. No third retry is authorized. Current gate
+  remains `code review`; Reviewer B's pass is retained, Reviewer A has no
+  valid artifact, and implementation must not be accepted on one reviewer.
+  Resume requires a runner/client fix guaranteeing a matching tool output for
+  every function call (including failed spawns), or an explicit user
+  reassignment of independent Reviewer A to another provider. The older
+  prior-key official-route `ROUTE_OK` probe remains credential evidence only,
+  not a completed review.
 
 ## Historical resume checkpoint - PA51 (merged)
 
