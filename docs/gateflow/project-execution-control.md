@@ -1190,6 +1190,20 @@
   valid for frozen candidate `a958a3c0…`; no B re-review is required. Current
   gate stays `code review` with a fresh independent Reviewer A run required on
   the same commit.
+- The user subsequently supplied a replacement official DeepSeek `ds` key and
+  instructed Controller to configure it. Controller stopped the in-flight A
+  run that had started under the prior key without reading a conclusion,
+  updated the Windows user-level `DEEPSEEK_API_KEY` and private WSL launcher
+  setting, and kept the value outside the repository. Direct official
+  `POST https://api.deepseek.com/responses` for `deepseek-flash` and
+  `GET https://api.deepseek.com/models` both returned HTTP `401
+  authentication_error` (`...: ****ed8d is invalid`). The controlled
+  `codex-agent-run --provider ds` smoke run likewise exhausted retries and
+  failed with 401, with no `turn.completed` or `ROUTE_OK`. The replacement key
+  is therefore configured as requested but not accepted by DeepSeek official;
+  Reviewer A cannot run until the credential is corrected. Current gate
+  remains `code review`; B pass is retained, A has no valid artifact, and no
+  silent provider fallback is selected.
 
 ## Historical resume checkpoint - PA51 (merged)
 
