@@ -1260,6 +1260,41 @@
   nonempty result `ROUTE_OK` and empty stderr. Reviewer B pass remains valid;
   a fresh Claude Code / DeepSeek A review of same frozen `a958a3c0…` is now
   the current gate action.
+- Claude Code / DeepSeek Reviewer A task
+  `pa52-s1-code-review-a-claude-ds-20261223-134103` exited `0` with valid
+  JSON: `subtype=success`, `is_error=false`, `stop_reason=end_turn`, nonempty
+  result, empty stderr and artifact
+  `docs/reviews/code-review-20261223-135831.md`, 14,256 bytes / SHA256
+  `36c44d3750b0839b6e95bd5f05452b7fdbeeb4ecc7a8e3c4744e17b661a5dc5a`.
+  Verdict `fail` with seven evidence-backed findings. Its evidence-filesystem
+  limitation is non-gating: Controller independently verified authentic
+  full-clean-final4 logs and XML before intake.
+- Controller adjudication (all `accepted`):
+  - `F-PA52-S1-01` High: confirmation Outbox domain/dedupe must be
+    `IVR_CONFIRM` / `ivr_decision:<decisionId>`, not `IVR_EVENT` /
+    `ivr_confirmation:<id>`.
+  - `F-PA52-S1-02` Medium: JAR firewall must enroll
+    `TrustedConfirmationVerifier` and allow only unavailable default, with
+    positive/negative probes.
+  - `F-PA52-S1-03` Medium: malformed provider attestation facts map to
+    sanitized 503, not client 400.
+  - `F-PA52-S1-04` Medium: ACTIVE activation anchor must prove latest ledger
+    row equals held head/revision/subject/status and fail closed.
+  - `F-PA52-S1-05` Medium/Low: confirmation configuration enforces same
+    manager/source/rollback/timeout/REQUIRES_NEW/READ_COMMITTED/read-only
+    pairing checks as PA51 and validates startup.
+  - `F-PA52-S1-06` Low/Medium: malformed stored identity shape is integrity
+    503; only exact-shaped identity value mismatches are 409.
+  - `F-PA52-S1-07` Low: complete route/risk/concurrency/codec/firewall
+    assertions inside existing test identities without weakening.
+  Reviewer B's no-finding pass did not cover these concrete code/contract
+  differences and does not override them.
+- Current gate / next entry point is bounded S1 `fix`: fresh GPT/high through
+  `sub-agents`, writing only the already-authorized 67-path set to repair
+  F-01..F-07 and refresh the existing implementation report. No plan, review,
+  migration, new path, role/function or external boundary change is allowed.
+  After targeted/full native revalidation, fresh independent Reviewer A and B
+  must re-review the repaired frozen candidate before accepted slice commit.
 
 ## Historical resume checkpoint - PA51 (merged)
 
