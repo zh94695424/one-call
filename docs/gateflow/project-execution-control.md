@@ -13,11 +13,13 @@
 > retired. By user decision on 2026-12-18, independent Reviewer A's primary
 > was `deepseekv41` / `deepseek-V4.1-Flash` through `codex-agent-run`. On
 > 2026-12-23 the user explicitly reassigned Reviewer A to the DeepSeek official
-> model route `codex-agent-run --provider ds`: `https://api.deepseek.com`,
-> Responses wire API, model `deepseek-flash`, credential in the private
-> `DEEPSEEK_API_KEY`. The funded official-route smoke test exited 0 with four
-> valid JSONL records, one `turn.completed`, zero failed/error events, empty
-> stderr and last message `ROUTE_OK`. Reviewer B's primary is
+> model through the Claude Code runner: `claude-agent-run --provider ds`,
+> endpoint `https://api.deepseek.com/anthropic`, model
+> `deepseek-flash[1m]` (DeepSeek-V4.1-Flash, 1,048,576-token context),
+> credential in private `DEEPSEEK_API_KEY`. Codex/DeepSeek Responses profiles
+> `deepseekv41` and `ds` are manual reserves only after explicit reassignment;
+> their recurring orphaned tool-call protocol failure is documented below.
+> Reviewer B's primary is
 > `gpt56terra` / `gpt-5.6-terra`. `glm54` is a retained
 > manual-reserve role after its provider route failed. A/B use fresh isolated
 > inputs, submit before the Controller reads either conclusion, and never
@@ -1246,6 +1248,18 @@
   reassignment of independent Reviewer A to another provider. The older
   prior-key official-route `ROUTE_OK` probe remains credential evidence only,
   not a completed review.
+- After reviewing the project history and `sub-agents` skill routing, the user
+  explicitly changed Reviewer A priority to `claude-agent-run --provider ds`.
+  The shared skill now records Claude Code / official DeepSeek
+  (`https://api.deepseek.com/anthropic`, `deepseek-flash[1m]`,
+  `DEEPSEEK_API_KEY`) as Reviewer A primary; Codex `deepseekv41`/`ds` are
+  manual reserves only after explicit reassignment because of the recurring
+  Responses orphaned-tool-call defect. A fresh isolated
+  `claude-agent-run --provider ds --no-persist` smoke test exited 0 with
+  valid JSON `subtype=success`, `is_error=false`, `stop_reason=end_turn`,
+  nonempty result `ROUTE_OK` and empty stderr. Reviewer B pass remains valid;
+  a fresh Claude Code / DeepSeek A review of same frozen `a958a3c0…` is now
+  the current gate action.
 
 ## Historical resume checkpoint - PA51 (merged)
 
