@@ -1204,6 +1204,20 @@
   Reviewer A cannot run until the credential is corrected. Current gate
   remains `code review`; B pass is retained, A has no valid artifact, and no
   silent provider fallback is selected.
+- The user then supplied the exact official key (the prior failed probe had a
+  one-character transcription error). Controller updated the Windows
+  user-level and private WSL launcher `DEEPSEEK_API_KEY` without recording the
+  secret, and set the private `ds` profile to `deepseek-flash` with
+  `model_context_window = 1048576`, `https://api.deepseek.com` and Responses.
+  Official `GET /models` and `/v1/models` both returned 200 and listed
+  `deepseek-flash` / `DeepSeek-V4.1-Flash`; direct `/responses` and
+  `/v1/responses` both returned 200 with `ROUTE_OK`. The configured
+  `codex-agent-run --provider ds --sandbox read-only --no-persist` smoke test
+  exited 0 with four valid JSONL records, one `turn.completed`, zero
+  failed/error events, empty stderr and last message `ROUTE_OK`. Reviewer A's
+  active route is now the official DeepSeek `deepseek-flash` model. A fresh
+  independent A code review of frozen commit `a958a3c0…` is authorized under
+  `deepreview`; B's pass remains retained.
 
 ## Historical resume checkpoint - PA51 (merged)
 
