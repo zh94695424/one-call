@@ -1160,6 +1160,20 @@
   replacement-provider assignment for the still-missing independent A review.
   Reviewer B's pass is durable evidence, but the paired gate cannot pass on one
   reviewer. No implementation fix is selected from the provider failure.
+- On 2026-12-23 the user supplied an alternate private credential solely for a
+  `deepseekv41` route probe. Controller isolated it from the existing local
+  credential with `AGENT_TOOLS_LOCAL_FILE=/dev/null`, injected it only into
+  the probe subprocess, and did not write it to the repository. The real
+  `codex-agent-run --provider deepseekv41 --sandbox read-only --no-persist`
+  smoke test exited `1`; all 9 JSONL records were valid with one
+  `turn.failed`, six 402 errors, empty stderr and no last-message artifact.
+  A direct `POST https://ai.zj-computility.com/maas/v1/responses` request for
+  `deepseek-V4.1-Flash` independently returned HTTP `402` with
+  `type=insufficient_quota`, `code=insufficient_balance`,
+  `CashAccount: not enough balance`. The alternate credential therefore does
+  not unblock Reviewer A; no credential material is recorded. Current gate
+  remains `code review`, awaiting a funded credential or explicit independent
+  Reviewer A replacement assignment.
 
 ## Historical resume checkpoint - PA51 (merged)
 
