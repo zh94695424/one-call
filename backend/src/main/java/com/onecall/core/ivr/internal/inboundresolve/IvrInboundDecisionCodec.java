@@ -136,8 +136,8 @@ public final class IvrInboundDecisionCodec {
         for (var entry : expected.properties()) {
             String name = entry.getKey();
             JsonNode actualValue = actual.get(name);
-            boolean nullable = java.util.Set.of("callerNumberHmac", "subjectId", "callerBindingId", "confirmedSubjectId").contains(name);
-            if (actualValue == null || !(actualValue.isString() || nullable && actualValue.isNull())) return false;
+            JsonNode expectedValue = entry.getValue();
+            if (actualValue == null || !(expectedValue.isNull() ? actualValue.isNull() : expectedValue.isString() && actualValue.isString())) return false;
             if (actualValue.isString() && java.util.Set.of("sessionId", "subjectId", "callerBindingId", "serviceId", "confirmedSubjectId").contains(name)) {
                 try { if (!UUID.fromString(actualValue.asString()).toString().equals(actualValue.asString())) return false; }
                 catch (IllegalArgumentException malformed) { return false; }

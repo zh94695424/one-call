@@ -1395,6 +1395,59 @@
   `-Pcontainer-smoke clean verify` with fresh authentic XML before a new
   Controller checkpoint and fresh A/B re-review.
 
+### PA52 S1 bounded fix2 completion and fresh re-review entry
+
+- First fix2 task `pa52-s1-code-rereview-fix2-gpt-20261224-113602` exited
+  `0` but honestly reported blocked, not accepted: its prompt accidentally
+  omitted the already-authorized architecture inverse-registry test from write
+  authority. It implemented the codec nullability/test repair and preserved
+  the sole focused failure: 9 classes/54 tests with 53 passing; the old codec
+  SHA256 pin in `IvrActivationConfirmBoundaryTests` rejected the new hash.
+  No final full verify ran in that attempt. Its focused failure and evidence
+  remain preserved under `/tmp/pa52-s1-fix2-20261224-99qG18sS`.
+- Fresh GPT/high completion task
+  `pa52-s1-code-rereview-fix2-retry1-gpt-20261224-114512` exited `0`; all 81
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events and a nonempty last message. Stderr is 236 bytes
+  containing one tool-command rejection for an embedded NUL before execution;
+  it did not affect the repair or validation.
+- Authored paths are exactly four authorized existing files:
+  `IvrInboundDecisionCodec.java` now compares stored type/nullability to each
+  expected field (canonical UUID checks and exact keys retained);
+  `IvrActivationConfirmCodecTests.java` covers all four trusted required
+  fields changed to JSON null -> sanitized 503, callerless expected-null
+  round-trip success, and exact-shaped non-null mismatch -> 409;
+  `IvrActivationConfirmBoundaryTests.java` adds only the codec inverse
+  transition from `24cf4b3d...` to `f384d423...`, preserving all predecessor
+  stages and 30-path/67-path assertions; the existing implementation report
+  is refreshed with current evidence and retains prior failed/blocked attempts.
+- Updated implementation/fix artifact SHA256
+  `30579b2b7eaffbf1049fab7c02d73d9312e64300c0d5270310b6f614c0c01a18`.
+  Current changed Java LF SHA256 values are codec `f384d423...`, codec tests
+  `9e88a9d3...`, boundary tests `ac2c9597...` (full pins in the report).
+  Binding plan hashes remain unchanged; `git diff --check` passes; no staged
+  change, generated untracked file, migration, schema, CI, POM, OpenAPI or
+  private-file change exists.
+- Controller independently verified fresh evidence under
+  `/tmp/pa52-s1-fix2-retry1-20261224-eMTpIfyR`: focused 9 classes/54 tests
+  all pass; exactly one final unfiltered `-Pcontainer-smoke clean verify`
+  exited `0` after `02:04 h`. Fresh XML: unit 177 classes/1532 tests and IT
+  69 classes/984 tests, aggregate 246/2516, all zero failures/errors/skips.
+  Final log SHA256 is
+  `05d5134c2b5e0f2a84a9c3fb6cd5384915e1c8ca39c4f9c12d7654e6b428bed1`.
+- Controller accepts the bounded F-PA52-S1-06 correction as a fixed candidate;
+  all seven findings now await independent closure. Current gate / next entry
+  point is fresh independent S1 `re-review` under Deepreview on the new fix2
+  checkpoint commit created from this record. Reviewer A primary remains
+  `claude-agent-run --provider ds --no-persist` with official DeepSeek
+  `deepseek-flash[1m]`; Reviewer B remains
+  `codex-agent-run --provider gpt56terra --no-persist`. Dispatch both on the
+  same commit in fresh peer-isolated detached worktrees and unique task/instance
+  labels. Neither may read the other's new artifact before submission. They
+  verify all seven findings, the full S1 behavior and regressions; remain
+  read-only except each own artifact and do not commit, push, merge, approve,
+  mark ready, request reviewers, comment externally or enter another gate.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed

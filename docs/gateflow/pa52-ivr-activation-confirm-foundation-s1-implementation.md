@@ -1,4 +1,167 @@
-# PA52 S1 — accepted-review fix1 evidence (current)
+# PA52 S1 — accepted-review fix2 retry1 evidence (current)
+
+## Fix2 retry1 — F-PA52-S1-06 local repair complete
+
+Task `pa52-s1-code-rereview-fix2-retry1-gpt-20261224-114512` continues
+the same uncommitted fix2, not a new implementation gate. Starting/final HEAD
+remains `ebeab11e2e75c35aa79b06d5e29b1b35dcc48eb6` on
+`codex/pa52-ivr-activation-confirm-foundation`. This current addendum supersedes fix1's
+current-code claims and the preserved prior fix2 validation blocker below.
+Local author validation is complete; no independent review, hosted CI,
+production proof, acceptance or readiness is claimed.
+
+### Exact bounded changes
+
+- `IvrInboundDecisionCodec.sameShape` compares stored values to each expected
+  field's nullability/type, rather than treating four field names as always
+  nullable. Expected strings require stored strings; expected null requires
+  stored JSON null. Exact keys and canonical UUID validation remain intact.
+  Confirmation-only invocation preserves PA51 resolve/purpose behavior.
+- Existing `IvrActivationConfirmCodecTests` identities retain the prior repair:
+  individually replace trusted `callerNumberHmac`, `subjectId`,
+  `callerBindingId` and `confirmedSubjectId` strings with JSON null and
+  require `SERVICE_UNAVAILABLE`/503; round-trip matching callerless identity
+  with all four fields null; require exact-shaped non-null mismatches to return
+  `SESSION_IDENTITY_MISMATCH`/409. All six codec method identities remain.
+- This retry changes only the codec entry of the existing BoundaryTests inverse
+  registry: append one uniquely anchored, base64-encoded `Change` from LF SHA256
+  `24cf4b3d9d1fadd25e7ab6f00850e8094ece0e4a829e701806ce1b9ca612feed`
+  to `f384d423eff07b109cce9d2cde1594d2f765d24936cfd6bb34b34c38deb58ad2`,
+  updating only that entry's current hash. All older stages and predecessor
+  `92336a91d8cf0c24817f1d7af977d11eeb100a2e90b91b670e838621ada36557`
+  remain unchanged. The new hunk before/after LF hashes are respectively
+  `3ebd8f32292aa912053d2f24b2552801f00f7ae9f428fb7669ba43c34640fc7c` and
+  `2e9cdc8c60c02af12b9012c659eb6fd6b63c5d50fe562e3268ec29c47cd79404`.
+  No assertion, allowlist, pin, other inverse, test name or production semantic
+  is changed by this registry refresh. Exact 67-path/30-inverse/21-new-main
+  assertions remain. Independent byte reconstruction checks all 30 predecessors;
+  existing boundary tests pass uniqueness, deletion/duplication/tamper,
+  LF/CRLF and path-projection checks. All 94 PA52 method identities remain.
+
+### Fresh commands and authentic XML
+
+Evidence root **F2R**: `/tmp/pa52-s1-fix2-retry1-20261224-eMTpIfyR`.
+Command cwd: `/mnt/c/Users/Administrator/.codex/worktrees/pa52-ivr-activation-confirm-foundation/codex-call/backend`.
+`JAVA_HOME=/opt/jdk21`;
+`PATH=/opt/jdk21/bin:/opt/maven-3.9.9/bin:/opt/node-v22.23.4-linux-x64/bin:/usr/local/bin:/usr/bin:/bin`.
+Times below are authentic host-local ISO timestamps, offset +08:00.
+
+```sh
+./mvnw -B -ntp -Dtest=IvrActivationConfirmCodecTests,IvrActivationConfirmServiceTests,IvrActivationConfirmSemanticsTests,JooqIvrActivationConfirmRepositoryTests,IvrActivationConfirmationTests,IvrActivationConfirmWebTests,IvrActivationConfirmConfigurationTests,IvrActivationConfirmBoundaryTests,IvrInboundDecisionCodecTests test
+./mvnw -B -ntp -Pcontainer-smoke clean verify
+```
+
+| Run | Start → end | Exit | Log SHA256 |
+| --- | --- | --- | --- |
+| focused | 2026-12-24T11:47:30.054596+08:00 → 2026-12-24T11:48:49.646600+08:00 | 0 | `973a6d624e0620fda112e0541df8f7e27b95a10c92934865896c069d4443d774` |
+| full-clean-final | 2026-12-24T11:49:09.548451+08:00 → 2026-12-24T13:53:26.995975+08:00 | 0 | `05d5134c2b5e0f2a84a9c3fb6cd5384915e1c8ca39c4f9c12d7654e6b428bed1` |
+
+The nine focused classes (codec, service, semantics, repository, confirmation,
+web, configuration, activation boundary and inbound codec) pass **54/54** with
+zero failures/errors/skips. Command-specific fresh XML is retained under
+`focused-surefire-reports/TEST-*.xml`. Preexisting target reports were archived
+separately under `pre-focused-*` and removed before the focused run.
+
+Exactly one final unfiltered `./mvnw -B -ntp -Pcontainer-smoke clean verify`
+ran after all source/test edits. The clean target generated fresh authentic
+Surefire/Failsafe XML: **177 classes/1532 unit tests + 69 classes/984 IT tests =
+246 classes/2516 tests**, zero failures/errors/skips throughout. Copies live in
+`full-clean-final-surefire-reports/TEST-*.xml` and
+`full-clean-final-failsafe-reports/TEST-*.xml`. Every XML hash, original mtime
+and freshness comparison against that command's start is in the corresponding
+command JSON; final audit compares copies to the live target XML. No old XML
+is substituted. Existing packaged-firewall/architecture tests are included.
+
+Inventory remains **2517 source lines matching `@Test\b` and 69 exact unique
+container includes**. The lexical 2517 count includes one existing comment in
+`PostgresContainerIT`; executable unit+IT tests remain 2516. No test/class was
+added, renamed, removed, disabled or excluded.
+
+### Preserved failures and prior blocker
+
+Prior task `pa52-s1-code-rereview-fix2-gpt-20261224-113602` ended honestly
+blocked (task exit0, not accepted) because its prompt authorized only three
+paths. Its first focused Maven run on 2026-12-24 11:38:51→11:40:37 +08:00
+exited1: 9 classes/54 tests, **53 passing/one failure**, zero errors/skips.
+The genuine failure was
+`IvrActivationConfirmBoundaryTests.pinsExactAllowlistAndReconstructsPrePa52Bytes`:
+the old current pin `24cf4b3d…` rejected the repaired codec `f384d423…`.
+No prior fix2 full run occurred. That log, failed XML and blocked narrative
+remain unchanged under `/tmp/pa52-s1-fix2-20261224-99qG18sS` and below;
+the failed log SHA256 remains
+`7711617989a5edb9ccddbdc120cebcf0869bc79a601c87969c8dee4d9569f8b1`.
+This retry's explicit fourth-path authority resolves that scope blocker without
+weakening the check. Fix1's earlier failures and evidence also remain intact.
+
+Two disposable pre-report audit helper attempts failed before completion:
+the first counted only anchored executable `@Test` lines (2516), the second
+counted the broad substring `@Test` (2560, including configuration annotations).
+Tracebacks remain in `pre-report-audit-attempt1.log` and
+`pre-report-audit-attempt2.log`. Correcting only the external helper to the
+existing lexical `@Test\b` convention yields 2517; no product/test edit or
+Maven rerun was used to conceal either helper failure. A first report-helper
+creation tool call was rejected for a NUL byte before execution; the corrected
+helper remains external. No failed Maven attempt occurred in this retry.
+
+### LF hashes and integrity ledger
+
+All hashes are SHA256. These are final changed Java LF hashes; report raw
+and LF hashes are in `report.final.sha256` and `report.final.hashes.json`
+outside the repository to avoid self-reference. `final-audit.json` records all
+four authored raw/LF hashes after this report update; `evidence.sha256` covers
+external evidence files, including final audits and XML copies.
+
+| Changed Java path | LF SHA256 |
+| --- | --- |
+| `backend/src/main/java/com/onecall/core/ivr/internal/inboundresolve/IvrInboundDecisionCodec.java` | `f384d423eff07b109cce9d2cde1594d2f765d24936cfd6bb34b34c38deb58ad2` |
+| `backend/src/test/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmCodecTests.java` | `9e88a9d3902a11c26a1dabae509322cffecdb9180c19857939d83f42b5b9eaa7` |
+| `backend/src/test/java/com/onecall/archtests/architecture/IvrActivationConfirmBoundaryTests.java` | `ac2c95973542a8546aec9b51569fcd1bb4f08b59c20fc4814bb1b8708159b8c2` |
+
+| Evidence under F2R | SHA256 |
+| --- | --- |
+| `baseline.json` | `118508b6a31349995fef99abda10bac5a60cc399883372346037f7f89015b6c3` |
+| `inverse.patch` | `db2a44d47ef8bb2836b7d6c41a37600d8452cb01591d1f15edec4b533a85a986` |
+| `inverse-delta.json` | `e4debe77499ffeea7e791423df96ad2892db7a2c894f775b05e1885bb48e2f41` |
+| `focused.json` | `321067658465eadbbdcb424a8b4ccf59c6f885cf10eecd1ffab1259d42e491af` |
+| `full-clean-final.json` | `87b8fa707e35882d7113b4a33ac15d09212b03f182867da4b8b7aca7d9d1bf1c` |
+| `pre-report-audit.json` | `0dc149a6dc08d729f19ad945ba7ab292bd48ca8724822ba5280e96b94d0f6436` |
+| `pre-report-audit.log` | `12c91248e4b279e31354c5cf93465b21556453bb7d59afaba951cd43b5590841` |
+| `pre-report-audit-attempt1.log` | `d4f27dce2861fe210f04e3da3128fa427bccf9ed65c3a790ccb82a1185f49fd7` |
+| `pre-report-audit-attempt2.log` | `23d544aadc10ac69a32a2c70522599d1a3b00c4eac88d410cee2228280bcbd70` |
+
+Pre-report `git diff --check` and scope/integrity checks pass; the final
+post-report audit repeats them. Exactly the four authorized existing paths are
+authored. All **3054 other tracked files** retain baseline raw hashes, including
+Control, plan, reviews, migrations, CI, POM and OpenAPI. Binding plan raw/LF
+SHA256 stays `885a1d8e2a93ff8b851ce1402028dc0847257db87c0904d1b268ecd95695f2bf`;
+accepted review raw SHA256 stays
+`a86775a291adcc2f0996f7a56e70df929c9417ff257638e0582b5081bd3955ac`.
+There are no staged changes, no new repository paths and no generated untracked
+files; ignored Maven outputs are not authored. The sole preexisting private
+untracked `.codex` is untouched. All new helpers/evidence stay under F2R;
+the fix1 inverse helper was read-only reference only.
+
+HEAD and exact index entries (path/mode/blob/stage) remain unchanged. Raw index
+bytes do drift during Git stat-cache refresh: retry baseline
+`6cbe9984f936d39b34dabb49f2b2ba95119bc5083d3d1a5fffa2bc55fae00a99`, pre-report
+`31f4d0e1bdd834e1de0e77feb9e78c207f9e7bb03972a563f88e251961d9a72f`. This is not staging; final raw index values
+and exact entry comparison are disclosed in `final-audit.json`. No stage,
+commit, push, branch creation, PR, merge, approval, ready transition, reviewer
+request, external comment or delegated agent work is performed.
+
+### Residual owners
+
+No local bounded validation blocker remains. Backend/CI/Controller retain R3
+independent review and future inverse/inventory maintenance ownership; passing
+local evidence does not accept this repair. All preserved Q1–Q3/R1–R7 owners
+and risks remain: IVR/Security/Platform ingress; Product/Finance approved
+content; Security/Database/SRE deployment and key custody; IVR/Telephony real
+lines; owning modules/Database/Backend cooperating writers; Protocol/Data and
+Acceptance historical spec drift; Backend/Database/Security/SRE reconciliation;
+Backend/IVR/Database/SRE callerless writer completeness; Database/SRE/Platform
+with Backend coordinated rollout. No hosted CI or production assurance is made.
+
+## Preserved fix1 evidence (historical)
 
 ## Fix1 accepted-review repair
 
@@ -1537,3 +1700,89 @@ E is local disposable evidence, not a promise of permanent external hosting. Thi
 | `units-fixed-pa51.meta` | 493 | `90d3075a95e31ea98034829478c40463415b0a02e5d02a70f636ddd72085786e` |
 
 The first post-report audit failed `git diff --check` because copied shell metadata contained trailing spaces. `first-final-audit-after-report-failed.log` preserves that failure. Only the report presentation was stripped of line-end whitespace; original command evidence was not edited, and executable source/XML remained unchanged. The corrected post-report audit is separate.
+
+## Preserved prior fix2 — F-PA52-S1-06 repair; validation blocked (historical)
+
+Task `pa52-s1-code-rereview-fix2-gpt-20261224-113602`, starting HEAD
+`ebeab11e2e75c35aa79b06d5e29b1b35dcc48eb6`, repairs the finding against frozen
+fix1 `f6b76322723dabf0d8ef94f66fe200c3ee4e454b`. This section supersedes no earlier
+evidence: the earlier successful full inventories remain historical, not fix2
+validation. **Fix2 is blocked, not a clean validation pass or review acceptance.**
+
+### Repair and unchanged identities
+
+- `backend/src/main/java/com/onecall/core/ivr/internal/inboundresolve/IvrInboundDecisionCodec.java:134`: `sameShape` now compares each stored value with the expected field's nullability/type. Expected strings require stored strings; expected JSON null requires stored JSON null. Exact key sets and canonical UUID checks remain. The check remains confirmation-only; PA51 resolve behavior and purpose isolation are unchanged.
+- `backend/src/test/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmCodecTests.java:50`: existing `rejectsCorruptRowSnapshotHashAndCipherEnvelope` additionally changes each of `callerNumberHmac`, `subjectId`, `callerBindingId`, and `confirmedSubjectId` to JSON null, requiring `SERVICE_UNAVAILABLE` and status 503.
+- Existing `freezesExactConfirmationDecisionAndIdentityProjection` also round-trips a matching callerless identity with all four expected-null values. Existing `conflictsChangedTrustedIdentityBeforeDisclosure` retains valid non-null mismatches and now asserts both `SESSION_IDENTITY_MISMATCH` and status 409. No method/class was added, renamed, removed, or weakened; the six codec method identities are preserved.
+
+### Fresh focused command and genuine scope blocker
+
+Evidence root: `/tmp/pa52-s1-fix2-20261224-99qG18sS`.
+Working directory: `/mnt/c/Users/Administrator/.codex/worktrees/pa52-ivr-activation-confirm-foundation/codex-call/backend`.
+Environment: `JAVA_HOME=/opt/jdk21`; requested Java/Maven/Node PATH used.
+Authentic host-local start `2026-12-24T11:38:51+08:00`, end
+`2026-12-24T11:40:37+08:00`, exit **1**; host offset is retained verbatim.
+
+```sh
+./mvnw -B -ntp -Dtest=IvrActivationConfirmCodecTests,IvrActivationConfirmServiceTests,IvrActivationConfirmSemanticsTests,JooqIvrActivationConfirmRepositoryTests,IvrActivationConfirmationTests,IvrActivationConfirmWebTests,IvrActivationConfirmConfigurationTests,IvrActivationConfirmBoundaryTests,IvrInboundDecisionCodecTests test
+```
+
+Fresh Surefire XML: `focused-xml/TEST-*.xml`, nine classes / 54 tests,
+**one failure, zero errors/skips** (53 passing tests). Codec six/six passed,
+including the four null probes, callerless round-trip, non-null conflict,
+resolve/purpose isolation, and sensitive-buffer assertions. All other selected
+classes passed except one assertion in the architecture boundary class.
+
+`IvrActivationConfirmBoundaryTests.pinsExactAllowlistAndReconstructsPrePa52Bytes`
+fails at `restoreInverse:189`, called through `prePa52Source:184` and test line
+240. Its frozen codec inverse requires LF SHA256
+`24cf4b3d9d1fadd25e7ab6f00850e8094ece0e4a829e701806ce1b9ca612feed`, while the
+required codec repair produces LF SHA256
+`f384d423eff07b109cce9d2cde1594d2f765d24936cfd6bb34b34c38deb58ad2`.
+The boundary source/inverse registry is outside the three authorized paths.
+Changing the registry, bypassing the assertion, excluding the test, or reverting
+the required repair is not authorized. Execution therefore stops under the
+explicit genuine-blocker instruction without widening scope.
+
+The final unfiltered `./mvnw -B -ntp -Pcontainer-smoke clean verify` was **not
+started** after this blocker; no fix2 Failsafe XML or full-suite success is
+claimed. Required 177/1532 unit + 69/984 IT = 246/2516 clean results remain
+unverified for fix2. Independent source scans still find 2517 annotation lines,
+69 container includes, and identical before/after codec method identities.
+No earlier XML is reused. The failed focused log/XML are preserved as failures.
+
+### Integrity and evidence ledger
+
+All hashes below are SHA256. File hashes are raw bytes unless labeled LF.
+
+| Evidence / authored file | SHA256 |
+| --- | --- |
+| `focused.log` | `7711617989a5edb9ccddbdc120cebcf0869bc79a601c87969c8dee4d9569f8b1` |
+| `focused.meta` (command/cwd/start/end/exit/log) | `046e4d63018444751c2dc74bce46e9f000f05d3727ff61b2ca75b1c5ba5a8e5c` |
+| `focused-summary.json` | `183065084f0b735fbfbf2f27856769bdb88245be437663f76e17acf9d1819dbe` |
+| `focused-xml.sha256` (nine fresh XML hashes) | `79fad5a9e0a5f8360ea8e4c6606abc196fe76bf006cbadc725e14f2d173936a0` |
+| `blocker-and-inventory.json` | `fed4b6eab4466d3a9bbdec32545a1ed247a40ef129910b55de63eb78f1e17a84` |
+| `backend/src/main/java/com/onecall/core/ivr/internal/inboundresolve/IvrInboundDecisionCodec.java` | `4c32db23a5dcd55a062f79c4c7af99d4b8ae9ceb88626bc674b643c5a18aa13e` |
+| `backend/src/test/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmCodecTests.java` | `9e88a9d3902a11c26a1dabae509322cffecdb9180c19857939d83f42b5b9eaa7` |
+
+Binding plan raw/LF SHA256 remains
+`885a1d8e2a93ff8b851ce1402028dc0847257db87c0904d1b268ecd95695f2bf`;
+accepted review raw SHA256 remains
+`a86775a291adcc2f0996f7a56e70df929c9417ff257638e0582b5081bd3955ac`.
+Pre-report audit passed `git diff --check`, both protected hashes, unchanged
+HEAD, and exact index-entry comparison. Raw index hash changed from
+`212cc9790747539817331c3472405dd16bc883698ebef3df42bb1c2efc347243` to
+`9571736f726f1f092039fc14dff372ea5b33047c3f92c17d1c64ab44e17c0645` during Git
+inspection; staged paths/modes/blob IDs/stages are unchanged (stat-cache refresh,
+not staging). Final post-report scope/whitespace/protected-input/index audit and
+this report's updated hash are retained in `final-audit.log`,
+`report.final.sha256`, and `evidence.sha256` outside the repository to avoid a
+self-referential report hash. Only the authorized codec, existing codec test,
+and this report are authored; the preexisting private untracked `.codex` is
+untouched. Maven outputs remain ignored; no new tracked/untracked generated
+paths, staging, commit, push, PR, external action, or re-review is performed.
+
+Residual risk: full clean verification is blocked by the immutable inverse
+registry, not demonstrated passing. Controller authorization is needed before
+any corresponding frozen boundary/inverse evidence can be refreshed; this
+report does not grant that authority or claim hosted CI/production assurance.

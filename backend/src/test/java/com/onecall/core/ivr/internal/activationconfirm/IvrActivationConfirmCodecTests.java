@@ -20,6 +20,9 @@ class IvrActivationConfirmCodecTests {
         assertThat(codec.openConfirmation(stored, identity())).isEqualTo(decision);
         assertThat(IvrInboundDecisionCodec.projection(decision, true)).hasSize(14).containsEntry("purpose", "ACTIVATION_NEXT_ACTION");
         assertThat(stored.snapshot()).doesNotContain("serviceId", "confirmedSubjectId", "accessNumberHmac", "callerNumberHmac");
+        var callerless = new IvrInboundDecisionCodec.ConfirmationIdentity(session, null, null, null, "INBOUND", "node", "v1", service, null);
+        var callerlessStored = codec.sealConfirmation(decision, callerless, "b".repeat(64));
+        assertThat(codec.openConfirmation(callerlessStored, callerless)).isEqualTo(decision);
     }
     @Test void preservesResolveEnvelopeAndPurposeIsolation() {
         var identity = new IvrInboundDecisionCodec.Identity(UUID.fromString("00000000-0000-0000-0000-000000000001"), "a".repeat(64), UUID.fromString("00000000-0000-0000-0000-000000000002"), UUID.fromString("00000000-0000-0000-0000-000000000003"), "INBOUND", "node", "v1");
@@ -51,7 +54,8 @@ class IvrActivationConfirmCodecTests {
             assertThatThrownBy(() -> codec.openConfirmation(changed, identity())).isInstanceOf(IvrInboundResolveException.class);
         }
         var delegate = providers.decisions();
-        for (String mutation : List.of("missing", "empty", "null", "array", "boolean", "number", "object", "uuid", "extra")) {
+        for (String mutation : List.of("missing", "empty", "null", "array", "boolean", "number", "object", "uuid", "extra",
+                "callerNumberHmac", "subjectId", "callerBindingId", "confirmedSubjectId")) {
             var malformed = new IvrInboundDecisionCodec(new IvrInboundProviders.DecisionCipher() {
                 public IvrInboundProviders.Result<IvrInboundProviders.Envelope> seal(byte[] bytes, IvrInboundProviders.Purpose purpose, IvrInboundProviders.DataClass dataClass) { return delegate.seal(bytes, purpose, dataClass); }
                 public IvrInboundProviders.Result<byte[]> open(IvrInboundProviders.Envelope envelope, IvrInboundProviders.Purpose purpose, IvrInboundProviders.DataClass dataClass) {
@@ -66,6 +70,7 @@ class IvrActivationConfirmCodecTests {
                         case "number" -> json.replace("\"nodeId\":\"node\"", "\"nodeId\":1");
                         case "object" -> json.replace("\"nodeId\":\"node\"", "\"nodeId\":{}");
                         case "uuid" -> json.replace(identity().serviceId().toString(), "not-a-uuid");
+                        case "callerNumberHmac", "subjectId", "callerBindingId", "confirmedSubjectId" -> json.replaceAll("\"" + mutation + "\":\"[^\"]+\"", "\"" + mutation + "\":null");
                         default -> json.replace("\"nodeId\":\"node\",", "\"nodeId\":\"node\",\"extra\":\"x\",");
                     };
                     Arrays.fill(opened, (byte) 0);
@@ -74,14 +79,20 @@ class IvrActivationConfirmCodecTests {
             });
             var malformedStored = codec.sealConfirmation(decision(), identity(), "b".repeat(64));
             assertThatThrownBy(() -> malformed.openConfirmation(malformedStored, identity())).isInstanceOfSatisfying(IvrInboundResolveException.class,
-                    failure -> assertThat(failure.code()).isEqualTo(IvrInboundResolveException.Code.SERVICE_UNAVAILABLE));
+                    failure -> {
+                        assertThat(failure.code()).isEqualTo(IvrInboundResolveException.Code.SERVICE_UNAVAILABLE);
+                        assertThat(failure.code().status()).isEqualTo(503);
+                    });
         }
     }
     @Test void conflictsChangedTrustedIdentityBeforeDisclosure() {
         var stored = codec.sealConfirmation(decision(), identity(), "b".repeat(64));
         for (var changed : List.of(new IvrInboundDecisionCodec.ConfirmationIdentity(session, "a".repeat(64), subject, binding, "INBOUND", "node", "v1", UUID.randomUUID(), subject),
                 new IvrInboundDecisionCodec.ConfirmationIdentity(session, "a".repeat(64), subject, binding, "OTHER", "node", "v1", service, subject)))
-            assertThatThrownBy(() -> codec.openConfirmation(stored, changed)).isInstanceOfSatisfying(IvrInboundResolveException.class, failure -> assertThat(failure.code()).isEqualTo(IvrInboundResolveException.Code.SESSION_IDENTITY_MISMATCH));
+            assertThatThrownBy(() -> codec.openConfirmation(stored, changed)).isInstanceOfSatisfying(IvrInboundResolveException.class, failure -> {
+                assertThat(failure.code()).isEqualTo(IvrInboundResolveException.Code.SESSION_IDENTITY_MISMATCH);
+                assertThat(failure.code().status()).isEqualTo(409);
+            });
     }
     @Test void replaysOriginalCutoffAndClearsSensitiveBuffers() {
         var buffers = new ArrayList<byte[]>(); var delegate = providers.decisions();
