@@ -1597,6 +1597,48 @@
   aggregate A/B re-review. No merge, approval, ready transition, GitHub
   reviewer request or external comment is authorized.
 
+### PA52 S1 aggregate fix blocked - GPT provider quota exhausted
+
+- First aggregate-fix task `pa52-s1-aggregate-fix1-gpt-20261224-211635`
+  ended exit `0` but reported blocked because that runner exposed no dedicated
+  `apply_patch` tool while the prompt required one. No finding was accepted as
+  fixed. It preserved five modified authorized test/support files and failed
+  evidence under `/tmp/pa52-aggregate-fix1-20261224`, including unit compile
+  errors and an earlier native fixture constraint error.
+- Fresh same-provider continuation
+  `pa52-s1-aggregate-fix1-retry1-gpt-20261224-214502` used the runner's
+  available structured `git apply` patch workflow and expanded the unstaged
+  work to eight authorized files. It made substantial executable-test
+  progress, but then the GPT provider returned repeated HTTP 403
+  insufficient-quota errors and the stream ended with `turn.failed`; process
+  exit is `1`, no `turn.completed`, and no final implementation report was
+  produced. This is a provider quota blocker, not a code conclusion.
+- Preserved current local state: HEAD remains
+  `358382d554a59d37a170309cc4ae0dcec96583b7`; eight authorized existing
+  files are unstaged (`IvrActivationConfirmFixture.java`,
+  `IvrActivationConfirmIT.java`, `IvrActivationConfirmRollbackIT.java`,
+  `IvrActivationConfirmationTests.java`,
+  `IvrActivationTrialTests.java`, `IvrActivationConfirmServiceTests.java`,
+  `JooqIvrActivationConfirmRepositoryTests.java`, and the existing S1
+  implementation report). The preexisting private `.codex` remains untracked
+  and excluded. Nothing was staged/committed by the agent.
+- Evidence under `/tmp/pa52-aggregate-retry1-20261224` is not gate evidence
+  for acceptance: earlier focused attempts exposed and fixed compile/native
+  issues; `unit-5` and `native-repair-2` logs show local success, while
+  `focused-native-1` retained one rollback-IT failure and
+  `focused-native-2` was interrupted before completion by quota exhaustion.
+  No final unfiltered `clean verify`, fresh full XML, scope audit or report
+  completion exists for the aggregate fix. Do not substitute partial logs.
+- Controller heartbeat probe interval was changed to 10 minutes on user
+  instruction during the run; this affects monitoring cadence only.
+- Current gate remains aggregate `fix`, `BLOCKED ON GPT PROVIDER QUOTA`.
+  Preserve the partial work and do not retry or switch provider until the user
+  confirms quota recovery/continuation. On resume, inspect this exact working
+  diff and evidence, finish both accepted findings and all validation first;
+  only then create a new fix checkpoint and dispatch fresh independent
+  aggregate A/B re-review. No merge/approval/ready/reviewer request/external
+  comment occurred.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
