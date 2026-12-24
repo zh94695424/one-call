@@ -1340,6 +1340,61 @@
   source, commit, push, merge, approve, mark ready, request reviewers, comment
   externally or enter another gate.
 
+### PA52 S1 fix1 independent re-review and bounded fix2 entry
+
+- Both reviewers reviewed the same frozen fix-checkpoint commit
+  `f6b76322723dabf0d8ef94f66fe200c3ee4e454b` in fresh detached worktrees and
+  submitted their own artifacts before Controller read either conclusion.
+- Reviewer A task `pa52-s1-code-rereview-a-claude-ds-20261224-102317` used
+  `claude-agent-run --provider ds --no-persist` (official DeepSeek
+  `deepseek-flash[1m]`) and exited `0`; JSON has `subtype=success`,
+  `is_error=false`, `stop_reason=end_turn`, nonempty result and empty stderr.
+  Its 13 permission denials were read/tool-policy restrictions and did not
+  prevent direct code inspection or artifact submission. Artifact
+  `docs/reviews/code-review-20261224-102317.md`, SHA256
+  `3a1cd535ef8b2c530cb8c53e98f5bf113d53c52e96d5603956a44c36f03387c9`;
+  verdict `pass`, no material findings, with only non-blocking coverage
+  questions/residual risks.
+- Reviewer B task `pa52-s1-code-rereview-b-gpt56terra-20261224-102318` used
+  `codex-agent-run --provider gpt56terra --no-persist` and exited `0`; all 73
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events and a nonempty last message. Stderr contains
+  nonfatal Windows-worktree gitdir-resolution diagnostics and one recovered
+  closed-stdin diagnostic; neither prevented artifact submission. Artifact
+  `docs/reviews/code-review-20261224-102318.md`, SHA256
+  `a86775a291adcc2f0996f7a56e70df929c9417ff257638e0582b5081bd3955ac`;
+  verdict `fail` with one finding.
+- Controller independently accepts the new
+  `F-PA52-S1-06` incompleteness finding (Controller severity Medium; no state
+  write, disclosure or data corruption, but incorrect 409-vs-503 integrity
+  classification). `IvrInboundDecisionCodec.sameShape` currently marks
+  `callerNumberHmac`, `subjectId`, `callerBindingId` and `confirmedSubjectId`
+  nullable unconditionally instead of matching the expected identity's
+  nullability. If a stored trusted confirmation has one of those required
+  values corrupted to JSON `null`, `sameShape` passes and the following
+  comparison throws `SESSION_IDENTITY_MISMATCH` / 409. A malformed stored
+  identity must instead throw sanitized `SERVICE_UNAVAILABLE` / 503; only an
+  exact-shaped valid identity value mismatch may return 409. Direct evidence:
+  `IvrInboundDecisionCodec.java:103-105,134-147`,
+  `IvrInboundResolveException.java:5-15`,
+  `DefaultIvrActivationConfirmService.java:89-95` and the missing required-null
+  probes in `IvrActivationConfirmCodecTests.java:53-78`. Reviewer A's pass did
+  not identify this branch and does not override the direct evidence.
+  F-PA52-S1-01..05 and F-PA52-S1-07 retain their direct repair evidence, while
+  F-PA52-S1-06 remains `部分修复` pending this bounded correction.
+- Current gate / next entry point is bounded S1 `fix` round 2 using fresh
+  GPT/high through `sub-agents`. Allowed product change: make `sameShape`
+  require stored textual/null type to agree with the expected field's
+  nullability while retaining exact key set and canonical UUID validation.
+  Allowed test change: extend existing codec identity assertions inside the
+  unchanged 94 identities for required trusted fields corrupted to JSON null
+  (503), preserving expected-null cases and exact-shaped non-null value
+  mismatches (409). Refresh the existing implementation report. Do not widen
+  scope, add new paths, edit plan/reviews/migrations/Control, or enter
+  re-review. Re-run focused checks and a final clean unfiltered native
+  `-Pcontainer-smoke clean verify` with fresh authentic XML before a new
+  Controller checkpoint and fresh A/B re-review.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
