@@ -1448,6 +1448,60 @@
   read-only except each own artifact and do not commit, push, merge, approve,
   mark ready, request reviewers, comment externally or enter another gate.
 
+### PA52 S1 fix2 independent A/B re-review passed - accepted slice entry
+
+- Both reviewers examined the same frozen fix2 checkpoint commit
+  `4a1dc362b8603eb687e8e42f44ec7cbccc34b805` in fresh peer-isolated detached
+  worktrees and submitted their own artifacts before Controller read either
+  conclusion.
+- Reviewer A task `pa52-s1-code-rereview2-a-claude-ds-20261224-140324` used
+  `claude-agent-run --provider ds --no-persist` with official DeepSeek
+  `deepseek-flash[1m]` and exited `0`; JSON has `subtype=success`,
+  `is_error=false`, `stop_reason=end_turn`, nonempty result and empty stderr.
+  Its 26 permission denials were sandbox read/tool restrictions, including
+  inability to re-derive Git metadata from the Windows worktree; direct
+  current-tree code inspection, frozen LF hashes and artifact submission
+  succeeded. Artifact `docs/reviews/code-review-20261224-140324.md`, SHA256
+  `1b713153235adda568253889c915b1ab3bdee93b118f4a929254a9fa4d0a215f`;
+  verdict `pass`, no material finding.
+- Reviewer B task `pa52-s1-code-rereview2-b-gpt56terra-20261224-140325` used
+  `codex-agent-run --provider gpt56terra --no-persist` and exited `0`; all 57
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events and a nonempty last message. Its 4019-byte
+  stderr contains nonfatal Windows-worktree gitdir-resolution and recovered
+  tool diagnostics; none prevented artifact submission. Artifact
+  `docs/reviews/code-review-20261224-140325.md`, SHA256
+  `29cdc6919fb5e1dac51065f081f742f6751695b7bf5e6c3541c778976c8b5391`;
+  verdict `pass`, no material finding.
+- Controller independently verified both complete artifacts and the direct
+  code/test evidence. All seven originally accepted findings
+  F-PA52-S1-01 through F-PA52-S1-07 are final `已修复`: exact Outbox/domain/
+  payload; numeric-anonymous verifier firewall and probes; sanitized provider
+  facts with boundary/denial precedence; latest ACTIVE anchor before consent;
+  PA51-equivalent transaction/startup invariants; expected-null-aware codec
+  shape with all four trusted null-corruption 503 probes and valid mismatch
+  409; and complete route/risk/concurrency/canonical/firewall assertions.
+  The codec inverse-registry transition reconstructs the exact predecessor
+  and retains 30-path/67-path/94-identity assertions. The fix2 focused 54/54
+  and fresh clean full 246/2516 evidence remain bounded local evidence.
+- Nonblocking residual/test notes: Reviewer A observed that the confirmation
+  route directly exercises provider 401, while 403 shares the PA51 route test
+  and 429 has direct exception mapping/source whitelist evidence rather than
+  a dedicated confirmation-route assertion. Direct code evidence confirms
+  the mapping and this is classified as optional test hardening, not a current
+  behavior defect. Hosted CI, real IVR/telephony ingress and cryptographic
+  provider enrollment, key custody, deployment, cooperating-writer coverage
+  and coordinated PA25 rollout retain their recorded owners/destinations.
+- Current gate / next entry point: create the protected local accepted-slice
+  commit from this checkpoint, containing both passing re-review artifacts and
+  this Controller adjudication on top of the complete S1 implementation/fix
+  commits. Then enter `aggregate deepreview` on that accepted slice commit:
+  fresh independent Reviewer A (`claude-agent-run --provider ds`) and Reviewer B
+  (`codex-agent-run --provider gpt56terra`) in separate peer-isolated
+  worktrees, checking the complete S1 deliverable against the accepted plan and
+  all Code/Contract/Transaction/Concurrency/Test/CI requirements. No merge,
+  approve, mark-ready, GitHub reviewer request or external comment is authorized.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
