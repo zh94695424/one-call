@@ -1530,6 +1530,73 @@
   commit; if symmetric fresh independence is preferred, relaunch both A and B.
   Do not resume the interrupted A task/session.
 
+### PA52 S1 aggregate deepreview resumed, intake and aggregate-fix entry
+
+- On user instruction to continue, Controller verified no prior reviewer was
+  running, retained the unread Reviewer B submission, and launched only a new
+  Reviewer A against the same accepted HEAD `5a3f5e1a...` in a fresh detached
+  worktree. Both aggregate artifacts were submitted before Controller read
+  either conclusion.
+- Fresh aggregate Reviewer A task
+  `pa52-s1-aggregate-a2-claude-ds-20261224-205950` used
+  `claude-agent-run --provider ds --no-persist` (official DeepSeek
+  `deepseek-flash[1m]`) and exited `0`; JSON has `subtype=success`,
+  `is_error=false`, `stop_reason=end_turn`, nonempty result and empty stderr.
+  Its 21 permission denials were read/tool restrictions and did not prevent
+  code inspection or artifact submission. Artifact
+  `docs/reviews/code-review-20261224-205950.md`, SHA256
+  `eeb2912bb03c316de054d02582ef05f2f9240222414d4c138403c4b6ebb2ee26`;
+  verdict `fail` with two medium test-closure findings and no established
+  production behavior defect.
+- Aggregate Reviewer B task
+  `pa52-s1-aggregate-b-gpt56terra-20261224-141053` had completed before the
+  pause and remained unread/unimported until A submitted. It exited `0`; all
+  69 JSONL records are valid, with one `turn.completed`, zero
+  `turn.failed`/`error` events. Artifact
+  `docs/reviews/code-review-20261224-141053.md`, SHA256
+  `bc225603ee9e46220583dfaae9543061509527f16aac5265579231150976b5b1`;
+  verdict `pass`, no material finding. Its conclusion does not override the
+  direct plan/test evidence below.
+- Controller independently verified and accepted both aggregate findings:
+  - `F-PA52-AGG-01` (Medium, accepted): binding plan §8.1/§8 and its native
+    case table explicitly require corrupt published policy-descriptor cases
+    (hash/shape/descriptor validation), a deterministic policy-disable race
+    between preliminary policy read and authoritative trial issue proving
+    `TRIAL_POLICY_NOT_FOUND` P0001 whole rollback/503, confirmed-session
+    without-decision integrity 503/whole rollback, and action-conflict/
+    prior-data-integrity P0001 faults. `IvrActivationConfirmIT` only disables
+    the policy or changes request fields, `IvrActivationConfirmRollbackIT`
+    only changes a RECEIVED call to UNKNOWN, and PA52 tests contain no direct
+    P0001 assertions for those trial outcomes. The fixture uses a simplified
+    four-key policy snapshot without exercising production descriptor-shape
+    validation.
+  - `F-PA52-AGG-02` (Medium, accepted): plan §8 line 1219 explicitly requires
+    loops/cases to execute listed variants, not merely assert source strings.
+    `IvrActivationConfirmServiceTests`, most of `IvrActivationTrialTests`,
+    `JooqIvrActivationConfirmRepositoryTests` and
+    `IvrActivationConfirmationTests` mainly inspect source text/order or
+    annotations; they do not execute identity->risk->replay->effects order,
+    zero codec opens on OPEN, bounded retry/lost-ack reconciliation,
+    descriptor parsing/hash rejection, granted/replay validation or trial
+    P0001 behavior in the named unit identities. Some runtime coverage exists
+    in native ITs, but it does not satisfy the explicitly required behavioral
+    evidence under the named methods.
+- Current gate / next entry point is bounded aggregate `fix` using fresh
+  GPT/high through `sub-agents`. Allowed paths remain the accepted plan's 67
+  existing authorized paths; no new test/class/method identity, migration,
+  OpenAPI, plan or production-data change. Prefer test/support-only repair;
+  production source may be touched only inside the authorized set for a
+  behavior-neutral deterministic test seam if genuinely required. Preserve
+  all seven prior fixes and existing assertions without weakening. Add native
+  cases inside existing IT identities, convert/augment the named unit
+  identities with executable test doubles/fixtures for the plan-required
+  behavior, and refresh the existing implementation report. Run focused
+  affected tests and a final clean unfiltered
+  `-Pcontainer-smoke clean verify` with fresh XML (expected 246/2516, zero
+  failures/errors/skips) before Controller checkpoint and fresh independent
+  aggregate A/B re-review. No merge, approval, ready transition, GitHub
+  reviewer request or external comment is authorized.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
