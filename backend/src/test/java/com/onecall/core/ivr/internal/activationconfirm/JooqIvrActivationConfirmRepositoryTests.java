@@ -19,7 +19,7 @@ class JooqIvrActivationConfirmRepositoryTests {
         int previous = -1; for (String token : tokens) { int offset = service.indexOf(token); assertThat(offset).as(token).isGreaterThan(previous); previous = offset; }
     }
     @Test void freezesPurposeSourceAndRedactedCompletionExactly() throws Exception {
-        assertThat(source()).contains("'ACTIVATION_NEXT_ACTION','IVR_CONFIRM'", "'ACTIVATION_CONFIRMATION'", "'IVR_CONFIRMATION_DECIDED'", "IVR_ACTIVATION_CONFIRM").doesNotContain("payload.put(\"decidedAt\"");
+        assertThat(source()).contains("'ACTIVATION_NEXT_ACTION','IVR_CONFIRM'", "platform.outbox_append('IVR_CONFIRM',?,'IVR_DECISION',?,'IVR_CONFIRMATION_DECIDED'", "\"ivr_decision:\" + stored.id()", "'ACTIVATION_CONFIRMATION'", "'IVR_CONFIRMATION_DECIDED'", "IVR_ACTIVATION_CONFIRM").doesNotContain("payload.put(\"decidedAt\"");
         String payload = source().substring(source().indexOf("var payload ="), source().indexOf("String canonical ="));
         var keys = java.util.regex.Pattern.compile("payload.put\\(\"([^\"]+)\"").matcher(payload).results().map(match -> match.group(1)).toList();
         assertThat(keys).containsExactlyInAnyOrder("decisionId", "callId", "purpose", "action", "reasonCode", "reservationId", "taskId", "authorizedRecordingSeconds", "authorizationExpiresAt");

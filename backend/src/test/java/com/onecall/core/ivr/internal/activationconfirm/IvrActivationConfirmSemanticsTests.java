@@ -48,6 +48,16 @@ class IvrActivationConfirmSemanticsTests {
         assertThat(binder.bind(body.getBytes(StandardCharsets.UTF_8)).decision()).isEqualTo("ACCEPT");
         for (String invalid : List.of(body + "{}", body.replace("ACCEPT", "accept"), body.replace("\"event\"", "null"), body.replace("\"eventId\":", "\"extra\":1,\"eventId\":")))
             assertThatThrownBy(() -> binder.bind(invalid.getBytes(StandardCharsets.UTF_8))).isInstanceOf(IvrInboundResolveException.class);
+        for (String field : List.of("node", "entry", "protocol", "prompt", "long-prompt")) {
+            var current = invocation("event"); var attestation = current.confirmation(); var line = attestation.line();
+            var malformed = new IvrInboundProviders.VerifiedFacts(line.observation(), line.canonicalCaller(), line.numberType(), line.canonicalAccessNumber(),
+                    field.equals("node") ? "" : line.nodeId(), field.equals("entry") ? "" : line.entryMode(), line.serviceId(), line.callId(),
+                    field.equals("protocol") ? "" : line.protocolVersion(), field.equals("prompt") ? " " : field.equals("long-prompt") ? "p".repeat(65) : null);
+            var changed = new IvrActivationConfirmService.Invocation(current.callId(), current.command(), new IvrActivationConfirmProviders.VerifiedConfirmation(malformed,
+                    attestation.sessionId(), attestation.confirmedSubjectId(), attestation.confirmationKey(), attestation.confirmationContent()), current.traceId());
+            assertThatThrownBy(() -> IvrActivationConfirmSemantics.validate(changed)).isInstanceOfSatisfying(IvrInboundResolveException.class,
+                    failure -> assertThat(failure.code()).isEqualTo(IvrInboundResolveException.Code.SERVICE_UNAVAILABLE));
+        }
     }
     @Test void ordersOriginSuspensionConsentAndPostActivationPredicates() {
         var suspended = new IvrInboundResolveSemantics.Predicates(true, false, false, "SUSPENDED", false, false, true, null, false, null, false, null, true);

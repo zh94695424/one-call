@@ -176,12 +176,25 @@ class IvrActivationConfirmRollbackIT {
     }
     @Test void redactsAllPersistedFactsErrorsAndCapturedLogs() throws Exception {
         try (var fixture = new IvrActivationConfirmFixture()) {
-            fixture.start(true); fixture.inbound.task(); var request = fixture.original("redaction"); fixture.service().confirmIvrActivation(request);
+            fixture.start(true); fixture.inbound.task(); var request = fixture.original("redaction"); var decision = fixture.service().confirmIvrActivation(request);
             String facts = fixture.inbound.scalar("SELECT coalesce(string_agg(response_snapshot::text,' '),'') FROM ivr.ivr_decision")
                     + fixture.inbound.scalar("SELECT coalesce(string_agg(payload_redacted::text,' '),'') FROM platform.outbox_event");
             assertThat(facts).doesNotContain(fixture.inbound.caller, fixture.inbound.password, "fixture-signature");
             String payload = fixture.inbound.scalar("SELECT payload_redacted::text FROM platform.outbox_event WHERE event_type='IVR_CONFIRMATION_DECIDED'");
+            assertThat(fixture.inbound.scalar("SELECT event_domain FROM platform.outbox_event WHERE event_type='IVR_CONFIRMATION_DECIDED'")).isEqualTo("IVR_CONFIRM");
+            assertThat(fixture.inbound.scalar("SELECT dedupe_key FROM platform.outbox_event WHERE event_type='IVR_CONFIRMATION_DECIDED'")).isEqualTo("ivr_decision:" + decision.decisionId());
+            assertThat(fixture.inbound.scalar("SELECT aggregate_type FROM platform.outbox_event WHERE event_type='IVR_CONFIRMATION_DECIDED'")).isEqualTo("IVR_DECISION");
+            assertThat(fixture.inbound.scalar("SELECT aggregate_id::text FROM platform.outbox_event WHERE event_type='IVR_CONFIRMATION_DECIDED'")).isEqualTo(decision.decisionId().toString());
             var fields = fixture.mapper.readTree(payload); var keys = new TreeSet<String>(); fields.properties().forEach(entry -> keys.add(entry.getKey()));
+            assertThat(fields.get("decisionId").asString()).isEqualTo(decision.decisionId().toString());
+            assertThat(fields.get("callId").asString()).isEqualTo(decision.callId());
+            assertThat(fields.get("purpose").asString()).isEqualTo("ACTIVATION_NEXT_ACTION");
+            assertThat(fields.get("action").asString()).isEqualTo(decision.action().name());
+            assertThat(fields.get("reasonCode").asString()).isEqualTo(decision.reasonCode());
+            assertThat(fields.get("reservationId").asString()).isEqualTo(decision.reservationId().toString());
+            assertThat(fields.get("taskId").asString()).isEqualTo(decision.task().taskId());
+            assertThat(fields.get("authorizedRecordingSeconds").asInt()).isEqualTo(decision.authorizedRecordingSeconds());
+            assertThat(fields.get("authorizationExpiresAt").asString()).isEqualTo(decision.authorizationExpiresAt().toString());
             assertThat(keys).containsExactlyInAnyOrder("decisionId", "callId", "purpose", "action", "reasonCode", "reservationId", "taskId", "authorizedRecordingSeconds", "authorizationExpiresAt");
             var canonical = new TreeMap<String, Object>(); fields.properties().forEach(entry -> canonical.put(entry.getKey(), entry.getValue()));
             assertThat(fixture.inbound.scalar("SELECT payload_sha256 FROM platform.outbox_event WHERE event_type='IVR_CONFIRMATION_DECIDED'"))

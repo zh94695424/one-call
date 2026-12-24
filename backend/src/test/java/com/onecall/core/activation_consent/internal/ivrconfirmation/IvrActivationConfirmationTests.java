@@ -31,7 +31,7 @@ class IvrActivationConfirmationTests {
     @Test void preservesActiveAnchorAndForbidsSuspendedRestoration() throws Exception {
         String repository = Files.readString(Path.of("src/main/java/com/onecall/core/activation_consent/internal/ivrconfirmation/JooqIvrActivationConfirmationRepository.java"));
         assertThat(repository.indexOf("\"SUSPENDED\".equals")).isLessThan(repository.indexOf("INSERT INTO activation_consent.consent_record"));
-        assertThat(repository).contains("WHERE activation_id=? AND to_revision=?", "status='INACTIVE' AND revision=?", "if (anchor == null)");
+        assertThat(repository).contains("WHERE activation_id=? ORDER BY to_revision DESC LIMIT 1", "status='INACTIVE' AND revision=?", "if (anchor == null)");
     }
     @Test void bindsHeldTokenToPhysicalConnectionAndTransaction() {
         var token = new LockedActivation(subject, UUID.randomUUID(), "INACTIVE", 1);

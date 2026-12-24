@@ -9,6 +9,10 @@ import org.springframework.context.annotation.Configuration;
 public class IvrActivationConfirmUnavailableProviders {
     @Bean @ConditionalOnMissingBean(IvrActivationConfirmProviders.TrustedConfirmationVerifier.class)
     IvrActivationConfirmProviders.TrustedConfirmationVerifier ivrTrustedConfirmationVerifier() {
-        return (request, body) -> new IvrInboundProviders.Unavailable<>();
+        return new IvrActivationConfirmProviders.TrustedConfirmationVerifier() {
+            @Override public IvrInboundProviders.Result<IvrActivationConfirmProviders.VerifiedConfirmation> verify(jakarta.servlet.http.HttpServletRequest request, byte[] body) {
+                return new IvrInboundProviders.Unavailable<>();
+            }
+        };
     }
 }

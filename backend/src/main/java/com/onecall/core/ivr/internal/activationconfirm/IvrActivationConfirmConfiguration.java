@@ -14,6 +14,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.*;
 import org.springframework.core.type.AnnotationMetadata;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.transaction.TransactionDefinition;
 
 @Configuration(proxyBeanMethods = false)
 @Profile("persistence")
@@ -32,8 +33,16 @@ public class IvrActivationConfirmConfiguration {
             IvrActivationTrial trial, IvrCallUsageReservation usage, ObjectProvider<OutboundTaskPhoneCipher> phones,
             ObjectProvider<IvrInboundProviders.NumberIndex> numbers, ObjectProvider<IvrInboundProviders.ApprovedInputs> inputs,
             ObjectProvider<IvrInboundProviders.DecisionCipher> ciphers) {
-        if (phones.stream().count() != 1 || numbers.stream().count() != 1 || inputs.stream().count() != 1 || ciphers.stream().count() != 1) throw IvrInboundResolveException.unavailable();
-        return new DefaultIvrActivationConfirmService(write, read, new JooqIvrInboundResolveRepository(source, dsl, properties.username()),
+        for (var transaction : java.util.List.of(write, read))
+            if (!(transaction.getTransactionManager() instanceof org.springframework.jdbc.datasource.DataSourceTransactionManager manager) || manager.getDataSource() != source
+                    || !manager.isRollbackOnCommitFailure() || transaction.getTimeout() != 5
+                    || transaction.getPropagationBehavior() != TransactionDefinition.PROPAGATION_REQUIRES_NEW
+                    || transaction.getIsolationLevel() != TransactionDefinition.ISOLATION_READ_COMMITTED) throw IvrInboundResolveException.unavailable();
+        if (write.isReadOnly() || !read.isReadOnly() || write.getTransactionManager() != read.getTransactionManager()
+                || phones.stream().count() != 1 || numbers.stream().count() != 1 || inputs.stream().count() != 1 || ciphers.stream().count() != 1) throw IvrInboundResolveException.unavailable();
+        var inbound = new JooqIvrInboundResolveRepository(source, dsl, properties.username());
+        inbound.validateStartup();
+        return new DefaultIvrActivationConfirmService(write, read, inbound,
                 repository, subjects, activations, trial, usage, phones.getObject(), numbers.getObject(), inputs.getObject(), new IvrInboundDecisionCodec(ciphers.getObject()));
     }
 }

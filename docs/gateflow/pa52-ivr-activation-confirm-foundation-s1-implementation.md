@@ -1,3 +1,166 @@
+# PA52 S1 — accepted-review fix1 evidence (current)
+
+## Fix1 accepted-review repair
+
+Task `pa52-s1-code-review-fix1-gpt-20261223-140057`; local author repair of all
+seven accepted A findings against frozen candidate
+`a958a3c0c40ef84b86a29aa643b9af6d425830e4`. Binding review:
+`docs/reviews/code-review-20261223-135831.md`. Reviewer B's earlier pass is not
+represented as covering these findings. No acceptance/readiness or re-review
+request is made. Work stops before re-review and all external actions.
+
+This current addendum supersedes historical code/hash/count-closure claims below
+where changed by fix1. The complete original implementation narrative, failed
+attempts, evidence ledgers and residual owners remain below without deletion;
+those runs are historical, not substituted for the fresh fix1 results.
+Workspace and branch remain those recorded below. Current starting and final
+HEAD is `1a8692413a96e25861a9962cd3c5d6a69bccce86`; no stage, commit, branch,
+push, PR, approval, merge, ready transition or external comment occurred.
+The preexisting private untracked `.codex` remains untouched and excluded.
+
+### Finding-to-code/test closure
+
+| Accepted finding | Repair and assertion evidence |
+| --- | --- |
+| F-PA52-S1-01 | `JooqIvrActivationConfirmRepository.freeze` uses domain `IVR_CONFIRM`, dedupe `ivr_decision:<stored.id>`, aggregate `IVR_DECISION` / decision UUID and unchanged `IVR_CONFIRMATION_DECIDED` / redacted payload. Repository unit pins exact SQL/key; native RollbackIT verifies domain, dedupe, aggregate type/UUID, event-selected payload's exact keys and values, canonical payload hash and redaction. |
+| F-PA52-S1-02 | Actual CI class-file parser enrolls `TrustedConfirmationVerifier` under a separate predicate: only numeric anonymous `IvrActivationConfirmUnavailableProviders$` classes qualify; the PA51 predicate is unchanged. Default is now an anonymous unavailable implementation. CI exercises positive unavailable and five alternate/fixture/renamed negatives plus real JAR scan; BoundaryTests asserts the seam and finite inverses. Python's exact workflow-body hash pin is refreshed without removing any identity/assertion. |
+| F-PA52-S1-03 | Confirmation semantics validates provider-owned line facts before legacy semantics and sanitizes malformed provider facts to SERVICE_UNAVAILABLE/503. Existing semantic/web identities cover node/entry/protocol/prompt and malformed attestation, sanitized Problems, body/header precedence and unchanged client 404/400/422 and provider denial 401/403/429. |
+| F-PA52-S1-04 | ACTIVE anchor reads exact `id,activation_id,subject_id,to_status,to_revision` for the held activation ordered `to_revision DESC LIMIT 1`, nonlocking. The latest row must match held head UUID/revision, subject and ACTIVE status before consent INSERT. Existing owner unit pins query; native IT loops later, missing and inconsistent ledger/head negatives and unchanged snapshots. |
+| F-PA52-S1-05 | Confirmation configuration mirrors PA51 manager/source identity, rollbackOnCommitFailure, timeout5, REQUIRES_NEW, READ_COMMITTED, writable/read-only and shared-manager checks. It calls validateStartup on the same inbound repository passed to confirmation service. Existing ConfigurationTests exercises each wrong setting plus startup rejection and preserves pool-free/unavailable defaults. |
+| F-PA52-S1-06 | Confirmation codec validates stored identity exact keys, allowed textual/null types and canonical UUID fields before comparison. Malformed/missing/extra/wrong-typed data yields sanitized integrity503; valid-shaped changed identity remains409. Existing codec identity includes decryptable malformed wire cases; fixed PA51 canonical snapshot/plaintext identity bytes and purpose-isolation assertions retain resolve behavior. |
+| F-PA52-S1-07 | Existing WebTests loops missing/extra segments, duplicate slash, empty/nonempty query, context/URI/servlet mismatch, backslash/malformed percent, independent customer path-gate, production filter order and resolve reachability. Native IT asserts payload-change+OPEN and identity-change+OPEN are409 with unchanged snapshot and no risk, decision UUID/purpose or subject disclosure. Concurrency writer acquires number then subject advisory keys. Codec fixed PA51 bytes and firewall seam assertions complete the requested matrix. No test class/method identity was added, renamed or removed. |
+
+### Fresh commands and authentic XML
+
+Evidence root **F**: `/tmp/pa52-fix1-WzrS4zmp`. All command JSON records include
+literal argv, absolute cwd, local ISO start/end timestamps, exit and log SHA256;
+logs are authentic subprocess output. Maven copies real Surefire/Failsafe XML
+into command-specific directories, without manufacturing or editing XML.
+Commands use JAVA_HOME `/opt/jdk21` and the requested Java/Maven/Node PATH.
+The final full command is unfiltered `./mvnw -B -ntp -Pcontainer-smoke clean verify`
+from `backend`; focused results are not used as full inventory evidence.
+
+Final full start `2026-12-23T15:05:30.013804+08:00`, end `2026-12-23T17:12:53.450102+08:00`, exit0. Fresh XML:
+unit **177 classes /1532 tests**, IT **69 /984**, aggregate **246 /2516**,
+all zero failures/errors/skips. Actual final CI inventory body also proves
+annotations2517 and exact69 native includes, source=CI=POM=XML identities.
+All original **94 identities** (9×6 unit plus4×10 native) are unchanged; the
+focused eight affected unit classes pass48 and the four native classes pass40.
+The additional explicit no-frozen-decision-disclosure assertion was added while
+the focused JVM was already running; it is freshly compiled/executed by the
+subsequent final clean full run, not retroactively credited to focused XML.
+
+| Command record under F | Exit | Start → end (Asia/Shanghai) | Log SHA256 |
+| --- | --- | --- | --- |
+| `audit-before-report-success.json` | 0 | `2026-12-23T17:14:07.611963+08:00` → `2026-12-23T17:14:16.865605+08:00` | `87a2d53311db34a7eace7aab0e663f75ffd74c0b11e8f0b262208ee26320d3e9` |
+| `audit-before-report.json` | 1 | `2026-12-23T17:13:27.294193+08:00` → `2026-12-23T17:13:27.438337+08:00` | `927e83ae62368c1faf123e862e64e1b34837a283916c49f258c3eb271f089229` |
+| `focused-final.json` | 0 | `2026-12-23T14:43:29.807097+08:00` → `2026-12-23T15:05:12.308045+08:00` | `aac643416dccc8a441b28806c4043932858e9a85d1db8f5e93cc0e382f95839c` |
+| `focused-unit-1.json` | 1 | `2026-12-23T14:37:00.290442+08:00` → `2026-12-23T14:38:20.033152+08:00` | `64c2ac14d5be2773daa160b9b054a54121d7f530ab2d187f6b59d96e58f09707` |
+| `focused-unit-2.json` | 0 | `2026-12-23T14:39:45.241700+08:00` → `2026-12-23T14:41:01.306595+08:00` | `2201ac0b93faf1a90c32e56829df0e7bb6b30e43d10bd40ae5e88c56be5c4b47` |
+| `full-clean-final.json` | 0 | `2026-12-23T15:05:30.013804+08:00` → `2026-12-23T17:12:53.450102+08:00` | `b1d14800f5a5ab0c736b02dc874b62e53df2f6308ab1f37fcd8178a56aa3879a` |
+| `openapi-check.json` | 0 | `2026-12-23T14:50:10.002880+08:00` → `2026-12-23T14:51:34.863581+08:00` | `64547d371dfe4a490133d87a653b6bdeaddd00b77390a9440c2229de94c013be` |
+| `python91-fixed.json` | 0 | `2026-12-23T14:53:54.831750+08:00` → `2026-12-23T14:53:57.150529+08:00` | `c859bffd8c226430713b45e13705ae9c0f4199ebfd79d74b12dc14a46fccfec4` |
+| `python91.json` | 1 | `2026-12-23T14:50:07.013990+08:00` → `2026-12-23T14:50:09.973790+08:00` | `6ebb0bc6b8d1f4c9ae375badb0b8d2397be39a992994bb3a1e362cd51ccc2249` |
+| `runtime-bodies.json` | 0 | `2026-12-23T17:12:57.539222+08:00` → `2026-12-23T17:13:27.272645+08:00` | `dbcaf5f4169e9809f85a15eeae8e334662acbf446cf0d936b86c4c668aed0d5b` |
+
+The focused Maven argv names WebTests, ConfigurationTests, CodecTests,
+SemanticsTests, ServiceTests, JooqIvrActivationConfirmRepositoryTests,
+IvrActivationConfirmationTests and BoundaryTests; `focused-final.json` adds
+IvrActivationConfirmIT, ConcurrencyIT, RollbackIT and RoleLeastPrivilegeIT with
+container-smoke verify. Exact fully expanded flags are retained in those JSONs.
+`python91-fixed` is `python3 -B -m unittest discover -s .github/scripts -p test_ci_validation.py`
+from repo root (91 pass). `openapi-check` is
+`npm --prefix api/openapi run check:s3` from root (pass,49 operations); generated
+outputs remain ignored and no tracked generated client or lockfile changed.
+
+`runtime-bodies` invokes F/extract-runtime.py, extracts the actual final full-runtime
+CI bodies3/4/5 and executes unchanged bytes via `bash -euo pipefail -s` in backend.
+Body3 proves extracted inventory, body4 boots/probes actual packaged JAR in default
+and web modes, body5 proves dependency/class/resource/migration/firewall inventory.
+It retains the original PA11 116 dependency probes and adds distinct PA52 verifier
+positive unavailable/negative alternate+fixture+renamed packaged-class probes.
+These are local packaged proofs, not hosted CI or real production ingress.
+
+| Actual final CI body | Exit | Body SHA256 | Log SHA256 |
+| --- | --- | --- | --- |
+| 3 | 0 | `ef5a519aaf478e653449de1738069071ec21e7d8cf1c73f8b730aa9c70aba56f` | `a7c4b282be2d9791f87bff76f8e4d227ae249e580a44cec52ec6f2db3629e128` |
+| 4 | 0 | `c1295f0bfe96ae7a9fcbc4fc63b05d0e1e6a7a7bbaad32f4ba310e237cfe8d23` | `294763be735a30094db45666efd7340bb71ce273eb3162da6a4bafa1910146ec` |
+| 5 | 0 | `1a483552fb85de5198dcb6dd1dc18ee64965752faad5dc85e3cc552686d919fa` | `bd6c6521844e60d83d2804b35f04f7ebc4b1546e61529d2e6ebbcf08cbeddc26` |
+
+Final packaged JAR SHA256: `e2d6a8569647382cbb216e92144527394ead69217dce6433bdfa5b7a7f457c05`.
+Fresh XML and all changed-source LF/raw hashes are inventoried in
+`scope-before-report.json` and `scope-after-report.json`; the latter includes
+the final report's own hash, avoiding a circular self-hash in this document.
+
+### Scope, failures and residual owners
+
+Fix1 authors **19 of the authorized67 paths** (including this
+report), not67 new edits. No new path/artifact, protected input, migration,
+OpenAPI, docs16, PA25 SQL, private `.codex`, lockfile or generated client is
+authored. `git diff --check` passes; index entries/modes/object IDs equal HEAD and nothing is staged. The raw index SHA256 is
+`a16193f2f7ff812edf9ef575da0c2fe4d2adb3b8aa90d0d92ae50a3cc5412681` (starting raw index SHA256 `9030db402bad5c88e43db72159e0a28a66c016109ce3ffebaca28ee5968a69a1`). The raw bytes changed through Git's stat-cache refresh (index mtime14:38), not staging; exact starting raw-byte equality is not claimed. No index rewrite/reset was attempted to manufacture a match. This narrow bookkeeping residual returns to Controller; HEAD and staged tree remain unchanged.
+Plan LF SHA256 remains `885a1d8e2a93ff8b851ce1402028dc0847257db87c0904d1b268ecd95695f2bf`.
+Fresh inventory remains production Java440 /all main467 /resources27 /migrations24
+/test Java306. Current finite inverse manifest has30 paths and
+68 ordered hunks; original historical63-hunk evidence remains below.
+
+New failed attempts are retained, not relabeled: `focused-unit-1` exit1 exposed
+web mock URI
+expectations; corrected `focused-unit-2` and later final verification pass.
+`python91` exit1 caught the stale final workflow-body SHA256 pin after adding
+the firewall predicate; the exact pin and finite inverse were refreshed, then
+`python91-fixed` passes91. `audit-before-report` exit1 caught raw index SHA256 drift after a Git stat-cache refresh; the successful audit separately proves zero staged delta and identical HEAD index entries, while recording both raw hashes rather than claiming byte equality. All prior implementation failures and historical
+residuals below are preserved. Repeated CLI warnings that apply_patch should be
+a standalone tool are tool-routing warnings, not successful validation; this
+session exposes no standalone apply_patch tool, and repository edits used the
+available apply_patch executable, not an ad-hoc editor. No validation failure
+is waived, skipped, hidden or substituted by historical XML. A disposable audit
+helper initially reused its JSON output name for the command metadata, so its
+successful scope data was overwritten by metadata; the helper now uses distinct
+`scope-before-report.json` / `scope-after-report.json` names. The corrected
+`scope-audit-before` run is separately retained; this was not a source/test failure.
+
+No accepted F-01..F-07 code defect remains intentionally deferred. Independent
+re-review/acceptance belongs to Controller/reviewers; this author does not request
+or assert it. Existing Q1/Q3 ingress, credential/TLS and key custody remain
+Security/Platform/Database/SRE; Q2 immutable production inputs remain Product/
+Finance/Entitlement/Backend. Production provider enrollment remains IVR/Security;
+unavailable defaults are deliberate. R2 cooperating writer inventory and
+noncooperating direct writers remain owning modules/Database/Backend; R7
+coordinated PA25-before/exact-three→four rollout remains Database/SRE/Platform.
+All other R1–R6 owners and constraints remain as preserved below. Real deployment,
+telephony acceptance and hosted CI are not closed by these local tests.
+
+### Current changed-source hashes (LF SHA256)
+
+The old appendix hashes below describe the original frozen implementation only.
+Current fix1 source pins are:
+
+| Path | LF SHA256 |
+| --- | --- |
+| `.github/scripts/test_ci_validation.py` | `55ec865bd9682d370b905160a751e62c1a6d4d478b18c7ae3087e6206cd64944` |
+| `.github/workflows/ci.yml` | `eed406b32e56ee5beb9cc658422b4f01f3143895532a637af381d8f1d27c8fa0` |
+| `backend/src/main/java/com/onecall/core/activation_consent/internal/ivrconfirmation/JooqIvrActivationConfirmationRepository.java` | `52a38d43a06499b687ee276da40f117b45831682b7d3f3c9da7d3bafddf53ba9` |
+| `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmConfiguration.java` | `fa7e1e1f9bdc7461d8f5dbd8ac6f631fa485bc22aa78ca0352d67d5f06145786` |
+| `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmSemantics.java` | `7c837f3574d5937846c4e17e7040362d6d22d67e0cb0c9c2e85b924dd2ea9c65` |
+| `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmUnavailableProviders.java` | `ebf27b9ee20032aebeb5a4fa17359ad6e40a7d8595cc02353c10c679d344b504` |
+| `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/JooqIvrActivationConfirmRepository.java` | `335d2980c23bd738bab45b004127091158d31c73c50205f1f90c4b60ddbd072a` |
+| `backend/src/main/java/com/onecall/core/ivr/internal/inboundresolve/IvrInboundDecisionCodec.java` | `24cf4b3d9d1fadd25e7ab6f00850e8094ece0e4a829e701806ce1b9ca612feed` |
+| `backend/src/test/java/com/onecall/archtests/IvrActivationConfirmConfigurationTests.java` | `a552022052fd0e3cca32efda5ccf89fba4bee430fcc28b0215c87b243409c3b9` |
+| `backend/src/test/java/com/onecall/archtests/IvrActivationConfirmWebTests.java` | `ff3b4704c3069fd78f72c8795059003e145b1e18e95eac01b91385c1fa85a680` |
+| `backend/src/test/java/com/onecall/archtests/architecture/IvrActivationConfirmBoundaryTests.java` | `f3f18176cc8914d21500a643a4382275bd07669b9e691434bb0a356cd286b759` |
+| `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmConcurrencyIT.java` | `bdba6f0d73b51eb0d2ad2c7057f399c53cf8ae06335b35a4625c5b424c16c9a4` |
+| `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmIT.java` | `e3f932d81b8225ecb8bf4ed9db1271e32a96e1c21ec91c1bfab6d45bb4312860` |
+| `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmRollbackIT.java` | `0e061080133010c43ab11f8b9b1fc39a9dee7d7edd3431d7fee39093e9c52749` |
+| `backend/src/test/java/com/onecall/core/activation_consent/internal/ivrconfirmation/IvrActivationConfirmationTests.java` | `739307c52b8a4fe4d33ff6ca4955bf15147631d10a3d7605f31e05e0a9c464ab` |
+| `backend/src/test/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmCodecTests.java` | `0ac59de2edee355585857351df703c49cbcc5805cfa700043c4dbd595331fdbe` |
+| `backend/src/test/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmSemanticsTests.java` | `842d966b84aaed3a980597fca5f2ebb5f44117b108941266bbf0fc4c87e76ca8` |
+| `backend/src/test/java/com/onecall/core/ivr/internal/activationconfirm/JooqIvrActivationConfirmRepositoryTests.java` | `1147e74d8665f69128849f45bc43247197e6ef1fbfbcc1f7cfd2cd563fe56058` |
+
+---
+
+## Preserved original implementation evidence (historical)
+
 # PA52 IVR activation-confirm foundation — S1 implementation evidence
 
 ## Scope and author status

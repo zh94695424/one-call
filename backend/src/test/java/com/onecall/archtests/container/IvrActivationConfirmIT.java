@@ -31,6 +31,32 @@ class IvrActivationConfirmIT {
             String before = fixture.snapshot(); assertThat(fixture.service().confirmIvrActivation(request)).isEqualTo(fixture.service().confirmIvrActivation(request));
             assertThat(fixture.snapshot()).isEqualTo(before);
         }
+        for (String corruption : java.util.List.of("later", "missing", "inconsistent")) try (var fixture = new IvrActivationConfirmFixture()) {
+            fixture.start(true); var request = fixture.original("anchor-integrity");
+            if (corruption.equals("missing")) fixture.inbound.activate("ACTIVE", false);
+            else {
+                fixture.service().confirmIvrActivation(request);
+                try (var connection = fixture.inbound.database.admin()) {
+                    if (corruption.equals("later")) CustomerBusinessNumbersFixture.execute(connection,
+                            "INSERT INTO activation_consent.service_activation_transition (id,activation_id,subject_id,from_status,to_status,from_revision,to_revision,source_channel,source_action_domain,source_action_event_id,status_event_domain,status_event_id,request_fingerprint,reason_code,consent_record_id) SELECT ?,activation_id,subject_id,'ACTIVE','SUSPENDED',to_revision,to_revision+1,'IVR','IVR_CONFIRM','later-ledger','ACTIVATION_STATUS','later-ledger',request_fingerprint,'INTEGRITY_PROBE',consent_record_id FROM activation_consent.service_activation_transition", java.util.UUID.randomUUID());
+                    else CustomerBusinessNumbersFixture.execute(connection, "UPDATE activation_consent.service_activation SET revision=revision+1,updated_at=clock_timestamp()");
+                }
+            }
+            String before = fixture.snapshot();
+            var result = assertThatThrownBy(() -> fixture.write().execute(status -> {
+                var repository = new com.onecall.core.ivr.internal.inboundresolve.JooqIvrInboundResolveRepository(fixture.source(), fixture.dsl(), fixture.inbound.login);
+                var witness = repository.begin(false);
+                try {
+                    var owner = fixture.inbound.context.getBean(com.onecall.core.activation_consent.ivrconfirmation.IvrActivationConfirmation.class);
+                    var ownerWitness = new com.onecall.core.activation_consent.ivrconfirmation.IvrActivationConfirmation.Witness(witness.login(), witness.pid(), witness.transactionId());
+                    var held = owner.lockServiceActivation(fixture.inbound.subject, ownerWitness);
+                    return owner.recordActivationConfirmation(new com.onecall.core.activation_consent.ivrconfirmation.IvrActivationConfirmation.Confirmation(
+                            "anchor-negative", request.callId(), request.confirmation().sessionId(), fixture.inbound.subject, fixture.inbound.subject, "prompt", "policy", "1", "prompt", fixture.digest, "ACCEPT", "1", fixture.digest), held, ownerWitness);
+                } finally { repository.restore(witness); }
+            }));
+            result.isInstanceOf(IllegalStateException.class).hasMessage("IVR activation unavailable");
+            assertThat(fixture.snapshot()).as(corruption).isEqualTo(before);
+        }
     }
     @Test void claimsTaskLinksCallAndReservesAtomically() throws Exception {
         try (var fixture = new IvrActivationConfirmFixture()) {
@@ -175,7 +201,17 @@ class IvrActivationConfirmIT {
             var changed = new com.onecall.core.ivr.internal.activationconfirm.IvrActivationConfirmService.Invocation(request.callId(),
                     new com.onecall.core.ivr.internal.activationconfirm.IvrActivationConfirmService.Command(original.eventId(), "changed", original.policyVersion(), original.promptVersion(), original.contentSha256(), original.decision()), request.confirmation(), request.traceId());
             String unchanged = fixture.snapshot();
-            assertThatThrownBy(() -> fixture.service().confirmIvrActivation(changed)).isInstanceOf(com.onecall.core.ivr.internal.inboundresolve.IvrInboundResolveException.class);
+            var attestation = request.confirmation(); var line = attestation.line();
+            var changedIdentity = new com.onecall.core.ivr.internal.activationconfirm.IvrActivationConfirmService.Invocation(request.callId(), original,
+                    new com.onecall.core.ivr.internal.activationconfirm.IvrActivationConfirmProviders.VerifiedConfirmation(
+                            new com.onecall.core.ivr.internal.inboundresolve.IvrInboundProviders.VerifiedFacts(line.observation(), line.canonicalCaller(), line.numberType(), line.canonicalAccessNumber(), "changed-node", line.entryMode(), line.serviceId(), line.callId(), line.protocolVersion(), line.promptVersion()),
+                            attestation.sessionId(), attestation.confirmedSubjectId(), attestation.confirmationKey(), attestation.confirmationContent()), request.traceId());
+            for (var refused : java.util.List.of(changed, changedIdentity)) {
+                assertThatThrownBy(() -> fixture.service().confirmIvrActivation(refused)).isInstanceOfSatisfying(com.onecall.core.ivr.internal.inboundresolve.IvrInboundResolveException.class,
+                        failure -> assertThat(failure.code()).isEqualTo(com.onecall.core.ivr.internal.inboundresolve.IvrInboundResolveException.Code.SESSION_IDENTITY_MISMATCH));
+                var response = fixture.http(refused, true); assertThat(response.statusCode()).isEqualTo(409);
+                assertThat(response.body()).doesNotContain("RECYCLED", "subject_risk_state", fixture.inbound.caller, fixture.inbound.binding.toString(), result.decisionId().toString(), "ACTIVATION_NEXT_ACTION", "SELECT ");
+            }
             assertThat(fixture.snapshot()).isEqualTo(unchanged);
         }
     }

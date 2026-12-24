@@ -1296,6 +1296,50 @@
   After targeted/full native revalidation, fresh independent Reviewer A and B
   must re-review the repaired frozen candidate before accepted slice commit.
 
+### PA52 S1 code-review fix1 intake and re-review entry
+
+- Fresh bounded GPT/high fix task
+  `pa52-s1-code-review-fix1-gpt-20261223-140057` exited `0`. All 285 nonempty
+  JSONL records are valid, with one `turn.completed`, zero `turn.failed`, and
+  only two recovered tool-routing diagnostics in stderr. Its last message is
+  nonempty and reports all seven accepted findings repaired.
+- Updated implementation/fix artifact:
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-s1-implementation.md`,
+  SHA256 `cdeff06eb289ab906faf0d3f604c6f38e50bc3aec8f8e7e085b3bfd03b437eca`.
+  It supersedes historical code/hash claims while retaining the prior evidence
+  and failed attempts without deletion.
+- Controller independently verified the scoped diff is 19 of the authorized 67
+  paths, with no migration/schema/production-data/OpenAPI/private-file change;
+  `git diff --check` passes and the frozen plan SHA256 remains
+  `885a1d8e2a93ff8b851ce1402028dc0847257db87c0904d1b268ecd95695f2bf`.
+- Fresh unfiltered clean native evidence under `/tmp/pa52-fix1-WzrS4zmp`:
+  unit XML 177 classes / 1532 tests and Failsafe XML 69 classes / 984 tests,
+  aggregate 246 classes / 2516 tests, all zero failures/errors/skips;
+  PostgreSQL 16.16/Flyway validated 24 migrations. Independent CI Python
+  contract suite passed 91 tests; actual final packaged-CI runtime bodies
+  passed inventory, boot and firewall checks, including positive unavailable
+  and negative alternate/fixture/renamed confirmation-verifier probes.
+- Controller accepts the seven repairs as candidate fixes only:
+  F-PA52-S1-01 Outbox domain/dedupe corrected to `IVR_CONFIRM` /
+  `ivr_decision:<decisionId>`; F-PA52-S1-02 confirmation verifier firewall and
+  probes added; F-PA52-S1-03 malformed provider facts sanitize to 503;
+  F-PA52-S1-04 ACTIVE anchor proves the latest ledger row;
+  F-PA52-S1-05 transaction invariants and startup validation added;
+  F-PA52-S1-06 malformed stored identity shape returns integrity 503;
+  F-PA52-S1-07 route/risk/concurrency/codec/firewall assertions completed
+  within the unchanged 94 test identities. Formal closure awaits independent
+  re-review.
+- Current gate / next entry point is fresh independent S1 `re-review` under
+  Deepreview on the same frozen fix-checkpoint commit. Reviewer A primary is
+  `claude-agent-run --provider ds --no-persist` with official DeepSeek
+  `deepseek-flash[1m]`; Reviewer B is
+  `codex-agent-run --provider gpt56terra --no-persist`. Use separate fresh
+  peer-isolated worktrees and unique task/instance labels. Each reviewer must
+  submit its own artifact before Controller reads either conclusion, verify
+  all seven findings and look for regressions. Reviewers must not mutate
+  source, commit, push, merge, approve, mark ready, request reviewers, comment
+  externally or enter another gate.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed

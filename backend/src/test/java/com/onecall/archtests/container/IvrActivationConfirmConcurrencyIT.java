@@ -114,6 +114,7 @@ class IvrActivationConfirmConcurrencyIT {
             var writer = executor.submit(() -> {
                 try (var connection = fixture.inbound.database.admin()) {
                     lock(connection, "subject_number.number:" + fixture.inbound.hmac(fixture.inbound.caller));
+                    lock(connection, "subject_number.subject:" + fixture.inbound.subject);
                     execute(connection, "INSERT INTO subject_number.subject_risk_state(id,caller_number_binding_id,risk_type,state,source,observed_at) VALUES (?,?,?,'OPEN','OPERATIONS',clock_timestamp())", java.util.UUID.randomUUID(), fixture.inbound.binding, risk);
                     connection.commit(); return true;
                 }

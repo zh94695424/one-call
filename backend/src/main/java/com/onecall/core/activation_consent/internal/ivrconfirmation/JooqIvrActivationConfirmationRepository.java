@@ -29,7 +29,7 @@ public final class JooqIvrActivationConfirmationRepository {
                 || !dsl.fetch("SELECT id,request_fingerprint FROM activation_consent.service_activation_transition WHERE source_action_domain='IVR_CONFIRM' AND source_action_event_id=?", command.eventId()).isEmpty()) throw unavailable();
         UUID anchor = null;
         if ("ACTIVE".equals(held.status())) {
-            var rows = dsl.fetch("SELECT id,activation_id,subject_id,to_status,to_revision FROM activation_consent.service_activation_transition WHERE activation_id=? AND to_revision=?", held.activationId(), held.revision());
+            var rows = dsl.fetch("SELECT id,activation_id,subject_id,to_status,to_revision FROM activation_consent.service_activation_transition WHERE activation_id=? ORDER BY to_revision DESC LIMIT 1", held.activationId());
             if (rows.size() != 1) throw unavailable();
             var row = rows.getFirst();
             if (!Objects.equals(held.activationId(), row.get("activation_id", UUID.class))

@@ -98,7 +98,10 @@ public final class IvrInboundDecisionCodec {
                 if (parser.nextToken() != null) throw IvrInboundResolveException.unavailable();
             }
             if (document.size() != 2 || document.get("identity") == null || !document.get("identity").isObject()) throw IvrInboundResolveException.unavailable();
-            if (!mapper.valueToTree(identity).equals(document.get("identity"))) {
+            JsonNode storedIdentity = document.get("identity");
+            JsonNode expectedIdentity = mapper.valueToTree(identity);
+            if ("ACTIVATION_NEXT_ACTION".equals(purpose) && !sameShape(storedIdentity, expectedIdentity)) throw IvrInboundResolveException.unavailable();
+            if (!expectedIdentity.equals(storedIdentity)) {
                 if ("ACTIVATION_NEXT_ACTION".equals(purpose)) throw IvrInboundResolveException.conflict();
                 throw IvrInboundResolveException.unavailable();
             }
@@ -127,6 +130,20 @@ public final class IvrInboundDecisionCodec {
     private static Instant nullableInstant(JsonNode value) { return value.isNull() ? null : Instant.parse(value.asString()); }
     private static void envelope(IvrInboundProviders.Envelope envelope) {
         if (envelope.keyVersion() < 1 || envelope.ciphertext() == null || !envelope.ciphertext().matches("v1\\.[A-Za-z0-9._:/-]+\\.[A-Za-z0-9_-]+")) throw IvrInboundResolveException.unavailable();
+    }
+    private static boolean sameShape(JsonNode actual, JsonNode expected) {
+        if (!actual.isObject() || actual.size() != expected.size()) return false;
+        for (var entry : expected.properties()) {
+            String name = entry.getKey();
+            JsonNode actualValue = actual.get(name);
+            boolean nullable = java.util.Set.of("callerNumberHmac", "subjectId", "callerBindingId", "confirmedSubjectId").contains(name);
+            if (actualValue == null || !(actualValue.isString() || nullable && actualValue.isNull())) return false;
+            if (actualValue.isString() && java.util.Set.of("sessionId", "subjectId", "callerBindingId", "serviceId", "confirmedSubjectId").contains(name)) {
+                try { if (!UUID.fromString(actualValue.asString()).toString().equals(actualValue.asString())) return false; }
+                catch (IllegalArgumentException malformed) { return false; }
+            }
+        }
+        return actual.properties().stream().allMatch(entry -> expected.has(entry.getKey()));
     }
     private static void validate(Decision decision, String purpose) {
         if (decision == null || decision.decisionId() == null || decision.action() == null || decision.callerState() == null || decision.taskMatch() == null

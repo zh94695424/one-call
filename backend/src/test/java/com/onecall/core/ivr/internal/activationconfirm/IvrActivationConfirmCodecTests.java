@@ -22,10 +22,16 @@ class IvrActivationConfirmCodecTests {
         assertThat(stored.snapshot()).doesNotContain("serviceId", "confirmedSubjectId", "accessNumberHmac", "callerNumberHmac");
     }
     @Test void preservesResolveEnvelopeAndPurposeIsolation() {
-        var identity = new IvrInboundDecisionCodec.Identity(session, "a".repeat(64), subject, binding, "INBOUND", "node", "v1");
-        var resolve = new Decision(UUID.randomUUID(), "call", Action.ENTER_CALLEE, CallerState.ACTIVE, TaskMatch.NONE, "NO_VALID_TASK", 100, at, null, null, null, at, null);
+        var identity = new IvrInboundDecisionCodec.Identity(UUID.fromString("00000000-0000-0000-0000-000000000001"), "a".repeat(64), UUID.fromString("00000000-0000-0000-0000-000000000002"), UUID.fromString("00000000-0000-0000-0000-000000000003"), "INBOUND", "node", "v1");
+        var resolve = new Decision(UUID.fromString("00000000-0000-0000-0000-000000000004"), "call", Action.ENTER_CALLEE, CallerState.ACTIVE, TaskMatch.NONE, "NO_VALID_TASK", 100, at, null, null, null, at, null);
         var stored = codec.seal(resolve, identity, "b".repeat(64));
         assertThat(codec.open(stored, identity)).isEqualTo(resolve);
+        String snapshot = "{\"action\":\"ENTER_CALLEE\",\"authorizationExpiresAt\":null,\"authorizedRecordingSeconds\":null,\"availableRecordingSeconds\":100,\"balanceAsOf\":\"2026-12-22T00:00:00Z\",\"callId\":\"call\",\"callerState\":\"ACTIVE\",\"decisionAt\":\"2026-12-22T00:00:00Z\",\"decisionId\":\"00000000-0000-0000-0000-000000000004\",\"purpose\":\"INBOUND_RESOLVE\",\"reasonCode\":\"NO_VALID_TASK\",\"reservationId\":null,\"task\":null,\"taskMatch\":\"NONE\"}";
+        String storedIdentity = "{\"callerBindingId\":\"00000000-0000-0000-0000-000000000003\",\"callerNumberHmac\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"entryMode\":\"INBOUND\",\"nodeId\":\"node\",\"protocolVersion\":\"v1\",\"sessionId\":\"00000000-0000-0000-0000-000000000001\",\"subjectId\":\"00000000-0000-0000-0000-000000000002\"}";
+        assertThat(stored.snapshot()).isEqualTo(snapshot);
+        byte[] plaintext = IvrInboundProviders.required(providers.decisions().open(new IvrInboundProviders.Envelope(stored.ciphertext(), stored.keyVersion()), IvrInboundProviders.Purpose.IVR_DECISION, IvrInboundProviders.DataClass.D08));
+        try { assertThat(plaintext).isEqualTo(("{\"decision\":" + snapshot + ",\"identity\":" + storedIdentity + "}").getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
+        finally { Arrays.fill(plaintext, (byte) 0); }
         assertThatThrownBy(() -> codec.sealConfirmation(resolve, identity(), "b".repeat(64))).isInstanceOf(IvrInboundResolveException.class);
         assertThatThrownBy(() -> codec.seal(decision(), identity, "b".repeat(64))).isInstanceOf(IvrInboundResolveException.class);
         assertThatThrownBy(() -> codec.openConfirmation(stored, identity())).isInstanceOf(IvrInboundResolveException.class);
@@ -43,6 +49,32 @@ class IvrActivationConfirmCodecTests {
         for (String snapshot : List.of("{}", stored.snapshot().replace("ACTIVATION_NEXT_ACTION", "INBOUND_RESOLVE"), stored.snapshot() + "{}")) {
             var changed = new IvrInboundDecisionCodec.Stored(stored.id(), stored.callId(), stored.sessionId(), stored.fingerprint(), stored.action(), stored.reason(), snapshot, stored.ciphertext(), stored.sha256(), stored.keyVersion(), stored.reservationId(), stored.decidedAt());
             assertThatThrownBy(() -> codec.openConfirmation(changed, identity())).isInstanceOf(IvrInboundResolveException.class);
+        }
+        var delegate = providers.decisions();
+        for (String mutation : List.of("missing", "empty", "null", "array", "boolean", "number", "object", "uuid", "extra")) {
+            var malformed = new IvrInboundDecisionCodec(new IvrInboundProviders.DecisionCipher() {
+                public IvrInboundProviders.Result<IvrInboundProviders.Envelope> seal(byte[] bytes, IvrInboundProviders.Purpose purpose, IvrInboundProviders.DataClass dataClass) { return delegate.seal(bytes, purpose, dataClass); }
+                public IvrInboundProviders.Result<byte[]> open(IvrInboundProviders.Envelope envelope, IvrInboundProviders.Purpose purpose, IvrInboundProviders.DataClass dataClass) {
+                    var opened = IvrInboundProviders.required(delegate.open(envelope, purpose, dataClass));
+                    String json = new String(opened, java.nio.charset.StandardCharsets.UTF_8);
+                    json = switch (mutation) {
+                        case "missing" -> json.replace("\"nodeId\":\"node\",", "");
+                        case "empty" -> json.replaceAll("\"identity\":\\{[^}]+}", "\"identity\":{}");
+                        case "null" -> json.replaceAll("\"identity\":\\{[^}]+}", "\"identity\":null");
+                        case "array" -> json.replace("\"nodeId\":\"node\"", "\"nodeId\":[]");
+                        case "boolean" -> json.replace("\"nodeId\":\"node\"", "\"nodeId\":true");
+                        case "number" -> json.replace("\"nodeId\":\"node\"", "\"nodeId\":1");
+                        case "object" -> json.replace("\"nodeId\":\"node\"", "\"nodeId\":{}");
+                        case "uuid" -> json.replace(identity().serviceId().toString(), "not-a-uuid");
+                        default -> json.replace("\"nodeId\":\"node\",", "\"nodeId\":\"node\",\"extra\":\"x\",");
+                    };
+                    Arrays.fill(opened, (byte) 0);
+                    return new IvrInboundProviders.Available<>(json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                }
+            });
+            var malformedStored = codec.sealConfirmation(decision(), identity(), "b".repeat(64));
+            assertThatThrownBy(() -> malformed.openConfirmation(malformedStored, identity())).isInstanceOfSatisfying(IvrInboundResolveException.class,
+                    failure -> assertThat(failure.code()).isEqualTo(IvrInboundResolveException.Code.SERVICE_UNAVAILABLE));
         }
     }
     @Test void conflictsChangedTrustedIdentityBeforeDisclosure() {

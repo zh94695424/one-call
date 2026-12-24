@@ -96,7 +96,7 @@ public class JooqIvrActivationConfirmRepository implements IvrActivationConfirmR
         payload.put("authorizedRecordingSeconds", snapshot.get("authorizedRecordingSeconds").isNull() ? null : snapshot.get("authorizedRecordingSeconds").asInt());
         payload.put("authorizationExpiresAt", snapshot.get("authorizationExpiresAt").isNull() ? null : snapshot.get("authorizationExpiresAt").asString());
         String canonical = OutboundCallTaskSemantics.canonical(payload);
-        dsl.fetchSingle("SELECT platform.outbox_append('IVR_EVENT',?,'IVR_DECISION',?,'IVR_CONFIRMATION_DECIDED',?::jsonb,NULL,?)", "ivr_confirmation:" + stored.id(), stored.id(), canonical, OutboundCallTaskSemantics.sha256(canonical));
+        dsl.fetchSingle("SELECT platform.outbox_append('IVR_CONFIRM',?,'IVR_DECISION',?,'IVR_CONFIRMATION_DECIDED',?::jsonb,NULL,?)", "ivr_decision:" + stored.id(), stored.id(), canonical, OutboundCallTaskSemantics.sha256(canonical));
         dsl.fetchSingle("SELECT audit.append_fact(?::timestamptz,'SERVICE',?,'IVR_ACTIVATION_CONFIRM','IVR_DECISION',?,?,NULL,?::jsonb,?,?)", stored.decidedAt().atOffset(ZoneOffset.UTC), serviceId, stored.id(), stored.reason(), stored.snapshot(), traceId.toString(), traceId.toString());
     }
     private Connection connection() {

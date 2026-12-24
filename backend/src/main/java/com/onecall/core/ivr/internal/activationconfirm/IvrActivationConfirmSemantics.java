@@ -10,6 +10,7 @@ import java.nio.ByteBuffer;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 
@@ -23,7 +24,10 @@ public final class IvrActivationConfirmSemantics {
             String segmentPattern = "(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+";
             if (context == null || !context.matches("(?:/" + segmentPattern + ")*") || uri == null
                     || !uri.startsWith(context + PREFIX) || !uri.endsWith(SUFFIX)) return null;
-            String raw = uri.substring(context.length() + PREFIX.length(), uri.length() - SUFFIX.length());
+            int start = context.length() + PREFIX.length();
+            int end = uri.length() - SUFFIX.length();
+            if (end <= start) return null;
+            String raw = uri.substring(start, end);
             if (!raw.matches(segmentPattern)) return null;
             String callId = null;
             for (String segment : (context + "/" + raw).substring(1).split("/", -1)) {
@@ -55,6 +59,7 @@ public final class IvrActivationConfirmSemantics {
         if (line == null || verified.sessionId() == null || verified.confirmationKey() == null
                 || verified.confirmationContent() == null || verified.confirmationKey().isEmpty()
                 || verified.confirmationKey().length() > 128) throw IvrInboundResolveException.unavailable();
+        validateProviderFacts(line, invocation.callId());
         var command = invocation.command();
         IvrInboundResolveSemantics.validate(new IvrInboundResolveService.Invocation(
                 new IvrInboundResolveService.Command(invocation.callId(), "INBOUND_RESOLVE", line.protocolVersion(), line.promptVersion()), line, invocation.traceId()));
@@ -62,6 +67,20 @@ public final class IvrActivationConfirmSemantics {
                 || line.observation() == IvrInboundProviders.CallerObservation.TRUSTED && verified.confirmedSubjectId() == null
                 || line.observation() != IvrInboundProviders.CallerObservation.TRUSTED && verified.confirmedSubjectId() != null)
             throw IvrInboundResolveException.unavailable();
+    }
+    private static void validateProviderFacts(IvrInboundProviders.VerifiedFacts facts, String callId) {
+        try {
+            if (facts.observation() == null || facts.serviceId() == null || !Objects.equals(callId, facts.callId())) throw IvrInboundResolveException.unavailable();
+            IvrInboundResolveSemantics.text(facts.nodeId(), 64);
+            IvrInboundResolveSemantics.text(facts.entryMode(), 64);
+            IvrInboundResolveSemantics.text(facts.protocolVersion(), 32);
+            if (facts.promptVersion() != null) IvrInboundResolveSemantics.text(facts.promptVersion(), 64);
+            if (!Objects.equals(facts.canonicalAccessNumber(), IvrInboundResolveSemantics.normalize(facts.canonicalAccessNumber()))) throw IvrInboundResolveException.unavailable();
+            if (facts.observation() == IvrInboundProviders.CallerObservation.TRUSTED) {
+                if (!Objects.equals(facts.canonicalCaller(), IvrInboundResolveSemantics.normalize(facts.canonicalCaller()))
+                        || !Set.of("MOBILE", "LANDLINE").contains(facts.numberType())) throw IvrInboundResolveException.unavailable();
+            } else if (facts.canonicalCaller() != null || facts.numberType() != null) throw IvrInboundResolveException.unavailable();
+        } catch (RuntimeException failure) { throw IvrInboundResolveException.unavailable(); }
     }
     public static String fingerprint(IvrActivationConfirmService.Invocation invocation, UUID subjectId, UUID bindingId,
             String callerHmac, String accessHmac) {

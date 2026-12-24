@@ -4096,6 +4096,21 @@ jobs:
               offset += 2
               return [constants[constants[struct.unpack_from(">H", data, offset + 2 * item)[0]]] for item in range(size)]
 
+          def confirmation_verifier_guard(entry, interfaces):
+              confirmation_seam = "com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmProviders$TrustedConfirmationVerifier"
+              if confirmation_seam in interfaces:
+                  assert re.fullmatch(r"BOOT-INF/classes/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmUnavailableProviders\$[0-9]+\.class", entry), entry
+
+          confirmation_interface = ["com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmProviders$TrustedConfirmationVerifier"]
+          confirmation_verifier_guard("BOOT-INF/classes/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmUnavailableProviders$1.class", confirmation_interface)
+          for alternate in ("AlternateVerifier", "FixtureVerifier", "IvrActivationConfirmUnavailableProviders$Alternate"):
+              try:
+                  confirmation_verifier_guard("BOOT-INF/classes/com/onecall/core/ivr/internal/activationconfirm/" + alternate + ".class", confirmation_interface)
+              except AssertionError:
+                  pass
+              else:
+                  raise AssertionError("alternate confirmation verifier admitted")
+
           with zipfile.ZipFile("target/onecall-runtime-0.0.1-SNAPSHOT.jar") as product:
               entries = product.namelist()
               assert entries.count('BOOT-INF/classes/db/migration/V018__evidence_role_ivr_association_read_privileges.sql') == 1
@@ -4137,8 +4152,21 @@ jobs:
                       }
                       if ivr_seams.intersection(interfaces):
                           assert entry.startswith("BOOT-INF/classes/com/onecall/core/ivr/internal/inboundresolve/IvrInboundUnavailableProviders$"), entry
+                      confirmation_verifier_guard(entry, interfaces)
                       assert "org/springframework/security/web/SecurityFilterChain" not in interfaces
+              unavailable_confirmation = "BOOT-INF/classes/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmUnavailableProviders$1.class"
+              unavailable_interfaces = direct_interfaces(product.read(unavailable_confirmation))
+              assert set(confirmation_interface).issubset(unavailable_interfaces)
+              confirmation_verifier_guard(unavailable_confirmation, unavailable_interfaces)
+              for alternate in ("AlternateVerifier", "FixtureVerifier"):
+                  try:
+                      confirmation_verifier_guard("BOOT-INF/classes/com/onecall/core/ivr/internal/activationconfirm/" + alternate + ".class", unavailable_interfaces)
+                  except AssertionError:
+                      pass
+                  else:
+                      raise AssertionError("renamed packaged verifier class admitted")
           print(f"PA11 firewall passed: baseline37/34, ssm72/65, counterparts64, dependency-only8, packager1; deltas35/0 and31/0; {probes} adversarial probes")
+          print("PA52 confirmation verifier firewall: unavailable anonymous positives, three alternate/fixture interface negatives, two renamed packaged-class negatives, actual packaged class-file scan")
           print("Approved legacy-regex collisions (positive-first): " + ", ".join(collisions))
           print("Only packager branch: " + jarmode + "; commons-logging parsed; tuple order group:artifact:type:version:classifier:scope")
           PYCODE
