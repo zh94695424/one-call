@@ -1502,6 +1502,34 @@
   all Code/Contract/Transaction/Concurrency/Test/CI requirements. No merge,
   approve, mark-ready, GitHub reviewer request or external comment is authorized.
 
+### PA52 S1 aggregate deepreview paused by user
+
+- Accepted local slice commit:
+  `5a3f5e1ac230443f3e5f11ae8d3407c2b591a1a2`, tree
+  `72caaca583c37359ca349e68dcd79b9d63a416ca`. The prior S1 code review and
+  fix2 re-review are accepted; aggregate deepreview is not complete.
+- On 2026-12-24 the user explicitly requested: `暂停任务，等额度恢复`.
+  Controller stopped the aggregate Reviewer A process group with SIGTERM and
+  verified zero matching reviewer processes remain. Reviewer A task
+  `pa52-s1-aggregate-a-claude-ds-20261224-141049` was paused before completion;
+  its `review-a.json` is zero bytes, no exit file or artifact exists, and this
+  is a user-directed pause, not a provider/model failure or gate verdict.
+  Its isolated worktree and prompt/run/log files remain preserved.
+- Aggregate Reviewer B task
+  `pa52-s1-aggregate-b-gpt56terra-20261224-141053` had already exited `0`
+  before the pause. Its 69 nonempty JSONL records are structurally valid with
+  one `turn.completed`, zero `turn.failed`/`error` events, and its artifact
+  exists in the isolated worktree. Per A/B isolation, Controller has not read
+  or adjudicated B's conclusion and has not imported its artifact into the main
+  worktree. Both aggregate worktrees and all output/stderr files are retained.
+- Current gate remains `aggregate deepreview`, explicitly `PAUSED BY USER`
+  pending quota recovery. No accepted deepreview commit, readiness step, push,
+  draft PR, merge, approval, ready transition, reviewer request or external
+  comment occurred. On resume, start a fresh Reviewer A on the same frozen
+  accepted HEAD and then validate both unread submissions against the same
+  commit; if symmetric fresh independence is preferred, relaunch both A and B.
+  Do not resume the interrupted A task/session.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
