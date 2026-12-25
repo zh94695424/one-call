@@ -13,6 +13,51 @@ import static com.onecall.archtests.container.CustomerBusinessNumbersFixture.exe
 import static org.assertj.core.api.Assertions.*;
 
 class IvrActivationConfirmRollbackIT {
+    private java.util.concurrent.atomic.AtomicReference<java.sql.SQLException> captureServerFailure(IvrActivationConfirmFixture fixture) {
+        var captured = new java.util.concurrent.atomic.AtomicReference<java.sql.SQLException>();
+        fixture.dsl().configuration().set(new org.jooq.impl.DefaultExecuteListener() {
+            @Override public void exception(org.jooq.ExecuteContext context) {
+                var failure = context.sqlException();
+                if (failure != null && "P0001".equals(failure.getSQLState())) captured.compareAndSet(null, failure);
+            }
+        });
+        return captured;
+    }
+    private Throwable issueExistingTrial(IvrActivationConfirmFixture fixture, String event, String fingerprint) {
+        var server = captureServerFailure(fixture);
+        var failure = org.assertj.core.api.Assertions.catchThrowable(() -> fixture.write().execute(status -> {
+            var repository = new JooqIvrInboundResolveRepository(fixture.source(), fixture.dsl(), fixture.inbound.login);
+            var witness = repository.begin(false);
+            try {
+                fixture.inbound.context.getBean(com.onecall.core.entitlement_metering.ivractivationtrial.IvrActivationTrial.class).issueFirstTrial(
+                        new com.onecall.core.entitlement_metering.ivractivationtrial.IvrActivationTrial.TrialCommand(
+                                fixture.inbound.subject, fixture.policy, event, fingerprint),
+                        new com.onecall.core.entitlement_metering.ivractivationtrial.IvrActivationTrial.Witness(witness.login(), witness.pid(), witness.transactionId()));
+                return null;
+            } finally { repository.restore(witness); }
+        }));
+        assertThat(failure).isInstanceOfAny(IllegalStateException.class, IvrInboundResolveException.class);
+        assertThat(failure.getMessage()).isIn("IVR trial unavailable", "SERVICE_UNAVAILABLE");
+        assertThat((Object) server.get()).isNotNull();
+        return server.get();
+    }
+    private java.sql.SQLException sqlState(Throwable failure, String expectedMessage) {
+        for (Throwable current = failure; current != null; current = current.getCause())
+            if (current instanceof java.sql.SQLException sql && "P0001".equals(sql.getSQLState())) {
+                assertThat(sql.getMessage()).contains(expectedMessage);
+                assertThat((Object) sql).isInstanceOf(org.postgresql.util.PSQLException.class);
+                var metadata = ((org.postgresql.util.PSQLException) sql).getServerErrorMessage();
+                assertThat(metadata).isNotNull();
+                assertThat(metadata.getSQLState()).isEqualTo("P0001");
+                assertThat(metadata.getMessage()).isEqualTo(expectedMessage);
+                assertThat(metadata.getSeverity()).isEqualTo("ERROR");
+                assertThat(metadata.getRoutine()).isEqualTo("exec_stmt_raise");
+                System.out.println("PA52 native fault: " + metadata.getSQLState() + " " + metadata.getMessage() + " " + metadata.getRoutine());
+                return sql;
+            }
+        fail("expected PostgreSQL P0001 " + expectedMessage, failure);
+        throw new AssertionError("unreachable");
+    }
     private IvrCallUsageReservation deny(IvrCallUsageReservation delegate, boolean debit) {
         return new IvrCallUsageReservation() {
             public Preview preview(UUID subject, ApprovedInput input, Witness witness) { return delegate.preview(subject, input, witness); }
@@ -55,6 +100,48 @@ class IvrActivationConfirmRollbackIT {
             fixture.start(false); var request = fixture.original("owner-sql"); String before = fixture.snapshot();
             try (var connection = fixture.inbound.database.admin()) { execute(connection, "ALTER TABLE " + relation + " ADD CONSTRAINT pa52_fault CHECK (false) NOT VALID"); }
             assertThatThrownBy(() -> fixture.service().confirmIvrActivation(request)).isInstanceOf(IvrInboundResolveException.class);
+            assertThat(fixture.snapshot()).isEqualTo(before);
+        }
+        try (var fixture = new IvrActivationConfirmFixture()) {
+            fixture.start(false); var request = fixture.original("policy-disable-race"); String before = fixture.snapshot();
+            var trialFailure = captureServerFailure(fixture);
+            var service = fixture.customized(java.util.function.UnaryOperator.identity(), java.util.function.UnaryOperator.identity(),
+                    trial -> new com.onecall.core.entitlement_metering.ivractivationtrial.IvrActivationTrial() {
+                        public com.onecall.core.entitlement_metering.ivractivationtrial.IvrActivationTrial.PolicyResult currentPolicy(
+                                com.onecall.core.entitlement_metering.ivractivationtrial.IvrActivationTrial.Witness witness) { return trial.currentPolicy(witness); }
+                        public com.onecall.core.entitlement_metering.ivractivationtrial.IvrActivationTrial.TrialResult issueFirstTrial(
+                                com.onecall.core.entitlement_metering.ivractivationtrial.IvrActivationTrial.TrialCommand command,
+                                com.onecall.core.entitlement_metering.ivractivationtrial.IvrActivationTrial.Witness witness) {
+                            try (var connection = fixture.inbound.database.admin()) {
+                                execute(connection, "UPDATE entitlement_metering.trial_policy_version SET enabled=false,revision=revision+1 WHERE id=?", command.policyVersionId());
+                            } catch (Exception failure) { throw new AssertionError(failure); }
+                            return trial.issueFirstTrial(command, witness);
+                        }
+                    }, java.util.function.UnaryOperator.identity(), fixture.inbound.providers.decisions(), fixture.write());
+            var response = fixture.http(request, true, service);
+            assertThat(response.statusCode()).isEqualTo(503);
+            assertThat(response.body()).doesNotContain("TRIAL_POLICY_NOT_FOUND", "P0001", "entitlement_metering", "policy-disable-race");
+            sqlState(trialFailure.get(), "TRIAL_POLICY_NOT_FOUND");
+            assertThat(fixture.snapshot()).isEqualTo(before);
+            assertThat(fixture.inbound.scalar("SELECT enabled::text FROM entitlement_metering.trial_policy_version")).isEqualTo("false");
+        }
+        try (var fixture = new IvrActivationConfirmFixture()) {
+            fixture.start(false); var request = fixture.original("trial-action-conflict"); fixture.service().confirmIvrActivation(request);
+            String before = fixture.snapshot();
+            var conflict = issueExistingTrial(fixture, request.command().eventId(), "a".repeat(64));
+            sqlState(conflict, "TRIAL_ACTION_CONFLICT");
+            assertThat(fixture.snapshot()).isEqualTo(before);
+        }
+        try (var fixture = new IvrActivationConfirmFixture()) {
+            fixture.start(false); var request = fixture.original("trial-data-integrity"); fixture.service().confirmIvrActivation(request);
+            try (var connection = fixture.inbound.database.admin()) {
+                execute(connection, "SET session_replication_role = replica");
+                execute(connection, "UPDATE entitlement_metering.entitlement_grant SET source_ref_id=?", UUID.randomUUID());
+                execute(connection, "SET session_replication_role = origin");
+            }
+            String before = fixture.snapshot();
+            var integrity = issueExistingTrial(fixture, "trial-data-integrity-retry", "b".repeat(64));
+            sqlState(integrity, "TRIAL_DATA_INTEGRITY");
             assertThat(fixture.snapshot()).isEqualTo(before);
         }
     }
@@ -112,6 +199,17 @@ class IvrActivationConfirmRollbackIT {
             assertThat(result.reasonCode()).isEqualTo("CONFIRMATION_NOT_ALLOWED");
             assertThat(fixture.inbound.scalar("SELECT status FROM ivr.call_record")).isEqualTo("UNKNOWN");
             assertThat(fixture.inbound.scalar("SELECT count(*) FROM activation_consent.consent_record")).isEqualTo("0");
+        }
+        try (var fixture = new IvrActivationConfirmFixture()) {
+            fixture.start(false); var request = fixture.original("confirmed-without-decision");
+            try (var connection = fixture.inbound.database.admin()) {
+                execute(connection, "UPDATE ivr.inbound_session SET status='CONFIRMED',confirmed_subject_id=subject_id,confirmed_at=clock_timestamp(),revision=revision+1 WHERE call_id=?", request.callId());
+            }
+            String before = fixture.snapshot();
+            var response = fixture.http(request, true);
+            assertThat(response.statusCode()).isEqualTo(503);
+            assertThat(response.body()).doesNotContain("confirmed-without-decision", "ACTIVATION_NEXT_ACTION", "P0001", "SELECT ");
+            assertThat(fixture.snapshot()).isEqualTo(before);
         }
     }
     @Test void returnsOnlyProvenCommittedFirstEventAfterLostCommitAck() throws Exception {

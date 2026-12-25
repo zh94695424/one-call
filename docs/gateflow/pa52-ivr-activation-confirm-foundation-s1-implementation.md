@@ -1,4 +1,145 @@
-# PA52 S1 — accepted-review fix2 retry1 evidence (current)
+# PA52 S1 — aggregate-fix retry2 evidence (current)
+
+## Aggregate-fix retry2 — final local author verification
+
+Task `pa52-s1-aggregate-fix1-retry2-gpt-20261225-104403` continues the preserved eight authorized unstaged files at starting/final HEAD `c2ec2475f425349d2c0b26fb8016475ed685f292`, branch `codex/pa52-ivr-activation-confirm-foundation`. Binding plan LF SHA256 remains `885a1d8e2a93ff8b851ce1402028dc0847257db87c0904d1b268ecd95695f2bf`; accepted review LF SHA256 remains `eeb2912bb03c316de054d02582ef05f2f9240222414d4c138403c4b6ebb2ee26`. Both findings have executable local evidence: F-PA52-AGG-01 in the descriptor/refusal and rollback native identities; F-PA52-AGG-02 in all24 methods of the four named unit classes. The complete case mapping in the retained retry1 table below applies unchanged. No source edit was needed in retry2 and no production seam/DDL/role/dependency/registry/inverse change was made.
+
+Evidence root **AGR2**: `/tmp/pa52-aggregate-retry2-20261225`. Commands ran in the workspace `backend` directory using JAVA_HOME `/opt/jdk21`. Actual PATH, including runner-injected Codex prefixes rather than a claimed byte-equal requested base PATH, is recorded verbatim in `.meta`. Versions observed: Java21.0.13, Maven3.9.9, Docker29.1.3, PostgreSQL16.16. Native logs retain actual version evidence.
+
+| Authentic command | Start → end (December25,2026,+08:00) | Exit | Log SHA256 |
+| --- | --- | --- | --- |
+| `native-4.meta`: `./mvnw -B -ntp -Pcontainer-smoke -Dit.test=IvrActivationConfirmIT,IvrActivationConfirmConcurrencyIT,IvrActivationConfirmRollbackIT,IvrActivationConfirmRoleLeastPrivilegeIT verify` | 10:46:51 → 11:16:54 | 0 | `434a17ef919eefdf534f8c72848f9327f5a0fa75155e1c8e460693b0d371a91f` |
+| `full-clean.meta`: `./mvnw -B -ntp -Pcontainer-smoke clean verify` | 11:17:18 → 13:29:35 | 0 | `f1c3ea84106d4fa66308c4011d4dacf1934adc10f5a8d1b174ad720b7a112d75` |
+
+The preliminary `./mvnw -B -ntp -DskipITs -Dtest=IvrActivationConfirmServiceTests,IvrActivationTrialTests,JooqIvrActivationConfirmRepositoryTests,IvrActivationConfirmationTests test` passed24/24, Maven finished10:46:16+08:00. Its terminal output is supplemental; final clean XML independently executes all these methods. The fresh complete focused native profile passes40/40 plus1532 unfiltered units. Its target XML was subsequently replaced by the required clean build and is not claimed as a separately archived focused XML set. Authoritative archived native XML is the subsequent clean run's four exact classes/40 cases under `full-clean/failsafe`, all passing again.
+
+Exactly one final clean unfiltered verify ran in retry2 after the test/support edits: **177 classes/1532 unit tests +69 classes/984 IT tests =246/2516**, zero failures/errors/skips. `xml-audit.json` proves fresh mtimes, byte-equal copied/live reports and exact source=XML identity equality. Copies are `full-clean/surefire/TEST-*.xml` and `full-clean/failsafe/TEST-*.xml`. All94 slice identities remain exactly equal to plan; annotation lines2517 and exact unique POM includes69 remain unchanged. No subsequent Maven command changed those reports.
+
+The unchanged `full-runtime` workflow bodies3–5 were extracted verbatim and executed locally using external shell files with `bash -euo pipefail`, not simulated:
+
+| Body | Start → end (+08:00) | Exit | Log SHA256 |
+| --- | --- | --- | --- |
+| 3 inventory | 13:31:03.915054 →13:31:09.415495 | 0 | `a7c4b282be2d9791f87bff76f8e4d227ae249e580a44cec52ec6f2db3629e128` |
+| 4 packaged boundary | 13:31:09.415902 →13:31:23.807661 | 0 | `294763be735a30094db45666efd7340bb71ce273eb3162da6a4bafa1910146ec` |
+| 5 dependency/JAR/verifier firewall | 13:31:23.807800 →13:31:33.320219 | 0 | `09072b9a4098b1e5e6bf11390b0104240d29fb83a4e9839aee1ce78f93945dd0` |
+
+`workflow-checks-repaired.json` records exact body hashes, and `workflow-checks/` retains scripts/logs. Inventory independently passes source=CI=POM=XML equality and all predecessor identities. These are local checks, not hosted CI or an attestation. `full-quiet-thread-dump.txt` and `full-quiet-pg-activity.txt` document the existing long privilege-oracle loop actively querying without lock blockers; the full run was left undisturbed and passed.
+
+### Retry2 integrity and retained failures
+
+`scope-audit.json`, `xml-audit.json` and post-report `final-audit.json` verify the67-path registry, only the same eight modified paths, unchanged HEAD/index entries, zero staged delta, `git diff --check`, no untracked output except preexisting `.codex`, unchanged class/test identities and protected plan/review hashes. Production/migrations/role provisioning/OpenAPI/POM/dependencies/Control/review inputs are untouched. Final report raw/LF hashes are external in `report.final.hashes.json` to avoid self-reference; `evidence.sha256` covers the external logs, command records, audits and XML.
+
+| Changed Java path | Final LF SHA256 |
+| --- | --- |
+| `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmFixture.java` | `3b1f7bd5962281b9e5520c78d2f3318383d840089eafc06f92907f11a87488bc` |
+| `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmIT.java` | `0e98a0c05b9a087693727fa775cc07062055b76560727797f20a74ab621f9ce0` |
+| `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmRollbackIT.java` | `e4a75f5fe4221e90c77cfef921dc2361fba952a11f6356f4813279b62a58ca8f` |
+| `backend/src/test/java/com/onecall/core/activation_consent/internal/ivrconfirmation/IvrActivationConfirmationTests.java` | `ebf6e660ec29bda08099f6d0072890abe12967d6c7712e8e918ab2160a7b0c4b` |
+| `backend/src/test/java/com/onecall/core/entitlement_metering/internal/ivractivationtrial/IvrActivationTrialTests.java` | `a148c04631dee8584731e1acc39b8e1be8778ca0fb1a4c5e2a46b7569eae90ed` |
+| `backend/src/test/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmServiceTests.java` | `1c4829edf3928c58120da4247e511135d406ce393305937d0908292ae7941fc2` |
+| `backend/src/test/java/com/onecall/core/ivr/internal/activationconfirm/JooqIvrActivationConfirmRepositoryTests.java` | `932977169451f2837c34d0edfec34567212e16d66728289f36e2d65bf7362a07` |
+
+All prior quota/compilation/native/wrapper failures remain below and in `/tmp/pa52-aggregate-fix1-20261224` and `/tmp/pa52-aggregate-retry1-20261224`. Retry1 `unit-5` is30 passing; `native-repair-2` is Maven success but not a clean outer command record; quota-interrupted `focused-native-2` has no final verdict. None is relabeled. Retry2 had four rejected report-patch invocations before correctly labeled structured patches applied; those failures changed no repository bytes. The first external workflow helper hit OS `Argument list too long` before running any body; using only external shell-file invocation preserved exact bodies and all then pass. A read-only diagnostic psql call using nonexistent `postgres` role failed; the diagnostic retry used existing `fixture_admin`. No source weakening, test exclusions or extra final clean verify concealed failures.
+
+Local author verification is complete; independent finding closure/acceptance remains with review/gate owners. Hosted CI remains CI/Controller ownership. Plan R1–R7 deployment, PA25/credential cutover, provider/key provisioning, ingress, rollout and operational readiness remain Backend/Database/SRE/Platform responsibilities. No staging, commit, push, PR, merge, approval, ready/reviewer request or external comment occurred. Earlier sections remain historical, including their then-pending verdicts; this section supersedes their current-status claims only.
+
+## Aggregate-fix retry1 — F-PA52-AGG-01 and F-PA52-AGG-02
+
+Task `pa52-s1-aggregate-fix1-retry1-gpt-20261224-214502` continues the
+preserved partial test/support work from
+`pa52-s1-aggregate-fix1-gpt-20261224-211635`. HEAD remains
+`358382d554a59d37a170309cc4ae0dcec96583b7` on
+`codex/pa52-ivr-activation-confirm-foundation`. Binding authority is the
+67-path plan v2, LF SHA256
+`885a1d8e2a93ff8b851ce1402028dc0847257db87c0904d1b268ecd95695f2bf`, and
+accepted aggregate review `docs/reviews/code-review-20261224-205950.md`,
+LF SHA256 `eeb2912bb03c316de054d02582ef05f2f9240222414d4c138403c4b6ebb2ee26`.
+This section supersedes earlier current-code and verification claims only;
+all earlier evidence and failure narratives below are retained.
+
+Evidence root **AGR**: `/tmp/pa52-aggregate-retry1-20261224`.
+Validation is in progress; final status and command ledger are recorded below
+only after execution. No independent acceptance, hosted CI or production
+assurance is implied.
+
+### Executable aggregate case mapping
+
+No production file, migration, schema, role provisioning, dependency, POM,
+OpenAPI, Control, plan or review is changed. The seven Java changes are the
+existing four unit identities, two native IT classes and their existing
+fixture; this report is the eighth authorized path. All 94 slice method
+identities remain unchanged, including the existing UNKNOWN refusal.
+The fixture's default snapshot now uses the production seven-key descriptor
+(`campaign_key`, `version_no`, `granted_seconds`, `valid_days`, `policyCode`,
+`promptVersion`, `contentSha256`). Its overloads wrap existing production
+owners and HTTP service injection only; no production test seam is needed.
+
+| Existing identity | Added executable evidence |
+| --- | --- |
+| `IvrActivationConfirmIT.freezesMissingStaleAndInvalidContentAsConsentRequired` | Disabled/missing and unpublished policy, stale request, invalid attested content, stored descriptor hash mismatch, policy version mismatch, invalid content digest and non-string policyCode; duplicate/trailing/non-object read-corruption cases. Each requires exact HTTP200 GUIDE_ACTIVATION/CONSENT_REQUIRED, zero consent/head/transition/trial/grant/balance/reservation rows, RECEIVED session with null confirmation facts, then immutable replay/full snapshot equality. |
+| `IvrActivationConfirmRollbackIT.rollsWholeTransactionOnOwnerAndTrialSqlFault` | Preserve both SQL constraint failures; disable policy on a separate diagnostic connection after the real activation owner has read/validated it and immediately before proxied trial issue. Require real TRIAL_POLICY_NOT_FOUND/P0001, sanitized HTTP503 and complete pre/post application-state equality, with only the deliberately external policy disable persisting. Issue existing trial with changed action fingerprint for TRIAL_ACTION_CONFLICT; corrupt an existing grant source reference for TRIAL_DATA_INTEGRITY. Both require actual P0001 metadata and full rollback equality. |
+| `IvrActivationConfirmRollbackIT.preservesCurrentUnknownAndConfirmedSessionOnRefusal` | Preserve UNKNOWN business refusal and add a CONFIRMED session with confirmation timestamp/subject but no confirmation decision; require sanitized HTTP503, no repair, and identical full snapshot. |
+| `IvrActivationConfirmServiceTests.replaysEventAndNewEventBeforeEveryMutableEffect` | Instantiate service, transaction callbacks, mocked owners/repositories and codec; assert two identity discoveries before current-binding risk, before receipt/replay, before effects. OPEN (including changed stored payload) makes zero confirmation codec opens, receipt writes, activation accepts or trial issues. Same-event replay has no completion; new-event alias opens the original decision then completes only its receipt. |
+| `rejectsChangedEventPayloadAndCurrentIdentity` | Changed fingerprint rejects both same-event and alias replay without opening the confirmation payload; mismatched parent identity plus OPEN refuses before risk/codec, while OPEN precedes changed-payload disclosure. |
+| `requiresOriginalGuidanceAndCurrentContent` | Execute forbidden original action and typed CONSENT_REQUIRED branches, including guide revision and no trial/usage. |
+| `commitsConfirmationActivationTrialAndDecisionAtomically` | Execute accepted branch in one write callback; verify activation accept → trial issue → attempt savepoint rollback/release → session confirmation → seal → freeze → receipt completion. |
+| `retainsActivationTrialAcrossExpectedAttemptDenial` | Execute task claim → link → reservation DATA_INTEGRITY → rollback/release of the distinct inner savepoint → confirmed session/frozen refusal. One activation/trial remains in the outer transaction; no surviving reservation/appendClaim or outer-savepoint rollback. |
+| `boundsUniqueRestartAndUncertainCommitRecovery` | Real PostgreSQL-driver named-unique exception metadata drives one retry and bounded two-attempt exhaustion, with rollback-only marking; completed-first-event lost-ack uses read-only reconciliation once, alias mismatch refuses503, and pre-completion uncertainty never attempts a read or second write. |
+| `IvrActivationTrialTests` (all six existing methods) | Invoke actual owner with transaction-bound physical connection/witness and executable DSL replies: valid descriptor, absent policy, canonical hash mismatch, duplicate/trailing/non-object/type/version/content rejection; GRANTED/REPLAY/ALREADY_GRANTED originals, preserved original policy/time, wrong source/balance/time/fingerprint/outcome/action rejection; function SQL and IVR_CONFIRM arguments, no policy reread/renewal, three synthetic driver P0001 paths with rollback-only/no local retry, and role restoration failure. Existing architecture/source/annotation/redaction assertions remain. |
+| `JooqIvrActivationConfirmRepositoryTests` (all six existing methods) | Execute prepared UUID-bound OPEN/CLEARED risk query with two witness checks, missing/null scalar/wrong-role/SQL poison; receipt begin/result and native-shaped IDEMPOTENCY_INCOMPLETE savepoint rollback; decision projection/absence/wrong purpose; confirm/guide affected-row and revision bindings; freeze/Outbox/audit/completion calls and invalid completion. Existing structural SQL firewall and selector assertions remain. |
+| `IvrActivationConfirmationTests` (all six existing methods) | Execute lock-only head read, absent/inactive accept and exact consent/source/transition/Outbox bindings, ACTIVE anchor preservation/no transition, suspended refusal, missing/stale/key/content policy denials, policy failure, missing anchor/zero update rollback, identity-equal but forged held token, changed physical connection, and failed literal-role restoration. Policy callback asserts it runs at ivr_role; transaction resource cleanup executes. Existing semantics, redaction and MANDATORY checks remain. |
+
+Stored policy is JSONB with an enforced object check: duplicate keys are
+normalized, trailing JSON is rejected, and a top-level array cannot be stored.
+Those three cases therefore use an existing jOOQ ExecuteListener to corrupt
+the actual native query result at `fetchEnd`, immediately before production
+descriptor parsing. Each asserts exactly one injection. All SQL still executes
+on migrated PostgreSQL16 via the real dedicated LOGIN, services/proxies and
+HTTP chain; no check constraint is dropped/disabled and no table/column type
+is changed. Hash/version/type/content cases mutate actual stored objects.
+Diagnostic `session_replication_role=replica` seeds immutable-row corruption
+only, bypassing row-immutability triggers for setup; no CHECK or unique
+constraint is removed or disabled. Application execution uses the normal
+origin setting, with the complete migrated schema and constraints.
+
+The three native trial errors are observed in a test-only jOOQ exception
+listener before restoration on the failed transaction masks their cause.
+Assertions check actual `PSQLException`/ServerErrorMessage SQLSTATE P0001,
+exact message, severity ERROR and routine `exec_stmt_raise`. The HTTP error
+remains sanitized and full rollback is independently checked. No production
+exception behavior or redaction was changed to expose diagnostics.
+
+### Aggregate verification ledger
+
+Pending completion of the current native rerun and the single final clean
+unfiltered verification; no aggregate closure claim is made at this point.
+
+### Preserved aggregate failure history
+
+The prior attempt's five partial files were retained, not reset. Its logs
+remain under `/tmp/pa52-aggregate-fix1-20261224`, including unqualified inbound
+types/invalid AssertJ compilation and the earlier invalid JSONB-array seed.
+This runner exposes an `apply_patch` executable (no dedicated tool); patches
+were applied structurally without bulk file rewrites, staging or commits.
+
+AGR retains `compile-focused.log` (24 tests: one failure/one error: duplicate
+Mockito in-order verification and strict trailing-token behavior), `unit-2.log`
+(three overly broad SQL substring assertions), `unit-3.log` (protected
+ConnectionHolder setter compilation), and `unit-4.log` (SQLException/Iterable
+AssertJ overload ambiguity). The corrected `unit-5` passes all30 selected tests.
+The first full-unit/four-native `focused-native-1` passes1532 unit and39/40 IT;
+its sole failure tried to recover P0001 through a cause chain masked by role
+restoration. `native-repair` retains a further SQLException assertion overload
+compilation failure. `native-repair-2` then passes24 unit and the targeted
+rollback identity, printing all three actual native error messages. Its shell
+archiver itself exits1 because its runner was edited during execution; the
+authentic Maven BUILD SUCCESS, recovered selected XML and explicit wrapper
+failure annotation are preserved, not represented as a clean wrapper pass.
+The subsequent complete focused rerun is the authoritative focused evidence.
+`external-units-run.log` separately records24/24 current-source JUnit tests
+compiled/run outside the repository; it is supplemental, not final XML proof.
+
+## Prior fix2 retry1 evidence (retained)
 
 ## Fix2 retry1 — F-PA52-S1-06 local repair complete
 

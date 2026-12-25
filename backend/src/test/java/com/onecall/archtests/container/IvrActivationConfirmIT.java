@@ -95,20 +95,67 @@ class IvrActivationConfirmIT {
         }
     }
     @Test void freezesMissingStaleAndInvalidContentAsConsentRequired() throws Exception {
-        for (String shape : java.util.List.of("missing", "stale", "invalid")) try (var fixture = new IvrActivationConfirmFixture()) {
+        for (String shape : java.util.List.of("missing", "unpublished", "stale", "invalid", "hash", "version", "content", "type", "duplicate", "trailing", "nonobject")) try (var fixture = new IvrActivationConfirmFixture()) {
             fixture.start(false); var request = fixture.original("content-" + shape);
+            var injected = new java.util.concurrent.atomic.AtomicInteger();
             try (var connection = fixture.inbound.database.admin()) {
                 if (shape.equals("missing")) CustomerBusinessNumbersFixture.execute(connection, "UPDATE entitlement_metering.trial_policy_version SET enabled=false,revision=revision+1");
+                if (java.util.Set.of("unpublished", "hash", "version", "content", "type").contains(shape)) {
+                    CustomerBusinessNumbersFixture.execute(connection, "SET session_replication_role = replica");
+                    if (shape.equals("unpublished")) CustomerBusinessNumbersFixture.execute(connection,
+                            "UPDATE entitlement_metering.trial_policy_version SET enabled=false,published_at=NULL,published_by_employee_id=NULL");
+                    if (shape.equals("hash")) CustomerBusinessNumbersFixture.execute(connection,
+                            "UPDATE entitlement_metering.trial_policy_version SET snapshot_sha256=repeat('c',64)");
+                    String descriptor = com.onecall.core.ivr.internal.customeroutboundtask.OutboundCallTaskSemantics.canonical(
+                            shape.equals("version")
+                                    ? java.util.Map.of("campaign_key", "FIRST-TRIAL", "version_no", 1, "granted_seconds", 100, "valid_days", 7,
+                                            "policyCode", "policy", "policyVersion", "2", "promptVersion", "prompt", "contentSha256", fixture.digest)
+                                    : java.util.Map.of("campaign_key", "FIRST-TRIAL", "version_no", 1, "granted_seconds", 100, "valid_days", 7,
+                                            "policyCode", shape.equals("type") ? 42 : "policy", "promptVersion", "prompt", "contentSha256", shape.equals("type") ? fixture.digest : "bad"));
+                    if (!java.util.Set.of("hash", "unpublished").contains(shape)) CustomerBusinessNumbersFixture.execute(connection,
+                            "UPDATE entitlement_metering.trial_policy_version SET snapshot=?::jsonb,snapshot_sha256=?", descriptor,
+                            com.onecall.core.ivr.internal.customeroutboundtask.OutboundCallTaskSemantics.sha256(descriptor));
+                    CustomerBusinessNumbersFixture.execute(connection, "SET session_replication_role = origin");
+                }
+            }
+            if (java.util.Set.of("duplicate", "trailing", "nonobject").contains(shape)) {
+                String descriptor = fixture.inbound.scalar("SELECT snapshot::text FROM entitlement_metering.trial_policy_version");
+                String corrupt = shape.equals("duplicate") ? descriptor.replaceFirst("\\{", "{\"policyCode\":\"duplicate\",")
+                        : shape.equals("trailing") ? descriptor + " {}" : "[]";
+                fixture.dsl().configuration().set(new org.jooq.impl.DefaultExecuteListener() {
+                    @Override public void fetchEnd(org.jooq.ExecuteContext context) {
+                        if (context.sql().contains("snapshot::text,snapshot_sha256 FROM entitlement_metering.trial_policy_version")) {
+                            context.result().getFirst().set(org.jooq.impl.DSL.field("snapshot", String.class), corrupt);
+                            context.result().getFirst().set(org.jooq.impl.DSL.field("snapshot_sha256", String.class),
+                                    com.onecall.core.ivr.internal.customeroutboundtask.OutboundCallTaskSemantics.sha256(corrupt));
+                            injected.incrementAndGet();
+                        }
+                    }
+                });
             }
             if (shape.equals("stale") || shape.equals("invalid")) {
                 var command = request.command(); request = new com.onecall.core.ivr.internal.activationconfirm.IvrActivationConfirmService.Invocation(request.callId(),
                         new com.onecall.core.ivr.internal.activationconfirm.IvrActivationConfirmService.Command(command.eventId(), shape.equals("stale") ? "stale" : command.policyCode(), command.policyVersion(), command.promptVersion(), shape.equals("invalid") ? "c".repeat(64) : command.contentSha256(), command.decision()),
                         new com.onecall.core.ivr.internal.activationconfirm.IvrActivationConfirmProviders.VerifiedConfirmation(request.confirmation().line(), request.confirmation().sessionId(), request.confirmation().confirmedSubjectId(), "1", shape.equals("invalid") ? "c".repeat(64) : command.contentSha256()), request.traceId());
             }
-            var result = fixture.service().confirmIvrActivation(request); assertThat(result.reasonCode()).isEqualTo("CONSENT_REQUIRED");
+            var response = fixture.http(request, true);
+            assertThat(response.statusCode()).isEqualTo(200);
+            var responseBody = fixture.mapper.readTree(response.body());
+            assertThat(responseBody.get("action").asString()).isEqualTo("GUIDE_ACTIVATION");
+            assertThat(responseBody.get("reasonCode").asString()).isEqualTo("CONSENT_REQUIRED");
             assertThat(fixture.inbound.scalar("SELECT count(*) FROM activation_consent.consent_record")).isEqualTo("0");
+            assertThat(fixture.inbound.scalar("SELECT count(*) FROM activation_consent.service_activation")).isEqualTo("0");
+            assertThat(fixture.inbound.scalar("SELECT count(*) FROM activation_consent.service_activation_transition")).isEqualTo("0");
             assertThat(fixture.inbound.scalar("SELECT count(*) FROM entitlement_metering.trial_grant")).isEqualTo("0");
-            String before = fixture.snapshot(); assertThat(fixture.service().confirmIvrActivation(request)).isEqualTo(result); assertThat(fixture.snapshot()).isEqualTo(before);
+            assertThat(fixture.inbound.scalar("SELECT count(*) FROM entitlement_metering.usage_reservation")).isEqualTo("0");
+            assertThat(fixture.inbound.scalar("SELECT count(*) FROM entitlement_metering.entitlement_grant")).isEqualTo("0");
+            assertThat(fixture.inbound.scalar("SELECT count(*) FROM entitlement_metering.entitlement_balance")).isEqualTo("0");
+            assertThat(fixture.inbound.scalar("SELECT status FROM ivr.inbound_session")).isEqualTo("RECEIVED");
+            assertThat(fixture.inbound.scalar("SELECT count(*) FROM ivr.inbound_session WHERE confirmed_at IS NOT NULL OR confirmed_subject_id IS NOT NULL")).isEqualTo("0");
+            if (java.util.Set.of("duplicate", "trailing", "nonobject").contains(shape)) assertThat(injected.get()).isEqualTo(1);
+            String before = fixture.snapshot();
+            var replay = fixture.service().confirmIvrActivation(request);
+            assertThat(replay.reasonCode()).isEqualTo("CONSENT_REQUIRED"); assertThat(fixture.snapshot()).isEqualTo(before);
         }
     }
     @Test void rejectsForbiddenOriginAndFreshSuspensionWithoutAcceptedEffects() throws Exception {

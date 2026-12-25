@@ -56,12 +56,19 @@ final class IvrActivationConfirmFixture implements AutoCloseable {
             java.util.function.UnaryOperator<IvrActivationConfirmRepository> confirmations,
             java.util.function.UnaryOperator<com.onecall.core.entitlement_metering.ivrreservation.IvrCallUsageReservation> usages,
             IvrInboundProviders.DecisionCipher cipher, org.springframework.transaction.support.TransactionTemplate write) {
+        return customized(repositories, confirmations, java.util.function.UnaryOperator.identity(), usages, cipher, write);
+    }
+    IvrActivationConfirmService customized(java.util.function.UnaryOperator<IvrInboundResolveRepository> repositories,
+            java.util.function.UnaryOperator<IvrActivationConfirmRepository> confirmations,
+            java.util.function.UnaryOperator<com.onecall.core.entitlement_metering.ivractivationtrial.IvrActivationTrial> trials,
+            java.util.function.UnaryOperator<com.onecall.core.entitlement_metering.ivrreservation.IvrCallUsageReservation> usages,
+            IvrInboundProviders.DecisionCipher cipher, org.springframework.transaction.support.TransactionTemplate write) {
         return new DefaultIvrActivationConfirmService(write,
                 inbound.context.getBean("ivrInboundReadTransaction", org.springframework.transaction.support.TransactionTemplate.class),
                 repositories.apply(new JooqIvrInboundResolveRepository(source(), dsl(), inbound.login)), confirmations.apply(inbound.context.getBean(IvrActivationConfirmRepository.class)),
                 inbound.context.getBean(com.onecall.core.subject_number.ivrinbound.IvrSubjectIdentity.class),
                 inbound.context.getBean(com.onecall.core.activation_consent.ivrconfirmation.IvrActivationConfirmation.class),
-                inbound.context.getBean(com.onecall.core.entitlement_metering.ivractivationtrial.IvrActivationTrial.class),
+                trials.apply(inbound.context.getBean(com.onecall.core.entitlement_metering.ivractivationtrial.IvrActivationTrial.class)),
                 usages.apply(inbound.context.getBean(com.onecall.core.entitlement_metering.ivrreservation.IvrCallUsageReservation.class)),
                 inbound.providers.phones(), inbound.providers.numbers(), () -> new IvrInboundProviders.Available<>(inbound.approved), new IvrInboundDecisionCodec(cipher));
     }
@@ -82,7 +89,8 @@ final class IvrActivationConfirmFixture implements AutoCloseable {
     }
     void seedPolicy() throws Exception {
         String snapshot = com.onecall.core.ivr.internal.customeroutboundtask.OutboundCallTaskSemantics.canonical(Map.of(
-                "policyCode", "policy", "policyVersion", "1", "promptVersion", "prompt", "contentSha256", digest));
+                "campaign_key", "FIRST-TRIAL", "version_no", 1, "granted_seconds", 100, "valid_days", 7,
+                "policyCode", "policy", "promptVersion", "prompt", "contentSha256", digest));
         try (var connection = inbound.database.admin()) {
             UUID employee = UUID.randomUUID();
             execute(connection, "INSERT INTO operations_iam.employee_account(id,login_name_hmac,login_name_masked,auth_issuer,auth_subject_hmac,display_name,role) VALUES (?,repeat('e',64),'fixture','fixture',repeat('f',64),'PA52 fixture','ADMIN')", employee);
@@ -114,12 +122,15 @@ final class IvrActivationConfirmFixture implements AutoCloseable {
             com.onecall.core.customer_iam.internal.web.CustomerWebConfiguration.class})
     static class HttpApplication { }
     HttpResponse<String> http(IvrActivationConfirmService.Invocation request, boolean trusted) throws Exception {
+        return http(request, trusted, service());
+    }
+    HttpResponse<String> http(IvrActivationConfirmService.Invocation request, boolean trusted, IvrActivationConfirmService confirmationService) throws Exception {
         try (var application = new org.springframework.boot.builder.SpringApplicationBuilder(HttpApplication.class)
                 .web(org.springframework.boot.WebApplicationType.SERVLET).profiles("web").properties("server.port=0", "spring.main.banner-mode=off")
                 .initializers(applicationContext -> {
                     var beans = (org.springframework.context.support.GenericApplicationContext) applicationContext;
                     beans.registerBean(IvrActivationConfirmService.class, () -> invocation -> {
-                        try { return service().confirmIvrActivation(invocation); }
+                        try { return confirmationService.confirmIvrActivation(invocation); }
                         catch (RuntimeException problem) { failure.set(problem); throw problem; }
                     });
                     beans.registerBean(IvrInboundResolveService.class, inbound::service);

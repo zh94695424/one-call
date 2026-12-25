@@ -1639,6 +1639,58 @@
   aggregate A/B re-review. No merge/approval/ready/reviewer request/external
   comment occurred.
 
+### PA52 S1 aggregate fix retry2 completed - aggregate re-review entry
+
+- After the user confirmed GPT quota recharge, fresh task
+  `pa52-s1-aggregate-fix1-retry2-gpt-20261225-104403` continued the preserved
+  eight-file worktree and exited `0`. All 146 nonempty JSONL records are valid,
+  with one `turn.completed`, zero `turn.failed`/`error` events and a nonempty
+  last message. Its 95-byte stderr is one nonfatal tool diagnostic
+  (`agent ids must be non-empty`) and did not affect execution.
+- Final authored change remains eight authorized existing paths: seven
+  test/support Java files plus the existing S1 implementation report. No
+  production source, migration, schema, role, POM, dependency, OpenAPI, plan,
+  review, Control or private file was changed by the agent. All 94 method
+  identities, 67-path registry and protected inputs remain unchanged;
+  `git diff --check` passes. Updated report SHA256 is
+  `2d75c05d13f5723e3abe40835835303f94aae66414b9afab2e530423dace24e8`.
+- Controller independently verified fresh evidence under
+  `/tmp/pa52-aggregate-retry2-20261225`:
+  - complete four-class focused native run `native-4` exited `0`, 40/40 PA52
+    IT cases passed; final log SHA256
+    `434a17ef919eefdf534f8c72848f9327f5a0fa75155e1c8e460693b0d371a91f`;
+  - exactly one final clean unfiltered `-Pcontainer-smoke clean verify`
+    `full-clean` ran 11:17:18-13:29:35 +08:00 and exited `0`; fresh XML now
+    independently summed by Controller to unit 177 classes/1532 tests and IT
+    69 classes/984 tests, aggregate 246/2516, all zero failures/errors/skips;
+    final log SHA256
+    `f1c3ea84106d4fa66308c4011d4dacf1934adc10f5a8d1b174ad720b7a112d75`;
+  - retained packaged workflow inventory/boundary/JAR-verifier checks pass;
+    report retains all earlier quota/tool/compile/native failures honestly.
+- Controller accepts both aggregate repairs as fixed candidates:
+  - `F-PA52-AGG-01`: existing native IT identities now execute production-shape
+    policy descriptors and corrupt hash/version/type/content/duplicate/trailing/
+    non-object read cases via the real HTTP/service/PostgreSQL chain with zero
+    accepted effects; deterministic policy-disable-before-trial proves real
+    `TRIAL_POLICY_NOT_FOUND` P0001 and full rollback/503; confirmed-without-
+    decision proves 503/no mutation; action-conflict and prior-data-integrity
+    native cases assert actual P0001 server metadata and snapshot equality.
+  - `F-PA52-AGG-02`: all named unit classes now execute real service/owner/
+    repository/codec-like test doubles or wrappers under their existing
+    identities, proving order/zero codec opens/replay/savepoint/retry/lost-ack,
+    descriptor/hash/result/P0001 and owner/repository fault/result behavior;
+    static assertions are retained only for structural facts.
+- Current gate / next entry point is fresh independent aggregate `re-review`
+  under Deepreview on the fix checkpoint commit created from this record.
+  Reviewer A primary remains `claude-agent-run --provider ds --no-persist`
+  (official DeepSeek `deepseek-flash[1m]`); Reviewer B remains
+  `codex-agent-run --provider gpt56terra --no-persist`. Dispatch both on the
+  same commit in fresh peer-isolated detached worktrees with unique task/instance
+  labels. Each must submit before Controller reads either conclusion, verify
+  F-PA52-AGG-01/02 are actually closed and check for regressions/new material
+  defects. No source mutation by reviewers; no merge, approval, ready
+  transition, GitHub reviewer request or external comment is authorized.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
