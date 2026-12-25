@@ -1995,6 +1995,52 @@
   comment. After both pass, create accepted PR-review commit, push, enter
   draft-PR-pass/final-closeout gates; no merge authority.
 
+### PA52 PR #65 re-review passed - accepted PR-review commit
+
+- Both fresh reviewers examined the same updated PR head
+  `dc93c4d7a5b93074b465d85ad95b06e853c95c7a` in independent detached
+  worktrees and submitted before Controller read either conclusion.
+- Reviewer A task `pa52-pr65-rereview-a-claude-ds-20261225-175451` used
+  `claude-agent-run --provider ds --no-persist` (official DeepSeek
+  `deepseek-flash[1m]`) and exited `0`; JSON has `subtype=success`,
+  `is_error=false`, `stop_reason=end_turn`, nonempty result, empty stderr and
+  24 sandbox restrictions that did not prevent review/submission. Artifact
+  `docs/reviews/pr-65-review-20261225-175451.md`, SHA256
+  `642bd8e5f30d7ffaca4a650fca05ba311f839295954c3b52bb199bb533013834`;
+  verdict `pass`, no substantive finding.
+- Reviewer B task `pa52-pr65-rereview-b-gpt56terra-20261225-175452` used
+  `codex-agent-run --provider gpt56terra --no-persist` and exited `0`; all 59
+  nonempty JSONL records are valid, exactly one `turn.completed`, zero
+  `turn.failed`/`error` events; nonfatal worktree/WSL vsock diagnostics did not
+  prevent code/evidence review. Artifact
+  `docs/reviews/pr-65-review-20261225-175452.md`, SHA256
+  `ece8e443a9092b436070c506faf00c3033f955e0efd0d067f4513a0d10a01662`;
+  verdict `pass`, no substantive finding.
+- Controller independently verified both artifacts: F-PR65-1/2/3 are final
+  `已修复`; prompt binding and native conflict mapping preserve 503/409/
+  CONSENT_REQUIRED precedence and NEW/REPLAY/incomplete behavior; PA25
+  category/atomic-state assertions and ACTIVE pre-existing trial retention are
+  native production-path evidence; final clean fresh XML is 246/2516 with zero
+  failures/errors/skips and all 94 identities/scope preserved. Prior rejected
+  B scope claim was not re-raised as a defect.
+- Residual classification: A notes no dedicated native combined case for
+  read-only uncertainty reconciliation plus prompt mismatch, while the guard
+  is present and unit paths cover it; assigned to future Backend/Test
+  hardening, nonblocking. B could not independently rerun Maven due WSL vsock
+  startup failure and did not directly query updated hosted checks; bounded
+  local evidence and direct source review remain valid. Hosted CI, provider
+  enrollment/key custody, real ingress/telephony, deployment and PA25 rollout
+  retain external owners and are not claimed closed.
+- Current gate / next entry point: create the protected local accepted
+  PR-review commit containing exactly both passing PR re-review artifacts and
+  this record; push it, then enter `draft-PR-pass` and `final closeout`.
+  Final closeout must create the work-unit summary artifact, reconcile every
+  residual with owner/destination, record draft PR #65 facts and hosted-check
+  truth, mark PA52 S1 completed at final closeout pass, and state that after
+  user merge the next work unit starts from updated main and this Control
+  next-entry record. No merge, approve, mark-ready, GitHub reviewer request or
+  external comment is authorized.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
