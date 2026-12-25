@@ -1788,6 +1788,51 @@
   No merge, approval, mark-ready, GitHub reviewer request or external comment
   is authorized.
 
+### PA52 S1 ready-to-open-draft-PR - local readiness complete, git transport blocked
+
+- Readiness evaluated at accepted deepreview HEAD
+  `bacc647dbb2c9a43a9faa8c1a9dade6640a6bfd5`; branch
+  `codex/pa52-ivr-activation-confirm-foundation`. GitHub CLI/API remains
+  authenticated and independently reports remote `main` still
+  `212eb6e9982391055c8409e22e3f985b840d6703`, identical to the local base.
+- Branch contains only PA52 work-unit commits from that base. Diff is
+  102 paths / 15097 insertions / 127 deletions: `.github` 3, backend main 30,
+  backend test 29, POM 1, README 1, docs/runbook 1, docs/gateflow 10, review
+  artifacts 26, other paths 0. No unrelated source, private `.codex`, helper,
+  migration expansion or external state is tracked. Working status has only
+  preexisting untracked private `.codex`.
+- What changed: S1 activation-confirm route/filter/controller/binder, trusted
+  provider seam, shared purpose-aware decision/replay, same-transaction owner
+  seams for activation/consent and first-trial/reservation, fail-closed
+  configuration and audit/Outbox/redaction, PostgreSQL16/unit/architecture
+  tests and CI firewall/inventory, with additive README/runbook/docs14 and
+  implementation evidence.
+- What was verified: final unfiltered local clean verify fresh XML
+  177/1532 unit + 69/984 IT = 246/2516, zero failures/errors/skips; focused
+  native 40/40; packaged inventory/boundary/JAR-verifier checks; independent
+  plan review, two implementation code reviews/fixes/re-reviews, aggregate
+  deepreview/fix/re-review2. All accepted findings are final `已修复`.
+- Residuals remain classified: hosted CI and external GitHub checks are not
+  yet proven; Q1/Q3 ingress/credential/TLS/key custody, Q2 approved policy
+  content, R1 real telephony, R2 cooperating-writer/release inventory,
+  R3 future inverse maintenance, R4 historical spec drift, R5 alias/key
+  uncertainty, R6 callerless writer completeness and R7 exact-three-to-four
+  rollout retain their plan owners/destinations. Optional future executable
+  promptVersion/policyVersion stale coverage remains Backend/Test hardening.
+- Git transport evidence: `git fetch origin` over configured SSH failed twice
+  with `Connection reset by 20.205.243.160 port 443`; a one-command temporary
+  HTTPS insteadOf mapping also failed with `Recv failure: Connection was
+  reset`. No git config/remote was mutated. GitHub REST/GraphQL through `gh`
+  still works: remote main read succeeded and remote branch returned HTTP 404;
+  no existing PR was found. No branch or PR has yet been created remotely.
+- Current gate remains `ready-to-open-draft-PR`, `BLOCKED ON GIT DATA
+  TRANSPORT` for push/draft creation. On transport recovery, push this branch
+  to origin, create a draft PR whose body accurately reports S1 scope, final
+  local evidence (not hosted CI), residuals and no production/readiness claim,
+  then enter independent PR review A/B under Deepreview. Do not bypass normal
+  git transport with a partial API workaround, do not mark ready, request
+  reviewers, approve, merge or comment externally.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
