@@ -1833,6 +1833,35 @@
   git transport with a partial API workaround, do not mark ready, request
   reviewers, approve, merge or comment externally.
 
+### PA52 S1 draft PR created - PR review entry
+
+- Git transport recovered on the next normal push: branch
+  `codex/pa52-ivr-activation-confirm-foundation` was pushed to origin with
+  upstream tracking from readiness HEAD
+  `fe13bc921f14a37cccec9c1a90f10a990458958e`.
+- `gh pr create --draft` created PR #65:
+  `https://github.com/zh94695424/one-call/pull/65`, title
+  `feat(ivr): add activation-confirm foundation (PA52 S1)`, base `main`,
+  author `zh94695424`. Direct GitHub query reports OPEN / Draft / MERGEABLE;
+  reviewRequests and labels are empty. Initial hosted checks `classify`,
+  `fast-java` and `fast-contracts` are QUEUED for run/jobs under CI run
+  `51737073905`; no hosted-green claim is made.
+- PR body states the S1 route/owner/codec/CI/test scope, no migration/schema
+  change, bounded local evidence (40/40 focused native, final clean
+  177/1532 + 69/984 = 246/2516), explicit no hosted-CI/production-readiness
+  claim, and external residual owners. No merge, approval, mark-ready,
+  reviewer request or added external comment occurred.
+- Current gate / next entry point is `PR review`. Commit this Controller PR
+  fact record and push that bookkeeping commit so both reviewers inspect the
+  same final head, then dispatch fresh independent PR reviewer A
+  (`claude-agent-run --provider ds --no-persist`, official DeepSeek
+  `deepseek-flash[1m]`) and B (`codex-agent-run --provider gpt56terra
+  --no-persist`) under Deepreview PR mode. Each writes only its own artifact
+  in an isolated worktree, submits before Controller reads either conclusion,
+  checks full PR diff/tests/CI evidence/residuals for regressions or
+  propagation concerns, and stops before approve/merge/mark-ready/reviewer
+  request/external comment.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
