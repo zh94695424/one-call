@@ -113,52 +113,22 @@ public final class DefaultIvrInboundResolveService implements IvrInboundResolveS
         lockAccess(discovered);
         var tasks = repository.tasks(caller, true);
         if (!sameAccessKeys(discovered, tasks)) throw new IdentityRestart();
-        boolean expired = false;
-        var live = new ArrayList<Candidate>();
-        for (Candidate task : tasks) {
-            if ("PENDING".equals(task.status()) && repository.expire(task)) expired = true;
-            else live.add(task);
-        }
-        Candidate candidate = live.size() == 1 ? live.getFirst() : null;
-        String denial = candidate == null ? null : repository.access(candidate, subject.subjectId(), subject.bindingId());
-        var preview = usage.preview(subject.subjectId(), configuration.authorization(), usageWitness(witness));
-        var predicates = new Predicates(true, competing, unresolved, activation,
-                subject.ownerAccountId() != null || subject.ownerOrganizationId() != null, consent, binding, denial,
-                live.size() > 1, candidate == null ? null : candidate.status(), expired,
-                preview.denial() == IvrCallUsageReservation.Denial.NONE ? null : preview.denial().name(), preview.availableUnits() > 0);
-        Selection selection = IvrInboundResolveSemantics.select(predicates);
-        if (call == null) call = repository.createCall(session, ciphertext, IvrInboundResolveSemantics.mask(invocation.facts().canonicalCaller()),
-                terminal(selection.action()), selection.reason());
-        IvrCallUsageReservation.Reservation reservation = null;
-        if (selection.action() == Action.DIAL_TASK_CALLEE) {
-            Object savepoint = status.createSavepoint();
-            if (repository.claim(candidate, call) && repository.link(candidate, call))
-                reservation = usage.reserve(call.callId(), subject.subjectId(), configuration.authorization(), preview, usageWitness(witness));
-            if (reservation == null || reservation.denial() != IvrCallUsageReservation.Denial.NONE) {
-                status.rollbackToSavepoint(savepoint);
-                var remaining = repository.tasks(caller, false); // One bounded reread; never select a replacement.
-                Call currentCall = repository.call(call.callId(), false).orElseThrow(IvrInboundResolveException::unavailable);
-                Candidate original = null;
-                for (Candidate observed : remaining) if (observed.id().equals(candidate.id())) original = observed;
-                boolean contradiction = remaining.size() > 1 || currentCall.taskId() != null
-                        || original != null && original.claimedCallId() != null;
-                if (contradiction) selection = new Selection(Action.REJECT, "TASK_CONFLICT", selection.callerState(), TaskMatch.CONFLICT);
-                else if (reservation != null) selection = new Selection(
-                        reservation.denial() == IvrCallUsageReservation.Denial.NO_AVAILABLE_ENTITLEMENT ? Action.GUIDE_PURCHASE : Action.REJECT,
-                        reservation.denial() == IvrCallUsageReservation.Denial.NO_AVAILABLE_ENTITLEMENT ? "NO_AVAILABLE_ENTITLEMENT" : "DATA_INTEGRITY",
-                        selection.callerState(), TaskMatch.REJECTED);
-                else if (original != null && remaining.size() == 1 && "PENDING".equals(original.status())
-                        && !original.expiresAt().isAfter(repository.time()) && repository.expire(original)
-                        && preview.denial() == IvrCallUsageReservation.Denial.NONE && preview.availableUnits() > 0)
-                    selection = new Selection(Action.ENTER_CALLEE, "TASK_EXPIRED", selection.callerState(), TaskMatch.EXPIRED);
-                else selection = new Selection(Action.REJECT, "TASK_UNAVAILABLE", selection.callerState(), TaskMatch.REJECTED);
-                reservation = null;
-            }
-            status.releaseSavepoint(savepoint);
-        }
+        final Session capturedSession = session;
+        final Call capturedCall = call;
+        var selected = new IvrCallActionSelector().select(new IvrCallActionSelector.Context(
+                IvrCallActionSelector.Mode.INITIAL_RESOLVE, repository, usage, phones, witness,
+                subject.subjectId(), subject.bindingId(), subject.ownerAccountId() != null || subject.ownerOrganizationId() != null,
+                caller, activation, consent, binding, competing, unresolved, tasks, configuration.authorization(),
+                selection -> capturedCall == null ? repository.createCall(capturedSession, ciphertext,
+                        IvrInboundResolveSemantics.mask(invocation.facts().canonicalCaller()), terminal(selection.action()), selection.reason()) : capturedCall,
+                this::claimAndLink), status, null);
+        Selection selection = selected.selection();
+        var preview = selected.preview();
+        var reservation = selected.reservation();
+        Candidate candidate = selected.candidate();
+        call = selected.call();
         if (terminal(selection.action())) repository.reject(session, call, selection.reason());
-        Task safeTask = candidate != null && denial == null && binding && consent && "ACTIVE".equals(activation) && !competing && !unresolved ? new Task(candidate.taskId(), candidate.businessType(), candidate.calleeMasked(),
-                reservation == null ? null : openPhone(candidate.calleeCiphertext())) : null;
+        Task safeTask = selected.task();
         Decision result = decision(invocation, selection, preview.availableUnits(), preview.balanceAsOf(), reservation, safeTask);
         var frozen = codec.seal(result, identity(invocation, session, caller, subject), fingerprint(invocation, session, caller, access, subject));
         repository.freeze(frozen);
@@ -190,6 +160,7 @@ public final class DefaultIvrInboundResolveService implements IvrInboundResolveS
                 reservation == null ? null : reservation.authorizationExpiresAt(), repository.time(), task);
     }
     private static boolean terminal(Action action) { return Set.of(Action.REJECT, Action.REJECT_CALL_IN_PROGRESS, Action.REJECT_SUSPENDED).contains(action); }
+    private boolean claimAndLink(Candidate candidate, Call call) { return repository.claim(candidate, call) && repository.link(candidate, call); }
     private void verifyParents(Invocation invocation, String caller, IvrSubjectIdentity.Identity subject, Session session, Call call) {
         UUID subjectId = subject == null ? null : subject.subjectId();
         if (!Objects.equals(caller, session.callerHmac()) || !Objects.equals(subjectId, session.subjectId())

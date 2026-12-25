@@ -212,8 +212,8 @@ jobs:
           if len(case_names) != 64 or len(cases) != 64 or cases != expected:
               sys.exit(f"container IT methods differ from PA9 V009 S3: {sorted(cases)}")
           unit_suites = suites("target/surefire-reports/TEST-*.xml")
-          if sum(int(unit.get("tests", "0")) for unit in unit_suites) != 1478:
-              sys.exit("expected exactly 1478 Surefire unit/module tests")
+          if sum(int(unit.get("tests", "0")) for unit in unit_suites) != 1532:
+              sys.exit("expected exactly 1532 Surefire unit/module tests")
           for surefire in unit_suites:
               if any(int(surefire.get(result, "0")) != 0 for result in ("skipped", "failures", "errors")):
                   sys.exit("a unit/module test was skipped or failed")
@@ -3072,7 +3072,24 @@ jobs:
               'com.onecall.archtests.container.IvrInboundResolveIT': {'createsUnownedSubjectAndActivationGuidance', 'reusesExistingSubjectSessionAndCurrentCall', 'freezesEveryNormalActionWithCanonicalShape', 'claimsTaskWithReciprocalCallAndOneReservation', 'checksCurrentTaskCreatorAndWorkspaceAuthority', 'rejectsChangedCallerNodeProtocolAccessAndBinding', 'replaysAfterRestartWithoutEffectsOrExtension', 'expiresOnlyPendingAtDatabaseDeadline', 'storesOnlyEncryptedInternalDialCallee', 'freezesAndReplaysVerifiedCallerlessRejectionWithRealParents'},
               'com.onecall.archtests.container.IvrInboundResolveRollbackIT': {'preservesPreSavepointCallOnExpectedReserveDenial', 'undoesClaimAndReciprocalLinkOnZeroRowLink', 'undoesDebitAndReservationOnExpectedOwnerDenial', 'neverSwitchesTaskOrBalanceAfterTentativeFailure', 'rollsBackNewSubjectBindingSessionAndCallOnSqlFault', 'rollsBackClaimReservationAndDecisionOnCipherFault', 'rollsBackEverythingOnDecisionOutboxOrAuditFault', 'rollsBackTimeoutAndRestorationFailureWithoutPoolLeak', 'preservesCurrentUnknownAndConfirmedSessionOnRefusal', 'reconcilesLostCommittedResponseWithoutSecondMutation'},
           }
-          for target, additions in ((unit_expected, pa51_unit_additions), (container_expected, pa51_container_additions)):
+          pa52_unit_additions = {
+              'com.onecall.archtests.IvrActivationConfirmWebTests': {'admitsOnlyExactConfirmationRouteAndMethod', 'authenticatesCompleteBodyBeforeClosedBinding', 'rejectsNoncanonicalArgumentsAndHeaders', 'mapsEveryNormalDecisionAndFrozenProblem', 'rejectsForgedIdentityWithoutAudienceFallback', 'redactsErrorsResponsesAndBothErrorDispatchPaths'},
+              'com.onecall.archtests.IvrActivationConfirmConfigurationTests': {'keepsDefaultBootstrapPoolFreeAndUnavailable', 'bindsOwnersToExistingInboundSourceAndManager', 'rejectsMissingAmbiguousAndUnavailableProviders', 'requiresMandatoryWritableWitnessedOwnerTransactions', 'requiresExactFourRoleCredentialWithoutSubsetFallback', 'preservesCustomerTrialAndResolveConfiguration'},
+              'com.onecall.archtests.architecture.IvrActivationConfirmBoundaryTests': {'publishesOnlyNarrowOwnerInterfacesWithoutCycles', 'enforcesOwnerOnlySqlAndLiteralRoleRestoration', 'pinsExactAllowlistAndReconstructsPrePa52Bytes', 'retainsEveryHistoricalManifestAndTestIdentity', 'enrollsExactCiPomXmlAndPackagedInventory', 'rejectsSecretProvidersAndMigrationOrWireDrift'},
+              'com.onecall.core.ivr.internal.activationconfirm.IvrActivationConfirmSemanticsTests': {'fingerprintsExactlyFifteenCanonicalConfirmationFields', 'excludesEventAndMutableResultsButBindsCurrentIdentity', 'fingerprintsConsentTransitionAndTrialExactScopes', 'validatesExplicitTrustedKeyAndClosedText', 'ordersOriginSuspensionConsentAndPostActivationPredicates', 'projectsEveryActionWithoutUnbackedReservation'},
+              'com.onecall.core.ivr.internal.activationconfirm.IvrActivationConfirmServiceTests': {'replaysEventAndNewEventBeforeEveryMutableEffect', 'rejectsChangedEventPayloadAndCurrentIdentity', 'requiresOriginalGuidanceAndCurrentContent', 'commitsConfirmationActivationTrialAndDecisionAtomically', 'retainsActivationTrialAcrossExpectedAttemptDenial', 'boundsUniqueRestartAndUncertainCommitRecovery'},
+              'com.onecall.core.ivr.internal.activationconfirm.JooqIvrActivationConfirmRepositoryTests': {'usesOnlyPreparedOwnedSqlAndPublicFunctions', 'ordersAdvisoryParentOwnerAccessAndIdempotencyLocks', 'freezesPurposeSourceAndRedactedCompletionExactly', 'confirmsSessionWithRevisionAndDatabaseTime', 'claimsLinksAndReservesOnlyOneOriginalTask', 'failsClosedOnWitnessSqlAndRestorationFaults'},
+              'com.onecall.core.ivr.internal.activationconfirm.IvrActivationConfirmCodecTests': {'freezesExactConfirmationDecisionAndIdentityProjection', 'preservesResolveEnvelopeAndPurposeIsolation', 'confinesFullCalleeToEncryptedDialPayload', 'rejectsCorruptRowSnapshotHashAndCipherEnvelope', 'conflictsChangedTrustedIdentityBeforeDisclosure', 'replaysOriginalCutoffAndClearsSensitiveBuffers'},
+              'com.onecall.core.activation_consent.internal.ivrconfirmation.IvrActivationConfirmationTests': {'locksExistingHeadWithoutCreatingOrWriting', 'validatesCurrentPolicyPromptKeyAndContentBeforeAppend', 'appendsExactIvrConsentAndInactiveToActiveTransition', 'preservesActiveAnchorAndForbidsSuspendedRestoration', 'bindsHeldTokenToPhysicalConnectionAndTransaction', 'restoresLiteralIvrRoleOrMarksWholeTransactionRollbackOnly'},
+              'com.onecall.core.entitlement_metering.internal.ivractivationtrial.IvrActivationTrialTests': {'readsOnlyCurrentPublishedValidatedPolicyDescriptor', 'invokesExistingFunctionWithIvrConfirmAction', 'validatesGrantedReplayAndAlreadyGrantedOriginals', 'neverRechecksEnabledOrRenewsExistingTrial', 'rejectsPolicyActionAndPriorDataIntegrityFaults', 'restoresLiteralIvrRoleOnEveryExit'},
+          }
+          pa52_container_additions = {
+              'com.onecall.archtests.container.IvrActivationConfirmIT': {'activatesUnownedCallerAndIssuesFirstTrial', 'confirmsOwnedInactiveSubjectWithoutOwnershipChange', 'retainsActiveTransitionAndAlreadyGrantedTrial', 'claimsTaskLinksCallAndReservesAtomically', 'entersCalleeOnlyWithPositiveNoTaskProof', 'guidesPurchaseWithoutAvailableEntitlement', 'freezesMissingStaleAndInvalidContentAsConsentRequired', 'rejectsForbiddenOriginAndFreshSuspensionWithoutAcceptedEffects', 'replaysSameAndNewEventWithoutRenewalOrFacts', 'conflictsChangedPayloadTrustedIdentityAndCurrentBinding'},
+              'com.onecall.archtests.container.IvrActivationConfirmConcurrencyIT': {'serializesSameCallAndEventToOneConfirmation', 'serializesNewEventReplayAndRejectsChangedSemantics', 'conflictsSameEventAcrossDifferentCalls', 'allowsOnlyOneCallToClaimOneTask', 'serializesConfirmationAgainstTaskCancelAndReplace', 'observesBothSuspensionSerialOrders', 'observesBothBindingRevocationAndRebindOrders', 'observesBothOrganizationMembershipAndAccountRevocationOrders', 'resamplesExpiryAndBalanceAfterLockWaits', 'recoversNamedConsentActivationDecisionAndTrialUniqueLosers'},
+              'com.onecall.archtests.container.IvrActivationConfirmRollbackIT': {'retainsActivationTrialAndConfirmedSessionOnExpectedDenial', 'undoesTentativeClaimLinkDebitAndReservationWithoutSwitch', 'rollsWholeTransactionOnOwnerAndTrialSqlFault', 'rollsWholeTransactionOnDecisionOutboxAuditAndCipherFault', 'poisonsTransactionOnEveryRoleRestorationFault', 'preservesCurrentUnknownAndConfirmedSessionOnRefusal', 'returnsOnlyProvenCommittedFirstEventAfterLostCommitAck', 'failsClosedForUncommittedOrAliasCommitUncertainty', 'rollsBackOnLockStatementAndConnectionFailures', 'redactsAllPersistedFactsErrorsAndCapturedLogs'},
+              'com.onecall.archtests.container.IvrActivationConfirmRoleLeastPrivilegeIT': {'provesOnePhysicalConnectionAndTransactionAcrossFourRoles', 'requiresMandatoryOwnerCallsAndRejectsForeignManager', 'acceptsOnlyFourExactSafeSetMemberships', 'rejectsMissingExtraAdminInheritAndIndirectRoleDrift', 'rejectsDirectPrivilegesOwnershipAndUnsafeRoleSettings', 'provesIvrCannotWriteForeignTablesAndOwnersCannotWriteIvr', 'provisionsOnlyOneAddedExistingRoleMembership', 'preservesMigrationsFunctionsAclAndCustomerTrialBehavior', 'preservesPa25BeforeProvisioningAndRejectsAfterBothTopologies', 'rejectsStartupAndCurrentTransactionCredentialDrift'},
+          }
+          for target, additions in ((unit_expected, pa52_unit_additions), (container_expected, pa52_container_additions), (unit_expected, pa51_unit_additions), (container_expected, pa51_container_additions)):
               for class_name, names in additions.items():
                   assert class_name not in target
                   target[class_name] = names
@@ -3098,6 +3115,8 @@ jobs:
           method_totals = [0, 0]
           current_method_totals = [0, 0]
           current_line_scan_total = 0
+          pa51_reconstructed_totals = [0, 0]
+          pa51_reconstructed_lines = 0
           pa43_start_totals = [0, 0]
           pa43_start_line_scan_total = 0
           baseline_totals = [0, 0]
@@ -3140,6 +3159,14 @@ jobs:
               if names:
                   current_method_totals[0 if class_name in unit_expected else 1] += len(names)
               current_line_scan_total += sum(bool(re.search(r"@Test\b", line)) for line in source.splitlines())
+              pa52_names = pa52_unit_additions.get(class_name, set()) | pa52_container_additions.get(class_name, set())
+              assert pa52_names <= set(names), f"missing PA52 additions: {class_name}"
+              names = [name for name in names if name not in pa52_names]
+              source = method_pattern.sub(lambda match: match.group().replace("@Test", "", 1)
+                  if match.group(1) in pa52_names else match.group(), source)
+              if names:
+                  pa51_reconstructed_totals[0 if class_name in unit_expected else 1] += len(names)
+              pa51_reconstructed_lines += sum(bool(re.search(r"@Test\b", line)) for line in source.splitlines())
               pa51_names = pa51_unit_additions.get(class_name, set()) | pa51_container_additions.get(class_name, set())
               assert pa51_names <= set(names), f"missing PA51 additions: {class_name}"
               names = [name for name in names if name not in pa51_names]
@@ -3417,16 +3444,18 @@ jobs:
           assert pa43_start_totals == [1164, 764] and pa43_start_line_scan_total == 1929
           assert [len(names) for names in pa45_unit_additions.values()] == [4, 6, 15, 2, 6, 2, 6]
           assert [len(names) for names in pa45_container_additions.values()] == [9, 4]
-          assert current_method_totals == [1478, 944] and sum(current_method_totals) == 2422
-          assert current_line_scan_total == 2423
-          assert len(unit_expected) == 168
-          assert len(container_expected) == 65
+          assert pa51_reconstructed_totals == [1478, 944] and sum(pa51_reconstructed_totals) == 2422
+          assert pa51_reconstructed_lines == 2423
+          assert current_method_totals == [1532, 984] and sum(current_method_totals) == 2516
+          assert current_line_scan_total == 2517
+          assert len(unit_expected) == 177
+          assert len(container_expected) == 69
           pom = ET.parse("pom.xml").getroot()
           ns = {"m": "http://maven.apache.org/POM/4.0.0"}
           includes = pom.findall(".//m:plugin[m:artifactId='maven-failsafe-plugin']/m:configuration/m:includes/m:include", ns)
           assert len(container_expected["com.onecall.archtests.container.CustomerOrderReadPrivilegesIT"]) == 11
           assert len(container_expected["com.onecall.archtests.container.CustomerOrdersReadIT"]) == 16
-          assert len(includes) == 65
+          assert len(includes) == 69
           assert {include.text for include in includes} == {"**/" + name.rsplit(".", 1)[1] + ".java" for name in container_expected}
           assert len(container_expected["com.onecall.archtests.container.PublicShareAdmissionIT"]) == 42
           assert len(container_expected["com.onecall.archtests.container.MediaPlaybackIT"]) == 9
@@ -3435,9 +3464,10 @@ jobs:
           assert len(unit_expected["com.onecall.archtests.architecture.SharingQueryBoundaryTests"]) == 8
           assert len(unit_expected["com.onecall.archtests.sharing.MediaPlaybackCredentialAuthorityTests"]) == 24
           assert len(container_expected["com.onecall.archtests.container.SharingAdmissionRoleLeastPrivilegeIT"]) == 9
-          exact_inventory("target/surefire-reports/TEST-*.xml", unit_expected, 1478)
-          exact_inventory("target/failsafe-reports/TEST-*.xml", container_expected, 944)
-          print("PA51 S1 exact source=CI=POM=XML inventory passed: 168/1478 + 65/944 = 233/2422; annotation lines2423; POM65; historical identities retained; zero skips/errors/failures")
+          exact_inventory("target/surefire-reports/TEST-*.xml", unit_expected, 1532)
+          exact_inventory("target/failsafe-reports/TEST-*.xml", container_expected, 984)
+          print("PA52 current source=CI=POM=XML inventory passed: 177/1532 + 69/984 = 246/2516; annotation lines2517; POM69")
+          print("PA51 reconstructed historical source inventory passed: 168/1478 + 65/944 = 233/2422; annotation lines2423; POM65; historical identities retained; zero skips/errors/failures")
           print("PA46 exact source=CI=POM=XML inventory passed: 145/1304 + 54/826 = 199/2130; annotation lines2131; POM54; historical PA44 137/1241 + 50/785 and all older identities retained; zero skips/errors/failures")
           print("PA41 exact source=CI=POM=XML inventory passed: 116/1127 + 44/738 = 160/1865; historical 112+178=290 -> PA19-start 128+192=320 -> PA20-start 162+198=360 -> PA21-start 196+204=400 -> PA22-start 231+214=445 -> PA23-start 266+214=480 -> PA25-start 309+214=523 -> PA26-start 309+234=543 -> PA27-start 309+246=555 -> PA28-start 341+272=613 -> PA29-start 375+302=677 -> PA30-start 417+336=753 -> PA31-start 468+370=838 -> PA32-start 520+404=924 -> PA33-start 574+440=1014 -> PA34-start 644+476=1120 -> PA36-start 704+504=1208 -> PA35-start 712+520=1232 -> PA37-start 788+556=1344 -> PA38-start 848+592=1440 -> PA39-start 934+630=1564 -> PA40A-start 1018+666=1684 -> PA40B-start 1026+682=1708 -> PA41-start 1071+701=1772 -> current 1127+738=1865; line scans 291 -> 321 -> 361 -> 401 -> 446 -> 481 -> 524 -> 544 -> 556 -> 614 -> 678 -> 754 -> 839 -> 925 -> 1015 -> 1121 -> 1209 -> 1233 -> 1345 -> 1441 -> 1565 -> 1685 -> 1709 -> 1773 -> 1866; POM 44 includes; zero skips/errors/failures")
           PY
@@ -3586,6 +3616,12 @@ jobs:
                       probes.extend([("GET", "/api/v1/customer/orders/extra", {}, 401, "UNAUTHENTICATED", "Authentication required"),
                                      ("GET", "/api/v1/customer/orders/extra", {"Authorization": "Bearer smoke-opaque"}, 503, "SERVICE_UNAVAILABLE", "Service unavailable"),
                                      ("GET", "/api/v1/customer/orders/00000000-0000-0000-0000-000000000001/extra", {}, 404, "NOT_FOUND", "Not found")])
+                      confirmation = "/api/v1/ivr/calls/smoke/activation-confirmations"
+                      probes.append(("POST", confirmation, {}, 503, "SERVICE_UNAVAILABLE", "Service unavailable"))
+                      for method in ("GET", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"):
+                          probes.append((method, confirmation, {}, 404, "NOT_FOUND", "Not found"))
+                      for alias in (confirmation + "/", confirmation + "?", confirmation + "?extra=x", confirmation + ";x"):
+                          probes.append(("POST", alias, {}, 404, "NOT_FOUND", "Not found"))
                       resolve = "/api/v1/ivr/inbound/resolve"
                       for headers in ({}, {"Authorization": "Bearer smoke-opaque"},
                                       {"X-ONECALL-SIGNATURE": "untrusted", "X-ONECALL-TIMESTAMP": "0", "X-ONECALL-NONCE": "untrusted"}):
@@ -4060,6 +4096,21 @@ jobs:
               offset += 2
               return [constants[constants[struct.unpack_from(">H", data, offset + 2 * item)[0]]] for item in range(size)]
 
+          def confirmation_verifier_guard(entry, interfaces):
+              confirmation_seam = "com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmProviders$TrustedConfirmationVerifier"
+              if confirmation_seam in interfaces:
+                  assert re.fullmatch(r"BOOT-INF/classes/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmUnavailableProviders\$[0-9]+\.class", entry), entry
+
+          confirmation_interface = ["com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmProviders$TrustedConfirmationVerifier"]
+          confirmation_verifier_guard("BOOT-INF/classes/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmUnavailableProviders$1.class", confirmation_interface)
+          for alternate in ("AlternateVerifier", "FixtureVerifier", "IvrActivationConfirmUnavailableProviders$Alternate"):
+              try:
+                  confirmation_verifier_guard("BOOT-INF/classes/com/onecall/core/ivr/internal/activationconfirm/" + alternate + ".class", confirmation_interface)
+              except AssertionError:
+                  pass
+              else:
+                  raise AssertionError("alternate confirmation verifier admitted")
+
           with zipfile.ZipFile("target/onecall-runtime-0.0.1-SNAPSHOT.jar") as product:
               entries = product.namelist()
               assert entries.count('BOOT-INF/classes/db/migration/V018__evidence_role_ivr_association_read_privileges.sql') == 1
@@ -4069,7 +4120,7 @@ jobs:
               assert entries.count('BOOT-INF/classes/db/migration/V022__operations_trial_policy_drafts.sql') == 1
               assert entries.count('BOOT-INF/classes/db/migration/V023__outbound_task_cancel_identity.sql') == 1
               assert entries.count('BOOT-INF/classes/db/migration/V024__ivr_callerless_rejected_call.sql') == 1
-              assert hashlib.sha256(product.read('BOOT-INF/classes/db/migration/V024__ivr_callerless_rejected_call.sql')).hexdigest() == '5e2f224d9bbae17532e4722fc08fdd31e2269e57d345c680202f64e4eb8ae006'
+              assert hashlib.sha256(product.read('BOOT-INF/classes/db/migration/V024__ivr_callerless_rejected_call.sql').replace(b'\r\n', b'\n')).hexdigest() == '5e2f224d9bbae17532e4722fc08fdd31e2269e57d345c680202f64e4eb8ae006'
               assert hashlib.sha256(product.read('BOOT-INF/classes/db/migration/V023__outbound_task_cancel_identity.sql').replace(b'\r\n', b'\n')).hexdigest() == 'f797f04e10e7d764f63f98227b9b2b69d540f56482921e94d6815c9db032ed28'
               packaged_migrations = {entry for entry in entries if entry.startswith('BOOT-INF/classes/db/migration/') and entry.endswith('.sql')}
               assert packaged_migrations == {'BOOT-INF/classes/db/migration/' + path.name for path in Path('src/main/resources/db/migration').glob('V*.sql')}
@@ -4101,8 +4152,21 @@ jobs:
                       }
                       if ivr_seams.intersection(interfaces):
                           assert entry.startswith("BOOT-INF/classes/com/onecall/core/ivr/internal/inboundresolve/IvrInboundUnavailableProviders$"), entry
+                      confirmation_verifier_guard(entry, interfaces)
                       assert "org/springframework/security/web/SecurityFilterChain" not in interfaces
+              unavailable_confirmation = "BOOT-INF/classes/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmUnavailableProviders$1.class"
+              unavailable_interfaces = direct_interfaces(product.read(unavailable_confirmation))
+              assert set(confirmation_interface).issubset(unavailable_interfaces)
+              confirmation_verifier_guard(unavailable_confirmation, unavailable_interfaces)
+              for alternate in ("AlternateVerifier", "FixtureVerifier"):
+                  try:
+                      confirmation_verifier_guard("BOOT-INF/classes/com/onecall/core/ivr/internal/activationconfirm/" + alternate + ".class", unavailable_interfaces)
+                  except AssertionError:
+                      pass
+                  else:
+                      raise AssertionError("renamed packaged verifier class admitted")
           print(f"PA11 firewall passed: baseline37/34, ssm72/65, counterparts64, dependency-only8, packager1; deltas35/0 and31/0; {probes} adversarial probes")
+          print("PA52 confirmation verifier firewall: unavailable anonymous positives, three alternate/fixture interface negatives, two renamed packaged-class negatives, actual packaged class-file scan")
           print("Approved legacy-regex collisions (positive-first): " + ", ".join(collisions))
           print("Only packager branch: " + jarmode + "; commons-logging parsed; tuple order group:artifact:type:version:classifier:scope")
           PYCODE

@@ -18,7 +18,7 @@ class IvrInboundResolveWebTests {
     private MockHttpServletRequest request(String method,String path,String body){var r=new MockHttpServletRequest(method,path);r.setServletPath(path);r.setContent(body.getBytes(StandardCharsets.UTF_8));r.addHeader("X-ONECALL-SIGNATURE","signature");r.addHeader("X-ONECALL-TIMESTAMP","timestamp");r.addHeader("X-ONECALL-NONCE","nonce");return r;}
     private MockHttpServletResponse filter(MockHttpServletRequest request,IvrInboundProviders.TrustedIngressVerifier verifier,FilterChain chain)throws Exception{
         var beans=new StaticListableBeanFactory();if(verifier!=null)beans.addBean("verifier",verifier);
-        var response=new MockHttpServletResponse();new IvrBoundaryFilter(beans.getBeanProvider(IvrInboundProviders.TrustedIngressVerifier.class),new IvrProblemWriter(),"/custom-error").doFilter(request,response,chain);return response;
+        var response=new MockHttpServletResponse();new IvrBoundaryFilter(beans.getBeanProvider(IvrInboundProviders.TrustedIngressVerifier.class),beans.getBeanProvider(com.onecall.core.ivr.internal.activationconfirm.IvrActivationConfirmProviders.TrustedConfirmationVerifier.class),new IvrProblemWriter(),"/custom-error").doFilter(request,response,chain);return response;
     }
     @Test void admitsOnlyExactResolveRouteAndMethod()throws Exception{
         for(String path:List.of("/api/v1/ivr/inbound/resolve/","/api/v1/ivr/inbound/resolve;x","/api/v1/ivr/inbound%2fresolve","/api/v1/ivr/inbound/resolve.json","/api/v1/ivr/inbound/confirm")){
@@ -34,7 +34,7 @@ class IvrInboundResolveWebTests {
         assertThat(filter(request,(r,b)->new IvrInboundProviders.Denied<>(IvrInboundResolveException.Code.FORBIDDEN),(r,s)->{}).getStatus()).isEqualTo(403);
         var ambiguous=new StaticListableBeanFactory();
         for(String name:List.of("first","second"))ambiguous.addBean(name,(IvrInboundProviders.TrustedIngressVerifier)(r,b)->new IvrInboundProviders.Available<>(facts(false)));
-        var response=new MockHttpServletResponse();new IvrBoundaryFilter(ambiguous.getBeanProvider(IvrInboundProviders.TrustedIngressVerifier.class),new IvrProblemWriter(),"/error").doFilter(request,response,(r,s)->{throw new AssertionError("ambiguous trust admitted");});assertThat(response.getStatus()).isEqualTo(503);
+        var response=new MockHttpServletResponse();new IvrBoundaryFilter(ambiguous.getBeanProvider(IvrInboundProviders.TrustedIngressVerifier.class),ambiguous.getBeanProvider(com.onecall.core.ivr.internal.activationconfirm.IvrActivationConfirmProviders.TrustedConfirmationVerifier.class),new IvrProblemWriter(),"/error").doFilter(request,response,(r,s)->{throw new AssertionError("ambiguous trust admitted");});assertThat(response.getStatus()).isEqualTo(503);
         assertThat(filter(request,(r,b)->{throw new IllegalStateException("private-key-secret");},(r,s)->{}).getContentAsString()).doesNotContain("private-key-secret");
 
     }

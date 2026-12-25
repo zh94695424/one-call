@@ -4,15 +4,22 @@
 >
 > Design source: `docs/12-technology-stack-and-system-architecture.md`
 >
-> Branch: `codex/pa51-ivr-inbound-resolve-foundation`
+> Branch: `codex/pa52-ivr-activation-confirm-foundation`
 >
 > Dispatch protocol: `sub-agents` via one-shot runner processes
 >
 > Dispatch providers: by user decision on 2026-12-01, ONECALL planning,
 > implementation and fixes use GPT through `codex-agent-run`; Qwen4 Max is
 > retired. By user decision on 2026-12-18, independent Reviewer A's primary
-> is `deepseekv41` / `deepseek-V4.1-Flash` through `codex-agent-run`; the
-> older `ds` routes are retained manual reserves. Reviewer B's primary is
+> was `deepseekv41` / `deepseek-V4.1-Flash` through `codex-agent-run`. On
+> 2026-12-23 the user explicitly reassigned Reviewer A to the DeepSeek official
+> model through the Claude Code runner: `claude-agent-run --provider ds`,
+> endpoint `https://api.deepseek.com/anthropic`, model
+> `deepseek-flash[1m]` (DeepSeek-V4.1-Flash, 1,048,576-token context),
+> credential in private `DEEPSEEK_API_KEY`. Codex/DeepSeek Responses profiles
+> `deepseekv41` and `ds` are manual reserves only after explicit reassignment;
+> their recurring orphaned tool-call protocol failure is documented below.
+> Reviewer B's primary is
 > `gpt56terra` / `gpt-5.6-terra`. `glm54` is a retained
 > manual-reserve role after its provider route failed. A/B use fresh isolated
 > inputs, submit before the Controller reads either conclusion, and never
@@ -34,7 +41,2052 @@
 > `turn.failed` events, empty stderr, and final message `ROUTE_OK`. It is
 > runtime-ready as Reviewer B's current primary.
 
-## Active resume checkpoint - PA51
+## Active resume checkpoint - PA52
+
+### PA52 IVR activation-confirm foundation - goal confirmed
+
+- Merge intake verified on 2026-12-21: PR #64 is `MERGED`, final reviewed
+  head `2cf66dc538241c0762d3afb4bc6603dfbc2ffb31`, merge commit
+  `212eb6e9982391055c8409e22e3f985b840d6703`; fetched `origin/main`
+  resolves exactly that merge commit. PA51 is complete at
+  `final closeout pass`; its historical checkpoint and worktree remain
+  preserved.
+- New independent managed worktree:
+  `C:\Users\Administrator\.codex\worktrees\pa52-ivr-activation-confirm-foundation\codex-call`;
+  branch `codex/pa52-ivr-activation-confirm-foundation`, clean and based
+  exactly on `origin/main` `212eb6e9982391055c8409e22e3f985b840d6703`.
+- Work unit: `PA52-ivr-activation-confirm-foundation`, a bounded
+  architecture-sensitive backend feature. On 2026-12-21 the user explicitly
+  confirmed this proposed goal after discussion rejected the broader tentative
+  production-integration scope until external ingress/policy/key/telephony
+  decisions exist.
+- Goal: implement the next already-frozen IVR S1 protocol operation,
+  `confirmIvrActivation`, at the exact
+  `POST /api/v1/ivr/calls/{callId}/activation-confirmations` contract while
+  reusing PA51's trusted-invocation, strict-binding, replay-before-effects,
+  owner-transaction, role/witness and fail-closed patterns.
+- Motivation and direct evidence: docs/12 §9.1 steps 3-4 define explicit
+  trusted-caller activation confirmation, consent snapshot, internal
+  activation and one-time trial; docs/16 `resolve` S1 message map freezes
+  `activation-confirm.request`/`decision` to the exact operation and
+  `eventId + callId` identity; current production web admits only
+  `IvrBoundaryFilter.ROUTE = /api/v1/ivr/inbound/resolve` and has no
+  activation-confirm controller/service path. Existing schema, owner seams,
+  codec, test providers and PostgreSQL fixtures should be reused rather than
+  creating a second orchestration path.
+- Confirmed success signals:
+  - exact route/method, authenticated verified transport facts and closed
+    canonical payload with no audience fallback;
+  - immutable identity `(eventId, callId)` replay returns the first decision
+    before every mutable effect; changed trusted identity/input/current
+    binding conflicts with no disclosure or side effects;
+  - one owner-safe transaction performs only the approved confirmation,
+    consent snapshot, internal activation and FIRST_TRIAL issuance/reservation
+    semantics, with unique-race/replay/concurrency behavior proven against
+    PostgreSQL 16;
+  - expected policy denial rolls back the bounded tentative savepoint while
+    technical/uncertain-commit failures fail closed and never fabricate or
+    repeat issuance;
+  - cross-owner work uses existing public owner interfaces/database
+    functions, never direct foreign-table writes from IVR; credentials,
+    connection/transaction and literal role restoration are verified;
+  - responses, Problems, audit/Outbox and logs preserve PA51 redaction,
+    least-privilege and fail-closed boundaries;
+  - exact source/CI/POM/fresh-XML inventory, real PostgreSQL16 concurrency,
+    rollback and happy/failure tests, full native verify and independent A/B
+    code/aggregate/PR review pass.
+- Confirmed scope boundary and non-goals: implement only
+  `confirmIvrActivation` against accepted V001-V024, docs12/14/16 and existing
+  owner seams. Do not implement production mTLS/signature/nonce windows,
+  KMS/cipher/key custody, provider SDKs, real telephony/B-leg, recording,
+  settlement, payment, sharing, unrelated IVR protocol operations, a new
+  orchestration platform, Redis/session infrastructure, generalized approval
+  workflow or new schema expansion. If the existing accepted schema/seams
+  cannot satisfy the confirmed operation, stop the plan and return the direct
+  blocker for renewed user scope confirmation rather than inventing tables,
+  columns, policies, keys or production values.
+- Risks/constraints carried into plan: preserve V001-V024 and all historical
+  PA51 evidence, keep production providers fail-closed, do not let test
+  adapters become production defaults, classify external Q1-Q3/R1-R7
+  residuals with their existing owners, and keep schema/transaction/state
+  true sources explicit. There is no PA52-specific slice-threshold override;
+  apply Gateflow's default small-behavior-increment principle and do not
+  invent fixed slice counts.
+- Blocking open questions: none for this bounded goal. Current gate / next
+  entry point is `plan`, dispatched to fresh GPT through
+  `codex-agent-run --provider gpt --sandbox workspace-write --no-persist`
+  under the `sub-agents` protocol. Planning must stop after its artifact and
+  must not implement, stage, commit, push, create a PR, merge, approve, mark
+  ready, request reviewers, comment externally or enter plan review.
+
+### PA52 plan return - activation owner/credential blocker accepted
+
+- Fresh GPT task `pa52-plan-gpt-20261221-182026` exited `0`; all 44 nonempty
+  JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events and a nonempty last message. Stderr contains
+  repeated nonfatal runner gitdir-resolution diagnostics for the Windows
+  `D:/...` worktree path; the task nevertheless read the repository and wrote
+  only its authorized artifact. No retry/provider switch occurred.
+- Blocked plan artifact:
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan.md`, 17,559
+  bytes / SHA256
+  `5babdc1ced6ee4776612d2a5fa58ffeb58db5a174166ddeece6e870ce24dd3df`.
+  It is a feasibility report, not a code-generation-ready accepted plan.
+- Controller independently accepts `PA52-PLAN-B1`: the required
+  IVR-capable activation/consent owner operation and its same-outer-
+  transaction credential authority do not exist. Direct evidence:
+  - `CustomerSubjectActivationService` accepts only an account/workspace
+    customer caller with `MINIAPP`/`WEB`; its implementation rejects the
+    anonymous IVR shape, uses an independent `activationCommandDataSource`
+    with `REQUIRES_NEW`, and writes the customer `ACTIVATION` action domain.
+  - `ActivationTrialService`/`DefaultActivationTrialService` bind the
+    activation-command pool/manager and hardcode action domain `ACTIVATION`;
+    another caller's active IVR transaction is not enlisted and is not the
+    required `IVR_CONFIRM` authority.
+  - `OutboundTaskActivationLock` is bound to the outbound-task transaction
+    manager and only locks/reads the activation head; it cannot append the
+    confirmation consent, activation transition or first trial.
+  - `JooqIvrInboundResolveRepository.validateIdentity` requires the PA51
+    LOGIN's exact reachable role set to be only `ivr_role`,
+    `subject_number_role`, `entitlement_metering_role`. V007 grants
+    activation writes to `activation_consent_role` and gives `ivr_role` only
+    selected reads, so the exact-three-role credential cannot execute the
+    required owner write/switch path.
+  - V006's `issue_first_trial` correctly accepts `IVR_CONFIRM`, proving trial
+    schema support only; it does not provide the missing activation/consent
+    owner operation.
+- The plan also records a secondary wire-projection discrepancy that must be
+  decided before coding: OpenAPI `confirmIvrActivation` describes stale or
+  missing content as `GUIDE_ACTIVATION` + `CONSENT_REQUIRED`, while docs/14
+  §9.11 phase B says `REJECT` + `CONSENT_REQUIRED`. No side was silently
+  chosen.
+- Decision: accept B1 as a genuine blocking open question. The current
+  existing-seam/V001-V024-only goal cannot enter plan review or implementation.
+  Preserve the blocked plan artifact and stop at renewed user scope
+  confirmation. A feasible resumed goal must explicitly authorize either a
+  bounded IVR-capable owner seam and the exact credential/role topology needed
+  to use it on the same connection, or a separate prerequisite owner work
+  unit; it must also settle the public wire projection. This task does not
+  choose a new role/grant/function/schema or production value.
+
+### PA52 renewed goal confirmation - Option A four-role owner seam
+
+- On 2026-12-21 the user explicitly chose **Option A** after Controller
+  returned `PA52-PLAN-B1`. This renewed Goal Confirmation supersedes only the
+  earlier PA52 restriction that prevented changing IVR credential topology or
+  adding an IVR-capable activation owner seam. The historical blocked plan
+  remains immutable evidence; it is not the current plan.
+- Authorized same-connection seam: PA52 may add a narrow
+  `activation_consent`-owned public application interface used by the IVR
+  confirmation transaction to execute the accepted activation/consent
+  operation on the existing IVR physical connection and outer transaction.
+  It must use `Propagation.MANDATORY`, current-transaction/connection witness
+  validation, exact role switch to the existing `activation_consent_role`,
+  and guaranteed literal restoration to `ivr_role`; restoration failure makes
+  the transaction rollback-only and fails closed. The IVR module may call
+  only that public owner interface, never the activation-consent internal
+  repository or foreign tables.
+- Authorized credential topology change: the dedicated PA51/PA52 IVR LOGIN
+  may have exactly one added SET membership to the existing
+  `activation_consent_role`. Its accepted reachable role set becomes exactly
+  four roles: `ivr_role`, `subject_number_role`,
+  `entitlement_metering_role`, `activation_consent_role`. The runtime
+  validator must pin that exact four-role set; missing/extra/admin/inherit/
+  direct-object privileges or replacement by a subset still fail closed.
+  This is a deliberate, user-authorized expansion from three to four existing
+  roles. It grants no new database role, table, column, policy, function,
+  migration or direct object privilege.
+- Trial handling stays owner-mediated: use the existing V006
+  `entitlement_metering.issue_first_trial` through the existing
+  `entitlement_metering_role` on the same outer transaction with action domain
+  `IVR_CONFIRM`. The customer activation-command pool, customer account/
+  workspace caller, and hardcoded customer `ACTIVATION` action are not
+  reuse candidates. No V025 or V001-V024 byte change is authorized.
+- Wire authority is now explicit: public OpenAPI `confirmIvrActivation` and
+  docs/16 win the prior projection conflict. Missing, stale or invalid
+  current prompt/policy/content returns the normal `200 IvrDecision`
+  `GUIDE_ACTIVATION` with reason `CONSENT_REQUIRED`; it is not a
+  `REJECT`/`CONSENT_REQUIRED` result. PA52 may reconcile the contradictory
+  docs/14 §9.11 wording as part of this bounded goal. Domain-forbidden
+  confirmation still returns `200 REJECT` + `CONFIRMATION_NOT_ALLOWED`;
+  identity/fingerprint conflicts remain the frozen 409 Problems and replay
+  precedes all mutable effects.
+- All earlier confirmed success signals remain binding: exact route/method
+  and closed payload; immutable `(eventId, callId)` replay; original
+  `GUIDE_ACTIVATION` origin; atomic confirmation/consent/activation/first
+  trial and post-activation action selection; same-owner writes; savepoint
+  and technical-failure behavior; least-privilege/redaction; fresh
+  PostgreSQL16 concurrency/rollback evidence; source/CI/POM/XML inventory;
+  full native verify and independent A/B reviews.
+- Non-goals remain production mTLS/signature/nonce windows, KMS/cipher/key
+  custody, provider SDKs, real telephony/B-leg, recording, settlement,
+  payment, sharing, unrelated IVR operations, a new orchestration/Redis/
+  approval platform, and any new table/column/database role/SQL function/
+  migration. Preserve V001-V024 and historical PA51 artifacts.
+- Blocking open questions: none after Option A. Current gate / next entry
+  point is fresh GPT `plan`, expected artifact
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2.md`. The
+  historical blocked plan must not be overwritten. Planning stops after the
+  artifact and must not implement, stage, commit, push, create a PR, merge,
+  approve, mark ready, request reviewers, comment externally or enter plan
+  review.
+
+### PA52 renewed plan v2 return and plan-review entry
+
+- Fresh GPT task `pa52-plan-v2-gpt-20261221-190627` exited `0`; all 107
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message.
+  No retry or provider switch occurred.
+- Plan v2 artifact:
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2.md`, 103,253
+  bytes / SHA256
+  `c2a67002cef72ce2ef654842a9a622551938aaebbc5f5fefa8c598d411231143`.
+  The historical blocked plan remains unchanged. No product, test, migration,
+  schema, CI/POM, README/runbook or Control path was edited by the planner.
+- Controller intake confirms the plan directly addresses accepted B1 under
+  renewed Option A: one narrow same-connection activation-consent public
+  seam, one entitlement IVR-trial public seam, exact four-role credential
+  closure with one authorized SET edge, `IVR_CONFIRM` use of existing V006
+  `issue_first_trial`, and OpenAPI/docs16 `GUIDE_ACTIVATION` plus
+  `CONSENT_REQUIRED` wire authority. It preserves V001-V024, adds no schema/
+  function/migration, keeps production trust/key providers unavailable and
+  classifies external residuals.
+- Proposed implementation is one behavior-increment slice S1 with exactly
+  58 authoring paths (21 existing, 21 new production Java, 15 new tests and
+  one implementation report) and 94 proposed new test methods (9 unit
+  classes/54 methods plus 4 PostgreSQL16 IT classes/40 methods). It includes
+  an exact PA52-before-PA51 inverse chain rather than historical repinning,
+  detailed transaction/replay/role/savepoint/failure rules, and final-tree
+  validation obligations. These are plan proposals, not executed evidence.
+- There is no planning blocker or blocking open question after Option A.
+  Plan acceptance is not yet granted. Current gate / next entry point is
+  independent A/B `plan review` using the `planreview` skill against this
+  exact checkpoint. Reviewer A uses fresh `deepseekv41`, Reviewer B uses
+  fresh `gpt56terra`; both inspect the same frozen snapshot and submit their
+  own timestamped artifacts before Controller reads either conclusion. No
+  implementation, staging beyond this review checkpoint, push, PR, merge,
+  approval, ready action, reviewer request or external comment is authorized.
+
+### PA52 plan v2 independent A/B review intake and fix entry
+
+- Both reviewers completed and submitted before Controller read either
+  conclusion. Reviewer A task
+  `pa52-plan-review-a-deepseekv41-20261221-192800` exited `0`; all 255
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message.
+  Artifact `docs/reviews/plan-review-20261221-194034.md`, 17,850 bytes /
+  SHA256
+  `e2a51b8f685300a95d02de7cd0c09cc08729d8be7617eef04c8f6ad249d863e2`;
+  conclusion `pass-with-risks`.
+- Reviewer B task
+  `pa52-plan-review-b-gpt56terra-20261221-192800` exited `0`; all 47
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events. Its 173-byte stderr is the known recovered
+  closed-stdin diagnostic, not a failed turn. Artifact
+  `docs/reviews/plan-review-20261221-193226.md`, 7,428 bytes / SHA256
+  `67578966fa2d6384a05c08190c618c00c9c9c8cc8b614459fa09d1b20163af5b`;
+  conclusion `pass`.
+- Controller independently reproduced Reviewer A's three findings and accepts
+  them:
+  - `PA52-PLAN-R-A-F1` (medium): three §9.3 entries use raw CRLF hashes while
+    the table claims LF-normalized starting-HEAD hashes. Direct committed-blob
+    hashes are `IvrInboundResolveRollbackIT.java`
+    `597251f47f5a7a949a4bb7abad57f79cddd0c653cf1973d6cbbd5db3435812a7`,
+    OpenAPI
+    `3bf14789e725f4be18014d805c69d0cb808f47bda4c6b1db8c80068d63e04c0f`,
+    PA25 SQL
+    `e4250b368b4e25b8bebe03f632c4ad96d5232a96623a7c93fd50060263f9b7d2`.
+    Correct the plan and state the LF/blob convention once.
+  - `PA52-PLAN-R-A-F2` (medium): §6 gives
+    `IVR_CONFIRMATION_DECIDED` payload keys as `decisionId,...taskId,decidedAt`,
+    but cited docs/14 §10.17 requires
+    `decisionId,callId,purpose,action,reasonCode,reservationId,taskId,authorizedRecordingSeconds,authorizationExpiresAt`.
+    Align the plan and its typed key-set assertion to §10.17; no docs14
+    reconciliation is authorized for this divergence.
+  - `PA52-PLAN-R-A-F3` (low): §4.3 uses idempotency result type
+    `IVR_DECISION`, while cited docs/14 §9.11 step 11 fixes
+    `ACTIVATION_CONFIRMATION`. Use the accepted literal and assert the
+    persisted result type.
+- Controller resolves Reviewer A's open questions:
+  - OQ-1 is accepted as a required clarification: docs/16 explicitly maps a
+    closed-body unknown enum to `422 VALIDATION_FAILED`, so request
+    `decision` other than `ACCEPT` must be 422 under the user-confirmed
+    OpenAPI/docs16 wire authority. Preserve docs/14's explicit §9.11
+    blank/overlong `eventId` `400 IVR_ARGUMENT_INVALID` rule and make the
+    operation-specific precedence explicit; do not leave the enum ambiguous.
+  - OQ-2 is within the already confirmed goal: extracting the shared action
+    selector from the PA51 service is the minimal reuse needed to avoid a
+    second routing implementation and must preserve PA51 behavior and tests.
+    The plan must state this authorized reuse explicitly, with no new goal
+    expansion.
+- Decision: current gate / next entry point is `fix`. One fresh GPT task may
+  modify only
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2.md` and add
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2-fix-1.md`.
+  It must address accepted findings/OQ clarifications, preserve the renewed
+  Option A goal, 58-path allowlist, 94-method proposal, one-slice rationale,
+  V001-V024 and historical evidence, and stop before plan re-review.
+
+### PA52 plan v2 fix 1 return and re-review entry
+
+- Fresh GPT task `pa52-plan-v2-fix1-gpt-20261221-194548` exited `0`; all 68
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message.
+  Only plan v2 and the new fix artifact changed; no retry/provider switch.
+- Corrected plan v2:
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2.md`, 106,458
+  bytes / SHA256
+  `516f93ed93c0a5b95846b51f4195d955590289a26789a54e1a363bfbe7895878`.
+  Fix evidence:
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2-fix-1.md`,
+  14,969 bytes / SHA256
+  `65981068938f02d5778b37dc74f91093a3373e5a90e9c58549dbb5b908110f86`.
+- Controller directly verified all accepted corrections: the three §9.3
+  witnesses now use the committed-blob LF hashes and all 23 entries were
+  recomputed; `IVR_CONFIRMATION_DECIDED` now uses docs/14 §10.17's exact
+  nine-key payload including `authorizedRecordingSeconds` and
+  `authorizationExpiresAt`; idempotency completion/replay uses
+  `ACTIVATION_CONFIRMATION`; unknown closed-body `decision` enum is 422
+  `VALIDATION_FAILED` while docs/14's explicit blank/overlong eventId remains
+  400 with precedence stated; selector extraction is explicitly authorized
+  reuse with PA51 regression obligations.
+- The renewed Option A scope, exact-four credential, one-slice rationale,
+  58-path allowlist, 94 proposed methods, no schema/role/function/migration,
+  transaction/replay/savepoint/concurrency/rollback/redaction contracts and
+  residual classifications remain intact. Historical blocked plan, PA51
+  evidence, plan-review artifacts and migrations remain unchanged.
+- Decision: corrected findings are ready for fresh independent A/B plan
+  re-review, not acceptance. Current gate / next entry point is `re-review`
+  under `planreview` skill on this exact checkpoint. Reviewer A uses fresh
+  `deepseekv41`, Reviewer B uses fresh `gpt56terra`; both submit isolated
+  timestamped artifacts before Controller reads either conclusion. No
+  implementation, commit/push/PR/merge/approval/ready/reviewer request or
+  external comment is authorized beyond this review checkpoint.
+
+### PA52 plan v2 independent A/B re-review and acceptance
+
+- Both re-reviewers completed and submitted before Controller read either
+  conclusion. Reviewer A task
+  `pa52-plan-rereview-a-deepseekv41-20261221-195538` exited `0`; all 157
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message.
+  Artifact `docs/reviews/plan-review-20261221-195946.md`, 14,290 bytes /
+  SHA256
+  `caa8ad3c7258106054c327b820069b1f92455e41cd0a321a6123fe19b41b65d4`;
+  conclusion `pass`.
+- Reviewer B task
+  `pa52-plan-rereview-b-gpt56terra-20261221-195538` exited `0`; all 55
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message.
+  Artifact `docs/reviews/plan-review-20261221-200115.md`, 8,419 bytes /
+  SHA256
+  `078866e9ea061229843c150f13bf2ca7866da3ea45ec86bdf4a9eec22b504238`;
+  conclusion `pass`.
+- Both direct the same corrected checkpoint
+  `47906a260911b3223ff2b447ef4ce5af30f017b7`. Both verify all 23 §9.3
+  LF/blob hashes and 24 migration hashes, the exact §10.17 nine-key Outbox
+  payload with no `decidedAt`, `ACTIVATION_CONFIRMATION` persisted result
+  type, explicit 422 enum vs docs14 400 eventId precedence, and authorized
+  minimal PA51 selector reuse. All three accepted findings and both OQ
+  clarifications are `已修复`/`已闭合`; no new material contradiction or
+  regression was found.
+- Controller accepts corrected Plan v2. It remains one behavior slice S1, a
+  closed 58-path allowlist and 94 proposed new test methods, with no new
+  schema/database role/SQL function/migration and all Q1-Q3/R1-R7 residuals
+  classified. Current gate / next entry point is `accepted plan commit`:
+  stage only the two new re-review artifacts and this Control (plan v2 and
+  fix evidence are already in its checkpoint parent), commit with
+  `gateflow: accept plan for PA52-ivr-activation-confirm-foundation`, then
+  proceed to implementation S1. No implementation, push, PR, merge, approval,
+  ready action, reviewer request or external comment is authorized in the
+  accepted-plan commit itself.
+- Accepted plan commit:
+  `ecb8f27c1f1f13a0a70a51615a8e17b43e88483a`, message
+  `gateflow: accept plan for PA52-ivr-activation-confirm-foundation`.
+  Corrected plan v2 remains SHA256
+  `516f93ed93c0a5b95846b51f4195d955590289a26789a54e1a363bfbe7895878`
+  and governs implementation S1. Current gate / next entry point is
+  `implementation S1`, delegated to fresh GPT/high under `sub-agents`;
+  implementation stops after its evidence artifact and before code review.
+
+### PA52 S1 implementation blocked - Decision purpose model outside allowlist
+
+- Fresh GPT/high implementation task
+  `pa52-s1-implementation-gpt-20261221-200348` exited `0`; all 66 nonempty
+  JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message.
+  It stopped before production edits rather than broadening authority.
+  Only allowed path 58, the implementation report, was authored:
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-s1-implementation.md`,
+  13,395 bytes / SHA256
+  `c0d811835747c6c89f6a5c1cf7770037bbd56f06d37c6d872b4a1a4fa8709c05`.
+  It is a blocked implementation-entry artifact, not S1 implementation.
+- Controller independently accepts `PA52-S1-B1`: accepted plan §§3.3/4.3
+  require reusing the existing `IvrInboundResolveService.Decision` and the
+  existing DTO projection, but that declaring file is outside the closed
+  58-path allowlist. Its record hardcodes
+  `public String purpose() { return "INBOUND_RESOLVE"; }`; `IvrDecisionDtos`
+  and `IvrInboundDecisionCodec.projection` read that value. The same returned
+  type therefore cannot project the required confirmation purpose
+  `ACTIVATION_NEXT_ACTION` without either an authorized model change or a
+  duplicated purpose-specific return/projection contract.
+- A disposable native Java probe compiled the actual interface/dependencies
+  and reproduced the immutable record/fixed purpose; its assertion failed as
+  expected. No schema/database/provider/runtime blocker is established.
+  No migration, Java source, test, CI/POM or docs14/README/runbook change was
+  authored; HEAD/index remained unchanged and no build/container/CI validation
+  was run.
+- Decision: accept B1 as a bounded accepted-plan defect and return to plan
+  `fix`, not product implementation. The minimal design direction is to add
+  exactly `backend/src/main/java/com/onecall/core/ivr/internal/inboundresolve/IvrInboundResolveService.java`
+  to the S1 allowlist and make the existing `Decision` carry an explicit
+  purpose while preserving the existing 13-argument resolve constructor and
+  behavior for `INBOUND_RESOLVE`; confirmation uses the same model with
+  `ACTIVATION_NEXT_ACTION`. Existing DTO/codec projection remains the single
+  owner path, with purpose-aware new codec overload validation. No separate
+  duplicate Decision model or goal expansion is intended.
+- Current gate / next entry point is fresh GPT `plan fix 2`: amend accepted
+  plan v2 and add
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2-fix-2.md`
+  only. It must update the exact allowlist/count/inverse/test obligations for
+  the added existing path (59 total: 22 existing + 21 new production + 15 new
+  tests/support + 1 report), preserve all 94 method identities/goals/schema
+  boundaries, and stop before fresh A/B plan re-review. No implementation
+  resumes until the amended plan is re-reviewed and accepted.
+
+### PA52 plan v2 fix 2 return and re-review entry
+
+- Fresh GPT task `pa52-plan-v2-fix2-gpt-20261221-201314` exited `0`; all 56
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message.
+  Only plan v2 and fix-2 evidence were edited.
+- Amended plan v2:
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2.md`, 119,536
+  bytes / SHA256
+  `25021947f467ff6a20b3bef98781e4730a9d3629c780d02484d4b2af5ce312cb`.
+  Fix-2 evidence:
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2-fix-2.md`,
+  15,066 bytes / SHA256
+  `b7de8a6429dea1c3947f6713cd9650682590a4d768ba7ad855099e00741b0e21`.
+- Controller directly verified the accepted B1 repair: the plan adds exactly
+  `IvrInboundResolveService.java`, expands the allowlist to 59 exact paths
+  (22 existing +21 new production +15 tests/support +1 report), and defines
+  one shared 14-argument purpose-aware `Decision` with a compatible
+  13-argument constructor defaulting resolve to `INBOUND_RESOLVE`.
+  Confirmation uses the same type explicitly carrying
+  `ACTIVATION_NEXT_ACTION`; unchanged DTO/codec projection reads the carried
+  purpose, and purpose-specific codec/replay validation prevents cross-use.
+  The original inventory remains 440 production Java / 467 main files /
+  27 resources / 24 migrations / 306 test Java; class/method totals and all
+  94 proposed new methods remain unchanged.
+- Fix 2 adds the exact model inverse and audits all 24 §9.3 witnesses
+  (22 changed existing paths plus two immutable controls), including the
+  model predecessor LF hash
+  `1f65372f99c1ca151addd5d92d604f57bd4b88b70eb96580fe8e2d8894536da3`.
+  Historical blocked report/plans/reviews/PA51 pins and all prior accepted
+  corrections remain unchanged. No product source or test was edited.
+- Decision: ready for fresh independent A/B plan re-review, not resumed
+  implementation or acceptance of the amendment. Current gate / next entry
+  point is `re-review` using Planreview on this exact checkpoint. Reviewer A
+  uses fresh `deepseekv41`, Reviewer B uses fresh `gpt56terra`; artifacts are
+  isolated and submitted before Controller reads either. No implementation,
+  push, PR, merge, approval, ready action, reviewer request or external comment.
+
+### PA52 amended plan A/B re-review and acceptance
+
+- Both reviewers completed and submitted before Controller read either
+  conclusion. Reviewer A task
+  `pa52-plan-fix2-rereview-a-deepseekv41-20261221-201904` exited `0`; all 183
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message.
+  Artifact `docs/reviews/plan-review-20261221-202530.md`, 12,294 bytes /
+  SHA256
+  `24f58731bf4384ce488d14e797163934903bc43c96c7ac23a41c628ee99efa65`;
+  conclusion `pass`.
+- Reviewer B task
+  `pa52-plan-fix2-rereview-b-gpt56terra-20261221-201904` exited `0`; all 56
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message.
+  Artifact `docs/reviews/plan-review-20261221-202455.md`, 8,407 bytes /
+  SHA256
+  `3983cfc43027faa42a78b7776c0e50953b7011aea6dd636fa454581400d8917e`;
+  conclusion `pass`.
+- Both independently confirm `PA52-S1-B1` `已修复`: exact59-path allowlist
+  arithmetic, purpose-aware shared Decision with compatible 13-arg resolve
+  constructor and explicit 14-arg confirmation purpose, unchanged DTO,
+  purpose-isolated codec/replay, exact forward/reverse model hashes, all24
+  LF/blob witnesses, and unchanged94-method/final inventories. All prior
+  accepted findings and OQ closures remain intact; no new material finding.
+- Controller accepts amended plan v2 at SHA256
+  `25021947f467ff6a20b3bef98781e4730a9d3629c780d02484d4b2af5ce312cb`.
+  Current gate is `accepted plan amendment commit`: stage only these two new
+  review artifacts and Control, commit with
+  `gateflow: accept PA52 plan amendment for Decision purpose`, then resume
+  implementation S1 from a fresh task. No product implementation, push, PR,
+  merge, approval, ready action, reviewer request or external comment occurs
+  in this commit.
+- Accepted plan amendment commit:
+  `a3d788ede310756006ad403b0b9a2e9c3c752343`, message
+  `gateflow: accept PA52 plan amendment for Decision purpose`. Current gate /
+  next entry point is resumed `implementation S1` through a fresh GPT/high
+  task against amended plan v2 and its exact59-path allowlist. The prior
+  blocked S1 report is preserved history; the resumed implementation uses the
+  same evidence path only after producing the required full S1 delivery.
+
+### PA52 resumed S1 blocked - global customer filter rejects confirmation route
+
+- Fresh GPT/high task
+  `pa52-s1-implementation-retry1-gpt-20261221-202733` exited `0`; all 87
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message.
+  It changed no repository files and stopped at a concrete closed-scope
+  blocker, preserving HEAD/index/history.
+- Controller accepts `PA52-S1-B2`: `CustomerBoundaryFilter.doFilter` globally
+  intercepts requests after the IVR filter. Its only IVR bypass at lines48-53
+  is for exact `POST /api/v1/ivr/inbound/resolve`. The new
+  `POST /api/v1/ivr/calls/{callId}/activation-confirmations` falls through to
+  customer admission and is rejected 404 at lines132-135. The declaring file
+  is outside the 59-path allowlist.
+- Current gate / next entry point is fresh GPT `plan fix 3`, changing only
+  plan v2 and adding
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2-fix-3.md`.
+  Add exactly `backend/src/main/java/com/onecall/core/customer_iam/internal/web/CustomerBoundaryFilter.java`
+  as existing path23: closure becomes 60 =23 existing +21 new production
+  +15 tests/support +1 report. Specify one minimal exact-route bypass for the
+  already-IVR-authenticated activation-confirm path and retain the existing
+  resolve bypass plus every customer/operations/public admission and error
+  behavior. Recompute the PA52→PA51 current/predecessor hunk/hashes for this
+  already-PA51-modified file, update size60/inverse/tamper/test obligations,
+  retain all94 method identities and final inventory. Stop for fresh A/B plan
+  re-review; resume implementation only after acceptance.
+
+### PA52 plan v2 fix 3 return and re-review entry
+
+- Fresh GPT task `pa52-plan-v2-fix3-gpt-20261221-203337` exited `0`; all 60
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message.
+  Only amended plan v2 and fix-3 evidence were written.
+- Amended plan v2:
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2.md`, 132,470
+  bytes / SHA256
+  `d7fa67879fc2b5a0c1a6cf16140d777893bb8b888140e66045eca0333f4b7a16`.
+  Fix-3 evidence:
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2-fix-3.md`,
+  21,819 bytes / SHA256
+  `dac33bf742b71e62be7d0b6781fffb2ac7d6a47c87097c9cfdea17f5327c700d`.
+- Controller directly verified: `CustomerBoundaryFilter.java` is added as
+  existing path23 and closure is60=23 existing+21 new production+15 tests/
+  support+1 report. The plan specifies only exact canonical POST confirmation
+  path bypass after higher-order IVR trust, with independent method/context/
+  raw-URI/query/encoding checks, no broad IVR exemption, no customer bearer
+  fallback and preserved resolve/customer/operations/public behavior.
+- Fix 3 adds the exact PA52 current→PA51 predecessor hunk and full hashes for
+  CustomerBoundaryFilter, orders PA52 inverse before existing PA51 inverse, and
+  audits all25 §9.3 LF/blob witnesses. Existing94 method identities, POM/XML/
+  source counts, prior purpose-aware Decision fix, Outbox/result-type/wire/
+  selector/exact-four-role contracts and all historical pins remain intact.
+- Current gate / next entry point is fresh independent A/B plan re-review under
+  Planreview on this exact checkpoint. Reviewer A uses fresh `deepseekv41`,
+  Reviewer B uses fresh `gpt56terra`; they submit isolated artifacts before
+  Controller reads either. No implementation resumes until amendment acceptance.
+
+### PA52 plan v2 fix 3 independent A/B re-review and acceptance
+
+- Both reviewers completed and submitted before Controller read either
+  conclusion. Reviewer A task
+  `pa52-plan-fix3-rereview-a-deepseekv41-20261221-204805` exited `0`; all 176
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message.
+  Artifact `docs/reviews/plan-review-20261221-205319.md`, 13,982 bytes / SHA256
+  `783674c6ac2a300958172177e2aa2982db52f6f3542797b7c97c3d9b3bb78031`;
+  conclusion `pass`.
+- Reviewer B task
+  `pa52-plan-fix3-rereview-b-gpt56terra-20261221-204805` exited `0`; all 63
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events and a nonempty last message. Its 173-byte stderr
+  is the known recovered closed-stdin diagnostic, not a failed turn. Artifact
+  `docs/reviews/plan-review-20261221-205535.md`, 6,617 bytes / SHA256
+  `388feb658ae04be111268423f0bee9acab8f7a26c8a42ab3730545cb3c769fca`;
+  conclusion `pass`.
+- Both independently confirm `PA52-S1-B2` `已修复`: `CustomerBoundaryFilter`
+  joins the allowlist as existing item 23, the only confirmation bypass is
+  exact-route/canonical/REQUEST/POST/null-query and runs after the higher
+  precedence IVR trust filter, the PA52 current -> PA51 current -> pre-PA51
+  inverse is ordered correctly, and the 60-path closure is unique. Reviewer A
+  also rechecks `PA52-S1-B1` `已修复`. Both retain prior Outbox/result-type/
+  precedence/selector/purpose/role/transaction/replay/rollback/redaction
+  contracts and raise no material finding.
+- Controller independently verified the frozen plan/fix-3 LF blobs and hashes,
+  current `CustomerBoundaryFilter` LF blob
+  `665e76e3c6d33f02147e241dd2aed1c767aab3f7a8846cf8b2ec316030cd9ec7`,
+  exactly 60 unique numbered allowlist paths (1..60, 60 unique paths), and the
+  two worktrees contain only their respective review artifact. The static
+  evidence supports acceptance; no source implementation, migration, test,
+  compiler, database, container or native validation is claimed.
+- Decision: accept amended Plan v2 at its frozen blob
+  `d7fa67879fc2b5a0c1a6cf16140d777893bb8b888140e66045eca0333f4b7a16`.
+  Current gate / next entry point is `accepted plan amendment commit`: stage
+  only the two review artifacts and this Control, commit with
+  `gateflow: accept PA52 plan amendment for CustomerBoundaryFilter bypass`,
+  then resume S1 implementation from a fresh GPT/high task with the exact
+  60-path allowlist. No merge, approve, ready action, reviewer request or
+  external comment is authorized.
+- Accepted plan amendment commit:
+  `fd71890b93525d2bca65f47caa72a08c0e7dbec5`, message
+  `gateflow: accept PA52 plan amendment for CustomerBoundaryFilter bypass`.
+  Corrected Plan v2 remains LF blob SHA256
+  `d7fa67879fc2b5a0c1a6cf16140d777893bb8b888140e66045eca0333f4b7a16`
+  and governs resumed implementation S1.
+- Current gate / next entry point is resumed `implementation S1`, delegated to
+  a fresh GPT/high task under `sub-agents` with the exact 60-path allowlist.
+  The implementation may edit only those paths and must stop after the S1
+  implementation report, before code review. Preserve the historical blocked
+  implementation reports and all accepted evidence; do not stage, commit,
+  push, create a PR, merge, approve, mark ready, request reviewers, comment
+  externally or enter another gate.
+
+### PA52 resumed S1 blocked again - unallowlisted live inventory consumers
+
+- Fresh GPT/high task
+  `pa52-s1-implementation-retry2-gpt-20261221-205834` exited `0`; all 90
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message. It
+  changed no repository file, left HEAD `d962fc82ac07a941ed53ce5499dc9d8f73966919`
+  and the index unchanged, and stopped on a concrete scope blocker. Its
+  disposable evidence is `/tmp/pa52-s1-retry2-preflight-9iWdMwzh/blocker.md`;
+  it is blocker evidence, not S1 implementation or validation.
+- Controller accepts `PA52-S1-B3` and expands its direct evidence through a
+  source audit of every unallowlisted current-inventory consumer. The frozen
+  plan assumes the central inverse/current adapter keeps downstream tests
+  read-only, but independent live assertions bypass that adapter:
+  - `OperationsCatalogVersionBoundaryTests.java:12`,
+    `OperationsCatalogDraftBoundaryTests.java:20`,
+    `CustomerOrderCreationBoundaryTests.java:100`, and
+    `CustomerOrderReadBoundaryTests.java:70` directly `Files.walk` and require
+    production/test Java counts `419/291`; at the accepted final `440/306`
+    they fail. The two operations tests are especially explicit: their own
+    controller-observed line-level count methods never call the inverse.
+  - `OperationsTrialPolicyWriteBoundaryTests.java:100` also directly requires
+    `419/291` and the old `UNIT_CLASSES = 168` / `UNIT_METHODS = 1478`
+    `ci_validation.py` constants. It was omitted from the first blocker list.
+  - `CustomerOutboundCallTaskBoundaryTests.java:568` directly counts live POM
+    IT includes and requires `65`; the accepted S1 adds four, for `69`.
+    Line 569 directly requires the live CI helper's old
+    `168/1478/65/944` constants.
+  - `EvidenceRoleIvrAssociationAclBoundaryTests.java:179` directly requires
+    the live workflow to contain the old `[1478, 944]`, `2423`, and
+    `168/65` current-inventory assertions. The plan's future live workflow
+    must move to `1532/984`, `2517`, and `177/69`; keeping an old labeled
+    reconstruction is not the same assertion, so this consumer must be
+    explicitly reconciled rather than left read-only by assumption.
+- The other raw `Files.walk` users in the architecture tests were inspected
+  and do not directly pin these global Java/POM/CI totals: their matching
+  directory/class sets are outside the PA52 additions. The accepted central
+  adapters remain required for the genuine historical manifest/identity calls;
+  this finding does not authorize weakening them or deleting/skipping tests.
+- Current gate / next entry point is fresh GPT `plan fix 4`: amend only
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2.md` and add
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2-fix-4.md`.
+  Audit and explicitly reconcile all seven unallowlisted live-inventory
+  consumers above, including exact live-count/POM/CI-helper/workflow
+  expectations. Authorize the minimum exact existing test paths that must
+  change, recompute the closed allowlist arithmetic, every changed-path
+  LF/blob witness and prospective inverse/hunk (or prove an unchanged path
+  needs no write and stays green), record positive and tamper-negative test
+  obligations, and preserve the 94 proposed new method identities, all prior
+  accepted fixes and the unchanged final 440/306, 177/1532, 69/984, 246/2516,
+  2517 and 69-include inventory. Do not resume implementation or modify any
+  source/test/POM/CI/migration/current doc until the amendment is independently
+  re-reviewed and accepted.
+
+### PA52 plan v2 fix 4 return and re-review entry
+
+- Fresh GPT task `pa52-plan-v2-fix4-gpt-20261221-210706` exited `0`; all 83
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events and a nonempty last message. Its 317-byte stderr
+  records one author-side failed patch against a disposable `/tmp` helper; the
+  artifact discloses it, and no repository target changed in that attempt.
+- Only the amended plan and new fix-4 evidence changed. Plan v2 is 157,572
+  bytes / LF SHA256
+  `340f2b452c4942d65ac360ee758df582c2f364b839c781b5b8b22f41de9d56aa`;
+  fix-4 evidence is 26,169 bytes / LF SHA256
+  `9ea1506380b74b6fef0783b053f7322d62568913f9a1267b565654b2665e554e`.
+- Controller independently verified 67 consecutive unique entries in the
+  amended section 7 allowlist: 30 existing + 21 new production + 15
+  test/support + 1 report. Items 24-30 are the seven existing architecture
+  tests; each has a bounded live-count/POM/CI/helper/workflow literal edit,
+  exact predecessor/prospective/hunk hashes and explicit positive/tamper
+  obligations. All 25 prior witnesses and every prior accepted contract remain
+  present; final inventory and the 94 proposed method identities are unchanged.
+  This is plan/byte evidence only; no product source, test or native validation
+  was run or claimed.
+- Decision: the amendment is ready for fresh independent A/B plan re-review,
+  not implementation or acceptance. Current gate / next entry point is
+  `re-review` using Planreview on this exact checkpoint. Reviewer A uses fresh
+  `deepseekv41`, Reviewer B uses fresh `gpt56terra`; both inspect this same
+  frozen commit in separate worktrees and submit their own timestamped artifacts
+  before Controller reads either conclusion. No implementation resumes until
+  the amendment is re-reviewed and accepted.
+
+### PA52 plan v2 fix 4 A/B re-review, accepted B4 finding and fix 5 entry
+
+- Both reviewers submitted before Controller read either conclusion. Reviewer A
+  task `pa52-plan-fix4-rereview-a-deepseekv41-20261221-212333` exited `0`; all
+  164 nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message.
+  Artifact `docs/reviews/plan-review-20261221-213358.md`, 15,093 bytes /
+  SHA256 `e0fc995683992fd1a14d2d41556f44e70d3e8dabb05746881e82a60d09c67388`;
+  conclusion `pass-with-risks` with one medium finding.
+- Reviewer B task
+  `pa52-plan-fix4-rereview-b-gpt56terra-20261221-212333` exited `0`; all 51
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events and a nonempty last message. Its 173-byte stderr
+  is the known recovered closed-stdin diagnostic. Artifact
+  `docs/reviews/plan-review-20261221-212926.md`, 5,273 bytes / SHA256
+  `a3d5080916c75fa53a073764f69d4c19c6a5895d5e64b93e1363d65a198031aa`;
+  conclusion `pass`.
+- Both confirm the seven unallowlisted B3 consumers are fixed exactly and the
+  final 67-path/32-witness inventory is internally consistent. Controller
+  independently reproduced A's medium finding and accepts it as
+  `PA52-S1-B4`: the already-allowlisted
+  `backend/src/test/java/com/onecall/archtests/architecture/IvrInboundResolveBoundaryTests.java:279`
+  reads the live workflow and requires `"!= 1478:"`, `"expected exactly 1478
+  Surefire unit/module tests"`, `"current_method_totals == [1478, 944]"` and
+  `"current_line_scan_total == 2423"`, while the plan's own workflow edits
+  replace those live values with `1532/984/2517`. Fix 4 did not enumerate this
+  path's prospective literal edit/hash/tamper obligation, so literal
+  implementation would leave it red or require an unwitnessed ad-hoc edit.
+  Reviewer B's pass did not cover this direct pin.
+- Resolution: add no new path because item 15 already authorizes the file.
+  The closure remains 67 paths and 32 section 9.3 starting witnesses. Plan fix
+  5 must explicitly enumerate line 279's live-vs-historical literals and exact
+  prospective full/hunk evidence and tamper probes, update the item 15/§9.1/
+  consumer-matrix obligations, and preserve the historical PA52->PA51
+  reconstruction. OQ-A is resolved by advancing only the four live strings (or
+  an explicitly bounded adapter use); OQ-B is `deferred-with-owner` as the
+  already-stated hard requirement that `isNewProductionPath` composes the 21
+  PA52 production paths before PA51 sets, verified by S1 native tests. R-A is
+  fixed by this amendment; R-B/R-C remain classified with later S1 native
+  execution owners.
+- Current gate / next entry point is fresh GPT `plan fix 5`, changing only
+  plan v2 and adding
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2-fix-5.md`.
+  Do not implement, resume S1, alter allowlist size, change final inventory or
+  reopen accepted fixes until fresh independent A/B re-review passes.
+
+### PA52 plan v2 fix 5 return and re-review entry
+
+- Fresh GPT task `pa52-plan-v2-fix5-gpt-20261221-213619` exited `0`; all 72
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events and a nonempty last message. Its 220-byte stderr
+  contains author-side scratch-audit diagnostics documented in the artifact;
+  no failed attempt wrote a repository file.
+- Only plan v2 and new fix-5 evidence changed. Plan v2 is 173,010 bytes / LF
+  SHA256 `4d394c300612efe96fd2ea8ec173855e65dd0f89958dcbe413e7dff3bb464045`;
+  fix-5 evidence is 16,378 bytes / LF SHA256
+  `61650e6e6fff013bb0d002d9369e4da0dbea500366ec20b4e8af4b27c66e93f7`.
+- Controller verified that B4 is now specifically covered in item 15 and
+  §9.2.2: the four live workflow literals advance from `1478/944/2423` to
+  `1532/984/2517`, while historical PA51 reconstruction stays frozen. The
+  complete item-15 prospective S7 is pinned at 120,183 bytes / SHA256
+  `e29dfe4c22ae809b26aa3f40c72af057dc4e0e9b893a3f075504c81a6d1b5663`,
+  with ordered H1-H7 block/stage hashes and S1-S6/live-only intermediate
+  rejection. The closure remains exactly 67 paths and 32 starting witnesses;
+  the final inventory, 94 new identities, six item-15 identities and 53
+  existing B3-class identities are unchanged. This remains plan/byte evidence;
+  no product test or native validation is claimed.
+- Current gate / next entry point is fresh independent A/B `plan re-review`
+  under Planreview on this exact checkpoint. Reviewer A uses fresh
+  `deepseekv41`, Reviewer B uses fresh `gpt56terra`; both inspect the same
+  frozen commit in separate worktrees and submit their own timestamped
+  artifacts before Controller reads either conclusion. No implementation
+  resumes until both results are validated and adjudicated.
+
+### PA52 plan v2 fix 5 independent A/B re-review and acceptance
+
+- Both reviewers submitted before Controller read either conclusion. Reviewer A
+  task `pa52-plan-fix5-rereview-a-deepseekv41-20261221-214336` exited `0`; all
+  229 nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message.
+  Artifact `docs/reviews/plan-review-20261221-215239.md`, 12,462 bytes /
+  SHA256 `453321c93794b064fb4384beb890ef3107a7061ac1265db8dd0a08caa0b2c4d8`;
+  conclusion `pass`.
+- Reviewer B task
+  `pa52-plan-fix5-rereview-b-gpt56terra-20261221-214336` exited `0`; all 57
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events and a nonempty last message. Its 173-byte stderr
+  is the known recovered closed-stdin diagnostic. Artifact
+  `docs/reviews/plan-review-20261221-215140.md`, 8,277 bytes / SHA256
+  `dfb7c0ef0102c5323dc47603f1e993c19504aa9397a97644160777a9a1cf03f7`;
+  conclusion `pass`.
+- Both independently reconstruct S0->S7/H1-H7, confirm S7 120,183 bytes /
+  `e29dfe4c22ae809b26aa3f40c72af057dc4e0e9b893a3f075504c81a6d1b5663`,
+  verify the four live CI literals advance to `1532/984/2517` without weakening
+  the assertion, preserve PA51 reconstructed totals, accept only S0/S7 while
+  rejecting intermediate/wrong-order states, and find no unenumerated
+  live-inventory consumer. `PA52-S1-B4` is `已修复`; B1-B3 and all prior
+  accepted fixes remain intact. A's two minor enumeration notes (item-16
+  prospective witness and workflow-internal historical witness) are
+  `deferred-with-owner` to Backend/CI/Controller S1 proof; neither is blocking
+  or a final-byte contradiction.
+- Decision: accept amended Plan v2 at LF blob SHA256
+  `4d394c300612efe96fd2ea8ec173855e65dd0f89958dcbe413e7dff3bb464045`.
+  The closure is exactly 67 paths = 30 existing + 21 new production + 15
+  test/support + 1 report and 32 section 9.3 witnesses, with the final inventory
+  and 94 proposed identities unchanged. Current gate / next entry point is
+  `accepted plan amendment commit`: stage only the two review artifacts and this
+  Control, commit with
+  `gateflow: accept PA52 plan amendment for live inventory consumers`, then
+  resume S1 implementation from a fresh GPT/high task with the exact 67-path
+  allowlist. No merge, approve, ready action, reviewer request or external
+  comment is authorized.
+- Accepted plan amendment commit:
+  `fb28a38a1f47817c0f313be2ed174353051c48a0`, message
+  `gateflow: accept PA52 plan amendment for live inventory consumers`.
+  Amended Plan v2 LF blob
+  `4d394c300612efe96fd2ea8ec173855e65dd0f89958dcbe413e7dff3bb464045`
+  governs resumed implementation S1.
+- Current gate / next entry point is resumed `implementation S1`, delegated to
+  a fresh GPT/high task under `sub-agents` with the exact 67-path allowlist.
+  The implementation may edit only those paths, including the eight existing
+  test files with their exact bounded live-inventory literal/adapter changes,
+  and must stop after the complete S1 implementation report before code review.
+  Preserve all historical blocked implementation reports and accepted
+  evidence; do not stage, commit, push, create a PR, merge, approve, mark ready,
+  request reviewers, comment externally or enter another gate.
+
+### PA52 resumed S1 blocked - current risk observation authority
+
+- Fresh GPT/high task
+  `pa52-s1-implementation-retry3-gpt-20261221-215446` exited `0`; all 122
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message. It
+  changed no repository file; HEAD `49698531…`, index, all 32 starting
+  witnesses and earlier blocked reports remain unchanged.
+- Controller accepts `PA52-S1-B5`: plan §3.2 requires current active binding
+  and risk to be checked before replay disclosure, while §4.2 requires
+  `IvrSubjectIdentity` unchanged and §4.3 restricts the new confirmation
+  repository to IVR-owned SQL/public functions. `IvrSubjectIdentity.Identity`
+  exposes ACTIVE/ABSENT/DISABLED/CONFLICT, subject/binding/ownership identity,
+  but no risk state; `DefaultIvrSubjectIdentity` reads binding and ownership,
+  not `subject_number.subject_risk_state`. The existing 67-path authority
+  includes neither subject seam nor risk-reading SQL for the new repository.
+- Direct native evidence `/tmp/pa52-s1-retry3-risk-preflight-G7EoF5pE/blocker.md`
+  ran the two unchanged production subject sources against fresh PostgreSQL
+  16.16 with all 24 migrations and the exact-four LOGIN. `discover()` returned
+  identical ACTIVE projections before risk, with a valid OPEN risk and after
+  CLEARED risk. The existing grant permits a diagnostic IVR SELECT, so this is
+  missing plan query/seam authority, not a DB privilege/schema blocker. The
+  probe is feasibility evidence only, not S1 validation.
+- Current gate / next entry point is fresh GPT `plan fix 6`, changing only
+  plan v2 and adding
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2-fix-6.md`.
+  Reconcile the exact current-risk predicate and its precedence relative to
+  replay/conflict; choose the minimal authorized authority: either an exact
+  owner seam change with path/interface/transaction rules, or an explicitly
+  bounded nonlocking SELECT in an already authorized owner under its existing
+  grant. Update allowlist/hash/witness/inverse arithmetic, positive/tamper and
+  native PostgreSQL obligations while preserving no schema/migration/role/
+  function, 94 proposed methods unless explicitly justified, final inventory,
+  all prior B1-B4 fixes and historical pins. Do not implement or resume S1
+  until fresh A/B re-review accepts the amendment.
+
+### PA52 plan v2 fix 6 return and re-review entry
+
+- Fresh GPT task `pa52-plan-v2-fix6-gpt-20261221-220700` exited `0`; all 130
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message. Only
+  plan v2 and new fix-6 evidence changed.
+- Plan v2 is 189,200 bytes / LF SHA256
+  `885a1d8e2a93ff8b851ce1402028dc0847257db87c0904d1b268ecd95695f2bf`;
+  fix-6 evidence is 13,845 bytes / LF SHA256
+  `07d94589e27b6a5d396807f46bf20e862ba564b5c26ee8ee1ee42d644289484c`.
+- Controller verified the accepted B5 response: `hasOpenCurrentBindingRisk` is
+  one bounded nonlocking `SELECT EXISTS (...) WHERE caller_number_binding_id=?
+  AND state='OPEN'` under the existing `ivr_role` grants on the same mandatory
+  connection/witness, returning only Boolean; it adds no grant, schema, role,
+  function or migration. Identity/current-risk/replay/effects precedence is
+  explicit, including OPEN-before-replay refusal and failure reconciliation.
+  The 67-path closure, 32 starting witnesses, 94 proposed methods, final
+  inventory and B1-B4 contracts remain unchanged. Native tests remain future
+  S1 obligations; no implementation is claimed.
+- Current gate / next entry point is fresh independent A/B `plan re-review`
+  using Planreview on this exact checkpoint. Reviewer A uses fresh
+  `deepseekv41`, Reviewer B uses fresh `gpt56terra`; both inspect this frozen
+  commit in separate worktrees and submit timestamped artifacts before
+  Controller reads either conclusion. No implementation resumes until both
+  results are validated and adjudicated.
+
+### PA52 plan v2 fix 6 A/B re-review adjudication and acceptance
+
+- Both reviewers submitted before Controller read either. A task
+  `pa52-plan-fix6-rereview-a-deepseekv41-20261222-091022` exited `0`; all 297
+  nonempty JSONL records are valid, exactly one `turn.completed`, zero
+  `turn.failed`/`error`, known 173-byte stderr diagnostic and a nonempty last
+  message. Artifact `docs/reviews/plan-review-20261222-092002.md`, 13,476 bytes
+  / SHA256 `2f7fcdad74553053d65c61f9f508b52a7d24e1b5994afa7dda55b4c66d855a67`;
+  conclusion `pass`, `PA52-S1-B5` `已修复`.
+- B task `pa52-plan-fix6-rereview-b-gpt56terra-20261222-091022` exited `0`; all
+  49 nonempty JSONL records are valid, exactly one `turn.completed`, zero
+  `turn.failed`/`error`, known 173-byte stderr diagnostic and a nonempty last
+  message. Artifact `docs/reviews/plan-review-20261222-091553.md`, 8,720 bytes
+  / SHA256 `1ba688fd20ab884c7f46d887f8b801c6440fa890ff6e9294cd1bcc0a1e78e46a`;
+  conclusion `fail` on one high finding.
+- B F-1 argued that conclusive OPEN must map to 409 in both ordinary writable
+  retries and lost-ack read-only reconciliation. Controller adjudicates it
+  `rejected-with-reason`: the plan explicitly defines two distinct state
+  machines and tests. Ordinary fresh/replay requests return generic 409 before
+  disclosure. Only the bounded read-only post-commit-ack-loss reconciliation
+  may return 200, and only when it proves the original event committed and the
+  binding is currently eligible; it intentionally returns fail-closed sanitized
+  503 for OPEN/changed/unavailable/alias uncertainty and never reclassifies
+  OPEN as safe or discloses a stale result. Both outcomes are explicit in
+  §3.2/§5.3 and §8.1, so there is no implementation ambiguity. The deliberate
+  client-visible distinction remains a low residual owned by Backend/S1 to
+  assert distinctly; it is not a blocking contract contradiction.
+- Controller accepts A's verified closure: the prepared EXISTS query uses only
+  existing V005 columns/grants at literal ivr_role on the same MANDATORY
+  connection/witness, rank6 nonlocking, no schema/role/function/grant/migration,
+  and OPEN-before-replay/fail-closed restoration semantics are executable.
+  All 67 paths, 32 starting witnesses, 94 identities, final inventory and
+  B1-B4/S0-S7 contracts remain unchanged. Decision: accept plan v2 LF blob
+  `885a1d8e2a93ff8b851ce1402028dc0847257db87c0904d1b268ecd95695f2bf`.
+  Current gate / next entry point is `accepted plan amendment commit`: stage
+  only these two review artifacts and Control, commit with
+  `gateflow: accept PA52 plan amendment for current risk observation`, then
+  resume S1 implementation from a fresh GPT/high task. No external action.
+- Accepted plan amendment commit:
+  `5dbbfcb13eca7026e1f34245dd63fc4a57006193`, message
+  `gateflow: accept PA52 plan amendment for current risk observation`.
+  Accepted Plan v2 LF blob
+  `885a1d8e2a93ff8b851ce1402028dc0847257db87c0904d1b268ecd95695f2bf`
+  governs resumed implementation S1.
+- Current gate / next entry point is resumed `implementation S1`, delegated to
+  a fresh GPT/high task under `sub-agents` with the exact 67-path allowlist.
+  It may edit only those paths and must stop after the complete S1 report before
+  code review. Preserve all historical blocked reports and accepted evidence;
+  do not stage, commit, push, create a PR, merge, approve, mark ready, request
+  reviewers, comment externally or enter another gate.
+
+### PA52 S1 retry 4 incomplete attempt - no new blocker accepted
+
+- Fresh GPT/high task
+  `pa52-s1-implementation-retry4-gpt-20261222-092254` exited `0`; all 121
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message. It
+  did not claim completion: it delivered only partial preflight evidence at
+  `/tmp/pa52-s1-retry4-selector-preflight-PMUwx4yg/preflight-not-complete.md`.
+- Controller classifies this as an incomplete implementation attempt, not a
+  completed gate and not a new accepted plan blocker. The task changed no
+  repository file; HEAD `cecc8a382c8f4a70a81dbccd17ec8a9e87f9f2d9`, index,
+  all 32 starting witnesses, migrations and the preserved report are unchanged.
+- The preflight observed that unallowlisted
+  `JooqIvrInboundResolveRepositoryTests` reads source-location literals from
+  `DefaultIvrInboundResolveService`. A naive relocation breaks those two
+  existing tests, but the author explicitly did not establish impossibility:
+  retaining compatible low-level helper/call structure in the already
+  authorized original service can preserve the assertions without changing
+  the unallowlisted test. Both original methods pass at baseline; the
+  extraction-source probes are compatibility constraints, not product tests or
+  evidence that the accepted plan is infeasible. No PA52-S1-B6 is accepted.
+- Current gate / next entry point remains resumed `implementation S1`.
+  Dispatch one fresh GPT/high task from the same accepted plan and exact
+  67-path allowlist. It must carry the compatibility constraint forward,
+  proceed through actual implementation and required native validation, and
+  stop only on a genuinely unavoidable, directly evidenced blocker. Repeated
+  open-ended preflight without edits is not completion. Preserve all reports
+  and prohibitions on staging, commit, push, PR, merge, approval, readiness,
+  reviewer requests, external comments or later gates.
+
+### PA52 S1 retry 5 partial delivery stopped on runner tool wiring
+
+- Fresh GPT/high task
+  `pa52-s1-implementation-retry5-gpt-20261222-180455` exited `0`; all 75
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, empty stderr and a nonempty last message. It
+  delivered only two authorized partial source edits and explicitly did not
+  claim S1 completion. Disposable evidence is
+  `/tmp/pa52-s1-retry5-20261222-EynMC3e0/`.
+- Retained partial edits (uncommitted, unstaged):
+  `IvrInboundResolveService.java` now has the purpose-aware 14-field Decision
+  and compatible 13-argument INBOUND_RESOLVE constructor;
+  `IvrInboundDecisionCodec.java` now has confirmation identity/codec overloads,
+  purpose checks and bounded envelope guards. The author reports 12 existing
+  focused tests passed with fresh XML, `git diff --check` passed, HEAD remains
+  `f570f828480efed8cc3b20a8bf9cd09b69794daa` and nothing is staged. These are
+  partial implementation evidence, not completed S1 or final acceptance.
+- Controller classifies the stop as runner tool wiring, not a product/plan
+  blocker: the runner tool set did not expose a dedicated `apply_patch` tool,
+  while its shell `apply_patch <<'PATCH'` route had successfully applied the
+  two authorized edits. The retry prompt had not explicitly permitted that
+  runner route after requiring apply_patch.
+- Current gate / next entry point remains resumed `implementation S1`.
+  Dispatch a fresh GPT/high task on the same worktree and dirty two-file state.
+  Explicitly authorize and require the runner's controlled
+  `apply_patch <<'PATCH'` shell route for all remaining repository edits; this
+  is the same apply_patch mechanism, not a blanket shell-edit authorization.
+  Preserve/continue/extend the two authorized partial edits as needed, do not
+  revert or commit them, and implement all remaining S1 paths and validation.
+  Stop only on a genuine unavoidable blocker with direct evidence; no staging,
+  commit, push, PR, merge, approval, ready, reviewer/external action or later
+  gate is authorized.
+
+### PA52 S1 retry 6 partial production additions - runner patch-tool semantics
+
+- Fresh GPT/high task
+  `pa52-s1-implementation-retry6-gpt-20261222-181206` exited `0`; all 48
+  nonempty JSONL records are valid, one `turn.completed`, zero
+  `turn.failed`/`error`, empty stderr and a nonempty last message. It preserved
+  the two retry-5 edits and added eight authorized production Java files:
+  entitlement IVR-trial public/implementation/configuration plus IVR
+  activation-confirm service/providers/semantics and confirmation JSON binder.
+  No files outside the 67-path allowlist changed; nothing was staged or
+  committed and S1 remains incomplete/unvalidated.
+- The task again ended at a runner-tool interpretation issue: the dedicated
+  apply_patch tool is absent from this runner, while the controlled shell
+  `apply_patch <<'PATCH'` route actually applied its authorized file changes.
+  Controller records this as the same tool-wiring issue, not a product/plan
+  blocker. Disposable evidence is `/tmp/pa52-s1-retry6-20261222-cYYxS9/`.
+- Current gate / next entry point remains resumed `implementation S1` on the
+  same dirty authorized state. A fresh GPT/high continuation must treat the
+  runner's exposed `apply_patch <<'PATCH'` command as the authorized
+  apply_patch interface, continue editing only through it, and not stop again
+  because a separately named tool is absent. This is not permission to use
+  cat/python/sed or ad-hoc shell writes. Complete the remaining production,
+  tests, reports and native validation; stop only on a genuine unavoidable
+  product/plan blocker. No staging, commit, push, PR, merge, approval, ready,
+  reviewer/external action or later gate is authorized.
+
+### PA52 S1 retry 7 substantial partial implementation - tool context stop
+
+- Fresh GPT/high task
+  `pa52-s1-implementation-retry7-gpt-20261222-181905` exited `0`; all 164
+  nonempty JSONL records are valid, one `turn.completed`, zero
+  `turn.failed`/`error`, empty stderr and a nonempty last message. It made
+  substantial authorized progress before context/tool semantics again caused
+  it to stop editing: 60 exact files in the final 67-path allowlist are now
+  changed or newly added, with zero out-of-allowlist task paths; nothing is
+  staged or committed and S1/validation is incomplete.
+- The 60 paths include the production service/owner/repository/controller/binder
+  set, resolve/selectors/filter adapters, updated architecture/live-inventory
+  tests, POM/CI helpers/workflow, six new unit test classes, boundary/web/config
+  tests, fixture/provider support and `IvrActivationConfirmIT`. The remaining
+  seven authorized paths are: `backend/README.md`, the PA25 provisioning
+  runbook, docs14, `IvrActivationConfirmConcurrencyIT`,
+  `IvrActivationConfirmRollbackIT`,
+  `IvrActivationConfirmRoleLeastPrivilegeIT`, and the final S1 report.
+- Current known functional defect (not yet fixed, no plan change): in
+  `DefaultIvrActivationTrial.java`, the original `trial_grant.id` is compared
+  with `entitlement_grant.source_ref_id`; frozen V006 explicitly inserts and
+  validates `entitlement_grant.source_ref_id = trial_policy_version_id`.
+  Retained retry-7 native logs also show a confirmation HTTP-500 versus
+  expected-200 path. All are normal implementation/fix work in authorized
+  files, not accepted blockers.
+- The runner again refused further edits after a long context created an
+  apparent conflict around the absent dedicated tool, although its
+  `exec_command` calls to the controlled `apply_patch <<'PATCH'` program had
+  successfully authored all 60 paths. Controller's settled routing is:
+  `exec_command` is only the runner transport for the literal apply_patch
+  program; invoking that program is the authorized apply_patch interface and
+  is not ad-hoc shell editing. A fresh focused continuation must not
+  re-litigate this.
+- Current gate / next entry point remains resumed `implementation S1` on this
+  exact dirty state. Continue/repair the 60 paths, fix the V006 source_ref
+  comparison and observed tests, add the remaining seven authorized paths, and
+  complete all plan validation/reporting. Preserve all prior attempts and
+  partial work. No staging, commit, push, PR, merge, approval, ready,
+  reviewer/external action or later gate is authorized.
+
+### PA52 S1 implementation returned - candidate ready for code review
+
+- Fresh GPT/high task
+  `pa52-s1-implementation-retry8-gpt-20261222-185719` exited `0` after a long
+  iterative implementation and native-validation pass. Its 980 nonempty JSONL
+  records are all valid, with one `turn.completed`, zero `turn.failed`, and one
+  recovered tool-router `error` event for a closed stdin; stderr is 687 bytes
+  of the corresponding transient closed-stdin/bad probe-path diagnostics. The
+  turn completed and delivered the authorized artifact; the failures were not
+  silent or represented as passing tests.
+- Exactly the final 67 allowlisted paths are authored, with zero task files
+  outside the allowlist. The implementation report is
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-s1-implementation.md`,
+  116,225 bytes / raw SHA256
+  `172e6a3dd49c226d4a438de776f6eaaef695c5f4de1958a54afd97da54393836`;
+  it records all retained failed/partial attempts and reports the final correct
+  V006 `source_ref_id = trial_policy_version_id` semantics plus repaired
+  confirmation/risk/replay/reconciliation behavior.
+- Controller independently verified final evidence in
+  `/tmp/pa52-retry8-pBh4GqLK`: `full-clean-final4.log` ends in BUILD SUCCESS,
+  with its authentic Surefire XML at 177 classes / 1532 methods / 0
+  failures-errors-skips and Failsafe XML at 69 classes / 984 methods / 0
+  failures-errors-skips; aggregate 246/2516 and annotation lines 2517. The
+  report records clean unfiltered units, explicit four-IT and item15/B3
+  commands, OpenAPI/Python91/JAR/firewall/extracted inventory evidence with
+  authentic exits. Earlier failed native attempts remain preserved and are
+  not claimed green. `git diff --check` passes; protected migrations, OpenAPI,
+  PA25 SQL and docs16 are unchanged; nothing is staged. Two untracked Python
+  `__pycache__/*.pyc` test byproducts are generated artifacts outside the
+  authoring allowlist and will be excluded from all commits.
+- Controller accepts the implementation candidate for independent review, not
+  slice acceptance. Current gate / next entry point is paired independent
+  `code review` using the Deepreview skill on one frozen implementation
+  checkpoint. Reviewer A uses fresh `deepseekv41`, Reviewer B uses fresh
+  `gpt56terra`; each reviews the same implementation commit and submits only
+  its own timestamped artifact before Controller reads either conclusion.
+  Findings will be adjudicated and fixed/re-reviewed before any accepted slice
+  commit. No merge, approval, ready action, reviewer request, external comment
+  or later gate is authorized.
+
+### PA52 S1 code review batch - Reviewer B pass; Reviewer A provider blocked
+
+- Frozen implementation candidate remains
+  `a958a3c0c40ef84b86a29aa643b9af6d425830e4`, reviewed as
+  `a958a3c0^..a958a3c0`. The pair ran concurrently in independent worktrees
+  under `/tmp`-equivalent run directory
+  `C:/Users/Administrator/AppData/Local/Temp/pa52-s1-code-review-20261223-091643`.
+- Reviewer B (`gpt56terra`) task
+  `pa52-s1-code-review-b-gpt56terra-20261223-091643` exited `0`; all 73
+  nonempty JSONL records are valid, exactly one `turn.completed`, zero
+  `turn.failed`, three recovered `Reconnecting ... timeout waiting for child
+  process to exit` diagnostics, empty stderr and a nonempty last message. Its
+  independent artifact is `docs/reviews/code-review-20261223-093751.md`,
+  3,054 bytes / SHA256
+  `16cee77436f082b6e8d09ee14450a9d2ca5c04480998946f53a5ddd2d65ef2df`.
+  Conclusion: `pass`, `未发现实质性问题`, no blocking open question.
+- Reviewer A (`deepseekv41`) task
+  `pa52-s1-code-review-a-deepseekv41-20261223-091643` exited `1`; all 200
+  nonempty JSONL records are valid, with exactly one `turn.failed` and six
+  `error` events. The final errors are repeated
+  `402 Payment Required: CashAccount: not enough balance` at the configured
+  provider after reconnect attempts 1-5 exhausted. It submitted no review
+  artifact and produced no code finding. This is a provider-account quota
+  blocker, not an accepted/rejected review conclusion.
+- Per configured routing and isolation, Reviewer A remains `deepseekv41`; no
+  silent substitute or reuse of the B reviewer is allowed. Current gate stays
+  `code review`, blocked pending user recharge/restoration or an explicit
+  replacement-provider assignment for the still-missing independent A review.
+  Reviewer B's pass is durable evidence, but the paired gate cannot pass on one
+  reviewer. No implementation fix is selected from the provider failure.
+- On 2026-12-23 the user supplied an alternate private credential solely for a
+  `deepseekv41` route probe. Controller isolated it from the existing local
+  credential with `AGENT_TOOLS_LOCAL_FILE=/dev/null`, injected it only into
+  the probe subprocess, and did not write it to the repository. The real
+  `codex-agent-run --provider deepseekv41 --sandbox read-only --no-persist`
+  smoke test exited `1`; all 9 JSONL records were valid with one
+  `turn.failed`, six 402 errors, empty stderr and no last-message artifact.
+  A direct `POST https://ai.zj-computility.com/maas/v1/responses` request for
+  `deepseek-V4.1-Flash` independently returned HTTP `402` with
+  `type=insufficient_quota`, `code=insufficient_balance`,
+  `CashAccount: not enough balance`. The alternate credential therefore does
+  not unblock Reviewer A; no credential material is recorded. Current gate
+  remains `code review`, awaiting a funded credential or explicit independent
+  Reviewer A replacement assignment.
+- On 2026-12-23 the user explicitly replaced Reviewer A's provider with the
+  DeepSeek official profile. Private credential inspection confirmed provider
+  `ds` uses `https://api.deepseek.com`, Responses wire API and model
+  `deepseek-flash`; the credential remains only in `DEEPSEEK_API_KEY`. An
+  isolated read-only `codex-agent-run --provider ds --sandbox read-only
+  --no-persist` smoke test exited `0`: all four nonempty JSONL records are
+  valid, exactly one `turn.completed`, zero failed/error events, empty stderr
+  and last message `ROUTE_OK`. Reviewer B's completed pass artifact remains
+  valid for frozen candidate `a958a3c0…`; no B re-review is required. Current
+  gate stays `code review` with a fresh independent Reviewer A run required on
+  the same commit.
+- The user subsequently supplied a replacement official DeepSeek `ds` key and
+  instructed Controller to configure it. Controller stopped the in-flight A
+  run that had started under the prior key without reading a conclusion,
+  updated the Windows user-level `DEEPSEEK_API_KEY` and private WSL launcher
+  setting, and kept the value outside the repository. Direct official
+  `POST https://api.deepseek.com/responses` for `deepseek-flash` and
+  `GET https://api.deepseek.com/models` both returned HTTP `401
+  authentication_error` (`...: ****ed8d is invalid`). The controlled
+  `codex-agent-run --provider ds` smoke run likewise exhausted retries and
+  failed with 401, with no `turn.completed` or `ROUTE_OK`. The replacement key
+  is therefore configured as requested but not accepted by DeepSeek official;
+  Reviewer A cannot run until the credential is corrected. Current gate
+  remains `code review`; B pass is retained, A has no valid artifact, and no
+  silent provider fallback is selected.
+- The user then supplied the exact official key (the prior failed probe had a
+  one-character transcription error). Controller updated the Windows
+  user-level and private WSL launcher `DEEPSEEK_API_KEY` without recording the
+  secret, and set the private `ds` profile to `deepseek-flash` with
+  `model_context_window = 1048576`, `https://api.deepseek.com` and Responses.
+  Official `GET /models` and `/v1/models` both returned 200 and listed
+  `deepseek-flash` / `DeepSeek-V4.1-Flash`; direct `/responses` and
+  `/v1/responses` both returned 200 with `ROUTE_OK`. The configured
+  `codex-agent-run --provider ds --sandbox read-only --no-persist` smoke test
+  exited 0 with four valid JSONL records, one `turn.completed`, zero
+  failed/error events, empty stderr and last message `ROUTE_OK`. Reviewer A's
+  active route is now the official DeepSeek `deepseek-flash` model. A fresh
+  independent A code review of frozen commit `a958a3c0…` is authorized under
+  `deepreview`; B's pass remains retained.
+- First official-A code-review run
+  `pa52-s1-code-review-a-official-ds-final-20261223-101725` exited `1`. The
+  provider request failed with `No tool output found for tool call
+  call_00_La7lWUOyOFNXYGzKWFsS5871` after an `exec_command` router error
+  (`CreateProcess ... No such file or directory`) and no matching
+  function-call output in the transcript. It produced an artifact before the
+  next provider request detected the orphaned call, but had no
+  `turn.completed`. Per DeepSeek protocol that artifact is quarantined and was
+  not read or imported. A single fresh same-provider retry on a new worktree,
+  `pa52-s1-code-review-a-official-ds-retry1-20261223-103340`, is in-flight.
+- The one permitted same-provider retry exited `1` with an identical
+  provider/runtime protocol failure. Its 407 JSONL records are valid, with one
+  `error`, one `turn.failed`, no `turn.completed`, empty stderr and no last
+  message: `No tool output found for tool call
+  call_00_AIz2cEWPg39aE9nHOD0t5867`. That tool-call id appears only in the
+  error and `turn.failed`, with no corresponding output item. The transcript
+  again records a completed `file_change` before the next provider request
+  rejects the orphaned call, so its generated
+  `code-review-20261223-103927.md` is quarantined and was not read/imported.
+- Per sub-agents retry policy, two same-provider official-DeepSeek attempts
+  have now failed identically. No third retry is authorized. Current gate
+  remains `code review`; Reviewer B's pass is retained, Reviewer A has no
+  valid artifact, and implementation must not be accepted on one reviewer.
+  Resume requires a runner/client fix guaranteeing a matching tool output for
+  every function call (including failed spawns), or an explicit user
+  reassignment of independent Reviewer A to another provider. The older
+  prior-key official-route `ROUTE_OK` probe remains credential evidence only,
+  not a completed review.
+- After reviewing the project history and `sub-agents` skill routing, the user
+  explicitly changed Reviewer A priority to `claude-agent-run --provider ds`.
+  The shared skill now records Claude Code / official DeepSeek
+  (`https://api.deepseek.com/anthropic`, `deepseek-flash[1m]`,
+  `DEEPSEEK_API_KEY`) as Reviewer A primary; Codex `deepseekv41`/`ds` are
+  manual reserves only after explicit reassignment because of the recurring
+  Responses orphaned-tool-call defect. A fresh isolated
+  `claude-agent-run --provider ds --no-persist` smoke test exited 0 with
+  valid JSON `subtype=success`, `is_error=false`, `stop_reason=end_turn`,
+  nonempty result `ROUTE_OK` and empty stderr. Reviewer B pass remains valid;
+  a fresh Claude Code / DeepSeek A review of same frozen `a958a3c0…` is now
+  the current gate action.
+- Claude Code / DeepSeek Reviewer A task
+  `pa52-s1-code-review-a-claude-ds-20261223-134103` exited `0` with valid
+  JSON: `subtype=success`, `is_error=false`, `stop_reason=end_turn`, nonempty
+  result, empty stderr and artifact
+  `docs/reviews/code-review-20261223-135831.md`, 14,256 bytes / SHA256
+  `36c44d3750b0839b6e95bd5f05452b7fdbeeb4ecc7a8e3c4744e17b661a5dc5a`.
+  Verdict `fail` with seven evidence-backed findings. Its evidence-filesystem
+  limitation is non-gating: Controller independently verified authentic
+  full-clean-final4 logs and XML before intake.
+- Controller adjudication (all `accepted`):
+  - `F-PA52-S1-01` High: confirmation Outbox domain/dedupe must be
+    `IVR_CONFIRM` / `ivr_decision:<decisionId>`, not `IVR_EVENT` /
+    `ivr_confirmation:<id>`.
+  - `F-PA52-S1-02` Medium: JAR firewall must enroll
+    `TrustedConfirmationVerifier` and allow only unavailable default, with
+    positive/negative probes.
+  - `F-PA52-S1-03` Medium: malformed provider attestation facts map to
+    sanitized 503, not client 400.
+  - `F-PA52-S1-04` Medium: ACTIVE activation anchor must prove latest ledger
+    row equals held head/revision/subject/status and fail closed.
+  - `F-PA52-S1-05` Medium/Low: confirmation configuration enforces same
+    manager/source/rollback/timeout/REQUIRES_NEW/READ_COMMITTED/read-only
+    pairing checks as PA51 and validates startup.
+  - `F-PA52-S1-06` Low/Medium: malformed stored identity shape is integrity
+    503; only exact-shaped identity value mismatches are 409.
+  - `F-PA52-S1-07` Low: complete route/risk/concurrency/codec/firewall
+    assertions inside existing test identities without weakening.
+  Reviewer B's no-finding pass did not cover these concrete code/contract
+  differences and does not override them.
+- Current gate / next entry point is bounded S1 `fix`: fresh GPT/high through
+  `sub-agents`, writing only the already-authorized 67-path set to repair
+  F-01..F-07 and refresh the existing implementation report. No plan, review,
+  migration, new path, role/function or external boundary change is allowed.
+  After targeted/full native revalidation, fresh independent Reviewer A and B
+  must re-review the repaired frozen candidate before accepted slice commit.
+
+### PA52 S1 code-review fix1 intake and re-review entry
+
+- Fresh bounded GPT/high fix task
+  `pa52-s1-code-review-fix1-gpt-20261223-140057` exited `0`. All 285 nonempty
+  JSONL records are valid, with one `turn.completed`, zero `turn.failed`, and
+  only two recovered tool-routing diagnostics in stderr. Its last message is
+  nonempty and reports all seven accepted findings repaired.
+- Updated implementation/fix artifact:
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-s1-implementation.md`,
+  SHA256 `cdeff06eb289ab906faf0d3f604c6f38e50bc3aec8f8e7e085b3bfd03b437eca`.
+  It supersedes historical code/hash claims while retaining the prior evidence
+  and failed attempts without deletion.
+- Controller independently verified the scoped diff is 19 of the authorized 67
+  paths, with no migration/schema/production-data/OpenAPI/private-file change;
+  `git diff --check` passes and the frozen plan SHA256 remains
+  `885a1d8e2a93ff8b851ce1402028dc0847257db87c0904d1b268ecd95695f2bf`.
+- Fresh unfiltered clean native evidence under `/tmp/pa52-fix1-WzrS4zmp`:
+  unit XML 177 classes / 1532 tests and Failsafe XML 69 classes / 984 tests,
+  aggregate 246 classes / 2516 tests, all zero failures/errors/skips;
+  PostgreSQL 16.16/Flyway validated 24 migrations. Independent CI Python
+  contract suite passed 91 tests; actual final packaged-CI runtime bodies
+  passed inventory, boot and firewall checks, including positive unavailable
+  and negative alternate/fixture/renamed confirmation-verifier probes.
+- Controller accepts the seven repairs as candidate fixes only:
+  F-PA52-S1-01 Outbox domain/dedupe corrected to `IVR_CONFIRM` /
+  `ivr_decision:<decisionId>`; F-PA52-S1-02 confirmation verifier firewall and
+  probes added; F-PA52-S1-03 malformed provider facts sanitize to 503;
+  F-PA52-S1-04 ACTIVE anchor proves the latest ledger row;
+  F-PA52-S1-05 transaction invariants and startup validation added;
+  F-PA52-S1-06 malformed stored identity shape returns integrity 503;
+  F-PA52-S1-07 route/risk/concurrency/codec/firewall assertions completed
+  within the unchanged 94 test identities. Formal closure awaits independent
+  re-review.
+- Current gate / next entry point is fresh independent S1 `re-review` under
+  Deepreview on the same frozen fix-checkpoint commit. Reviewer A primary is
+  `claude-agent-run --provider ds --no-persist` with official DeepSeek
+  `deepseek-flash[1m]`; Reviewer B is
+  `codex-agent-run --provider gpt56terra --no-persist`. Use separate fresh
+  peer-isolated worktrees and unique task/instance labels. Each reviewer must
+  submit its own artifact before Controller reads either conclusion, verify
+  all seven findings and look for regressions. Reviewers must not mutate
+  source, commit, push, merge, approve, mark ready, request reviewers, comment
+  externally or enter another gate.
+
+### PA52 S1 fix1 independent re-review and bounded fix2 entry
+
+- Both reviewers reviewed the same frozen fix-checkpoint commit
+  `f6b76322723dabf0d8ef94f66fe200c3ee4e454b` in fresh detached worktrees and
+  submitted their own artifacts before Controller read either conclusion.
+- Reviewer A task `pa52-s1-code-rereview-a-claude-ds-20261224-102317` used
+  `claude-agent-run --provider ds --no-persist` (official DeepSeek
+  `deepseek-flash[1m]`) and exited `0`; JSON has `subtype=success`,
+  `is_error=false`, `stop_reason=end_turn`, nonempty result and empty stderr.
+  Its 13 permission denials were read/tool-policy restrictions and did not
+  prevent direct code inspection or artifact submission. Artifact
+  `docs/reviews/code-review-20261224-102317.md`, SHA256
+  `3a1cd535ef8b2c530cb8c53e98f5bf113d53c52e96d5603956a44c36f03387c9`;
+  verdict `pass`, no material findings, with only non-blocking coverage
+  questions/residual risks.
+- Reviewer B task `pa52-s1-code-rereview-b-gpt56terra-20261224-102318` used
+  `codex-agent-run --provider gpt56terra --no-persist` and exited `0`; all 73
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events and a nonempty last message. Stderr contains
+  nonfatal Windows-worktree gitdir-resolution diagnostics and one recovered
+  closed-stdin diagnostic; neither prevented artifact submission. Artifact
+  `docs/reviews/code-review-20261224-102318.md`, SHA256
+  `a86775a291adcc2f0996f7a56e70df929c9417ff257638e0582b5081bd3955ac`;
+  verdict `fail` with one finding.
+- Controller independently accepts the new
+  `F-PA52-S1-06` incompleteness finding (Controller severity Medium; no state
+  write, disclosure or data corruption, but incorrect 409-vs-503 integrity
+  classification). `IvrInboundDecisionCodec.sameShape` currently marks
+  `callerNumberHmac`, `subjectId`, `callerBindingId` and `confirmedSubjectId`
+  nullable unconditionally instead of matching the expected identity's
+  nullability. If a stored trusted confirmation has one of those required
+  values corrupted to JSON `null`, `sameShape` passes and the following
+  comparison throws `SESSION_IDENTITY_MISMATCH` / 409. A malformed stored
+  identity must instead throw sanitized `SERVICE_UNAVAILABLE` / 503; only an
+  exact-shaped valid identity value mismatch may return 409. Direct evidence:
+  `IvrInboundDecisionCodec.java:103-105,134-147`,
+  `IvrInboundResolveException.java:5-15`,
+  `DefaultIvrActivationConfirmService.java:89-95` and the missing required-null
+  probes in `IvrActivationConfirmCodecTests.java:53-78`. Reviewer A's pass did
+  not identify this branch and does not override the direct evidence.
+  F-PA52-S1-01..05 and F-PA52-S1-07 retain their direct repair evidence, while
+  F-PA52-S1-06 remains `部分修复` pending this bounded correction.
+- Current gate / next entry point is bounded S1 `fix` round 2 using fresh
+  GPT/high through `sub-agents`. Allowed product change: make `sameShape`
+  require stored textual/null type to agree with the expected field's
+  nullability while retaining exact key set and canonical UUID validation.
+  Allowed test change: extend existing codec identity assertions inside the
+  unchanged 94 identities for required trusted fields corrupted to JSON null
+  (503), preserving expected-null cases and exact-shaped non-null value
+  mismatches (409). Refresh the existing implementation report. Do not widen
+  scope, add new paths, edit plan/reviews/migrations/Control, or enter
+  re-review. Re-run focused checks and a final clean unfiltered native
+  `-Pcontainer-smoke clean verify` with fresh authentic XML before a new
+  Controller checkpoint and fresh A/B re-review.
+
+### PA52 S1 bounded fix2 completion and fresh re-review entry
+
+- First fix2 task `pa52-s1-code-rereview-fix2-gpt-20261224-113602` exited
+  `0` but honestly reported blocked, not accepted: its prompt accidentally
+  omitted the already-authorized architecture inverse-registry test from write
+  authority. It implemented the codec nullability/test repair and preserved
+  the sole focused failure: 9 classes/54 tests with 53 passing; the old codec
+  SHA256 pin in `IvrActivationConfirmBoundaryTests` rejected the new hash.
+  No final full verify ran in that attempt. Its focused failure and evidence
+  remain preserved under `/tmp/pa52-s1-fix2-20261224-99qG18sS`.
+- Fresh GPT/high completion task
+  `pa52-s1-code-rereview-fix2-retry1-gpt-20261224-114512` exited `0`; all 81
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events and a nonempty last message. Stderr is 236 bytes
+  containing one tool-command rejection for an embedded NUL before execution;
+  it did not affect the repair or validation.
+- Authored paths are exactly four authorized existing files:
+  `IvrInboundDecisionCodec.java` now compares stored type/nullability to each
+  expected field (canonical UUID checks and exact keys retained);
+  `IvrActivationConfirmCodecTests.java` covers all four trusted required
+  fields changed to JSON null -> sanitized 503, callerless expected-null
+  round-trip success, and exact-shaped non-null mismatch -> 409;
+  `IvrActivationConfirmBoundaryTests.java` adds only the codec inverse
+  transition from `24cf4b3d...` to `f384d423...`, preserving all predecessor
+  stages and 30-path/67-path assertions; the existing implementation report
+  is refreshed with current evidence and retains prior failed/blocked attempts.
+- Updated implementation/fix artifact SHA256
+  `30579b2b7eaffbf1049fab7c02d73d9312e64300c0d5270310b6f614c0c01a18`.
+  Current changed Java LF SHA256 values are codec `f384d423...`, codec tests
+  `9e88a9d3...`, boundary tests `ac2c9597...` (full pins in the report).
+  Binding plan hashes remain unchanged; `git diff --check` passes; no staged
+  change, generated untracked file, migration, schema, CI, POM, OpenAPI or
+  private-file change exists.
+- Controller independently verified fresh evidence under
+  `/tmp/pa52-s1-fix2-retry1-20261224-eMTpIfyR`: focused 9 classes/54 tests
+  all pass; exactly one final unfiltered `-Pcontainer-smoke clean verify`
+  exited `0` after `02:04 h`. Fresh XML: unit 177 classes/1532 tests and IT
+  69 classes/984 tests, aggregate 246/2516, all zero failures/errors/skips.
+  Final log SHA256 is
+  `05d5134c2b5e0f2a84a9c3fb6cd5384915e1c8ca39c4f9c12d7654e6b428bed1`.
+- Controller accepts the bounded F-PA52-S1-06 correction as a fixed candidate;
+  all seven findings now await independent closure. Current gate / next entry
+  point is fresh independent S1 `re-review` under Deepreview on the new fix2
+  checkpoint commit created from this record. Reviewer A primary remains
+  `claude-agent-run --provider ds --no-persist` with official DeepSeek
+  `deepseek-flash[1m]`; Reviewer B remains
+  `codex-agent-run --provider gpt56terra --no-persist`. Dispatch both on the
+  same commit in fresh peer-isolated detached worktrees and unique task/instance
+  labels. Neither may read the other's new artifact before submission. They
+  verify all seven findings, the full S1 behavior and regressions; remain
+  read-only except each own artifact and do not commit, push, merge, approve,
+  mark ready, request reviewers, comment externally or enter another gate.
+
+### PA52 S1 fix2 independent A/B re-review passed - accepted slice entry
+
+- Both reviewers examined the same frozen fix2 checkpoint commit
+  `4a1dc362b8603eb687e8e42f44ec7cbccc34b805` in fresh peer-isolated detached
+  worktrees and submitted their own artifacts before Controller read either
+  conclusion.
+- Reviewer A task `pa52-s1-code-rereview2-a-claude-ds-20261224-140324` used
+  `claude-agent-run --provider ds --no-persist` with official DeepSeek
+  `deepseek-flash[1m]` and exited `0`; JSON has `subtype=success`,
+  `is_error=false`, `stop_reason=end_turn`, nonempty result and empty stderr.
+  Its 26 permission denials were sandbox read/tool restrictions, including
+  inability to re-derive Git metadata from the Windows worktree; direct
+  current-tree code inspection, frozen LF hashes and artifact submission
+  succeeded. Artifact `docs/reviews/code-review-20261224-140324.md`, SHA256
+  `1b713153235adda568253889c915b1ab3bdee93b118f4a929254a9fa4d0a215f`;
+  verdict `pass`, no material finding.
+- Reviewer B task `pa52-s1-code-rereview2-b-gpt56terra-20261224-140325` used
+  `codex-agent-run --provider gpt56terra --no-persist` and exited `0`; all 57
+  nonempty JSONL records are valid, with exactly one `turn.completed`, zero
+  `turn.failed`/`error` events and a nonempty last message. Its 4019-byte
+  stderr contains nonfatal Windows-worktree gitdir-resolution and recovered
+  tool diagnostics; none prevented artifact submission. Artifact
+  `docs/reviews/code-review-20261224-140325.md`, SHA256
+  `29cdc6919fb5e1dac51065f081f742f6751695b7bf5e6c3541c778976c8b5391`;
+  verdict `pass`, no material finding.
+- Controller independently verified both complete artifacts and the direct
+  code/test evidence. All seven originally accepted findings
+  F-PA52-S1-01 through F-PA52-S1-07 are final `已修复`: exact Outbox/domain/
+  payload; numeric-anonymous verifier firewall and probes; sanitized provider
+  facts with boundary/denial precedence; latest ACTIVE anchor before consent;
+  PA51-equivalent transaction/startup invariants; expected-null-aware codec
+  shape with all four trusted null-corruption 503 probes and valid mismatch
+  409; and complete route/risk/concurrency/canonical/firewall assertions.
+  The codec inverse-registry transition reconstructs the exact predecessor
+  and retains 30-path/67-path/94-identity assertions. The fix2 focused 54/54
+  and fresh clean full 246/2516 evidence remain bounded local evidence.
+- Nonblocking residual/test notes: Reviewer A observed that the confirmation
+  route directly exercises provider 401, while 403 shares the PA51 route test
+  and 429 has direct exception mapping/source whitelist evidence rather than
+  a dedicated confirmation-route assertion. Direct code evidence confirms
+  the mapping and this is classified as optional test hardening, not a current
+  behavior defect. Hosted CI, real IVR/telephony ingress and cryptographic
+  provider enrollment, key custody, deployment, cooperating-writer coverage
+  and coordinated PA25 rollout retain their recorded owners/destinations.
+- Current gate / next entry point: create the protected local accepted-slice
+  commit from this checkpoint, containing both passing re-review artifacts and
+  this Controller adjudication on top of the complete S1 implementation/fix
+  commits. Then enter `aggregate deepreview` on that accepted slice commit:
+  fresh independent Reviewer A (`claude-agent-run --provider ds`) and Reviewer B
+  (`codex-agent-run --provider gpt56terra`) in separate peer-isolated
+  worktrees, checking the complete S1 deliverable against the accepted plan and
+  all Code/Contract/Transaction/Concurrency/Test/CI requirements. No merge,
+  approve, mark-ready, GitHub reviewer request or external comment is authorized.
+
+### PA52 S1 aggregate deepreview paused by user
+
+- Accepted local slice commit:
+  `5a3f5e1ac230443f3e5f11ae8d3407c2b591a1a2`, tree
+  `72caaca583c37359ca349e68dcd79b9d63a416ca`. The prior S1 code review and
+  fix2 re-review are accepted; aggregate deepreview is not complete.
+- On 2026-12-24 the user explicitly requested: `暂停任务，等额度恢复`.
+  Controller stopped the aggregate Reviewer A process group with SIGTERM and
+  verified zero matching reviewer processes remain. Reviewer A task
+  `pa52-s1-aggregate-a-claude-ds-20261224-141049` was paused before completion;
+  its `review-a.json` is zero bytes, no exit file or artifact exists, and this
+  is a user-directed pause, not a provider/model failure or gate verdict.
+  Its isolated worktree and prompt/run/log files remain preserved.
+- Aggregate Reviewer B task
+  `pa52-s1-aggregate-b-gpt56terra-20261224-141053` had already exited `0`
+  before the pause. Its 69 nonempty JSONL records are structurally valid with
+  one `turn.completed`, zero `turn.failed`/`error` events, and its artifact
+  exists in the isolated worktree. Per A/B isolation, Controller has not read
+  or adjudicated B's conclusion and has not imported its artifact into the main
+  worktree. Both aggregate worktrees and all output/stderr files are retained.
+- Current gate remains `aggregate deepreview`, explicitly `PAUSED BY USER`
+  pending quota recovery. No accepted deepreview commit, readiness step, push,
+  draft PR, merge, approval, ready transition, reviewer request or external
+  comment occurred. On resume, start a fresh Reviewer A on the same frozen
+  accepted HEAD and then validate both unread submissions against the same
+  commit; if symmetric fresh independence is preferred, relaunch both A and B.
+  Do not resume the interrupted A task/session.
+
+### PA52 S1 aggregate deepreview resumed, intake and aggregate-fix entry
+
+- On user instruction to continue, Controller verified no prior reviewer was
+  running, retained the unread Reviewer B submission, and launched only a new
+  Reviewer A against the same accepted HEAD `5a3f5e1a...` in a fresh detached
+  worktree. Both aggregate artifacts were submitted before Controller read
+  either conclusion.
+- Fresh aggregate Reviewer A task
+  `pa52-s1-aggregate-a2-claude-ds-20261224-205950` used
+  `claude-agent-run --provider ds --no-persist` (official DeepSeek
+  `deepseek-flash[1m]`) and exited `0`; JSON has `subtype=success`,
+  `is_error=false`, `stop_reason=end_turn`, nonempty result and empty stderr.
+  Its 21 permission denials were read/tool restrictions and did not prevent
+  code inspection or artifact submission. Artifact
+  `docs/reviews/code-review-20261224-205950.md`, SHA256
+  `eeb2912bb03c316de054d02582ef05f2f9240222414d4c138403c4b6ebb2ee26`;
+  verdict `fail` with two medium test-closure findings and no established
+  production behavior defect.
+- Aggregate Reviewer B task
+  `pa52-s1-aggregate-b-gpt56terra-20261224-141053` had completed before the
+  pause and remained unread/unimported until A submitted. It exited `0`; all
+  69 JSONL records are valid, with one `turn.completed`, zero
+  `turn.failed`/`error` events. Artifact
+  `docs/reviews/code-review-20261224-141053.md`, SHA256
+  `bc225603ee9e46220583dfaae9543061509527f16aac5265579231150976b5b1`;
+  verdict `pass`, no material finding. Its conclusion does not override the
+  direct plan/test evidence below.
+- Controller independently verified and accepted both aggregate findings:
+  - `F-PA52-AGG-01` (Medium, accepted): binding plan §8.1/§8 and its native
+    case table explicitly require corrupt published policy-descriptor cases
+    (hash/shape/descriptor validation), a deterministic policy-disable race
+    between preliminary policy read and authoritative trial issue proving
+    `TRIAL_POLICY_NOT_FOUND` P0001 whole rollback/503, confirmed-session
+    without-decision integrity 503/whole rollback, and action-conflict/
+    prior-data-integrity P0001 faults. `IvrActivationConfirmIT` only disables
+    the policy or changes request fields, `IvrActivationConfirmRollbackIT`
+    only changes a RECEIVED call to UNKNOWN, and PA52 tests contain no direct
+    P0001 assertions for those trial outcomes. The fixture uses a simplified
+    four-key policy snapshot without exercising production descriptor-shape
+    validation.
+  - `F-PA52-AGG-02` (Medium, accepted): plan §8 line 1219 explicitly requires
+    loops/cases to execute listed variants, not merely assert source strings.
+    `IvrActivationConfirmServiceTests`, most of `IvrActivationTrialTests`,
+    `JooqIvrActivationConfirmRepositoryTests` and
+    `IvrActivationConfirmationTests` mainly inspect source text/order or
+    annotations; they do not execute identity->risk->replay->effects order,
+    zero codec opens on OPEN, bounded retry/lost-ack reconciliation,
+    descriptor parsing/hash rejection, granted/replay validation or trial
+    P0001 behavior in the named unit identities. Some runtime coverage exists
+    in native ITs, but it does not satisfy the explicitly required behavioral
+    evidence under the named methods.
+- Current gate / next entry point is bounded aggregate `fix` using fresh
+  GPT/high through `sub-agents`. Allowed paths remain the accepted plan's 67
+  existing authorized paths; no new test/class/method identity, migration,
+  OpenAPI, plan or production-data change. Prefer test/support-only repair;
+  production source may be touched only inside the authorized set for a
+  behavior-neutral deterministic test seam if genuinely required. Preserve
+  all seven prior fixes and existing assertions without weakening. Add native
+  cases inside existing IT identities, convert/augment the named unit
+  identities with executable test doubles/fixtures for the plan-required
+  behavior, and refresh the existing implementation report. Run focused
+  affected tests and a final clean unfiltered
+  `-Pcontainer-smoke clean verify` with fresh XML (expected 246/2516, zero
+  failures/errors/skips) before Controller checkpoint and fresh independent
+  aggregate A/B re-review. No merge, approval, ready transition, GitHub
+  reviewer request or external comment is authorized.
+
+### PA52 S1 aggregate fix blocked - GPT provider quota exhausted
+
+- First aggregate-fix task `pa52-s1-aggregate-fix1-gpt-20261224-211635`
+  ended exit `0` but reported blocked because that runner exposed no dedicated
+  `apply_patch` tool while the prompt required one. No finding was accepted as
+  fixed. It preserved five modified authorized test/support files and failed
+  evidence under `/tmp/pa52-aggregate-fix1-20261224`, including unit compile
+  errors and an earlier native fixture constraint error.
+- Fresh same-provider continuation
+  `pa52-s1-aggregate-fix1-retry1-gpt-20261224-214502` used the runner's
+  available structured `git apply` patch workflow and expanded the unstaged
+  work to eight authorized files. It made substantial executable-test
+  progress, but then the GPT provider returned repeated HTTP 403
+  insufficient-quota errors and the stream ended with `turn.failed`; process
+  exit is `1`, no `turn.completed`, and no final implementation report was
+  produced. This is a provider quota blocker, not a code conclusion.
+- Preserved current local state: HEAD remains
+  `358382d554a59d37a170309cc4ae0dcec96583b7`; eight authorized existing
+  files are unstaged (`IvrActivationConfirmFixture.java`,
+  `IvrActivationConfirmIT.java`, `IvrActivationConfirmRollbackIT.java`,
+  `IvrActivationConfirmationTests.java`,
+  `IvrActivationTrialTests.java`, `IvrActivationConfirmServiceTests.java`,
+  `JooqIvrActivationConfirmRepositoryTests.java`, and the existing S1
+  implementation report). The preexisting private `.codex` remains untracked
+  and excluded. Nothing was staged/committed by the agent.
+- Evidence under `/tmp/pa52-aggregate-retry1-20261224` is not gate evidence
+  for acceptance: earlier focused attempts exposed and fixed compile/native
+  issues; `unit-5` and `native-repair-2` logs show local success, while
+  `focused-native-1` retained one rollback-IT failure and
+  `focused-native-2` was interrupted before completion by quota exhaustion.
+  No final unfiltered `clean verify`, fresh full XML, scope audit or report
+  completion exists for the aggregate fix. Do not substitute partial logs.
+- Controller heartbeat probe interval was changed to 10 minutes on user
+  instruction during the run; this affects monitoring cadence only.
+- Current gate remains aggregate `fix`, `BLOCKED ON GPT PROVIDER QUOTA`.
+  Preserve the partial work and do not retry or switch provider until the user
+  confirms quota recovery/continuation. On resume, inspect this exact working
+  diff and evidence, finish both accepted findings and all validation first;
+  only then create a new fix checkpoint and dispatch fresh independent
+  aggregate A/B re-review. No merge/approval/ready/reviewer request/external
+  comment occurred.
+
+### PA52 S1 aggregate fix retry2 completed - aggregate re-review entry
+
+- After the user confirmed GPT quota recharge, fresh task
+  `pa52-s1-aggregate-fix1-retry2-gpt-20261225-104403` continued the preserved
+  eight-file worktree and exited `0`. All 146 nonempty JSONL records are valid,
+  with one `turn.completed`, zero `turn.failed`/`error` events and a nonempty
+  last message. Its 95-byte stderr is one nonfatal tool diagnostic
+  (`agent ids must be non-empty`) and did not affect execution.
+- Final authored change remains eight authorized existing paths: seven
+  test/support Java files plus the existing S1 implementation report. No
+  production source, migration, schema, role, POM, dependency, OpenAPI, plan,
+  review, Control or private file was changed by the agent. All 94 method
+  identities, 67-path registry and protected inputs remain unchanged;
+  `git diff --check` passes. Updated report LF SHA256 is
+  `995a96ea61307386e1a3589ff9012c79e09173b035cff95471489ffa0ba423ea`;
+  the main Windows CRLF working-copy raw SHA256 is
+  `2d75c05d13f5723e3abe40835835303f94aae66414b9afab2e530423dace24e8`.
+- Controller independently verified fresh evidence under
+  `/tmp/pa52-aggregate-retry2-20261225`:
+  - complete four-class focused native run `native-4` exited `0`, 40/40 PA52
+    IT cases passed; final log SHA256
+    `434a17ef919eefdf534f8c72848f9327f5a0fa75155e1c8e460693b0d371a91f`;
+  - exactly one final clean unfiltered `-Pcontainer-smoke clean verify`
+    `full-clean` ran 11:17:18-13:29:35 +08:00 and exited `0`; fresh XML now
+    independently summed by Controller to unit 177 classes/1532 tests and IT
+    69 classes/984 tests, aggregate 246/2516, all zero failures/errors/skips;
+    final log SHA256
+    `f1c3ea84106d4fa66308c4011d4dacf1934adc10f5a8d1b174ad720b7a112d75`;
+  - retained packaged workflow inventory/boundary/JAR-verifier checks pass;
+    report retains all earlier quota/tool/compile/native failures honestly.
+- Controller accepts both aggregate repairs as fixed candidates:
+  - `F-PA52-AGG-01`: existing native IT identities now execute production-shape
+    policy descriptors and corrupt hash/version/type/content/duplicate/trailing/
+    non-object read cases via the real HTTP/service/PostgreSQL chain with zero
+    accepted effects; deterministic policy-disable-before-trial proves real
+    `TRIAL_POLICY_NOT_FOUND` P0001 and full rollback/503; confirmed-without-
+    decision proves 503/no mutation; action-conflict and prior-data-integrity
+    native cases assert actual P0001 server metadata and snapshot equality.
+  - `F-PA52-AGG-02`: all named unit classes now execute real service/owner/
+    repository/codec-like test doubles or wrappers under their existing
+    identities, proving order/zero codec opens/replay/savepoint/retry/lost-ack,
+    descriptor/hash/result/P0001 and owner/repository fault/result behavior;
+    static assertions are retained only for structural facts.
+- Current gate / next entry point is fresh independent aggregate `re-review`
+  under Deepreview on the fix checkpoint commit created from this record.
+  Reviewer A primary remains `claude-agent-run --provider ds --no-persist`
+  (official DeepSeek `deepseek-flash[1m]`); Reviewer B remains
+  `codex-agent-run --provider gpt56terra --no-persist`. Dispatch both on the
+  same commit in fresh peer-isolated detached worktrees with unique task/instance
+  labels. Each must submit before Controller reads either conclusion, verify
+  F-PA52-AGG-01/02 are actually closed and check for regressions/new material
+  defects. No source mutation by reviewers; no merge, approval, ready
+  transition, GitHub reviewer request or external comment is authorized.
+
+### PA52 S1 aggregate re-review intake - evidence-label fix required
+
+- Both fresh reviewers examined frozen commit
+  `57ff8816521056b955c81da0a718f3f15b387c6b` in independent detached
+  worktrees and submitted before Controller read either conclusion.
+- Reviewer A task `pa52-s1-aggregate-rereview-a-claude-ds-20261225-134328`
+  used `claude-agent-run --provider ds --no-persist` (official DeepSeek
+  `deepseek-flash[1m]`) and exited `0`; JSON has `subtype=success`,
+  `is_error=false`, `stop_reason=end_turn`, nonempty result and empty stderr.
+  Its 24 permission denials were sandbox read restrictions and did not prevent
+  code report submission. Artifact
+  `docs/reviews/code-review-20261225-134328.md`, SHA256
+  `78083a29197d0c3ac0ffa3cf462a86fb1102c97809024b9f757cf852999b4cd0`;
+  verdict `fail` solely on report digest mismatch, while explicitly finding
+  F-PA52-AGG-01 and F-PA52-AGG-02 genuinely closed and no production defect.
+- Reviewer B task `pa52-s1-aggregate-rereview-b-gpt56terra-20261225-134329`
+  used `codex-agent-run --provider gpt56terra --no-persist` and exited `0`;
+  all 58 nonempty JSONL records are valid, exactly one `turn.completed`, zero
+  `turn.failed`/`error` events. Its 4260-byte stderr contains nonfatal worktree
+  gitdir diagnostics; Maven rerun was blocked by a WSL vsock error and is
+  recorded as residual, not fabricated. Artifact
+  `docs/reviews/code-review-20261225-134329.md`, SHA256
+  `da6ea067f71111cea4fceb25a980ad8cfacb37ae8f64080bb9f6a5fa59be628b`;
+  verdict `fail` on the same report digest mismatch and no additional
+  production/code/ownership/redaction/test-weakening defect.
+- Controller accepts `F-PA52-AGG-01` and `F-PA52-AGG-02` as final
+  `已修复` based on both reviewers' direct executable-code evidence and
+  Controller-verified 40/40 focused native plus 246/2516 final clean XML.
+- Controller accepts a bounded evidence-labeling defect equivalent to the
+  reviewers' shared finding `F-PA52-AGG-03` (Medium, Controller bookkeeping
+  only). The report content was not modified or lost: external
+  `/tmp/pa52-aggregate-retry2-20261225/report.final.hashes.json` binds raw
+  `2d75c05d...` and LF `995a96ea...`; Controller recomputed both values from
+  the main working copy. The detached Linux checkout reports raw `31a976c1...`
+  because its CRLF representation differs, while LF normalization is exactly
+  `995a96ea...`; the binding plan and all seven test-file LF hashes reproduce
+  identically. The actual defect is that the prior Control/prompt recorded the
+  raw Windows hash `2d75...` without naming raw-vs-LF while reviewers bind the
+  Git blob/LF hash, causing an avoidable freeze mismatch. Control now records
+  both explicitly and uses LF as the portable frozen digest.
+- Repair scope for the next checkpoint is Controller Control documentation
+  only: bind report LF SHA256 `995a96ea...` and disclose raw working-copy
+  `2d75...`; no product/test/report content change is required or allowed.
+  Commit this Controller-only correction, then dispatch fresh peer-isolated
+  aggregate A/B re-review on that new checkpoint commit with the explicit LF
+  expected digest, verifying F-AGG-01/02 remain closed and no code bytes moved.
+  Current gate is aggregate `fix` (bookkeeping-only) until that commit; no
+  merge/approval/ready/reviewer request/external comment.
+
+### PA52 S1 aggregate re-review2 passed - accepted deepreview commit
+
+- Both fresh reviewers examined the same frozen commit
+  `972d8d0a0922b2619983506f709ce6a337b066b8` in independent detached
+  worktrees and submitted before Controller read either conclusion.
+- Reviewer A task `pa52-s1-aggregate-rereview2-a-claude-ds-20261225-135458`
+  used `claude-agent-run --provider ds --no-persist` (official DeepSeek
+  `deepseek-flash[1m]`) and exited `0`; JSON has `subtype=success`,
+  `is_error=false`, `stop_reason=end_turn`, nonempty result, empty stderr and
+  21 permission restrictions that did not prevent code review/artifact
+  submission. Artifact `docs/reviews/code-review-20261225-135458.md`, SHA256
+  `4017deb37c2308f41949e908d663ed9c7332b5d333b1feecdf5431f1affe694c`;
+  verdict `pass`, no material finding.
+- Reviewer B task `pa52-s1-aggregate-rereview2-b-gpt56terra-20261225-135459`
+  used `codex-agent-run --provider gpt56terra --no-persist` and exited `0`;
+  all 62 nonempty JSONL records are valid, exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, and its 4277-byte stderr contains nonfatal
+  worktree gitdir diagnostics. Artifact
+  `docs/reviews/code-review-20261225-135459.md`, SHA256
+  `ec1d8f19dcc806806106fea195328173a145da20f3b6ffa5bf120c532e0a4399`;
+  verdict `pass`, no material finding.
+- Both independently matched plan LF SHA256 `885a1d8e...` and report LF/
+  Git-blob SHA256 `995a96ea...` and explicitly treated raw Windows CRLF
+  `2d75...` as representation-specific, confirming the corrected evidence
+  binding. Both verified F-PA52-AGG-01/02 closed against executable code and
+  tests, no weakening/regression, exact 94 identities/counts and no production
+  behavior/ownership/redaction/scope defect. Controller adopts both passes and
+  closes the prior evidence-label defect as corrected.
+- Residual classification: Reviewer A's optional future maintenance note that
+  request `promptVersion`/`policyVersion` stale variants are not each named
+  separately is nonblocking and assigned to future Backend/Test regression
+  hardening; current production comparisons and the required cases are
+  present. Reviewer B's WSL JVM Mockito agent-attachment limitation prevented
+  its optional local rerun, not artifact/source review; Controller/author fresh
+  clean evidence remains bounded local proof only. Hosted CI, real ingress/
+  telephony, provider/key custody, deployment and PA25 rollout retain their
+  recorded external owners.
+- Current gate / next entry point: create the protected local accepted
+  deepreview commit containing exactly both passing re-review2 artifacts and
+  this Controller record, then enter `ready-to-open-draft-PR`. Verify branch
+  contains only the PA52 work-unit commits since origin/main, no unrelated or
+  private files, all findings closed and residuals assigned; push the branch
+  and create a draft PR only under Gateflow from that readiness checkpoint.
+  No merge, approval, mark-ready, GitHub reviewer request or external comment
+  is authorized.
+
+### PA52 S1 ready-to-open-draft-PR - local readiness complete, git transport blocked
+
+- Readiness evaluated at accepted deepreview HEAD
+  `bacc647dbb2c9a43a9faa8c1a9dade6640a6bfd5`; branch
+  `codex/pa52-ivr-activation-confirm-foundation`. GitHub CLI/API remains
+  authenticated and independently reports remote `main` still
+  `212eb6e9982391055c8409e22e3f985b840d6703`, identical to the local base.
+- Branch contains only PA52 work-unit commits from that base. Diff is
+  102 paths / 15097 insertions / 127 deletions: `.github` 3, backend main 30,
+  backend test 29, POM 1, README 1, docs/runbook 1, docs/gateflow 10, review
+  artifacts 26, other paths 0. No unrelated source, private `.codex`, helper,
+  migration expansion or external state is tracked. Working status has only
+  preexisting untracked private `.codex`.
+- What changed: S1 activation-confirm route/filter/controller/binder, trusted
+  provider seam, shared purpose-aware decision/replay, same-transaction owner
+  seams for activation/consent and first-trial/reservation, fail-closed
+  configuration and audit/Outbox/redaction, PostgreSQL16/unit/architecture
+  tests and CI firewall/inventory, with additive README/runbook/docs14 and
+  implementation evidence.
+- What was verified: final unfiltered local clean verify fresh XML
+  177/1532 unit + 69/984 IT = 246/2516, zero failures/errors/skips; focused
+  native 40/40; packaged inventory/boundary/JAR-verifier checks; independent
+  plan review, two implementation code reviews/fixes/re-reviews, aggregate
+  deepreview/fix/re-review2. All accepted findings are final `已修复`.
+- Residuals remain classified: hosted CI and external GitHub checks are not
+  yet proven; Q1/Q3 ingress/credential/TLS/key custody, Q2 approved policy
+  content, R1 real telephony, R2 cooperating-writer/release inventory,
+  R3 future inverse maintenance, R4 historical spec drift, R5 alias/key
+  uncertainty, R6 callerless writer completeness and R7 exact-three-to-four
+  rollout retain their plan owners/destinations. Optional future executable
+  promptVersion/policyVersion stale coverage remains Backend/Test hardening.
+- Git transport evidence: `git fetch origin` over configured SSH failed twice
+  with `Connection reset by 20.205.243.160 port 443`; a one-command temporary
+  HTTPS insteadOf mapping also failed with `Recv failure: Connection was
+  reset`. No git config/remote was mutated. GitHub REST/GraphQL through `gh`
+  still works: remote main read succeeded and remote branch returned HTTP 404;
+  no existing PR was found. No branch or PR has yet been created remotely.
+- Current gate remains `ready-to-open-draft-PR`, `BLOCKED ON GIT DATA
+  TRANSPORT` for push/draft creation. On transport recovery, push this branch
+  to origin, create a draft PR whose body accurately reports S1 scope, final
+  local evidence (not hosted CI), residuals and no production/readiness claim,
+  then enter independent PR review A/B under Deepreview. Do not bypass normal
+  git transport with a partial API workaround, do not mark ready, request
+  reviewers, approve, merge or comment externally.
+
+### PA52 S1 draft PR created - PR review entry
+
+- Git transport recovered on the next normal push: branch
+  `codex/pa52-ivr-activation-confirm-foundation` was pushed to origin with
+  upstream tracking from readiness HEAD
+  `fe13bc921f14a37cccec9c1a90f10a990458958e`.
+- `gh pr create --draft` created PR #65:
+  `https://github.com/zh94695424/one-call/pull/65`, title
+  `feat(ivr): add activation-confirm foundation (PA52 S1)`, base `main`,
+  author `zh94695424`. Direct GitHub query reports OPEN / Draft / MERGEABLE;
+  reviewRequests and labels are empty. Initial hosted checks `classify`,
+  `fast-java` and `fast-contracts` are QUEUED for run/jobs under CI run
+  `51737073905`; no hosted-green claim is made.
+- PR body states the S1 route/owner/codec/CI/test scope, no migration/schema
+  change, bounded local evidence (40/40 focused native, final clean
+  177/1532 + 69/984 = 246/2516), explicit no hosted-CI/production-readiness
+  claim, and external residual owners. No merge, approval, mark-ready,
+  reviewer request or added external comment occurred.
+- Current gate / next entry point is `PR review`. Commit this Controller PR
+  fact record and push that bookkeeping commit so both reviewers inspect the
+  same final head, then dispatch fresh independent PR reviewer A
+  (`claude-agent-run --provider ds --no-persist`, official DeepSeek
+  `deepseek-flash[1m]`) and B (`codex-agent-run --provider gpt56terra
+  --no-persist`) under Deepreview PR mode. Each writes only its own artifact
+  in an isolated worktree, submits before Controller reads either conclusion,
+  checks full PR diff/tests/CI evidence/residuals for regressions or
+  propagation concerns, and stops before approve/merge/mark-ready/reviewer
+  request/external comment.
+
+### PA52 PR #65 review intake - bounded PR-fix entry
+
+- Both fresh reviewers examined final PR head
+  `60cee415e8f858a31d0eacac11355954528229cd` against base
+  `212eb6e9982391055c8409e22e3f985b840d6703` in independent detached
+  worktrees and submitted before Controller read either conclusion.
+- PR Reviewer A task `pa52-pr65-review-a-claude-ds-20261225-140853` used
+  `claude-agent-run --provider ds --no-persist` (official DeepSeek
+  `deepseek-flash[1m]`) and exited `0`; JSON has `subtype=success`,
+  `is_error=false`, `stop_reason=end_turn`, nonempty result, empty stderr and
+  31 sandbox restrictions that did not prevent artifact submission. Artifact
+  `docs/reviews/pr-65-review-20261225-140853.md`, SHA256
+  `7ad3fa1a239d2fb1f4bf194d7e4c43291f3aacef0f1d8096b802362934bd1ae0`;
+  verdict `fail`, one Medium and two Low findings.
+- PR Reviewer B task `pa52-pr65-review-b-gpt56terra-20261225-140854` used
+  `codex-agent-run --provider gpt56terra --no-persist` and exited `0`; all 53
+  nonempty JSONL records are valid, exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, with nonfatal 4090-byte worktree gitdir stderr.
+  Artifact `docs/reviews/pr-65-review-20261225-140854.md`, SHA256
+  `8b1dc2f2aaf74d4089186fe3e646ad799e2f17bfa9dbe769efab750a142b95a0`;
+  verdict `fail` solely on the review-artifact scope claim below.
+- Controller adjudication:
+  - `F-PR65-1` (Medium, `accepted`): `IvrActivationConfirmSemantics.validate`
+    only syntax-checks `line.promptVersion` and creates its synthetic generic
+    validation command using that same line value, while fingerprint uses body
+    prompt and `verifyParents` never compares trusted line prompt with the
+    body/captured session prompt. A valid trusted confirmation whose verifier
+    attests a different nonblank prompt can therefore commit consent/
+    activation/trial and persist the body-prompt binding. Plan §3.1 requires
+    authenticated promptVersion in trusted facts and internally inconsistent
+    provider output to fail closed 503. Fix within authorized production paths;
+    cross-bind verified line prompt with request and session prompt, preserve
+    explicit null rules, and add fresh/replay negative tests plus valid case.
+  - `F-PR65-2` (Low, `accepted`): native PA25 post-topology test only checks
+    non-zero exit, not the plan-required `PA25_TOPOLOGY_REJECTED` category or
+    atomic no ACL/history/role mutation. Strengthen the existing IT identity.
+  - `F-PR65-3` (Low, `accepted`): `retainsActiveTransitionAndAlreadyGrantedTrial`
+    starts with no ACTIVE head/trial, creates them on first confirmation and
+    tests idempotent replay plus corruption negatives; it never covers the
+    plan-required fresh confirmation against a pre-existing ACTIVE head, valid
+    ledger and existing trial returning ALREADY_GRANTED with no duplicate
+    transition/trial facts. Extend the existing IT identity with real seeded
+    ACTIVE/trial state and retained-field assertions.
+  - Reviewer B's scope finding is `rejected-with-reason`: plan §7's 67-path
+    rule is the S1 implementation-author allowlist, including the prohibition
+    on the implementation agent creating review artifacts. The 26 review and
+    gate documents were committed separately by Phaseflow Controller under
+    Gateflow's explicit durable-artifact and gate-authority requirements; they
+    are governance evidence, not product implementation or unreviewed code.
+    Implementation closure remains exactly its authorized paths and the PR body
+    does not claim review artifacts are implementation scope. Removing durable
+    gate evidence merely to satisfy a misapplied author allowlist would violate
+    Gateflow; no code/test/scope change is ordered for this rejected finding.
+- A's open questions are nonblocking Controller consultation notes, not
+  accepted defects: role login/database session settings and reachable-role
+  unsafe attributes were rechecked against the shared validator/plan and no
+  demonstrated bypass was established; combined non-key-1 precedence,
+  partial-confirmed-session replay hardening and an extra literal historical
+  body-hash witness are deferred to Backend/Test hardening with the existing
+  safe refusal/replay/inverse-pin evidence, not added to this PR-fix scope.
+- Current gate / next entry point is bounded PR `fix` using fresh GPT/high via
+  `sub-agents`, starting from this intake commit. Fix accepted F-PR65-1/2/3
+  only within already authorized paths, preserve all prior fixes/assertions,
+  update any affected authorized source/inverse pins and existing report, add
+  executable tests under existing identities without changing the 94-test
+  inventory, run focused tests and final clean unfiltered verify with fresh XML,
+  then create a fix checkpoint, push it, and dispatch fresh PR A/B re-review on
+  the same updated PR head. No merge, approval, mark-ready, GitHub reviewer
+  request or external comment.
+
+### PA52 PR #65 fix1 completed - PR re-review entry
+
+- Fresh GPT/high task `pa52-pr65-fix1-gpt-20261225-143148` exited `0`; all
+  238 nonempty JSONL records are valid, with one `turn.completed`, zero
+  `turn.failed`/`error` events and empty stderr. Its bounded repair covers all
+  three Controller-accepted findings and the necessary authorized conflict
+  mapping exposed by the changed-prompt native case.
+- Authored change is 11 authorized existing paths: production
+  `IvrActivationConfirmSemantics.java`, `DefaultIvrActivationConfirmService.java`,
+  `JooqIvrActivationConfirmRepository.java`; tests/fixture
+  `IvrActivationConfirmWebTests.java`,
+  `IvrActivationConfirmBoundaryTests.java`,
+  `IvrActivationConfirmSemanticsTests.java`,
+  `JooqIvrActivationConfirmRepositoryTests.java`,
+  `IvrActivationConfirmFixture.java`, `IvrActivationConfirmIT.java`,
+  `IvrActivationConfirmRoleLeastPrivilegeIT.java`; plus the existing report.
+  No migration/schema/role/function/OpenAPI/POM/plan/Control/review/private
+  edit; all 94 identities and 67-path registry remain unchanged;
+  `git diff --check` passes. Report LF SHA256 is
+  `49e4d4cb97c119e8039e307fab2d45e19d25b0a10ce9056d5a37ae4032ef5c64`
+  (main raw CRLF `e6813d3897d6519c3fdd9e35e68ff4eac19185f8717629fe133510875126e6c5`).
+- Controller independently verified the repairs:
+  - F-PR65-1: confirmation generic validation now compares trusted provider
+    prompt with request prompt; trusted prompt must be text; `verifyPrompt`
+    binds it to captured session on fresh and every replay/open path. Null or
+    mismatched provider/body/session attestation is sanitized503 without
+    effects/disclosure. Fresh internally coherent policy-stale prompt remains
+    CONSENT_REQUIRED; coherent changed prompt after frozen confirmation maps
+    to 409. `JooqIvrActivationConfirmRepository.begin` now maps native SQL
+    CONFLICT receipt with null revision/result fields to generic409 rather
+    than unboxing to503; this production repair is necessary for the required
+    frozen-prompt conflict and preserves NEW/REPLAY/incomplete handling.
+  - F-PR65-2: PA25 topology negative test now asserts actual
+    `PA25_TOPOLOGY_REJECTED` output for check/apply under both three/four-role
+    topologies and compares roles/memberships/ACL/ownership/settings/history
+    before/after with no mutation; positive pre-provisioning evidence retained.
+  - F-PR65-3: native ACTIVE retention test uses real production owner/function
+    to seed pre-existing ACTIVE:2, valid transition and trial before a fresh
+    confirmation; it asserts one new current IVR consent, ALREADY_GRANTED,
+    original head/ledger/trial/grant/balance/time retention, no duplicate
+    transition/trial/reservation, exact added decision Outbox/audit, and stable
+    replay snapshot. Existing replay/corruption cases remain.
+- Evidence `/tmp/pa52-pr65-fix1-20261225-xYiz1X48`: focused 69/69 and four-class
+  native 40/40 pass; exactly one final clean unfiltered verify ran
+  15:30:26-17:44:09 +08:00, exit0, fresh XML archived at `final-clean/surefire-xml`
+  and `failsafe-xml`. Controller independently summed unit 177 classes/1532
+  tests + IT 69 classes/984 tests = 246/2516, all zero failures/errors/skips;
+  final log SHA256
+  `33c6ce14d456ba545dd1690112ddfa6eca023919e5e8b067dc96ebcab612f5f8`.
+  CI helper/inventory/JAR/verifier-firewall checks pass; prior failed
+  focused/native attempts remain honestly recorded.
+- Created/pushed PR fix checkpoint from this Control record. Current gate /
+  next entry point is fresh independent PR #65 re-review A/B on the same
+  updated remote head, using `claude-agent-run --provider ds --no-persist`
+  (official DeepSeek `deepseek-flash[1m]`) and
+  `codex-agent-run --provider gpt56terra --no-persist` in separate fresh
+  isolated worktrees. Both must submit before Controller reads either
+  conclusion, verify F-PR65-1/2/3 and no regression/scope drift (review
+  artifacts remain Controller gate evidence; B's prior scope claim is already
+  rejected), and stop without approve/merge/mark-ready/reviewer request/external
+  comment. After both pass, create accepted PR-review commit, push, enter
+  draft-PR-pass/final-closeout gates; no merge authority.
+
+### PA52 PR #65 re-review passed - accepted PR-review commit
+
+- Both fresh reviewers examined the same updated PR head
+  `dc93c4d7a5b93074b465d85ad95b06e853c95c7a` in independent detached
+  worktrees and submitted before Controller read either conclusion.
+- Reviewer A task `pa52-pr65-rereview-a-claude-ds-20261225-175451` used
+  `claude-agent-run --provider ds --no-persist` (official DeepSeek
+  `deepseek-flash[1m]`) and exited `0`; JSON has `subtype=success`,
+  `is_error=false`, `stop_reason=end_turn`, nonempty result, empty stderr and
+  24 sandbox restrictions that did not prevent review/submission. Artifact
+  `docs/reviews/pr-65-review-20261225-175451.md`, SHA256
+  `642bd8e5f30d7ffaca4a650fca05ba311f839295954c3b52bb199bb533013834`;
+  verdict `pass`, no substantive finding.
+- Reviewer B task `pa52-pr65-rereview-b-gpt56terra-20261225-175452` used
+  `codex-agent-run --provider gpt56terra --no-persist` and exited `0`; all 59
+  nonempty JSONL records are valid, exactly one `turn.completed`, zero
+  `turn.failed`/`error` events; nonfatal worktree/WSL vsock diagnostics did not
+  prevent code/evidence review. Artifact
+  `docs/reviews/pr-65-review-20261225-175452.md`, SHA256
+  `ece8e443a9092b436070c506faf00c3033f955e0efd0d067f4513a0d10a01662`;
+  verdict `pass`, no substantive finding.
+- Controller independently verified both artifacts: F-PR65-1/2/3 are final
+  `已修复`; prompt binding and native conflict mapping preserve 503/409/
+  CONSENT_REQUIRED precedence and NEW/REPLAY/incomplete behavior; PA25
+  category/atomic-state assertions and ACTIVE pre-existing trial retention are
+  native production-path evidence; final clean fresh XML is 246/2516 with zero
+  failures/errors/skips and all 94 identities/scope preserved. Prior rejected
+  B scope claim was not re-raised as a defect.
+- Residual classification: A notes no dedicated native combined case for
+  read-only uncertainty reconciliation plus prompt mismatch, while the guard
+  is present and unit paths cover it; assigned to future Backend/Test
+  hardening, nonblocking. B could not independently rerun Maven due WSL vsock
+  startup failure and did not directly query updated hosted checks; bounded
+  local evidence and direct source review remain valid. Hosted CI, provider
+  enrollment/key custody, real ingress/telephony, deployment and PA25 rollout
+  retain external owners and are not claimed closed.
+- Current gate / next entry point: create the protected local accepted
+  PR-review commit containing exactly both passing PR re-review artifacts and
+  this record; push it, then enter `draft-PR-pass` and `final closeout`.
+  Final closeout must create the work-unit summary artifact, reconcile every
+  residual with owner/destination, record draft PR #65 facts and hosted-check
+  truth, mark PA52 S1 completed at final closeout pass, and state that after
+  user merge the next work unit starts from updated main and this Control
+  next-entry record. No merge, approve, mark-ready, GitHub reviewer request or
+  external comment is authorized.
+
+### PA52 S1 final push, draft-PR-pass and final closeout
+
+- Accepted PR-review checkpoint
+  `b20c209a190f47a1caafe597879306af9e13338a` was pushed to
+  `origin/codex/pa52-ivr-activation-confirm-foundation`. Local HEAD, upstream
+  and authenticated PR #65 head matched; PR #65 was OPEN/Draft/MERGEABLE,
+  reviewRequests empty.
+- `draft-PR-pass` is accepted: both fresh PR re-review artifacts exist and
+  passed, all accepted PR findings are fixed/re-reviewed, accepted PR-review
+  checkpoint is pushed and heads matched, and no blocking open question or
+  unclassified current-scope risk remains. PR remains Draft.
+- Hosted CI is not claimed green. At this observation, run `51767782317` for
+  `b20c209a...` had `classify` QUEUED and `fast-java`/`fast-contracts`
+  IN_PROGRESS; PR `mergeStateStatus=UNSTABLE` because checks were incomplete.
+  Earlier interim-head runs `51737073905`, `51737122600`, `51740145398`
+  completed failure. The controller-only final-closeout commit advances the PR
+  head after this observation; exact-final-head hosted checks remain a
+  user-before-merge verification item.
+- Final closeout summary:
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-final-closeout.md`.
+  It records what changed, final fresh XML 246/2516 verification and 40/40
+  native/69 focused evidence, documentation, every finding disposition,
+  residual owners/destinations, Draft PR #65 URL, hosted-CI limitation, issue
+  non-applicability and post-merge next entry.
+- Residual reconciliation: Q1-Q3 and R1-R7 keep IVR/Security/Platform/Product/
+  Finance/Entitlement/Database/SRE/Backend/CI/Telephony/Protocol/Data owners
+  and later integration/deployment destinations. Optional prompt/stale,
+  read-only uncertainty and partial-session hardening remain Backend/Test
+  future work. Hosted-CI non-green and production readiness remain explicit
+  limitations, not waived requirements. No unclassified current-scope risk,
+  accepted finding or required artifact is missing.
+- PA52-ivr-activation-confirm-foundation is complete at `final closeout pass`.
+  The closeout document and this Controller state are delivered in a
+  controller/documentation-only commit after the verified accepted PR-review
+  push; product/test/config bytes are unchanged by closeout.
+- Post-merge next entry: after the user merges PR #65, fetch updated
+  `origin/main`, create a fresh managed worktree and `codex/` branch from the
+  merge commit, preserve older worktrees/private helpers, reread this Control
+  and design sources, and perform a fresh Phaseflow goal confirmation. No next
+  work unit is named or authorized here; broader production integration depends
+  on the external Q/R owners above and must not reuse this draft branch as its
+  base.
+- No merge, approval, mark-ready, GitHub reviewer request, external comment,
+  issue mutation, branch deletion, deployment or production action occurred.
+
+## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
 

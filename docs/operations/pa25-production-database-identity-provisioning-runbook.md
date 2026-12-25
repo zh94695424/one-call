@@ -1,3 +1,51 @@
+## PA52 Exact-Four IVR Credential Overlay
+
+This additive overlay supersedes only PA51 current exact-three IVR rollout
+advice. All historical PA25/PA51 procedures, hashes and callerless R6 diagnostic
+writer inventories remain intact. No PA25 SQL, migration, role, grant oracle,
+function or external-name slot is changed by PA52.
+
+1. Before separately provisioning IVR, execute the unchanged PA25 apply/check
+   procedure below with its existing four external-name slots. Preserve command,
+   operator, database identity, start/end/exit, 24 successful migration history
+   rows, 452 ACL oracle and seven LOGIN/twelve membership evidence. An independent
+   database without the separate IVR edges may supply the same PA25 proof.
+2. Capture the existing dedicated IVR LOGIN, NOINHERIT/safe attributes, direct
+   exact-three membership graph and absence of direct object/column/schema/
+   routine/default grants, ownership and unsafe role/database settings. Stop
+   admission, drain in-flight transactions and close the old IVR pool.
+3. Through trusted administrative tooling with a quoted/validated identifier,
+   add only this membership to the existing LOGIN:
+
+   ```sql
+   GRANT activation_consent_role TO <existing_dedicated_ivr_login>
+     WITH ADMIN FALSE, INHERIT FALSE, SET TRUE;
+   ```
+
+4. Capture the exact one-edge diff and unchanged four NOLOGIN target roles.
+   The LOGIN's complete direct/SET closure must now be exactly `ivr_role`,
+   `subject_number_role`, `activation_consent_role`, `entitlement_metering_role`;
+   every edge is ADMIN FALSE/INHERIT FALSE/SET TRUE. No replacement credential,
+   intermediate role, second datasource, startup GRANT or direct object grant
+   is authorized. Password/TLS/pg_hba/secret delivery remain operator duties.
+5. Deploy PA52, prove startup and current-transaction checks on the existing
+   inbound datasource/manager and one READ COMMITTED connection, then resume.
+   Record LOGIN/PID/transaction and literal role restoration evidence without
+   logging passwords, raw numbers, SQL parameters or sensitive payloads.
+6. Preserve negative PA25 apply AND check runs after separate exact-three IVR
+   provisioning and after exact-four expansion. Both must reject atomically
+   with `PA25_TOPOLOGY_REJECTED`, without ACL/history/role mutation. Do not add
+   a fifth input slot, edit the PA25 SQL, weaken its oracle or claim post-IVR
+   PA25 green. PA52 validation is separate credential evidence, not PA25 proof.
+
+Rollback: stop/drain PA52 traffic and pool, revoke only the added
+`activation_consent_role` membership through trusted tooling, prove the original
+exact-three graph and restart the old binary before resuming. PA51 rejects four
+roles and PA52 rejects three; never overlap the validators or loosen equality
+to permit a rolling deployment. Retain before/after/rollback operator evidence
+and the implementation report's actual native results; this procedure is not
+production acceptance or readiness evidence.
+
 ## PA36 Current Runtime Boundary (V018)
 
 This section is authoritative. Everything after `<!-- PA36 HISTORICAL BODY -->` is retained historical/non-current evidence, including all formerly undated PA25 instructions and counts. Do not use those old three-input commands for current provisioning.

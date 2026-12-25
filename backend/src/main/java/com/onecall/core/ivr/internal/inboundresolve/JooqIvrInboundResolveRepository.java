@@ -36,8 +36,15 @@ public final class JooqIvrInboundResolveRepository implements IvrInboundResolveR
                 if (!Boolean.TRUE.equals(role.get("rolcanlogin", Boolean.class)) || Boolean.TRUE.equals(role.get("rolinherit", Boolean.class))) throw IvrInboundResolveException.unavailable();
             } else if (Boolean.TRUE.equals(role.get("reachable", Boolean.class))) setRoles.add(role.get("rolname", String.class));
         }
-        if (loginId == null || !setRoles.equals(Set.of("ivr_role", "subject_number_role", "entitlement_metering_role"))) throw IvrInboundResolveException.unavailable();
+        if (loginId == null || !setRoles.equals(Set.of("ivr_role", "subject_number_role", "entitlement_metering_role", "activation_consent_role"))) throw IvrInboundResolveException.unavailable();
         var memberships = context.fetch("SELECT roleid,member,admin_option,inherit_option,set_option FROM pg_catalog.pg_auth_members");
+        var directRoles = new HashSet<String>();
+        for (var membership : memberships) if (loginId.equals(membership.get("member", Long.class))) {
+            var target = byId.get(membership.get("roleid", Long.class));
+            if (target == null || Boolean.TRUE.equals(target.get("rolcanlogin", Boolean.class))) throw IvrInboundResolveException.unavailable();
+            directRoles.add(target.get("rolname", String.class));
+        }
+        if (!directRoles.equals(setRoles)) throw IvrInboundResolveException.unavailable();
         var reached = new HashSet<Long>(); var pending = new ArrayDeque<Long>(); pending.add(loginId);
         while (!pending.isEmpty()) {
             Long current = pending.remove(); if (!reached.add(current)) continue;
@@ -55,6 +62,16 @@ public final class JooqIvrInboundResolveRepository implements IvrInboundResolveR
             if (reached.contains(owner.get("owner", Long.class))) throw IvrInboundResolveException.unavailable();
         var direct = context.fetchSingle("SELECT EXISTS (SELECT 1 FROM pg_catalog.pg_namespace object CROSS JOIN LATERAL pg_catalog.aclexplode(object.nspacl) acl WHERE acl.grantee=?::oid UNION ALL SELECT 1 FROM pg_catalog.pg_class object CROSS JOIN LATERAL pg_catalog.aclexplode(object.relacl) acl WHERE acl.grantee=?::oid UNION ALL SELECT 1 FROM pg_catalog.pg_proc object CROSS JOIN LATERAL pg_catalog.aclexplode(object.proacl) acl WHERE acl.grantee=?::oid UNION ALL SELECT 1 FROM pg_catalog.pg_attribute object CROSS JOIN LATERAL pg_catalog.aclexplode(object.attacl) acl WHERE acl.grantee=?::oid) AS direct", loginId, loginId, loginId, loginId);
         if (Boolean.TRUE.equals(direct.get("direct", Boolean.class))) throw IvrInboundResolveException.unavailable();
+        var defaults = context.fetchSingle("SELECT EXISTS (SELECT 1 FROM pg_catalog.pg_default_acl object CROSS JOIN LATERAL pg_catalog.aclexplode(object.defaclacl) acl WHERE acl.grantee=?::oid OR object.defaclrole=?::oid) AS drift", loginId, loginId);
+        if (Boolean.TRUE.equals(defaults.get("drift", Boolean.class))) throw IvrInboundResolveException.unavailable();
+        var settings = context.fetch("SELECT setrole,setconfig FROM pg_catalog.pg_db_role_setting WHERE setrole=?::oid OR setrole=0", loginId);
+        for (var setting : settings) {
+            String[] configuration = setting.get("setconfig", String[].class);
+            if (configuration != null) for (String entry : configuration) {
+                String key = entry.split("=", 2)[0];
+                if (Set.of("role", "session_authorization", "search_path", "row_security", "session_replication_role").contains(key)) throw IvrInboundResolveException.unavailable();
+            }
+        }
     }
     @Override public Witness begin(boolean readOnly) {
         Connection connection = connection();

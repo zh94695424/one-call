@@ -33,7 +33,7 @@ final class IvrInboundResolveFixture implements AutoCloseable {
         try(var c=database.admin()){
             assertThat(one(c,"SHOW server_version_num")).startsWith("16");
             execute(c,"CREATE ROLE "+login+" LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD '"+password+"'");
-            for(String role:List.of("ivr_role","subject_number_role","entitlement_metering_role"))execute(c,"GRANT "+role+" TO "+login+" WITH ADMIN FALSE, INHERIT FALSE, SET TRUE");
+            for(String role:List.of("ivr_role","subject_number_role","entitlement_metering_role","activation_consent_role"))execute(c,"GRANT "+role+" TO "+login+" WITH ADMIN FALSE, INHERIT FALSE, SET TRUE");
         }
         restart();
     }
