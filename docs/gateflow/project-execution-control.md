@@ -1862,6 +1862,76 @@
   propagation concerns, and stops before approve/merge/mark-ready/reviewer
   request/external comment.
 
+### PA52 PR #65 review intake - bounded PR-fix entry
+
+- Both fresh reviewers examined final PR head
+  `60cee415e8f858a31d0eacac11355954528229cd` against base
+  `212eb6e9982391055c8409e22e3f985b840d6703` in independent detached
+  worktrees and submitted before Controller read either conclusion.
+- PR Reviewer A task `pa52-pr65-review-a-claude-ds-20261225-140853` used
+  `claude-agent-run --provider ds --no-persist` (official DeepSeek
+  `deepseek-flash[1m]`) and exited `0`; JSON has `subtype=success`,
+  `is_error=false`, `stop_reason=end_turn`, nonempty result, empty stderr and
+  31 sandbox restrictions that did not prevent artifact submission. Artifact
+  `docs/reviews/pr-65-review-20261225-140853.md`, SHA256
+  `7ad3fa1a239d2fb1f4bf194d7e4c43291f3aacef0f1d8096b802362934bd1ae0`;
+  verdict `fail`, one Medium and two Low findings.
+- PR Reviewer B task `pa52-pr65-review-b-gpt56terra-20261225-140854` used
+  `codex-agent-run --provider gpt56terra --no-persist` and exited `0`; all 53
+  nonempty JSONL records are valid, exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, with nonfatal 4090-byte worktree gitdir stderr.
+  Artifact `docs/reviews/pr-65-review-20261225-140854.md`, SHA256
+  `8b1dc2f2aaf74d4089186fe3e646ad799e2f17bfa9dbe769efab750a142b95a0`;
+  verdict `fail` solely on the review-artifact scope claim below.
+- Controller adjudication:
+  - `F-PR65-1` (Medium, `accepted`): `IvrActivationConfirmSemantics.validate`
+    only syntax-checks `line.promptVersion` and creates its synthetic generic
+    validation command using that same line value, while fingerprint uses body
+    prompt and `verifyParents` never compares trusted line prompt with the
+    body/captured session prompt. A valid trusted confirmation whose verifier
+    attests a different nonblank prompt can therefore commit consent/
+    activation/trial and persist the body-prompt binding. Plan §3.1 requires
+    authenticated promptVersion in trusted facts and internally inconsistent
+    provider output to fail closed 503. Fix within authorized production paths;
+    cross-bind verified line prompt with request and session prompt, preserve
+    explicit null rules, and add fresh/replay negative tests plus valid case.
+  - `F-PR65-2` (Low, `accepted`): native PA25 post-topology test only checks
+    non-zero exit, not the plan-required `PA25_TOPOLOGY_REJECTED` category or
+    atomic no ACL/history/role mutation. Strengthen the existing IT identity.
+  - `F-PR65-3` (Low, `accepted`): `retainsActiveTransitionAndAlreadyGrantedTrial`
+    starts with no ACTIVE head/trial, creates them on first confirmation and
+    tests idempotent replay plus corruption negatives; it never covers the
+    plan-required fresh confirmation against a pre-existing ACTIVE head, valid
+    ledger and existing trial returning ALREADY_GRANTED with no duplicate
+    transition/trial facts. Extend the existing IT identity with real seeded
+    ACTIVE/trial state and retained-field assertions.
+  - Reviewer B's scope finding is `rejected-with-reason`: plan §7's 67-path
+    rule is the S1 implementation-author allowlist, including the prohibition
+    on the implementation agent creating review artifacts. The 26 review and
+    gate documents were committed separately by Phaseflow Controller under
+    Gateflow's explicit durable-artifact and gate-authority requirements; they
+    are governance evidence, not product implementation or unreviewed code.
+    Implementation closure remains exactly its authorized paths and the PR body
+    does not claim review artifacts are implementation scope. Removing durable
+    gate evidence merely to satisfy a misapplied author allowlist would violate
+    Gateflow; no code/test/scope change is ordered for this rejected finding.
+- A's open questions are nonblocking Controller consultation notes, not
+  accepted defects: role login/database session settings and reachable-role
+  unsafe attributes were rechecked against the shared validator/plan and no
+  demonstrated bypass was established; combined non-key-1 precedence,
+  partial-confirmed-session replay hardening and an extra literal historical
+  body-hash witness are deferred to Backend/Test hardening with the existing
+  safe refusal/replay/inverse-pin evidence, not added to this PR-fix scope.
+- Current gate / next entry point is bounded PR `fix` using fresh GPT/high via
+  `sub-agents`, starting from this intake commit. Fix accepted F-PR65-1/2/3
+  only within already authorized paths, preserve all prior fixes/assertions,
+  update any affected authorized source/inverse pins and existing report, add
+  executable tests under existing identities without changing the 94-test
+  inventory, run focused tests and final clean unfiltered verify with fresh XML,
+  then create a fix checkpoint, push it, and dispatch fresh PR A/B re-review on
+  the same updated PR head. No merge, approval, mark-ready, GitHub reviewer
+  request or external comment.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
