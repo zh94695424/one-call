@@ -1742,6 +1742,52 @@
   Current gate is aggregate `fix` (bookkeeping-only) until that commit; no
   merge/approval/ready/reviewer request/external comment.
 
+### PA52 S1 aggregate re-review2 passed - accepted deepreview commit
+
+- Both fresh reviewers examined the same frozen commit
+  `972d8d0a0922b2619983506f709ce6a337b066b8` in independent detached
+  worktrees and submitted before Controller read either conclusion.
+- Reviewer A task `pa52-s1-aggregate-rereview2-a-claude-ds-20261225-135458`
+  used `claude-agent-run --provider ds --no-persist` (official DeepSeek
+  `deepseek-flash[1m]`) and exited `0`; JSON has `subtype=success`,
+  `is_error=false`, `stop_reason=end_turn`, nonempty result, empty stderr and
+  21 permission restrictions that did not prevent code review/artifact
+  submission. Artifact `docs/reviews/code-review-20261225-135458.md`, SHA256
+  `4017deb37c2308f41949e908d663ed9c7332b5d333b1feecdf5431f1affe694c`;
+  verdict `pass`, no material finding.
+- Reviewer B task `pa52-s1-aggregate-rereview2-b-gpt56terra-20261225-135459`
+  used `codex-agent-run --provider gpt56terra --no-persist` and exited `0`;
+  all 62 nonempty JSONL records are valid, exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, and its 4277-byte stderr contains nonfatal
+  worktree gitdir diagnostics. Artifact
+  `docs/reviews/code-review-20261225-135459.md`, SHA256
+  `ec1d8f19dcc806806106fea195328173a145da20f3b6ffa5bf120c532e0a4399`;
+  verdict `pass`, no material finding.
+- Both independently matched plan LF SHA256 `885a1d8e...` and report LF/
+  Git-blob SHA256 `995a96ea...` and explicitly treated raw Windows CRLF
+  `2d75...` as representation-specific, confirming the corrected evidence
+  binding. Both verified F-PA52-AGG-01/02 closed against executable code and
+  tests, no weakening/regression, exact 94 identities/counts and no production
+  behavior/ownership/redaction/scope defect. Controller adopts both passes and
+  closes the prior evidence-label defect as corrected.
+- Residual classification: Reviewer A's optional future maintenance note that
+  request `promptVersion`/`policyVersion` stale variants are not each named
+  separately is nonblocking and assigned to future Backend/Test regression
+  hardening; current production comparisons and the required cases are
+  present. Reviewer B's WSL JVM Mockito agent-attachment limitation prevented
+  its optional local rerun, not artifact/source review; Controller/author fresh
+  clean evidence remains bounded local proof only. Hosted CI, real ingress/
+  telephony, provider/key custody, deployment and PA25 rollout retain their
+  recorded external owners.
+- Current gate / next entry point: create the protected local accepted
+  deepreview commit containing exactly both passing re-review2 artifacts and
+  this Controller record, then enter `ready-to-open-draft-PR`. Verify branch
+  contains only the PA52 work-unit commits since origin/main, no unrelated or
+  private files, all findings closed and residuals assigned; push the branch
+  and create a draft PR only under Gateflow from that readiness checkpoint.
+  No merge, approval, mark-ready, GitHub reviewer request or external comment
+  is authorized.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
