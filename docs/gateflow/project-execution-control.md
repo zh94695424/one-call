@@ -2041,6 +2041,51 @@
   next-entry record. No merge, approve, mark-ready, GitHub reviewer request or
   external comment is authorized.
 
+### PA52 S1 final push, draft-PR-pass and final closeout
+
+- Accepted PR-review checkpoint
+  `b20c209a190f47a1caafe597879306af9e13338a` was pushed to
+  `origin/codex/pa52-ivr-activation-confirm-foundation`. Local HEAD, upstream
+  and authenticated PR #65 head matched; PR #65 was OPEN/Draft/MERGEABLE,
+  reviewRequests empty.
+- `draft-PR-pass` is accepted: both fresh PR re-review artifacts exist and
+  passed, all accepted PR findings are fixed/re-reviewed, accepted PR-review
+  checkpoint is pushed and heads matched, and no blocking open question or
+  unclassified current-scope risk remains. PR remains Draft.
+- Hosted CI is not claimed green. At this observation, run `51767782317` for
+  `b20c209a...` had `classify` QUEUED and `fast-java`/`fast-contracts`
+  IN_PROGRESS; PR `mergeStateStatus=UNSTABLE` because checks were incomplete.
+  Earlier interim-head runs `51737073905`, `51737122600`, `51740145398`
+  completed failure. The controller-only final-closeout commit advances the PR
+  head after this observation; exact-final-head hosted checks remain a
+  user-before-merge verification item.
+- Final closeout summary:
+  `docs/gateflow/pa52-ivr-activation-confirm-foundation-final-closeout.md`.
+  It records what changed, final fresh XML 246/2516 verification and 40/40
+  native/69 focused evidence, documentation, every finding disposition,
+  residual owners/destinations, Draft PR #65 URL, hosted-CI limitation, issue
+  non-applicability and post-merge next entry.
+- Residual reconciliation: Q1-Q3 and R1-R7 keep IVR/Security/Platform/Product/
+  Finance/Entitlement/Database/SRE/Backend/CI/Telephony/Protocol/Data owners
+  and later integration/deployment destinations. Optional prompt/stale,
+  read-only uncertainty and partial-session hardening remain Backend/Test
+  future work. Hosted-CI non-green and production readiness remain explicit
+  limitations, not waived requirements. No unclassified current-scope risk,
+  accepted finding or required artifact is missing.
+- PA52-ivr-activation-confirm-foundation is complete at `final closeout pass`.
+  The closeout document and this Controller state are delivered in a
+  controller/documentation-only commit after the verified accepted PR-review
+  push; product/test/config bytes are unchanged by closeout.
+- Post-merge next entry: after the user merges PR #65, fetch updated
+  `origin/main`, create a fresh managed worktree and `codex/` branch from the
+  merge commit, preserve older worktrees/private helpers, reread this Control
+  and design sources, and perform a fresh Phaseflow goal confirmation. No next
+  work unit is named or authorized here; broader production integration depends
+  on the external Q/R owners above and must not reuse this draft branch as its
+  base.
+- No merge, approval, mark-ready, GitHub reviewer request, external comment,
+  issue mutation, branch deletion, deployment or production action occurred.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed
