@@ -55,6 +55,7 @@ class JooqIvrActivationConfirmRepositoryTests {
             if (query.contains("idempotency_begin")) {
                 if (scenario.equals("incomplete")) throw new org.jooq.exception.DataAccessException("private-idempotency",
                         new org.postgresql.util.PSQLException(new org.postgresql.util.ServerErrorMessage("SERROR\0CP0001\0MIDEMPOTENCY_INCOMPLETE\0\0")));
+                if (scenario.equals("conflict")) return row(Map.of("outcome", "CONFLICT"));
                 return row(Map.of("record_id", decision, "revision", 2L, "outcome", "NEW"));
             }
             if (query.contains("idempotency_complete")) return row(Map.of("completed", scenario.equals("bad-complete") ? "UNKNOWN" : "COMPLETED"));
@@ -84,6 +85,11 @@ class JooqIvrActivationConfirmRepositoryTests {
                         com.onecall.core.ivr.internal.inboundresolve.IvrInboundResolveException.class,
                         failure -> assertThat(failure.code()).isEqualTo(com.onecall.core.ivr.internal.inboundresolve.IvrInboundResolveException.Code.SESSION_IDENTITY_MISMATCH));
                 verify(connection).rollback(savepoint); verify(connection).releaseSavepoint(savepoint);
+            } else if (scenario.equals("conflict")) {
+                assertThatThrownBy(() -> repository.begin("event", stored.fingerprint())).isInstanceOfSatisfying(
+                        com.onecall.core.ivr.internal.inboundresolve.IvrInboundResolveException.class,
+                        failure -> assertThat(failure.code()).isEqualTo(com.onecall.core.ivr.internal.inboundresolve.IvrInboundResolveException.Code.SESSION_IDENTITY_MISMATCH));
+                verify(connection).releaseSavepoint(savepoint); verify(connection, never()).rollback(savepoint);
             } else if (scenario.equals("begin")) {
                 var receipt = repository.begin("event", stored.fingerprint()); assertThat(receipt.id()).isEqualTo(decision); assertThat(receipt.revision()).isEqualTo(2);
                 assertThat(arguments.getFirst()).containsExactly("event", stored.fingerprint()); verify(connection).releaseSavepoint(savepoint);
@@ -114,7 +120,7 @@ class JooqIvrActivationConfirmRepositoryTests {
         }
     }
     @Test void usesOnlyPreparedOwnedSqlAndPublicFunctions() throws Exception {
-        for (String scenario : List.of("open", "clear", "begin")) executesRepository(scenario);
+        for (String scenario : List.of("open", "clear", "begin", "conflict")) executesRepository(scenario);
         assertThat(source()).contains("caller_number_binding_id=? AND state='OPEN'", "platform.idempotency_begin('IVR_CONFIRM',?,?)", "platform.idempotency_complete(?,?,'ACTIVATION_CONFIRMATION'")
                 .doesNotContain("SELECT *", "INSERT INTO platform.", "UPDATE platform.", "INSERT INTO activation_consent", "UPDATE subject_number");
         var repository = new JooqIvrActivationConfirmRepository(new org.springframework.jdbc.datasource.DriverManagerDataSource(), org.jooq.impl.DSL.using(org.jooq.SQLDialect.POSTGRES));

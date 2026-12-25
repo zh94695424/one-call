@@ -1932,6 +1932,69 @@
   the same updated PR head. No merge, approval, mark-ready, GitHub reviewer
   request or external comment.
 
+### PA52 PR #65 fix1 completed - PR re-review entry
+
+- Fresh GPT/high task `pa52-pr65-fix1-gpt-20261225-143148` exited `0`; all
+  238 nonempty JSONL records are valid, with one `turn.completed`, zero
+  `turn.failed`/`error` events and empty stderr. Its bounded repair covers all
+  three Controller-accepted findings and the necessary authorized conflict
+  mapping exposed by the changed-prompt native case.
+- Authored change is 11 authorized existing paths: production
+  `IvrActivationConfirmSemantics.java`, `DefaultIvrActivationConfirmService.java`,
+  `JooqIvrActivationConfirmRepository.java`; tests/fixture
+  `IvrActivationConfirmWebTests.java`,
+  `IvrActivationConfirmBoundaryTests.java`,
+  `IvrActivationConfirmSemanticsTests.java`,
+  `JooqIvrActivationConfirmRepositoryTests.java`,
+  `IvrActivationConfirmFixture.java`, `IvrActivationConfirmIT.java`,
+  `IvrActivationConfirmRoleLeastPrivilegeIT.java`; plus the existing report.
+  No migration/schema/role/function/OpenAPI/POM/plan/Control/review/private
+  edit; all 94 identities and 67-path registry remain unchanged;
+  `git diff --check` passes. Report LF SHA256 is
+  `49e4d4cb97c119e8039e307fab2d45e19d25b0a10ce9056d5a37ae4032ef5c64`
+  (main raw CRLF `e6813d3897d6519c3fdd9e35e68ff4eac19185f8717629fe133510875126e6c5`).
+- Controller independently verified the repairs:
+  - F-PR65-1: confirmation generic validation now compares trusted provider
+    prompt with request prompt; trusted prompt must be text; `verifyPrompt`
+    binds it to captured session on fresh and every replay/open path. Null or
+    mismatched provider/body/session attestation is sanitized503 without
+    effects/disclosure. Fresh internally coherent policy-stale prompt remains
+    CONSENT_REQUIRED; coherent changed prompt after frozen confirmation maps
+    to 409. `JooqIvrActivationConfirmRepository.begin` now maps native SQL
+    CONFLICT receipt with null revision/result fields to generic409 rather
+    than unboxing to503; this production repair is necessary for the required
+    frozen-prompt conflict and preserves NEW/REPLAY/incomplete handling.
+  - F-PR65-2: PA25 topology negative test now asserts actual
+    `PA25_TOPOLOGY_REJECTED` output for check/apply under both three/four-role
+    topologies and compares roles/memberships/ACL/ownership/settings/history
+    before/after with no mutation; positive pre-provisioning evidence retained.
+  - F-PR65-3: native ACTIVE retention test uses real production owner/function
+    to seed pre-existing ACTIVE:2, valid transition and trial before a fresh
+    confirmation; it asserts one new current IVR consent, ALREADY_GRANTED,
+    original head/ledger/trial/grant/balance/time retention, no duplicate
+    transition/trial/reservation, exact added decision Outbox/audit, and stable
+    replay snapshot. Existing replay/corruption cases remain.
+- Evidence `/tmp/pa52-pr65-fix1-20261225-xYiz1X48`: focused 69/69 and four-class
+  native 40/40 pass; exactly one final clean unfiltered verify ran
+  15:30:26-17:44:09 +08:00, exit0, fresh XML archived at `final-clean/surefire-xml`
+  and `failsafe-xml`. Controller independently summed unit 177 classes/1532
+  tests + IT 69 classes/984 tests = 246/2516, all zero failures/errors/skips;
+  final log SHA256
+  `33c6ce14d456ba545dd1690112ddfa6eca023919e5e8b067dc96ebcab612f5f8`.
+  CI helper/inventory/JAR/verifier-firewall checks pass; prior failed
+  focused/native attempts remain honestly recorded.
+- Created/pushed PR fix checkpoint from this Control record. Current gate /
+  next entry point is fresh independent PR #65 re-review A/B on the same
+  updated remote head, using `claude-agent-run --provider ds --no-persist`
+  (official DeepSeek `deepseek-flash[1m]`) and
+  `codex-agent-run --provider gpt56terra --no-persist` in separate fresh
+  isolated worktrees. Both must submit before Controller reads either
+  conclusion, verify F-PR65-1/2/3 and no regression/scope drift (review
+  artifacts remain Controller gate evidence; B's prior scope claim is already
+  rejected), and stop without approve/merge/mark-ready/reviewer request/external
+  comment. After both pass, create accepted PR-review commit, push, enter
+  draft-PR-pass/final-closeout gates; no merge authority.
+
 ## Historical resume checkpoint - PA51 (merged)
 
 ### PA51 IVR inbound resolve foundation - goal confirmed

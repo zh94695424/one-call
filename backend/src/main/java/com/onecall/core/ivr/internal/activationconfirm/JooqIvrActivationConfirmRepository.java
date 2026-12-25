@@ -59,6 +59,7 @@ public class JooqIvrActivationConfirmRepository implements IvrActivationConfirmR
         try {
             var row = dsl.fetchSingle("SELECT record_id,revision,outcome,result_type,result_id,result_snapshot,result_sha256 FROM platform.idempotency_begin('IVR_CONFIRM',?,?)", eventId, fingerprint);
             physical.releaseSavepoint(savepoint);
+            if ("CONFLICT".equals(row.get("outcome", String.class))) throw IvrInboundResolveException.conflict();
             return new Receipt(row.get("record_id", UUID.class), row.get("revision", Long.class), row.get("outcome", String.class), row.get("result_type", String.class), row.get("result_id", UUID.class), row.get("result_snapshot", String.class), row.get("result_sha256", String.class));
         } catch (org.jooq.exception.DataAccessException failure) {
             for (Throwable cause = failure; cause != null; cause = cause.getCause()) {

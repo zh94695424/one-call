@@ -107,13 +107,23 @@ final class IvrActivationConfirmFixture implements AutoCloseable {
         if (requireGuidance) assertThat(decision.action()).isEqualTo(IvrInboundResolveService.Action.GUIDE_ACTIVATION);
         else assertThat(decision.action()).isIn(IvrInboundResolveService.Action.GUIDE_ACTIVATION, IvrInboundResolveService.Action.REJECT_CALL_IN_PROGRESS);
         UUID session = UUID.fromString(inbound.scalar("SELECT id FROM ivr.inbound_session WHERE call_id='" + callId + "'"));
-        var line = resolve.facts();
+        var facts = resolve.facts();
+        var line = new IvrInboundProviders.VerifiedFacts(facts.observation(), facts.canonicalCaller(), facts.numberType(), facts.canonicalAccessNumber(),
+                facts.nodeId(), facts.entryMode(), facts.serviceId(), facts.callId(), facts.protocolVersion(), "prompt");
         return new IvrActivationConfirmService.Invocation(callId, new IvrActivationConfirmService.Command(UUID.randomUUID().toString(), "policy", "1", "prompt", digest, "ACCEPT"),
                 new IvrActivationConfirmProviders.VerifiedConfirmation(line, session, inbound.subject, "1", digest), UUID.randomUUID());
     }
     IvrActivationConfirmService.Invocation event(IvrActivationConfirmService.Invocation request, String event) {
         var command = request.command();
         return new IvrActivationConfirmService.Invocation(request.callId(), new IvrActivationConfirmService.Command(event, command.policyCode(), command.policyVersion(), command.promptVersion(), command.contentSha256(), command.decision()), request.confirmation(), UUID.randomUUID());
+    }
+    IvrActivationConfirmService.Invocation prompt(IvrActivationConfirmService.Invocation request, String attested, String body) {
+        var command = request.command(); var verified = request.confirmation(); var line = verified.line();
+        return new IvrActivationConfirmService.Invocation(request.callId(),
+                new IvrActivationConfirmService.Command(command.eventId(), command.policyCode(), command.policyVersion(), body, command.contentSha256(), command.decision()),
+                new IvrActivationConfirmProviders.VerifiedConfirmation(new IvrInboundProviders.VerifiedFacts(line.observation(), line.canonicalCaller(), line.numberType(),
+                        line.canonicalAccessNumber(), line.nodeId(), line.entryMode(), line.serviceId(), line.callId(), line.protocolVersion(), attested),
+                        verified.sessionId(), verified.confirmedSubjectId(), verified.confirmationKey(), verified.confirmationContent()), request.traceId());
     }
     @org.springframework.context.annotation.Configuration(proxyBeanMethods = false)
     @org.springframework.boot.autoconfigure.EnableAutoConfiguration

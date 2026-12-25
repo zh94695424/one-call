@@ -1,5 +1,8 @@
 package com.onecall.archtests.container;
 
+import com.onecall.core.activation_consent.ivrconfirmation.IvrActivationConfirmation;
+import com.onecall.core.entitlement_metering.ivractivationtrial.IvrActivationTrial;
+import com.onecall.core.ivr.internal.inboundresolve.JooqIvrInboundResolveRepository;
 import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.*;
 
@@ -28,6 +31,74 @@ class IvrActivationConfirmIT {
     @Test void retainsActiveTransitionAndAlreadyGrantedTrial() throws Exception {
         try (var fixture = new IvrActivationConfirmFixture()) {
             fixture.start(true); var request = fixture.original("active"); fixture.service().confirmIvrActivation(request); fixture.assertAccepted();
+            String before = fixture.snapshot(); assertThat(fixture.service().confirmIvrActivation(request)).isEqualTo(fixture.service().confirmIvrActivation(request));
+            assertThat(fixture.snapshot()).isEqualTo(before);
+        }
+        try (var fixture = new IvrActivationConfirmFixture()) {
+            fixture.start(true); var previous = fixture.original("previous-active-call");
+            try (var connection = fixture.inbound.database.admin()) {
+                CustomerBusinessNumbersFixture.execute(connection, "UPDATE ivr.call_record SET status='ENDED',ended_at=clock_timestamp(),revision=revision+1 WHERE call_id=?", previous.callId());
+            }
+            var request = fixture.original("active");
+            var originalTrial = fixture.write().execute(status -> {
+                var repository = new JooqIvrInboundResolveRepository(fixture.source(), fixture.dsl(), fixture.inbound.login);
+                var witness = repository.begin(false);
+                try {
+                    var owner = fixture.inbound.context.getBean(IvrActivationConfirmation.class);
+                    var ownerWitness = new IvrActivationConfirmation.Witness(witness.login(), witness.pid(), witness.transactionId());
+                    var held = owner.lockServiceActivation(fixture.inbound.subject, ownerWitness);
+                    var accepted = owner.recordActivationConfirmation(new IvrActivationConfirmation.Confirmation(
+                            "preexisting-active-event", previous.callId(), previous.confirmation().sessionId(), fixture.inbound.subject, fixture.inbound.subject,
+                            "prompt", "policy", "1", "prompt", fixture.digest, "ACCEPT", "1", fixture.digest), held, ownerWitness);
+                    assertThat(accepted.outcome()).isEqualTo(IvrActivationConfirmation.Outcome.ACCEPTED);
+                    assertThat(accepted.activationStatus()).isEqualTo("ACTIVE"); assertThat(accepted.activationRevision()).isEqualTo(2);
+                    assertThat(accepted.confirmationAnchorId()).isNotNull();
+                    return fixture.inbound.context.getBean(IvrActivationTrial.class).issueFirstTrial(
+                            new IvrActivationTrial.TrialCommand(fixture.inbound.subject, fixture.policy, "preexisting-active-event", "a".repeat(64)),
+                            new IvrActivationTrial.Witness(witness.login(), witness.pid(), witness.transactionId()));
+                } finally { repository.restore(witness); }
+            });
+            assertThat(originalTrial.outcome()).isEqualTo("GRANTED");
+            String retainedSql = "SELECT jsonb_build_object('heads',(SELECT jsonb_agg(to_jsonb(row) ORDER BY id) FROM activation_consent.service_activation row),"
+                    + "'transitions',(SELECT jsonb_agg(to_jsonb(row) ORDER BY id) FROM activation_consent.service_activation_transition row),"
+                    + "'trial',(SELECT jsonb_agg(to_jsonb(row) ORDER BY id) FROM entitlement_metering.trial_grant row),"
+                    + "'grants',(SELECT jsonb_agg(to_jsonb(row) ORDER BY id) FROM entitlement_metering.entitlement_grant row),"
+                    + "'balances',(SELECT jsonb_agg(to_jsonb(row) ORDER BY id) FROM entitlement_metering.entitlement_balance row),"
+                    + "'consents',(SELECT jsonb_agg(to_jsonb(row) ORDER BY id) FROM activation_consent.consent_record row WHERE event_id='preexisting-active-event'),"
+                    + "'outbox',(SELECT jsonb_agg(to_jsonb(row) ORDER BY id) FROM platform.outbox_event row WHERE event_type<>'IVR_CONFIRMATION_DECIDED'),"
+                    + "'audit',(SELECT jsonb_agg(to_jsonb(row) ORDER BY id) FROM audit.audit_fact row WHERE action_code<>'IVR_ACTIVATION_CONFIRM'))::text";
+            String retained = fixture.inbound.scalar(retainedSql);
+            String counts = fixture.inbound.scalar("SELECT (SELECT count(*) FROM platform.outbox_event)||':'||(SELECT count(*) FROM audit.audit_fact)");
+            var observed = new java.util.ArrayList<String>();
+            fixture.dsl().configuration().set(new org.jooq.impl.DefaultExecuteListener() {
+                @Override public void fetchEnd(org.jooq.ExecuteContext context) {
+                    if (context.sql().contains("SELECT trial_grant_id,entitlement_grant_id,entitlement_balance_id,outcome,first_granted_at FROM entitlement_metering.issue_first_trial")) {
+                        assertThat(context.result()).hasSize(1);
+                        var row = context.result().getFirst(); observed.add(row.get("outcome", String.class));
+                        assertThat(row.get("trial_grant_id", java.util.UUID.class)).isEqualTo(originalTrial.trialGrantId());
+                        assertThat(row.get("entitlement_grant_id", java.util.UUID.class)).isEqualTo(originalTrial.entitlementGrantId());
+                        assertThat(row.get("entitlement_balance_id", java.util.UUID.class)).isEqualTo(originalTrial.entitlementBalanceId());
+                        assertThat(row.get("first_granted_at", java.time.OffsetDateTime.class).toInstant()).isEqualTo(originalTrial.firstGrantedAt());
+                    }
+                }
+            });
+            var result = fixture.service().confirmIvrActivation(request);
+            assertThat(observed).containsExactly("ALREADY_GRANTED");
+            assertThat(result.action()).isEqualTo(com.onecall.core.ivr.internal.inboundresolve.IvrInboundResolveService.Action.ENTER_CALLEE);
+            assertThat(result.availableRecordingSeconds()).isEqualTo(100); assertThat(result.reservationId()).isNull();
+            assertThat(fixture.inbound.scalar(retainedSql)).isEqualTo(retained);
+            assertThat(fixture.inbound.scalar("SELECT status||':'||revision FROM activation_consent.service_activation")).isEqualTo("ACTIVE:2");
+            assertThat(fixture.inbound.scalar("SELECT count(*) FROM activation_consent.consent_record")).isEqualTo("2");
+            assertThat(fixture.inbound.scalar("SELECT count(*) FROM activation_consent.consent_record WHERE event_id='" + request.command().eventId()
+                    + "' AND channel='IVR' AND event_domain='IVR_CONFIRM' AND ivr_session_id='" + request.confirmation().sessionId() + "' AND prompt_version='prompt' AND action='ACCEPT'")).isEqualTo("1");
+            assertThat(fixture.inbound.scalar("SELECT count(*) FROM activation_consent.service_activation_transition")).isEqualTo("1");
+            assertThat(fixture.inbound.scalar("SELECT count(*) FROM entitlement_metering.trial_grant")).isEqualTo("1");
+            assertThat(fixture.inbound.scalar("SELECT count(*) FROM entitlement_metering.usage_reservation")).isEqualTo("0");
+            String[] priorCounts = counts.split(":");
+            assertThat(fixture.inbound.scalar("SELECT count(*) FROM platform.outbox_event")).isEqualTo(Long.toString(Long.parseLong(priorCounts[0]) + 1));
+            assertThat(fixture.inbound.scalar("SELECT count(*) FROM audit.audit_fact")).isEqualTo(Long.toString(Long.parseLong(priorCounts[1]) + 1));
+            assertThat(fixture.inbound.scalar("SELECT count(*) FROM platform.outbox_event WHERE event_type='IVR_CONFIRMATION_DECIDED' AND aggregate_id='" + result.decisionId() + "'")).isEqualTo("1");
+            assertThat(fixture.inbound.scalar("SELECT count(*) FROM audit.audit_fact WHERE action_code='IVR_ACTIVATION_CONFIRM' AND object_id='" + result.decisionId() + "'")).isEqualTo("1");
             String before = fixture.snapshot(); assertThat(fixture.service().confirmIvrActivation(request)).isEqualTo(fixture.service().confirmIvrActivation(request));
             assertThat(fixture.snapshot()).isEqualTo(before);
         }
@@ -95,9 +166,20 @@ class IvrActivationConfirmIT {
         }
     }
     @Test void freezesMissingStaleAndInvalidContentAsConsentRequired() throws Exception {
-        for (String shape : java.util.List.of("missing", "unpublished", "stale", "invalid", "hash", "version", "content", "type", "duplicate", "trailing", "nonobject")) try (var fixture = new IvrActivationConfirmFixture()) {
+        for (String shape : java.util.List.of("missing", "unpublished", "stale", "invalid", "hash", "version", "prompt", "content", "type", "duplicate", "trailing", "nonobject")) try (var fixture = new IvrActivationConfirmFixture()) {
             fixture.start(false); var request = fixture.original("content-" + shape);
             var injected = new java.util.concurrent.atomic.AtomicInteger();
+            if (shape.equals("prompt")) {
+                String descriptor = com.onecall.core.ivr.internal.customeroutboundtask.OutboundCallTaskSemantics.canonical(java.util.Map.of(
+                        "campaign_key", "FIRST-TRIAL", "version_no", 1, "granted_seconds", 100, "valid_days", 7,
+                        "policyCode", "policy", "promptVersion", "new-current-prompt", "contentSha256", fixture.digest));
+                try (var connection = fixture.inbound.database.admin()) {
+                    CustomerBusinessNumbersFixture.execute(connection, "SET session_replication_role = replica");
+                    CustomerBusinessNumbersFixture.execute(connection, "UPDATE entitlement_metering.trial_policy_version SET snapshot=?::jsonb,snapshot_sha256=?,revision=revision+1", descriptor,
+                            com.onecall.core.ivr.internal.customeroutboundtask.OutboundCallTaskSemantics.sha256(descriptor));
+                    CustomerBusinessNumbersFixture.execute(connection, "SET session_replication_role = origin");
+                }
+            }
             try (var connection = fixture.inbound.database.admin()) {
                 if (shape.equals("missing")) CustomerBusinessNumbersFixture.execute(connection, "UPDATE entitlement_metering.trial_policy_version SET enabled=false,revision=revision+1");
                 if (java.util.Set.of("unpublished", "hash", "version", "content", "type").contains(shape)) {
@@ -223,6 +305,31 @@ class IvrActivationConfirmIT {
         }
     }
     @Test void conflictsChangedPayloadTrustedIdentityAndCurrentBinding() throws Exception {
+        for (boolean replay : java.util.List.of(false, true)) try (var fixture = new IvrActivationConfirmFixture()) {
+            fixture.start(false); var request = fixture.original("prompt-binding");
+            if (replay) { fixture.service().confirmIvrActivation(request); fixture.assertAccepted(); }
+            for (var attempt : java.util.List.of(request, fixture.event(request, "prompt-alias"))) {
+                for (String prompt : new String[]{null, "other-provider-prompt"}) {
+                    var inconsistent = fixture.prompt(attempt, prompt, "prompt");
+                    String before = fixture.snapshot();
+                    assertThatThrownBy(() -> fixture.service().confirmIvrActivation(inconsistent)).isInstanceOfSatisfying(
+                            com.onecall.core.ivr.internal.inboundresolve.IvrInboundResolveException.class,
+                            failure -> assertThat(failure.code()).isEqualTo(com.onecall.core.ivr.internal.inboundresolve.IvrInboundResolveException.Code.SERVICE_UNAVAILABLE));
+                    var response = fixture.http(inconsistent, true);
+                    assertThat(response.statusCode()).isEqualTo(503);
+                    assertThat(response.body()).contains("SERVICE_UNAVAILABLE").doesNotContain("other-provider-prompt", fixture.inbound.caller,
+                            request.confirmation().sessionId().toString(), fixture.inbound.subject.toString(), "ACTIVATION_NEXT_ACTION", "SELECT ");
+                    assertThat(fixture.snapshot()).isEqualTo(before);
+                }
+                var changed = fixture.prompt(attempt, "changed-prompt", "changed-prompt");
+                String before = fixture.snapshot();
+                var response = fixture.http(changed, true);
+                assertThat(response.statusCode()).as(response.body()).isEqualTo(replay ? 409 : 503);
+                assertThat(response.body()).doesNotContain("changed-prompt", fixture.inbound.caller, "ACTIVATION_NEXT_ACTION");
+                assertThat(fixture.snapshot()).isEqualTo(before);
+            }
+            fixture.service().confirmIvrActivation(request); fixture.assertAccepted();
+        }
         try (var fixture = new IvrActivationConfirmFixture()) {
             fixture.start(false); var request = fixture.original("risk");
             for (String risk : java.util.List.of("RECYCLED", "CONFLICT", "MANUAL_REVIEW")) {

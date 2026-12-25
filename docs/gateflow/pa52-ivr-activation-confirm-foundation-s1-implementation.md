@@ -1927,3 +1927,281 @@ Residual risk: full clean verification is blocked by the immutable inverse
 registry, not demonstrated passing. Controller authorization is needed before
 any corresponding frozen boundary/inverse evidence can be refreshed; this
 report does not grant that authority or claim hosted CI/production assurance.
+
+
+## PR #65 accepted-finding repair — PA52 S1 (December 25, 2026)
+
+Task `pa52-pr65-fix1-gpt-20261225-143148` starts and finishes on HEAD
+`e574ab72e42c4eecafe37e0447cb302fea1c4aaf`, branch
+`codex/pa52-ivr-activation-confirm-foundation`. This appended section is the
+current PR-fix evidence; every preceding implementation, review, failed attempt,
+and historical blocker remains retained, not rewritten as a new result.
+Starting report LF SHA256 is
+`995a96ea61307386e1a3589ff9012c79e09173b035cff95471489ffa0ba423ea`.
+Binding plan LF SHA256 remains
+`885a1d8e2a93ff8b851ce1402028dc0847257db87c0904d1b268ecd95695f2bf`;
+accepted review `docs/reviews/pr-65-review-20261225-140853.md` LF SHA256 remains
+`7ad3fa1a239d2fb1f4bf194d7e4c43291f3aacef0f1d8096b802362934bd1ae0`.
+Reviewer B's rejected scope finding is not implemented: review/gateflow evidence
+is retained. No other review open question is treated as an accepted change.
+
+### Finding-to-execution mapping
+
+| Finding | Scoped repair and executable evidence |
+| --- | --- |
+| F-PR65-1 (Medium) | `IvrActivationConfirmSemantics.validate` now validates the synthetic generic command with the request prompt, rather than comparing the provider prompt with itself. Confirmation provider prompt is mandatory and syntax checked. `DefaultIvrActivationConfirmService.verifyPrompt` binds that authenticated/request prompt to the captured session on fresh execution and immediately before every confirmation replay/open (including read-only reconciliation). Writable frozen fingerprint conflict checking precedes the session comparison so a coherently attested changed request still conflicts instead of replacing the frozen result; read-only uncertainty retains its existing503 rules. Existing semantics/web identities test matching, nonblank mismatched, absent, blank and overlong provider prompts. The existing native `conflictsChangedPayloadTrustedIdentityAndCurrentBinding` tests fresh and committed same/new-event attempts: provider/body mismatch and null attestation are sanitized503 with full snapshot equality, coherent provider/body change against a fresh captured session is503, and that change after freezing is409. Matching prompts still activate/replay. `freezesMissingStaleAndInvalidContentAsConsentRequired` additionally executes a valid current-policy prompt change with unchanged matching session/provider/body prompt:200 GUIDE_ACTIVATION/CONSENT_REQUIRED with the existing zero-effect and frozen-result assertions. |
+| F-PR65-2 (Low) | Existing `IvrActivationConfirmRoleLeastPrivilegeIT.preservesPa25BeforeProvisioningAndRejectsAfterBothTopologies` keeps the real fixture's successful pre-provisioning PA25 apply/check, then checks actual stdout+stderr for PA25_TOPOLOGY_REJECTED and nonzero exit for check/apply at both three-role and four-role topologies. Before either failed mode and after each mode, the same serialized state is compared: role attributes, membership edges/options/grantors, schema/relation/column/routine/default/database ACLs and ownership, routine security/configuration, role/database settings, relevant session settings, and the entire ordered flyway_schema_history. No production role/SQL/schema change is made. |
+| F-PR65-3 (Low) | Existing `IvrActivationConfirmIT.retainsActiveTransitionAndAlreadyGrantedTrial` retains its original first-activation/replay assertions and all missing/later/inconsistent-ledger corruption cases. Its added positive scenario captures distinct previous/current eligible calls, then uses the real transaction-bound production activation owner and first-trial owner for a previous IVR event to create ACTIVE:2, its valid latest transition and the first trial before submitting the fresh current confirmation. No owner or path is mocked. The actual native issue_first_trial result is observed as ALREADY_GRANTED with the original trial/grant/balance IDs and first-granted timestamp. Complete JSON rows for the ACTIVE head/ledger, prior consent, trial, grant, balance, all pre-existing non-current Outbox and audit facts remain byte equal, including revisions, snapshots, balances, timestamps and expiry. Exactly one current IVR consent is added with its event/session/prompt/channel/action fields; exactly one transition and trial remain; no reservation appears; precisely one new current-decision Outbox and audit fact reference the returned decision ID. The native result is ENTER_CALLEE with100 seconds and no reservation, followed by unchanged replay snapshots. |
+
+**Explicit null/trust rule.** PA51 resolve may omit its request/provider prompt
+as a matching null/null pair and captures the approved server prompt. That
+resolve behavior and its production sources are unchanged; the web admission
+test deliberately retains a separate null-prompt resolve attestation and omitted
+resolve prompt. PA52 confirmation has a required nonblank body prompt and a
+trusted attestation of the same signed body/call/prompt. Null cannot attest that
+required prompt and is503, not a wildcard, inference from ACCEPT, or automatic
+substitution of the captured/current prompt. Positive confirmation fixtures now
+explicitly attest their known captured `prompt`; they no longer reuse the
+optional resolve null. Internally inconsistent provider/body or fresh captured
+session facts fail503 without effects/disclosure. A stale prompt relative to
+current policy, with internally matching captured/provider/body facts, remains
+the normal CONSENT_REQUIRED decision. A coherent prompt change after freezing
+remains409; an incoherent provider/body envelope remains503 even on replay.
+
+The native changed-prompt case also exposes the unchanged SQL function's valid
+CONFLICT result shape: its receipt ID/revision/result fields are null. The
+repository previously unboxed that null revision before the service could map
+the conflict, producing503. The authorized
+`JooqIvrActivationConfirmRepository.begin` now maps the explicit CONFLICT outcome
+to the existing generic409 before receipt construction; successful NEW/REPLAY
+validation and incomplete-event/savepoint handling are preserved. The existing
+`usesOnlyPreparedOwnedSqlAndPublicFunctions` identity executes that native-shaped
+null-field conflict and verifies savepoint release without rollback. This third
+production-file repair is necessary for F-PR65-1's required frozen changed-prompt
+409, not a schema/SQL-function change or an additional review workstream.
+
+Only the three genuinely affected authorized new-production source pins in
+`IvrActivationConfirmBoundaryTests.NEW_MAIN` change. No predecessor/inverse
+stage, registry identity, migration/ACL checksum, historical assertion or prior
+fix is removed. The exact67-path/30-inverse/21-new-production/94-identity boundary
+tests and the unchanged live inventory checks execute successfully.
+
+### Authentic commands, times and logs
+
+Evidence root: `/tmp/pa52-pr65-fix1-20261225-xYiz1X48`.
+Each command's `result.json` records exact argv, absolute CWD, host-local ISO
+start/end, exit, log hash and XML totals; `running.json` records launch/PID.
+`environment/command.log` records the exact requested Java/Maven/Node PATH and
+JAVA_HOME, plus observed versions. No historical XML supplies a current result.
+
+| Evidence directory | Actual start → end (host +08:00) | Exit | command.log SHA256 |
+| --- | --- | --- | --- |
+| `focused1` | `2026-12-25T14:39:30.794973+08:00` → `2026-12-25T14:41:16.246387+08:00` | 1 | `79acb817fdafb51da59023dcbea34a93cb81bc2d68fbe9430f76528bd2ebb78f` |
+| `ci-helper` | `2026-12-25T14:40:14.227013+08:00` → `2026-12-25T14:40:16.398873+08:00` | 0 | `ad68e35500f316d84837e49172d6cce8eabf32bb736de01ad2f54b0f23b06c3b` |
+| `focused2` | `2026-12-25T14:42:13.618444+08:00` → `2026-12-25T14:43:53.327351+08:00` | 0 | `2bd361baa406ee022395b3df0026ea77ae048f2773cf3c847228c3889397f45f` |
+| `native1` | `2026-12-25T14:44:33.226172+08:00` → `2026-12-25T15:07:00.178942+08:00` | 1 | `77e5ed2b1723fc09819b36a91a5f1df85dc51646865b6ba541f712e18ef5cdfc` |
+| `audit-before` | `2026-12-25T14:45:18.566331+08:00` → `2026-12-25T14:45:31.427488+08:00` | 0 | `93b90f3c1a32de000432c6a341d2e32908f99d80458a4f27c195f3ebea2ccca1` |
+| `environment` | `2026-12-25T14:53:57.194502+08:00` → `2026-12-25T14:53:57.417663+08:00` | 0 | `f549077426c78815445bbfff940d915d53313cdcbe00cda4436effb4dae46670` |
+| `focused3` | `2026-12-25T15:07:10.870771+08:00` → `2026-12-25T15:09:11.441287+08:00` | 0 | `e2c8ad97f9090796b596385520bbb584270f6133c59158e4b052b920c410141b` |
+| `native2` | `2026-12-25T15:09:11.572534+08:00` → `2026-12-25T15:30:25.923976+08:00` | 0 | `6f6f4d110358efcb330a3bf70da082f278b439ca14be97097860dce981a46c2f` |
+| `final-clean` | `2026-12-25T15:30:26.030246+08:00` → `2026-12-25T17:44:09.124156+08:00` | 0 | `33c6ce14d456ba545dd1690112ddfa6eca023919e5e8b067dc96ebcab612f5f8` |
+| `workflow-inventory` | `2026-12-25T17:44:58.880847+08:00` → `2026-12-25T17:45:03.558795+08:00` | 0 | `a7c4b282be2d9791f87bff76f8e4d227ae249e580a44cec52ec6f2db3629e128` |
+| `workflow-jar` | `2026-12-25T17:45:05.559056+08:00` → `2026-12-25T17:45:20.044597+08:00` | 0 | `294763be735a30094db45666efd7340bb71ce273eb3162da6a4bafa1910146ec` |
+| `workflow-firewall` | `2026-12-25T17:45:22.005947+08:00` → `2026-12-25T17:45:28.757382+08:00` | 0 | `b9a88405ec11385748833cb3bf5cd891745c71182e54c51b83902dc74dc98bfe` |
+| `audit-before-report` | `2026-12-25T17:45:30.727971+08:00` → `2026-12-25T17:45:39.002216+08:00` | 0 | `744166e67b4bba041c994416212ae35026e8463a40f7246456c215f7c6564b6e` |
+
+### `focused1`
+
+CWD: `/mnt/c/Users/Administrator/.codex/worktrees/pa52-ivr-activation-confirm-foundation/codex-call/backend`.
+
+```sh
+./mvnw -B -ntp -Dtest=IvrActivationConfirmCodecTests,IvrActivationConfirmServiceTests,IvrActivationConfirmSemanticsTests,JooqIvrActivationConfirmRepositoryTests,IvrActivationConfirmationTests,IvrActivationConfirmWebTests,IvrActivationConfirmConfigurationTests,IvrActivationConfirmBoundaryTests,IvrInboundDecisionCodecTests test
+```
+
+### `ci-helper`
+
+CWD: `/mnt/c/Users/Administrator/.codex/worktrees/pa52-ivr-activation-confirm-foundation/codex-call`.
+
+```sh
+python3 -B -m unittest discover -s .github/scripts -p test_ci_validation.py
+```
+
+### `focused2`
+
+CWD: `/mnt/c/Users/Administrator/.codex/worktrees/pa52-ivr-activation-confirm-foundation/codex-call/backend`.
+
+```sh
+./mvnw -B -ntp -Dtest=IvrActivationConfirmCodecTests,IvrActivationConfirmServiceTests,IvrActivationConfirmSemanticsTests,JooqIvrActivationConfirmRepositoryTests,IvrActivationConfirmationTests,IvrActivationConfirmWebTests,IvrActivationConfirmConfigurationTests,IvrActivationConfirmBoundaryTests,IvrInboundDecisionCodecTests,IvrInboundResolveBoundaryTests,ModuleBoundaryTests test
+```
+
+### `native1`
+
+CWD: `/mnt/c/Users/Administrator/.codex/worktrees/pa52-ivr-activation-confirm-foundation/codex-call/backend`.
+
+```sh
+./mvnw -B -ntp -Pcontainer-smoke -Dit.test=IvrActivationConfirmIT,IvrActivationConfirmConcurrencyIT,IvrActivationConfirmRollbackIT,IvrActivationConfirmRoleLeastPrivilegeIT test-compile failsafe:integration-test failsafe:verify
+```
+
+### `audit-before`
+
+CWD: `/mnt/c/Users/Administrator/.codex/worktrees/pa52-ivr-activation-confirm-foundation/codex-call`.
+
+```sh
+python3 /tmp/pa52-pr65-audit.py audit-before-state
+```
+
+### `environment`
+
+CWD: `/mnt/c/Users/Administrator/.codex/worktrees/pa52-ivr-activation-confirm-foundation/codex-call`.
+
+```sh
+bash -c 'printf "JAVA_HOME=%s\nPATH=%s\n" "$JAVA_HOME" "$PATH"; date -Is; java -version; mvn -version; node --version; docker version --format "{{.Server.Version}}"'
+```
+
+### `focused3`
+
+CWD: `/mnt/c/Users/Administrator/.codex/worktrees/pa52-ivr-activation-confirm-foundation/codex-call/backend`.
+
+```sh
+./mvnw -B -ntp -Dtest=IvrActivationConfirmCodecTests,IvrActivationConfirmServiceTests,IvrActivationConfirmSemanticsTests,JooqIvrActivationConfirmRepositoryTests,IvrActivationConfirmationTests,IvrActivationConfirmWebTests,IvrActivationConfirmConfigurationTests,IvrActivationConfirmBoundaryTests,IvrInboundDecisionCodecTests,IvrInboundResolveBoundaryTests,ModuleBoundaryTests test
+```
+
+### `native2`
+
+CWD: `/mnt/c/Users/Administrator/.codex/worktrees/pa52-ivr-activation-confirm-foundation/codex-call/backend`.
+
+```sh
+./mvnw -B -ntp -Pcontainer-smoke -Dit.test=IvrActivationConfirmIT,IvrActivationConfirmConcurrencyIT,IvrActivationConfirmRollbackIT,IvrActivationConfirmRoleLeastPrivilegeIT test-compile failsafe:integration-test failsafe:verify
+```
+
+### `final-clean`
+
+CWD: `/mnt/c/Users/Administrator/.codex/worktrees/pa52-ivr-activation-confirm-foundation/codex-call/backend`.
+
+```sh
+./mvnw -B -ntp -Pcontainer-smoke clean verify
+```
+
+### `workflow-inventory`
+
+CWD: `/mnt/c/Users/Administrator/.codex/worktrees/pa52-ivr-activation-confirm-foundation/codex-call/backend`.
+
+```sh
+bash -euo pipefail /tmp/pa52-pr65-fix1-20261225-xYiz1X48/workflow-body3.sh
+```
+
+### `workflow-jar`
+
+CWD: `/mnt/c/Users/Administrator/.codex/worktrees/pa52-ivr-activation-confirm-foundation/codex-call/backend`.
+
+```sh
+bash -euo pipefail /tmp/pa52-pr65-fix1-20261225-xYiz1X48/workflow-body4.sh
+```
+
+### `workflow-firewall`
+
+CWD: `/mnt/c/Users/Administrator/.codex/worktrees/pa52-ivr-activation-confirm-foundation/codex-call/backend`.
+
+```sh
+bash -euo pipefail /tmp/pa52-pr65-fix1-20261225-xYiz1X48/workflow-body5.sh
+```
+
+### `audit-before-report`
+
+CWD: `/mnt/c/Users/Administrator/.codex/worktrees/pa52-ivr-activation-confirm-foundation/codex-call`.
+
+```sh
+python3 /tmp/pa52-pr65-audit.py audit-before-report-state
+```
+
+
+### Fresh verification and inventories
+
+The single final unfiltered clean invocation is exactly
+`./mvnw -B -ntp -Pcontainer-smoke clean verify` from `backend`; it has no test
+filter, skip or exclusion. It passes177 Surefire classes/1532 tests plus69
+Failsafe classes/984 tests =246 classes/2516 tests, zero failures/errors/skips.
+The separately archived four-class PA52 native run passes40/40 and the final
+clean run executes those same40 identities again. Fresh XML and per-file hashes
+are retained in the directories below, with each manifest itself pinned here.
+
+| Fresh XML directory | Classes / tests | Failures / errors / skips | XML manifest SHA256 |
+| --- | --- | --- | --- |
+| `focused1/surefire-xml` | 9 / 54 | 1 / 0 / 0 | `604e90f6eb3ccd7d8c4d56b28916a1d215ce55cbb5a00b2bc86c8136f7714912` |
+| `focused2/surefire-xml` | 11 / 69 | 0 / 0 / 0 | `7f72189c52087c24e2980e2cba82f5068e1c0a3059ac8333f386fe653a0df12f` |
+| `native1/failsafe-xml` | 4 / 40 | 1 / 0 / 0 | `66b0e11b5ef9d1a882d9af3339de5a1680e3418933f354f74aa8f2283ac495a8` |
+| `focused3/surefire-xml` | 11 / 69 | 0 / 0 / 0 | `6000f201791c1b16bfb0e115718429deb4c29776b01e34f5e6f2deba596847a1` |
+| `native2/failsafe-xml` | 4 / 40 | 0 / 0 / 0 | `894bf003d6d88883f9c462c09abdb84fe6f84ce344dc8ea2ccb48aa7178772ad` |
+| `final-clean/surefire-xml` | 177 / 1532 | 0 / 0 / 0 | `79089b05a02b3f86be19178effb98a5aea9034de876ae9cdeb99caaf9213c33e` |
+| `final-clean/failsafe-xml` | 69 / 984 | 0 / 0 / 0 | `9c3d5f97b2aaad0af68e0be45e9e2e223eaddbac9e854348e25b26d0d3b8a2cf` |
+
+The unchanged full-runtime workflow bodies3/4/5 are extracted verbatim into
+external shell files and executed locally with `bash -euo pipefail`: source=
+CI=POM=fresh XML inventory, actual default/opt-in-web packaged JAR HTTP/error
+probes, then runtime dependency/JAR/verifier/migration firewall and adversarial
+probes. Exact script hashes are in `workflow-bodies.json`. The offline CI helper
+also passes91/91. These are local executions, not hosted CI or an attestation.
+No later Maven test/build command replaces the final XML; body's dependency:list
+does not rerun tests.
+
+Independent audits preserve production Java440 /main files467 /resources27 /
+migrations24 /test Java306,2517 annotation lines,69 unique POM includes, all2516
+pre-existing test method identities (including the94 PA52 identities), and zero
+new/renamed/deleted classes or @Test methods. `audit-before-report-state.json`
+contains the exact authorized delta, protected-input hashes and all source pins;
+the after-report audit repeats it for the final eleven-path delta. All earlier
+report bytes are retained as the LF-normalized prefix. Git HEAD and index
+path/mode/blob/stage entries equal the recorded starting state; staged delta is
+empty. Git stat-cache refresh/line-ending warnings are not claimed as raw-index
+byte equality or validation failures.
+
+| Changed Java path | Final LF SHA256 |
+| --- | --- |
+| `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/DefaultIvrActivationConfirmService.java` | `1f1397e353289d232770506b1d31e9f6b5c6e0d9d50c96c24e56b6001b167d8e` |
+| `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmSemantics.java` | `1ad688935d723489e0f6e3b0d564b11cdc7cf440b5479ad3cf3bceaede544240` |
+| `backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/JooqIvrActivationConfirmRepository.java` | `93f5e94dd32af55ebcaa2d3f7bffa6ee17db274bd6b793a9f57f64c2ec083ea9` |
+| `backend/src/test/java/com/onecall/archtests/IvrActivationConfirmWebTests.java` | `47908f862d7da36b22a085883f7c14dd5d8ec553955a1e7e4f0c37b5f687d0cf` |
+| `backend/src/test/java/com/onecall/archtests/architecture/IvrActivationConfirmBoundaryTests.java` | `254ace0ee9a87dde5167bb9252d17a3a4b5693b97684d64c8c85dc7a0446b491` |
+| `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmFixture.java` | `7840e98f980b10da641edc2f313762d32ed65d9d58a72f0ba4dec98f503913d7` |
+| `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmIT.java` | `ded8455bbc8ef51b00b2a5bf7491c126d0758f7675ca9766d8f7865d4db3c12d` |
+| `backend/src/test/java/com/onecall/archtests/container/IvrActivationConfirmRoleLeastPrivilegeIT.java` | `e691863b9084f1b6e5fca1d7caf7eb5bfaa9720a9d8d1e561ca2c2eec6b3b7d0` |
+| `backend/src/test/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmSemanticsTests.java` | `8b56fe54b407a42176107b492505449fd57476db415796a1f50c432c0e986aab` |
+| `backend/src/test/java/com/onecall/core/ivr/internal/activationconfirm/JooqIvrActivationConfirmRepositoryTests.java` | `fe66f8714bf6ce5d8e6b9b08e0be0d46e0a675fd65067c4e91eb7f8ab4ea5b16` |
+
+Final report raw/LF hashes and the after-report audit live outside the repository
+in `report.final.hashes.json` and `audit-after-report/`; `evidence.sha256` covers
+command records, logs, XML/manifests, helpers and audits without a self-hash.
+`git diff --check` and exact authorized-delta checks pass before and after the
+report. No untracked/generated repository path exists except the pre-existing
+private `.codex`, which is untouched; Maven outputs remain ignored.
+
+### Retained failures, residuals and authority
+
+`focused1` is an authentic failed run:54 tests, one failure, zero errors/skips.
+Changing the confirmation fixture to an explicit authenticated prompt exposed
+the admission test's reuse of that fixture for a PA51 omitted-prompt resolve;
+the generic resolve validator correctly refused null-body/non-null-provider
+facts with503. The correction separates that null/null PA51 resolve fixture and
+sets the valid Unicode confirmation fixture's matching prompt. `focused2`
+passes69/69 across11 affected unit/web/architecture/boundary classes. `native1`
+then executes all40 PA52 native methods with one failure (39 pass): the new
+coherently changed same-event prompt receives503 rather than the required409.
+The native F-PR65-2 and F-PR65-3 cases already pass in that run. The exact cause
+is the SQL CONFLICT row's null revision being unboxed by receipt construction;
+the repository mapping/unit case described above repairs it. `focused3` passes
+69/69 after that repair and `native2` independently passes all40/40. Neither
+failed native XML nor focused output is relabeled as full verification; the final
+clean run independently executes the full unfiltered inventory. The failed log,
+its fresh XML and all historical failures in this report remain preserved.
+Available `apply_patch` executable invocations use structured patches; the CLI
+tool-routing warnings do not indicate repository edit/validation success and do
+not waive any result.
+
+All three Controller-accepted findings have local executable evidence. Existing
+Q1/Q2/Q3 and R1–R7 deployment, policy/key/credential custody, cooperating-writer,
+real-ingress/real-line, uncertainty and independent-review residuals retain their
+previous owners/destinations; this repair closes none of those production gates.
+No migration, schema, role/grant, SQL function, OpenAPI, POM/dependency, plan,
+Control or review artifact is authored. There is no staging, commit, branch
+change, push, PR action, merge, approval, ready/reviewer request, external comment
+or hosted-CI/production-readiness claim.

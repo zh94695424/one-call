@@ -82,10 +82,10 @@ public class IvrActivationConfirmBoundaryTests {
     );
     private static final Map<String, String> NEW_MAIN = Map.ofEntries(
             Map.entry("backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmService.java", "4d42bcd57fc315dabc694ee5018d18240f3accce3b1a45a79e9b7d52ea6170be"),
-            Map.entry("backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmSemantics.java", "7c837f3574d5937846c4e17e7040362d6d22d67e0cb0c9c2e85b924dd2ea9c65"),
+            Map.entry("backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmSemantics.java", "1ad688935d723489e0f6e3b0d564b11cdc7cf440b5479ad3cf3bceaede544240"),
             Map.entry("backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmRepository.java", "4b09c17f1947beef2f8174592bc4425ff172024fc1667a6b1a5fcb99f7c904c1"),
-            Map.entry("backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/JooqIvrActivationConfirmRepository.java", "335d2980c23bd738bab45b004127091158d31c73c50205f1f90c4b60ddbd072a"),
-            Map.entry("backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/DefaultIvrActivationConfirmService.java", "9900b5f5ca846b5194b425e717551e31244323b2e9b33c8891776d79c3862538"),
+            Map.entry("backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/JooqIvrActivationConfirmRepository.java", "93f5e94dd32af55ebcaa2d3f7bffa6ee17db274bd6b793a9f57f64c2ec083ea9"),
+            Map.entry("backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/DefaultIvrActivationConfirmService.java", "1f1397e353289d232770506b1d31e9f6b5c6e0d9d50c96c24e56b6001b167d8e"),
             Map.entry("backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmConfiguration.java", "fa7e1e1f9bdc7461d8f5dbd8ac6f631fa485bc22aa78ca0352d67d5f06145786"),
             Map.entry("backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmProviders.java", "19674a90838186d072d7db43b11c0fde9c50cda0b9b6cfefc13ded4d55a1b252"),
             Map.entry("backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/IvrActivationConfirmUnavailableProviders.java", "ebf27b9ee20032aebeb5a4fa17359ad6e40a7d8595cc02353c10c679d344b504"),

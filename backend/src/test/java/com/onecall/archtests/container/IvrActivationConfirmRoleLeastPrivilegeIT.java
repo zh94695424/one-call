@@ -179,10 +179,29 @@ class IvrActivationConfirmRoleLeastPrivilegeIT {
                     if (!four) execute(connection, "REVOKE activation_consent_role FROM " + fixture.inbound.login);
                     else execute(connection, "GRANT activation_consent_role TO " + fixture.inbound.login + " WITH ADMIN FALSE, INHERIT FALSE, SET TRUE");
                 }
-                assertThat(fixture.inbound.database.psql("check").getExitCode()).isNotZero();
-                assertThat(fixture.inbound.database.psql("apply").getExitCode()).isNotZero();
+                String before = pa25State(fixture);
+                for (String mode : List.of("check", "apply")) {
+                    var result = fixture.inbound.database.psql(mode);
+                    assertThat(result.getExitCode()).as("PA25 %s four=%s", mode, four).isNotZero();
+                    assertThat(result.getStdout() + result.getStderr()).as("PA25 %s four=%s", mode, four).contains("PA25_TOPOLOGY_REJECTED");
+                    assertThat(pa25State(fixture)).as("PA25 %s four=%s leaves catalogs/history unchanged", mode, four).isEqualTo(before);
+                }
             }
         }
+    }
+    private String pa25State(IvrActivationConfirmFixture fixture) throws Exception {
+        return fixture.inbound.scalar("SELECT jsonb_build_object("
+                + "'roles',(SELECT jsonb_agg(to_jsonb(row) ORDER BY oid) FROM pg_roles row),"
+                + "'memberships',(SELECT jsonb_agg(to_jsonb(row) ORDER BY roleid,member,grantor) FROM pg_auth_members row),"
+                + "'schemas',(SELECT jsonb_agg(jsonb_build_array(oid,nspowner,nspacl) ORDER BY oid) FROM pg_namespace),"
+                + "'relations',(SELECT jsonb_agg(jsonb_build_array(oid,relowner,relacl) ORDER BY oid) FROM pg_class),"
+                + "'columns',(SELECT jsonb_agg(jsonb_build_array(attrelid,attnum,attacl) ORDER BY attrelid,attnum) FROM pg_attribute WHERE attacl IS NOT NULL),"
+                + "'routines',(SELECT jsonb_agg(jsonb_build_array(oid,proowner,proacl,proconfig,prosecdef) ORDER BY oid) FROM pg_proc),"
+                + "'defaults',(SELECT jsonb_agg(to_jsonb(row) ORDER BY oid) FROM pg_default_acl row),"
+                + "'databases',(SELECT jsonb_agg(jsonb_build_array(oid,datdba,datacl) ORDER BY oid) FROM pg_database),"
+                + "'roleSettings',(SELECT jsonb_agg(to_jsonb(row) ORDER BY setdatabase,setrole) FROM pg_db_role_setting row),"
+                + "'sessionSettings',(SELECT jsonb_agg(jsonb_build_array(name,setting,source) ORDER BY name) FROM pg_settings WHERE name IN ('role','search_path','session_replication_role','row_security','default_transaction_read_only')),"
+                + "'history',(SELECT jsonb_agg(to_jsonb(row) ORDER BY installed_rank) FROM flyway_schema_history row))::text");
     }
     @Test void rejectsStartupAndCurrentTransactionCredentialDrift() throws Exception {
         drift("GRANT activation_consent_role TO LOGIN_NAME WITH ADMIN FALSE, INHERIT TRUE, SET TRUE", "GRANT activation_consent_role TO LOGIN_NAME WITH ADMIN FALSE, INHERIT FALSE, SET TRUE");

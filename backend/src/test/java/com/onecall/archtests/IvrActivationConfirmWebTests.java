@@ -16,7 +16,7 @@ class IvrActivationConfirmWebTests {
     private final String body = "{\"eventId\":\"event\",\"policyCode\":\"policy\",\"policyVersion\":\"1\",\"promptVersion\":\"prompt\",\"contentSha256\":\"" + "b".repeat(64) + "\",\"decision\":\"ACCEPT\"}";
     private IvrActivationConfirmProviders.VerifiedConfirmation facts() {
         return new IvrActivationConfirmProviders.VerifiedConfirmation(new IvrInboundProviders.VerifiedFacts(IvrInboundProviders.CallerObservation.TRUSTED,
-                "12345678", "MOBILE", "87654321", "node", "INBOUND", UUID.randomUUID(), "call", "v1", null), UUID.randomUUID(), UUID.randomUUID(), "1", "b".repeat(64));
+                "12345678", "MOBILE", "87654321", "node", "INBOUND", UUID.randomUUID(), "call", "v1", "prompt"), UUID.randomUUID(), UUID.randomUUID(), "1", "b".repeat(64));
     }
     private MockHttpServletRequest request(String method, String uri) {
         var request = new MockHttpServletRequest(method, uri); request.setServletPath(uri); request.setContent(body.getBytes(StandardCharsets.UTF_8));
@@ -65,7 +65,10 @@ class IvrActivationConfirmWebTests {
                 resolveCalls.incrementAndGet(); return new IvrInboundResolveService.Decision(UUID.randomUUID(), "call", IvrInboundResolveService.Action.GUIDE_ACTIVATION,
                         IvrInboundResolveService.CallerState.UNREGISTERED, IvrInboundResolveService.TaskMatch.NONE, "ACTIVATION_REQUIRED", 0, java.time.Instant.EPOCH, null, null, null, java.time.Instant.EPOCH, null);
             });
-            customerBeans.registerSingleton("ingress", (IvrInboundProviders.TrustedIngressVerifier) (transport, complete) -> new IvrInboundProviders.Available<>(invocationFacts.line()));
+            var resolveLine = invocationFacts.line();
+            var resolveFacts = new IvrInboundProviders.VerifiedFacts(resolveLine.observation(), resolveLine.canonicalCaller(), resolveLine.numberType(),
+                    resolveLine.canonicalAccessNumber(), resolveLine.nodeId(), resolveLine.entryMode(), resolveLine.serviceId(), resolveLine.callId(), resolveLine.protocolVersion(), null);
+            customerBeans.registerSingleton("ingress", (IvrInboundProviders.TrustedIngressVerifier) (transport, complete) -> new IvrInboundProviders.Available<>(resolveFacts));
             var resolve = request("POST", context + "/api/v1/ivr/inbound/resolve"); resolve.setContextPath(context); resolve.setServletPath("/api/v1/ivr/inbound/resolve");
             resolve.setContent("{\"callId\":\"call\",\"purpose\":\"INBOUND_RESOLVE\",\"protocolVersion\":\"v1\"}".getBytes(StandardCharsets.UTF_8));
             var resolved = new MockHttpServletResponse();
@@ -73,7 +76,7 @@ class IvrActivationConfirmWebTests {
                     (trusted, response) -> assertThat(new IvrInboundResolveController(controllers.getBeanProvider(IvrInboundResolveService.class)).resolve((jakarta.servlet.http.HttpServletRequest) trusted)).containsEntry("purpose", "INBOUND_RESOLVE")));
             assertThat(resolved.getStatus()).isEqualTo(200); assertThat(resolveCalls.get()).isEqualTo(1); assertThat(customerCalls.get()).isZero();
             var unicodeFacts = new IvrActivationConfirmProviders.VerifiedConfirmation(new IvrInboundProviders.VerifiedFacts(invocationFacts.line().observation(), invocationFacts.line().canonicalCaller(),
-                    invocationFacts.line().numberType(), invocationFacts.line().canonicalAccessNumber(), "node", "INBOUND", invocationFacts.line().serviceId(), "中", "v1", null),
+                    invocationFacts.line().numberType(), invocationFacts.line().canonicalAccessNumber(), "node", "INBOUND", invocationFacts.line().serviceId(), "中", "v1", "prompt"),
                     invocationFacts.sessionId(), invocationFacts.confirmedSubjectId(), "1", "b".repeat(64));
             customerBeans.destroySingleton("confirmation"); customerBeans.registerSingleton("confirmation", (IvrActivationConfirmProviders.TrustedConfirmationVerifier) (transport, complete) -> new IvrInboundProviders.Available<>(unicodeFacts));
             controllers.destroySingleton("confirmationService"); controllers.registerSingleton("confirmationService", (IvrActivationConfirmService) invocation -> {
@@ -140,10 +143,11 @@ class IvrActivationConfirmWebTests {
         }
         var duplicate = request("POST", ROUTE); duplicate.addHeader("X-ONECALL-NONCE", "second");
         assertThat(filter(duplicate, (transport, complete) -> new IvrInboundProviders.Available<>(facts()), (incoming, outgoing) -> { throw new AssertionError(); }).getStatus()).isEqualTo(400);
-        for (String field : List.of("node", "entry", "protocol", "prompt", "long-prompt")) {
+        for (String field : List.of("node", "entry", "protocol", "prompt", "long-prompt", "null-prompt", "different-prompt")) {
             var malformedFacts = new IvrActivationConfirmProviders.VerifiedConfirmation(new IvrInboundProviders.VerifiedFacts(IvrInboundProviders.CallerObservation.TRUSTED,
                     "12345678", "MOBILE", "87654321", field.equals("node") ? "" : "node", field.equals("entry") ? "" : "INBOUND", UUID.randomUUID(), "call", field.equals("protocol") ? "" : "v1",
-                    field.equals("prompt") ? " " : field.equals("long-prompt") ? "p".repeat(65) : null), UUID.randomUUID(), UUID.randomUUID(), "1", "b".repeat(64));
+                    field.equals("prompt") ? " " : field.equals("long-prompt") ? "p".repeat(65) : field.equals("null-prompt") ? null
+                            : field.equals("different-prompt") ? "other-prompt" : "prompt"), UUID.randomUUID(), UUID.randomUUID(), "1", "b".repeat(64));
             var problem = filter(request("POST", ROUTE), (transport, complete) -> new IvrInboundProviders.Available<>(malformedFacts), (incoming, outgoing) -> { throw new AssertionError(); });
             assertThat(problem.getStatus()).isEqualTo(503); assertThat(problem.getContentAsString()).contains("SERVICE_UNAVAILABLE").doesNotContain("87654321", "12345678", "signature-sentinel", "nonce-sentinel");
             var malformedBody = request("POST", ROUTE); malformedBody.setContent("{".getBytes(StandardCharsets.UTF_8));

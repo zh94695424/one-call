@@ -99,6 +99,7 @@ public final class DefaultIvrActivationConfirmService implements IvrActivationCo
                 if (candidate == null || !invocation.command().eventId().equals(frozen.sourceEventId())
                         || !candidate.stored().id().equals(frozen.stored().id()) || !candidate.stored().sha256().equals(frozen.stored().sha256())
                         || !fingerprint.equals(frozen.stored().fingerprint())) throw IvrInboundResolveException.unavailable();
+                verifyPrompt(invocation, session);
                 return codec.openConfirmation(frozen.stored(), identity);
             }
             var discovered = caller == null ? List.<Candidate>of() : inbound.tasks(caller, false);
@@ -113,16 +114,19 @@ public final class DefaultIvrActivationConfirmService implements IvrActivationCo
                         || !tools.jackson.databind.json.JsonMapper.builder().build().readTree(receipt.snapshot()).equals(
                                 tools.jackson.databind.json.JsonMapper.builder().build().readTree(stored.snapshot()))) throw IvrInboundResolveException.unavailable();
                 if (!fingerprint.equals(stored.fingerprint())) throw IvrInboundResolveException.conflict();
+                verifyPrompt(invocation, session);
                 return codec.openConfirmation(stored, identity);
             }
             if (!"NEW".equals(receipt.outcome())) throw IvrInboundResolveException.unavailable();
             if (frozen.isPresent()) {
                 if (!fingerprint.equals(frozen.get().stored().fingerprint())) throw IvrInboundResolveException.conflict();
+                verifyPrompt(invocation, session);
                 Decision replay = codec.openConfirmation(frozen.get().stored(), identity);
                 repository.complete(receipt, frozen.get().stored());
                 return replay;
             }
             if ("CONFIRMED".equals(session.status()) || sessionState.confirmedAt() != null || sessionState.confirmedSubjectId() != null) throw IvrInboundResolveException.unavailable();
+            verifyPrompt(invocation, session);
             CallerState callerState = head != null && "SUSPENDED".equals(head.status()) ? CallerState.SUSPENDED
                     : head != null && "ACTIVE".equals(head.status()) ? CallerState.ACTIVE
                     : subject != null && (subject.ownerAccountId() != null || subject.ownerOrganizationId() != null) ? CallerState.INACTIVE : CallerState.UNREGISTERED;
@@ -184,6 +188,9 @@ public final class DefaultIvrActivationConfirmService implements IvrActivationCo
     private Decision refusal(Invocation invocation, Action action, String reason, CallerState caller) {
         var at = inbound.time();
         return new Decision(UUID.randomUUID(), invocation.callId(), "ACTIVATION_NEXT_ACTION", action, caller, TaskMatch.NONE, reason, 0, at, null, null, null, at, null);
+    }
+    private void verifyPrompt(Invocation invocation, Session session) {
+        if (!Objects.equals(session.promptVersion(), invocation.confirmation().line().promptVersion())) throw IvrInboundResolveException.unavailable();
     }
     private void verifyParents(Invocation invocation, String caller, IvrSubjectIdentity.Identity subject, Session session, Call call) {
         var line = invocation.confirmation().line();

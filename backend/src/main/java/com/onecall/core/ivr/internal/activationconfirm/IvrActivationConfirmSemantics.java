@@ -62,7 +62,7 @@ public final class IvrActivationConfirmSemantics {
         validateProviderFacts(line, invocation.callId());
         var command = invocation.command();
         IvrInboundResolveSemantics.validate(new IvrInboundResolveService.Invocation(
-                new IvrInboundResolveService.Command(invocation.callId(), "INBOUND_RESOLVE", line.protocolVersion(), line.promptVersion()), line, invocation.traceId()));
+                new IvrInboundResolveService.Command(invocation.callId(), "INBOUND_RESOLVE", line.protocolVersion(), command.promptVersion()), line, invocation.traceId()));
         if (!Objects.equals(command.contentSha256(), verified.confirmationContent())
                 || line.observation() == IvrInboundProviders.CallerObservation.TRUSTED && verified.confirmedSubjectId() == null
                 || line.observation() != IvrInboundProviders.CallerObservation.TRUSTED && verified.confirmedSubjectId() != null)
@@ -74,7 +74,7 @@ public final class IvrActivationConfirmSemantics {
             IvrInboundResolveSemantics.text(facts.nodeId(), 64);
             IvrInboundResolveSemantics.text(facts.entryMode(), 64);
             IvrInboundResolveSemantics.text(facts.protocolVersion(), 32);
-            if (facts.promptVersion() != null) IvrInboundResolveSemantics.text(facts.promptVersion(), 64);
+            IvrInboundResolveSemantics.text(facts.promptVersion(), 64);
             if (!Objects.equals(facts.canonicalAccessNumber(), IvrInboundResolveSemantics.normalize(facts.canonicalAccessNumber()))) throw IvrInboundResolveException.unavailable();
             if (facts.observation() == IvrInboundProviders.CallerObservation.TRUSTED) {
                 if (!Objects.equals(facts.canonicalCaller(), IvrInboundResolveSemantics.normalize(facts.canonicalCaller()))

@@ -13,7 +13,7 @@ class IvrActivationConfirmSemanticsTests {
     private IvrActivationConfirmService.Invocation invocation(String event) {
         return new IvrActivationConfirmService.Invocation("call", new IvrActivationConfirmService.Command(event, "policy", "1", "prompt", "b".repeat(64), "ACCEPT"),
                 new IvrActivationConfirmProviders.VerifiedConfirmation(new IvrInboundProviders.VerifiedFacts(IvrInboundProviders.CallerObservation.TRUSTED,
-                        "12345678", "MOBILE", "87654321", "node", "INBOUND", service, "call", "v1", null), session, subject, "1", "b".repeat(64)), UUID.randomUUID());
+                        "12345678", "MOBILE", "87654321", "node", "INBOUND", service, "call", "v1", "prompt"), session, subject, "1", "b".repeat(64)), UUID.randomUUID());
     }
     private String fingerprint(IvrActivationConfirmService.Invocation request) { return IvrActivationConfirmSemantics.fingerprint(request, subject, binding, "a".repeat(64), "c".repeat(64)); }
     @Test void fingerprintsExactlyFifteenCanonicalConfirmationFields() {
@@ -48,11 +48,12 @@ class IvrActivationConfirmSemanticsTests {
         assertThat(binder.bind(body.getBytes(StandardCharsets.UTF_8)).decision()).isEqualTo("ACCEPT");
         for (String invalid : List.of(body + "{}", body.replace("ACCEPT", "accept"), body.replace("\"event\"", "null"), body.replace("\"eventId\":", "\"extra\":1,\"eventId\":")))
             assertThatThrownBy(() -> binder.bind(invalid.getBytes(StandardCharsets.UTF_8))).isInstanceOf(IvrInboundResolveException.class);
-        for (String field : List.of("node", "entry", "protocol", "prompt", "long-prompt")) {
+        for (String field : List.of("node", "entry", "protocol", "prompt", "long-prompt", "null-prompt", "different-prompt")) {
             var current = invocation("event"); var attestation = current.confirmation(); var line = attestation.line();
             var malformed = new IvrInboundProviders.VerifiedFacts(line.observation(), line.canonicalCaller(), line.numberType(), line.canonicalAccessNumber(),
                     field.equals("node") ? "" : line.nodeId(), field.equals("entry") ? "" : line.entryMode(), line.serviceId(), line.callId(),
-                    field.equals("protocol") ? "" : line.protocolVersion(), field.equals("prompt") ? " " : field.equals("long-prompt") ? "p".repeat(65) : null);
+                    field.equals("protocol") ? "" : line.protocolVersion(), field.equals("prompt") ? " " : field.equals("long-prompt") ? "p".repeat(65)
+                            : field.equals("null-prompt") ? null : field.equals("different-prompt") ? "other-prompt" : line.promptVersion());
             var changed = new IvrActivationConfirmService.Invocation(current.callId(), current.command(), new IvrActivationConfirmProviders.VerifiedConfirmation(malformed,
                     attestation.sessionId(), attestation.confirmedSubjectId(), attestation.confirmationKey(), attestation.confirmationContent()), current.traceId());
             assertThatThrownBy(() -> IvrActivationConfirmSemantics.validate(changed)).isInstanceOfSatisfying(IvrInboundResolveException.class,
