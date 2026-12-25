@@ -41,7 +41,45 @@
 > `turn.failed` events, empty stderr, and final message `ROUTE_OK`. It is
 > runtime-ready as Reviewer B's current primary.
 
-## Active resume checkpoint - PA52
+## Active resume checkpoint - PA53
+
+### PA53 CI full-runtime timeout - goal confirmed
+
+- Work unit: `PA53-ci-full-runtime-timeout`, a bounded CI configuration fix.
+- Origin: PA52 PR #65 merged as
+  `78ef0303b63339be8a88a18ce1d3bfc0c9f16b5d`; authoritative post-merge
+  `main` run `51769341016` ended cancelled. `classify`, `fast-contracts` and
+  `fast-java` succeeded. `full-runtime` ran from
+  `2026-12-25T10:19:03Z` to `12:19:19Z` (120.3 minutes), hit its workflow
+  `timeout-minutes: 120`, and was cancelled while Maven/PostgreSQL16 was
+  still actively testing. `full-evidence` then failed in
+  `resolve exact full evidence` because its dependency result was cancelled.
+- Direct evidence: `.github/workflows/ci.yml:78-82` declares
+  `full-runtime.timeout-minutes: 120`;
+  `.github/scripts/test_ci_validation.py:315-316` pins that value. PA52's
+  final clean local verify passed 2,516/2,516 tests with zero failures/errors/
+  skips in about 2h13m, showing the hosted budget is too tight.
+- Goal: raise only `full-runtime` job timeout from 120 to 180 minutes and
+  update the existing offline CI contract validation to require 180. Keep
+  every other workflow job, trigger, body, inventory, permission and test
+  identity unchanged. No production source, migration, OpenAPI, POM,
+  dependency, runner, test logic, retry, sharding or workflow semantics change.
+- Success signals: YAML parses; full-runtime timeout is 180; offline CI
+  validation tests (expected 91) pass with changed assertions updated and no
+  weakening; workflow hash/body checks updated only if structurally required;
+  `git diff --check` passes; diff contains only the accepted plan, workflow,
+  CI test, implementation report and Control artifacts as authorized by plan.
+  Hosted CI green is not claimed from local work.
+- Non-goals: no application behavior, database/schema, ACL/RBAC, API,
+  concurrency, provider, deployment or PA52 implementation change; no
+  timeout changes to `classify`, `fast-java`, `fast-contracts`,
+  `full-evidence` or other jobs; no test retry/skip/disable or runtime
+  optimization.
+- Blocking open questions: none. Current gate / next entry point is `plan`
+  under GPT through `sub-agents`; the plan must stop after writing its
+  planning artifact and may not implement or enter plan review.
+
+## Historical resume checkpoint - PA52
 
 ### PA52 IVR activation-confirm foundation - goal confirmed
 
