@@ -1652,7 +1652,9 @@
   production source, migration, schema, role, POM, dependency, OpenAPI, plan,
   review, Control or private file was changed by the agent. All 94 method
   identities, 67-path registry and protected inputs remain unchanged;
-  `git diff --check` passes. Updated report SHA256 is
+  `git diff --check` passes. Updated report LF SHA256 is
+  `995a96ea61307386e1a3589ff9012c79e09173b035cff95471489ffa0ba423ea`;
+  the main Windows CRLF working-copy raw SHA256 is
   `2d75c05d13f5723e3abe40835835303f94aae66414b9afab2e530423dace24e8`.
 - Controller independently verified fresh evidence under
   `/tmp/pa52-aggregate-retry2-20261225`:
@@ -1690,6 +1692,55 @@
   F-PA52-AGG-01/02 are actually closed and check for regressions/new material
   defects. No source mutation by reviewers; no merge, approval, ready
   transition, GitHub reviewer request or external comment is authorized.
+
+### PA52 S1 aggregate re-review intake - evidence-label fix required
+
+- Both fresh reviewers examined frozen commit
+  `57ff8816521056b955c81da0a718f3f15b387c6b` in independent detached
+  worktrees and submitted before Controller read either conclusion.
+- Reviewer A task `pa52-s1-aggregate-rereview-a-claude-ds-20261225-134328`
+  used `claude-agent-run --provider ds --no-persist` (official DeepSeek
+  `deepseek-flash[1m]`) and exited `0`; JSON has `subtype=success`,
+  `is_error=false`, `stop_reason=end_turn`, nonempty result and empty stderr.
+  Its 24 permission denials were sandbox read restrictions and did not prevent
+  code report submission. Artifact
+  `docs/reviews/code-review-20261225-134328.md`, SHA256
+  `78083a29197d0c3ac0ffa3cf462a86fb1102c97809024b9f757cf852999b4cd0`;
+  verdict `fail` solely on report digest mismatch, while explicitly finding
+  F-PA52-AGG-01 and F-PA52-AGG-02 genuinely closed and no production defect.
+- Reviewer B task `pa52-s1-aggregate-rereview-b-gpt56terra-20261225-134329`
+  used `codex-agent-run --provider gpt56terra --no-persist` and exited `0`;
+  all 58 nonempty JSONL records are valid, exactly one `turn.completed`, zero
+  `turn.failed`/`error` events. Its 4260-byte stderr contains nonfatal worktree
+  gitdir diagnostics; Maven rerun was blocked by a WSL vsock error and is
+  recorded as residual, not fabricated. Artifact
+  `docs/reviews/code-review-20261225-134329.md`, SHA256
+  `da6ea067f71111cea4fceb25a980ad8cfacb37ae8f64080bb9f6a5fa59be628b`;
+  verdict `fail` on the same report digest mismatch and no additional
+  production/code/ownership/redaction/test-weakening defect.
+- Controller accepts `F-PA52-AGG-01` and `F-PA52-AGG-02` as final
+  `已修复` based on both reviewers' direct executable-code evidence and
+  Controller-verified 40/40 focused native plus 246/2516 final clean XML.
+- Controller accepts a bounded evidence-labeling defect equivalent to the
+  reviewers' shared finding `F-PA52-AGG-03` (Medium, Controller bookkeeping
+  only). The report content was not modified or lost: external
+  `/tmp/pa52-aggregate-retry2-20261225/report.final.hashes.json` binds raw
+  `2d75c05d...` and LF `995a96ea...`; Controller recomputed both values from
+  the main working copy. The detached Linux checkout reports raw `31a976c1...`
+  because its CRLF representation differs, while LF normalization is exactly
+  `995a96ea...`; the binding plan and all seven test-file LF hashes reproduce
+  identically. The actual defect is that the prior Control/prompt recorded the
+  raw Windows hash `2d75...` without naming raw-vs-LF while reviewers bind the
+  Git blob/LF hash, causing an avoidable freeze mismatch. Control now records
+  both explicitly and uses LF as the portable frozen digest.
+- Repair scope for the next checkpoint is Controller Control documentation
+  only: bind report LF SHA256 `995a96ea...` and disclose raw working-copy
+  `2d75...`; no product/test/report content change is required or allowed.
+  Commit this Controller-only correction, then dispatch fresh peer-isolated
+  aggregate A/B re-review on that new checkpoint commit with the explicit LF
+  expected digest, verifying F-AGG-01/02 remain closed and no code bytes moved.
+  Current gate is aggregate `fix` (bookkeeping-only) until that commit; no
+  merge/approval/ready/reviewer request/external comment.
 
 ## Historical resume checkpoint - PA51 (merged)
 
