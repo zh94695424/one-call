@@ -197,6 +197,55 @@
   weakening was introduced, and stop without implementation/commit/review
   mutation. No plan acceptance or workflow edit is authorized yet.
 
+### PA53 plan re-review accepted - implementation entry
+
+- Both fresh plan re-reviewers examined frozen commit
+  `769948d2eb27403ff123fd4725ca7e560b3dacf6` in separate isolated
+  worktrees and submitted before Controller read either conclusion.
+- Reviewer A task `pa53-plan-rereview-a-claude-ds-20261226-083008` used
+  `claude-agent-run --provider ds --no-persist` and exited `0`; JSON has
+  `subtype=success`, `is_error=false`, `stop_reason=end_turn`, nonempty
+  result, empty stderr and 9 sandbox restrictions. Artifact
+  `docs/reviews/plan-review-20261226-083008.md` SHA256
+  `4f18c6c177fdc2eff5868f97ac2000b345bf9eaaf2d044d7a978f043af3bf14c`;
+  verdict `pass-with-risks`, no material finding.
+- Reviewer B task `pa53-plan-rereview-b-gpt56terra-20261226-083009` used
+  `codex-agent-run --provider gpt56terra --no-persist` and exited `0`; all 21
+  nonempty JSONL records are valid, exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, with nonfatal 3951-byte worktree gitdir stderr.
+  Artifact `docs/reviews/plan-review-20261226-083009.md` SHA256
+  `bdd6cca2b645caad483febb233d251c0c1e8bc49cc588a8d9301aba71c61659f`;
+  verdict `fail`, asserting the writable `/tmp` pre-edit baseline is not an
+  anti-tamper immutable store.
+- Controller adjudication: B's writable-baseline finding is
+  `rejected-with-reason`. The confirmed PA53 goal and accepted B-01 correction
+  require removing checkout-EOL false blocks and proving exact authorized
+  edits, not building a cryptographic custody system against a malicious
+  implementation agent. In Phaseflow, implementation runs with declared
+  authority and Controller independently inspects final `git diff`, raw file
+  hashes, body/inventory tests, report and commit; any forged baseline or
+  extra/EOL change would still be visible outside the audit and rejected.
+  Requiring an external immutable custodian adds infrastructure, owner and
+  threat model outside the confirmed goal and was introduced only by the
+  Controller's over-broad re-review prompt, not by the plan. A's pass-with-risks
+  conclusion plus direct Controller verification establishes the plan is
+  code-generation-ready.
+- Accepted plan: raw SHA256
+  `aaa58f9e3ea6697a228fb3533c8abca4cb61d5771bcad3af96e5a88ec0806c7f`,
+  LF SHA256
+  `05837b8777680833433476a960d0edc784b8f4e15c4c5e18933c13be0abc8531`.
+  Residual hosted duration >180m, stale operations-doc table and missing
+  actionlint on PATH retain their stated Controller/CI/documentation
+  destinations; none blocks this bounded edit.
+- Current gate / next entry point: create protected local accepted-plan commit
+  containing exactly both re-review artifacts and this record, then enter
+  single bounded implementation S1 using fresh GPT/high via `sub-agents`.
+  Implementation authority is exactly `.github/workflows/ci.yml` 120->180,
+  `.github/scripts/test_ci_validation.py` expected tuple 120->180, and new
+  `docs/gateflow/pa53-ci-full-runtime-timeout-implementation.md`; no other
+  source/docs/Control edit. Run the planned capture/audit/offline 91-test/YAML/
+  hash/inventory/diff checks, stop before plan review/commit/push/PR.
+
 ## Historical resume checkpoint - PA52
 
 ### PA52 IVR activation-confirm foundation - goal confirmed
