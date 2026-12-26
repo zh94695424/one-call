@@ -323,6 +323,38 @@
   isolation and no source/Control edit. No merge/approval/ready/reviewer
   request/external comment.
 
+### PA53 aggregate deepreview passed - accepted deepreview commit
+
+- Both fresh aggregate reviewers examined the same accepted slice
+  `d8c3f52fa3067f73d99cc117cfb4abf323f73913` in independent detached
+  worktrees and submitted before Controller read either conclusion.
+- Reviewer A task `pa53-aggregate-a-claude-ds-20261226-091627` exited `0`;
+  JSON has `subtype=success`, `is_error=false`, `stop_reason=end_turn`,
+  nonempty result, empty stderr and 17 sandbox restrictions. Artifact
+  `docs/reviews/code-review-20261226-091627.md` SHA256
+  `6bdd7f2de17fbb0f00beb992dd48061384e04246f2716a6035aa93dbdccbb005`;
+  verdict `pass`, no material finding.
+- Reviewer B task `pa53-aggregate-b-gpt56terra-20261226-091628` exited `0`;
+  all 51 nonempty JSONL records valid, one `turn.completed`, zero
+  `turn.failed`/`error`, with nonfatal 4002-byte worktree gitdir stderr.
+  Artifact `docs/reviews/code-review-20261226-091628.md` SHA256
+  `18035a3d7c7f6ab0e35311695c3f8795072c78115cc24c15a967ea743f4395cf`;
+  verdict `pass`, no finding; independently YAML-parsed and ran offline suite
+  91 tests OK.
+- Controller adopts both passes and direct evidence: exact one reversible raw
+  scalar change per authorized file, CRLF/non-target bytes preserved,
+  five-job timeout map, frozen body hashes/inventory/91 identities exact,
+  implementation/blocked-attempt reports truthful, no hosted/Maven-green or
+  docs/production overclaim. No finding or residual blocking risk remains
+  within confirmed goal.
+- Current gate / next entry point: create protected local accepted-deepreview
+  commit with exactly both aggregate artifacts and this record; enter
+  `ready-to-open-draft-PR`, verify branch contains only PA53 commits since
+  origin/main and clean tracked/untracked state, push to remote, create draft
+  PR with accurate bounded body/local evidence/no hosted-green claim, then
+  dispatch fresh independent A/B PR review on the resulting final draft head.
+  No merge/approval/ready/reviewer request/external comment.
+
 ## Historical resume checkpoint - PA52
 
 ### PA52 IVR activation-confirm foundation - goal confirmed
