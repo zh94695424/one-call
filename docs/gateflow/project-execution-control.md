@@ -111,6 +111,58 @@
   workflow/test facts, hash assertions, scope and validation, and stops
   without implementing, editing the plan, committing or entering fix.
 
+### PA53 plan review intake - bounded plan-fix entry
+
+- Both fresh reviewers examined frozen commit
+  `67ff93208ea794073bf1d8560af57b4363c7fc18` independently and submitted
+  before Controller read either conclusion.
+- Plan Reviewer A task `pa53-plan-review-a-claude-ds-20261226-080649` used
+  `claude-agent-run --provider ds --no-persist` and exited `0`; JSON has
+  `subtype=success`, `is_error=false`, `stop_reason=end_turn`, nonempty
+  result, empty stderr and 7 sandbox restrictions. Artifact
+  `docs/reviews/plan-review-20261226-080649.md` SHA256
+  `5b71f99f7695439d2ecea52d654d032b102407680649cf8b9bf2c5b48b4c8ee4`;
+  verdict `pass-with-risks`, no material finding.
+- Plan Reviewer B task `pa53-plan-review-b-gpt56terra-20261226-080650` used
+  `codex-agent-run --provider gpt56terra --no-persist` and exited `0`; all 36
+  nonempty JSONL records are valid, exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, with nonfatal 4090-byte worktree gitdir stderr.
+  Artifact `docs/reviews/plan-review-20261226-080650.md` SHA256
+  `08cbe06e47ca578461203aee8378afa67a0be99cbc641d05808685dbeb9570af`;
+  verdict `fail` with one Medium finding.
+- Controller independently accepts B-01 (Medium, plan usability/test gap):
+  plan's mandatory byte-equality audit compares Git-blob bytes obtained by
+  `git show 5571f4be...` with current worktree bytes. Direct facts:
+  Git blobs are LF (`ci.yml` CR=0/LF=4277 SHA
+  `eed406b32e56ee5beb9cc658422b4f01f3143895532a637af381d8f1d27c8fa0`;
+  test CR=0/LF=1235 SHA
+  `55ec865bd9682d370b905160a751e62c1a6d4d478b18c7ae3087e6206cd64944`), while
+  current checkout files are CRLF (`ci.yml` CR=4277/LF=4277 raw SHA
+  `c593823e961bf16bf0495204a29d776b3bbbd2eb2a65c038c962200e8547d5a6`;
+  test CR=1235/LF=1235 raw SHA
+  `0ea02e28115a36a747a7b67509ddc7cd7f6767efb9967fb214142165c7ee6151`).
+  The plan would therefore stop a conforming two-scalar edit solely due to
+  checkout representation. Fix the plan audit to capture pre-edit raw
+  working-tree file bytes (or hashes plus outside-repo copies) before edits,
+  then require post-edit current bytes to equal that same working-tree baseline
+  after exactly one distinct replacement per file; do not weaken to textual
+  substring checks, normalize repository bytes, or make normal checkout
+  representation a blocker. Retain parsed five-timeout audit, 91-test suite,
+  unchanged decoded-body/hash/inventory checks, diff check and allowlist.
+- A's open questions are nonblocking: operations docs table remains an
+  explicitly deferred documentation follow-up because confirmed PA53 goal
+  limits implementation to workflow+test; branch name is confirmed as
+  `codex/pa53-ci-full-runtime-timeout`; actionlint is optional only if already
+  present and unavailable on PATH is stated. B's baseline question:
+  implementation-entry HEAD will be the accepted plan-fix checkpoint, not
+  plan's historical starting HEAD; the revised audit must bind to explicit
+  pre-edit working bytes captured in the implementation environment.
+- Current gate / next entry point is bounded Plan `fix` using fresh GPT/high
+  through `sub-agents`, editing only
+  `docs/gateflow/pa53-ci-full-runtime-timeout-plan.md` and stopping before
+  plan re-review or implementation. No workflow/test/runtime change is
+  authorized in this planning gate.
+
 ## Historical resume checkpoint - PA52
 
 ### PA52 IVR activation-confirm foundation - goal confirmed
