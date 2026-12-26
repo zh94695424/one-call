@@ -41,7 +41,406 @@
 > `turn.failed` events, empty stderr, and final message `ROUTE_OK`. It is
 > runtime-ready as Reviewer B's current primary.
 
-## Active resume checkpoint - PA52
+## Active resume checkpoint - PA53
+
+### PA53 CI full-runtime timeout - goal confirmed
+
+- Work unit: `PA53-ci-full-runtime-timeout`, a bounded CI configuration fix.
+- Origin: PA52 PR #65 merged as
+  `78ef0303b63339be8a88a18ce1d3bfc0c9f16b5d`; authoritative post-merge
+  `main` run `51769341016` ended cancelled. `classify`, `fast-contracts` and
+  `fast-java` succeeded. `full-runtime` ran from
+  `2026-12-25T10:19:03Z` to `12:19:19Z` (120.3 minutes), hit its workflow
+  `timeout-minutes: 120`, and was cancelled while Maven/PostgreSQL16 was
+  still actively testing. `full-evidence` then failed in
+  `resolve exact full evidence` because its dependency result was cancelled.
+- Direct evidence: `.github/workflows/ci.yml:78-82` declares
+  `full-runtime.timeout-minutes: 120`;
+  `.github/scripts/test_ci_validation.py:315-316` pins that value. PA52's
+  final clean local verify passed 2,516/2,516 tests with zero failures/errors/
+  skips in about 2h13m, showing the hosted budget is too tight.
+- Goal: raise only `full-runtime` job timeout from 120 to 180 minutes and
+  update the existing offline CI contract validation to require 180. Keep
+  every other workflow job, trigger, body, inventory, permission and test
+  identity unchanged. No production source, migration, OpenAPI, POM,
+  dependency, runner, test logic, retry, sharding or workflow semantics change.
+- Success signals: YAML parses; full-runtime timeout is 180; offline CI
+  validation tests (expected 91) pass with changed assertions updated and no
+  weakening; workflow hash/body checks updated only if structurally required;
+  `git diff --check` passes; diff contains only the accepted plan, workflow,
+  CI test, implementation report and Control artifacts as authorized by plan.
+  Hosted CI green is not claimed from local work.
+- Non-goals: no application behavior, database/schema, ACL/RBAC, API,
+  concurrency, provider, deployment or PA52 implementation change; no
+  timeout changes to `classify`, `fast-java`, `fast-contracts`,
+  `full-evidence` or other jobs; no test retry/skip/disable or runtime
+  optimization.
+- Blocking open questions: none. Current gate / next entry point is `plan`
+  under GPT through `sub-agents`; the plan must stop after writing its
+  planning artifact and may not implement or enter plan review.
+
+### PA53 plan return - independent plan-review entry
+
+- Fresh GPT planner task `pa53-plan-gpt-20261226-075518` exited `0`; all 42
+  nonempty JSONL records are valid, with one `turn.completed`, zero
+  `turn.failed`/`error` events and empty stderr. It created only
+  `docs/gateflow/pa53-ci-full-runtime-timeout-plan.md`.
+- Plan LF SHA256 is
+  `d98842128c076972b0505e3889ceff0548e5259bd0fa7a7af26955a66f2f62b9`
+  (main raw CRLF `72bb4c2265ad6ebbd975c0848634f2503c25371180678c3b218016272159913c`).
+- Plan scope remains exactly the confirmed goal: change the single
+  `full-runtime` timeout scalar 120 -> 180 in `.github/workflows/ci.yml` and
+  the existing expected tuple in
+  `.github/scripts/test_ci_validation.py`; all five job identities,
+  permissions/triggers/needs/conditions, decoded command bodies and frozen
+  body SHA256 constants remain unchanged. The 91 offline test identities stay
+  exact. It proposes no repeat of the unrelated 2,516-test Maven run; local
+  validation is offline 91-test suite, parsed five-timeout check, exact
+  two-byte-replacement audit, unchanged body/hash/inventory checks and
+  `git diff --check`. Historical PA48 artifacts and operations docs remain
+  unchanged; a known operations-doc timeout value is deferred to separate
+  documentation authority.
+- Current gate / next entry point is independent `plan review` under
+  Planreview. Commit the plan artifact and this Controller record first, then
+  dispatch fresh Reviewer A (`claude-agent-run --provider ds --no-persist`,
+  official DeepSeek `deepseek-flash[1m]`) and Reviewer B
+  (`codex-agent-run --provider gpt56terra --no-persist`) in separate isolated
+  worktrees on that checkpoint. Each writes only its own
+  `docs/reviews/plan-review-<system-clock-timestamp>.md`, submits before
+  Controller reads either conclusion, verifies the plan against goal,
+  workflow/test facts, hash assertions, scope and validation, and stops
+  without implementing, editing the plan, committing or entering fix.
+
+### PA53 plan review intake - bounded plan-fix entry
+
+- Both fresh reviewers examined frozen commit
+  `67ff93208ea794073bf1d8560af57b4363c7fc18` independently and submitted
+  before Controller read either conclusion.
+- Plan Reviewer A task `pa53-plan-review-a-claude-ds-20261226-080649` used
+  `claude-agent-run --provider ds --no-persist` and exited `0`; JSON has
+  `subtype=success`, `is_error=false`, `stop_reason=end_turn`, nonempty
+  result, empty stderr and 7 sandbox restrictions. Artifact
+  `docs/reviews/plan-review-20261226-080649.md` SHA256
+  `5b71f99f7695439d2ecea52d654d032b102407680649cf8b9bf2c5b48b4c8ee4`;
+  verdict `pass-with-risks`, no material finding.
+- Plan Reviewer B task `pa53-plan-review-b-gpt56terra-20261226-080650` used
+  `codex-agent-run --provider gpt56terra --no-persist` and exited `0`; all 36
+  nonempty JSONL records are valid, exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, with nonfatal 4090-byte worktree gitdir stderr.
+  Artifact `docs/reviews/plan-review-20261226-080650.md` SHA256
+  `08cbe06e47ca578461203aee8378afa67a0be99cbc641d05808685dbeb9570af`;
+  verdict `fail` with one Medium finding.
+- Controller independently accepts B-01 (Medium, plan usability/test gap):
+  plan's mandatory byte-equality audit compares Git-blob bytes obtained by
+  `git show 5571f4be...` with current worktree bytes. Direct facts:
+  Git blobs are LF (`ci.yml` CR=0/LF=4277 SHA
+  `eed406b32e56ee5beb9cc658422b4f01f3143895532a637af381d8f1d27c8fa0`;
+  test CR=0/LF=1235 SHA
+  `55ec865bd9682d370b905160a751e62c1a6d4d478b18c7ae3087e6206cd64944`), while
+  current checkout files are CRLF (`ci.yml` CR=4277/LF=4277 raw SHA
+  `c593823e961bf16bf0495204a29d776b3bbbd2eb2a65c038c962200e8547d5a6`;
+  test CR=1235/LF=1235 raw SHA
+  `0ea02e28115a36a747a7b67509ddc7cd7f6767efb9967fb214142165c7ee6151`).
+  The plan would therefore stop a conforming two-scalar edit solely due to
+  checkout representation. Fix the plan audit to capture pre-edit raw
+  working-tree file bytes (or hashes plus outside-repo copies) before edits,
+  then require post-edit current bytes to equal that same working-tree baseline
+  after exactly one distinct replacement per file; do not weaken to textual
+  substring checks, normalize repository bytes, or make normal checkout
+  representation a blocker. Retain parsed five-timeout audit, 91-test suite,
+  unchanged decoded-body/hash/inventory checks, diff check and allowlist.
+- A's open questions are nonblocking: operations docs table remains an
+  explicitly deferred documentation follow-up because confirmed PA53 goal
+  limits implementation to workflow+test; branch name is confirmed as
+  `codex/pa53-ci-full-runtime-timeout`; actionlint is optional only if already
+  present and unavailable on PATH is stated. B's baseline question:
+  implementation-entry HEAD will be the accepted plan-fix checkpoint, not
+  plan's historical starting HEAD; the revised audit must bind to explicit
+  pre-edit working bytes captured in the implementation environment.
+- Current gate / next entry point is bounded Plan `fix` using fresh GPT/high
+  through `sub-agents`, editing only
+  `docs/gateflow/pa53-ci-full-runtime-timeout-plan.md` and stopping before
+  plan re-review or implementation. No workflow/test/runtime change is
+  authorized in this planning gate.
+
+### PA53 plan fix1 return - plan re-review entry
+
+- Fresh GPT/high task `pa53-plan-fix1-gpt-20261226-081835` exited `0`; all 31
+  nonempty JSONL records are valid, exactly one `turn.completed`, zero
+  `turn.failed`/`error` events and empty stderr. It changed only
+  `docs/gateflow/pa53-ci-full-runtime-timeout-plan.md`; workflow and test
+  sources remain untouched.
+- Revised plan SHA256 is raw
+  `aaa58f9e3ea6697a228fb3533c8abca4cb61d5771bcad3af96e5a88ec0806c7f`
+  and LF `05837b8777680833433476a960d0edc784b8f4e15c4c5e18933c13be0abc8531`,
+  independently confirmed by Controller; `git diff --check` passes.
+- B-01 is corrected: implementation runtime captures pre-edit raw working
+  bytes, hashes and actual implementation-entry HEAD into a unique external
+  baseline before any edit; the final audit requires current bytes to equal
+  that captured baseline after exactly one full-runtime timeout replacement
+  and one exact contract-test tuple replacement, with job/method scoping,
+  unique match checks and no EOL normalization. It also verifies HEAD and
+  unchanged Control snapshot. The same audit rejects extra bytes/EOL drift
+  while accepting ordinary LF blob vs CRLF working checkout.
+- Existing parsed five-timeout check, 91-test offline suite, decoded body/hash
+  and inventory invariants, no-Maven-rerun boundary, docs deferral and
+  no-hosted-green rules remain intact. Agent self-check exercised the embedded
+  audit on external LF/CRLF copies and negative cases without editing repo
+  sources.
+- Current gate / next entry point is fresh independent Plan `re-review` under
+  Planreview on the new checkpoint commit created from this record. Dispatch
+  fresh Reviewer A (`claude-agent-run --provider ds --no-persist`, official
+  DeepSeek `deepseek-flash[1m]`) and B
+  (`codex-agent-run --provider gpt56terra --no-persist`) in separate isolated
+  worktrees with unique timestamps. Both must submit before Controller reads
+  either conclusion, verify B-01 is closed and no goal drift/validation
+  weakening was introduced, and stop without implementation/commit/review
+  mutation. No plan acceptance or workflow edit is authorized yet.
+
+### PA53 plan re-review accepted - implementation entry
+
+- Both fresh plan re-reviewers examined frozen commit
+  `769948d2eb27403ff123fd4725ca7e560b3dacf6` in separate isolated
+  worktrees and submitted before Controller read either conclusion.
+- Reviewer A task `pa53-plan-rereview-a-claude-ds-20261226-083008` used
+  `claude-agent-run --provider ds --no-persist` and exited `0`; JSON has
+  `subtype=success`, `is_error=false`, `stop_reason=end_turn`, nonempty
+  result, empty stderr and 9 sandbox restrictions. Artifact
+  `docs/reviews/plan-review-20261226-083008.md` SHA256
+  `4f18c6c177fdc2eff5868f97ac2000b345bf9eaaf2d044d7a978f043af3bf14c`;
+  verdict `pass-with-risks`, no material finding.
+- Reviewer B task `pa53-plan-rereview-b-gpt56terra-20261226-083009` used
+  `codex-agent-run --provider gpt56terra --no-persist` and exited `0`; all 21
+  nonempty JSONL records are valid, exactly one `turn.completed`, zero
+  `turn.failed`/`error` events, with nonfatal 3951-byte worktree gitdir stderr.
+  Artifact `docs/reviews/plan-review-20261226-083009.md` SHA256
+  `bdd6cca2b645caad483febb233d251c0c1e8bc49cc588a8d9301aba71c61659f`;
+  verdict `fail`, asserting the writable `/tmp` pre-edit baseline is not an
+  anti-tamper immutable store.
+- Controller adjudication: B's writable-baseline finding is
+  `rejected-with-reason`. The confirmed PA53 goal and accepted B-01 correction
+  require removing checkout-EOL false blocks and proving exact authorized
+  edits, not building a cryptographic custody system against a malicious
+  implementation agent. In Phaseflow, implementation runs with declared
+  authority and Controller independently inspects final `git diff`, raw file
+  hashes, body/inventory tests, report and commit; any forged baseline or
+  extra/EOL change would still be visible outside the audit and rejected.
+  Requiring an external immutable custodian adds infrastructure, owner and
+  threat model outside the confirmed goal and was introduced only by the
+  Controller's over-broad re-review prompt, not by the plan. A's pass-with-risks
+  conclusion plus direct Controller verification establishes the plan is
+  code-generation-ready.
+- Accepted plan: raw SHA256
+  `aaa58f9e3ea6697a228fb3533c8abca4cb61d5771bcad3af96e5a88ec0806c7f`,
+  LF SHA256
+  `05837b8777680833433476a960d0edc784b8f4e15c4c5e18933c13be0abc8531`.
+  Residual hosted duration >180m, stale operations-doc table and missing
+  actionlint on PATH retain their stated Controller/CI/documentation
+  destinations; none blocks this bounded edit.
+- Current gate / next entry point: create protected local accepted-plan commit
+  containing exactly both re-review artifacts and this record, then enter
+  single bounded implementation S1 using fresh GPT/high via `sub-agents`.
+  Implementation authority is exactly `.github/workflows/ci.yml` 120->180,
+  `.github/scripts/test_ci_validation.py` expected tuple 120->180, and new
+  `docs/gateflow/pa53-ci-full-runtime-timeout-implementation.md`; no other
+  source/docs/Control edit. Run the planned capture/audit/offline 91-test/YAML/
+  hash/inventory/diff checks, stop before plan review/commit/push/PR.
+
+### PA53 implementation returned - independent code-review entry
+
+- First implementation attempt `pa53-implementation-gpt-20261226-084145`
+  exited `0` but
+  correctly stopped blocked before source edits because LF patch context did
+  not apply to CRLF checkout. Only the authorized report existed; sources
+  stayed byte-identical. Baseline/evidence and failure were retained.
+- Fresh GPT/high retry `pa53-implementation-retry1-gpt-20261226-085309`
+  exited `0`; all 35 nonempty JSONL records are valid, exactly one
+  `turn.completed`, zero `turn.failed`/`error` events and empty stderr.
+  It completed the bounded implementation and retained prior blocked history
+  in the same existing report.
+- Authored paths are exactly three authorized existing/new paths:
+  `.github/workflows/ci.yml` (`full-runtime` timeout 120->180),
+  `.github/scripts/test_ci_validation.py` (exact expected tuple 120->180),
+  and `docs/gateflow/pa53-ci-full-runtime-timeout-implementation.md`.
+  `git diff --stat` is two source files, one insertion/deletion each; report
+  is the only new file. Plan/Control/validator/production/migrations/OpenAPI/
+  POM/dependencies/other tests remain untouched; index clean.
+- Controller independently confirmed source raw/LF SHA256:
+  ci.yml raw
+  `0967ec89a1d71f850142159180938cf736f7aea1406acd833c14aa032dae6f7f`,
+  LF `bad10c08c62e25826b6f5c25ae5226fe9c54b5e065212a5f3758a68979eafb02`;
+  test raw
+  `cd28c96fce9c9e23e024bd8614737736de9dc30da7c7b576912aaa1fc6551fca`,
+  LF `0bc71153680a5c96d681ae1b11a04203eed056d319c42213a201bda01353f33c`.
+  CRLF counts remain exactly 4277 and 1235; no EOL drift. Plan raw hash and
+  accepted Control raw hash remain unchanged.
+- Agent evidence retained baseline `/tmp/pa53-pre-edit.fLjqkEBw` and
+  `/tmp/pa53-retry-evidence.e3ndHRPu`; exact binary CRLF-preserving patch,
+  pre-edit raw snapshots, parsed `classify=5`, `fast-java=25`,
+  `fast-contracts=25`, `full-runtime=180`, `full-evidence=5`, 91 unchanged
+  identities, decoded body hashes/run counts and inventory all passed.
+  Controller independently re-ran
+  `python3 -B -m unittest discover -s .github/scripts -p test_ci_validation.py`:
+  exit0, `Ran 91 tests ... OK`; `git diff --check` clean. Actionlint remained
+  unavailable and is explicitly reported; no full Maven/hosted or green claim.
+- Current gate / next entry point is independent `code review` under
+  Deepreview on the review checkpoint commit created from this record.
+  Dispatch fresh Reviewer A (`claude-agent-run --provider ds --no-persist`,
+  official DeepSeek `deepseek-flash[1m]`) and B
+  (`codex-agent-run --provider gpt56terra --no-persist`) in separate isolated
+  worktrees. Both must submit before Controller reads either conclusion,
+  inspect the frozen two-line source delta plus report/evidence, rerun/independently
+  check 91 offline tests where possible, confirm no other byte/hash/inventory/
+  scope change or goal drift, and stop without implementation/commit/PR.
+
+### PA53 S1 code review passed - accepted slice commit
+
+- Both reviewers examined the same frozen target
+  `092fa5f4a6e36079b8070f975ed4f4ded31dad9e` in isolated worktrees and
+  submitted before Controller read either conclusion.
+- Reviewer A task `pa53-code-review-a-claude-ds-20261226-090454` exited `0`;
+  JSON has `subtype=success`, `is_error=false`, `stop_reason=end_turn`,
+  nonempty result, empty stderr and 27 sandbox restrictions. Artifact
+  `docs/reviews/code-review-20261226-090454.md` SHA256
+  `6b1abe0d90a659c4ad424882f06beb813b5ad1cb53e8d7c96bc4a00729566093`;
+  verdict `pass`, no material finding. Its offline rerun was blocked by
+  sandbox permission but it directly verified hashes/counts/identities.
+- Reviewer B task `pa53-code-review-b-gpt56terra-20261226-090455` exited `0`;
+  all 44 nonempty JSONL records valid, one `turn.completed`, zero
+  `turn.failed`/`error`, with nonfatal 3917-byte worktree gitdir stderr.
+  Artifact `docs/reviews/code-review-20261226-090455.md` SHA256
+  `883e8019ddc9b4f2e364fb277705fc3362a99113621dee1c69ee90ee8b26444b`;
+  verdict `pass`, no finding; it independently re-ran offline suite 91 tests OK.
+- Controller adopts both passes: two authorized source scalars only,
+  CRLF/raw/LF hashes and report/plan/Control pins exact, five-job timeout map,
+  all other job bodies/hash constants/inventory and 91 identities unchanged,
+  report evidence truthful and no hosted/Maven claim. No finding or weakening.
+- Current gate / next entry point is protected local accepted-slice commit:
+  stage exactly both passing review artifacts and this Controller record,
+  commit, then enter independent `aggregate deepreview` A/B under Deepreview
+  on that commit. Aggregate reviewers inspect the complete PA53 slice from
+  accepted plan base `201d754d...` through accepted-slice commit, with strict
+  isolation and no source/Control edit. No merge/approval/ready/reviewer
+  request/external comment.
+
+### PA53 aggregate deepreview passed - accepted deepreview commit
+
+- Both fresh aggregate reviewers examined the same accepted slice
+  `d8c3f52fa3067f73d99cc117cfb4abf323f73913` in independent detached
+  worktrees and submitted before Controller read either conclusion.
+- Reviewer A task `pa53-aggregate-a-claude-ds-20261226-091627` exited `0`;
+  JSON has `subtype=success`, `is_error=false`, `stop_reason=end_turn`,
+  nonempty result, empty stderr and 17 sandbox restrictions. Artifact
+  `docs/reviews/code-review-20261226-091627.md` SHA256
+  `6bdd7f2de17fbb0f00beb992dd48061384e04246f2716a6035aa93dbdccbb005`;
+  verdict `pass`, no material finding.
+- Reviewer B task `pa53-aggregate-b-gpt56terra-20261226-091628` exited `0`;
+  all 51 nonempty JSONL records valid, one `turn.completed`, zero
+  `turn.failed`/`error`, with nonfatal 4002-byte worktree gitdir stderr.
+  Artifact `docs/reviews/code-review-20261226-091628.md` SHA256
+  `18035a3d7c7f6ab0e35311695c3f8795072c78115cc24c15a967ea743f4395cf`;
+  verdict `pass`, no finding; independently YAML-parsed and ran offline suite
+  91 tests OK.
+- Controller adopts both passes and direct evidence: exact one reversible raw
+  scalar change per authorized file, CRLF/non-target bytes preserved,
+  five-job timeout map, frozen body hashes/inventory/91 identities exact,
+  implementation/blocked-attempt reports truthful, no hosted/Maven-green or
+  docs/production overclaim. No finding or residual blocking risk remains
+  within confirmed goal.
+- Current gate / next entry point: create protected local accepted-deepreview
+  commit with exactly both aggregate artifacts and this record; enter
+  `ready-to-open-draft-PR`, verify branch contains only PA53 commits since
+  origin/main and clean tracked/untracked state, push to remote, create draft
+  PR with accurate bounded body/local evidence/no hosted-green claim, then
+  dispatch fresh independent A/B PR review on the resulting final draft head.
+  No merge/approval/ready/reviewer request/external comment.
+
+### PA53 draft PR created - PR review entry
+
+- Accepted-deepreview branch `codex/pa53-ci-full-runtime-timeout` was pushed
+  at `cae0074d8d03a50fe742b574d03dd5351ad95f6b`; origin/main remains
+  `78ef0303...`. Branch has eight PA53 commits / 13 paths; source diff is
+  exactly the two authorized scalar replacements and worktree is clean.
+- `gh pr create --draft` created PR #66:
+  `https://github.com/zh94695424/one-call/pull/66`, title
+  `ci: raise full-runtime timeout to 180 minutes`, base `main`, head branch
+  above, author `zh94695424`. GitHub query reports OPEN/Draft/MERGEABLE/CLEAN,
+  reviewRequests and checks empty at that initial observation. PR body states
+  exact two-scalar scope, PA52 cancellation evidence, 91-test/raw-byte
+  validation, no Maven/hosted-green claim and deferred hosted/doc risks.
+- Current gate / next entry point: commit this PR-facts Control record and push
+  it so PR review freezes the final head; then dispatch fresh independent PR
+  Reviewer A (`claude-agent-run --provider ds --no-persist`, official DeepSeek
+  `deepseek-flash[1m]`) and B
+  (`codex-agent-run --provider gpt56terra --no-persist`) under Deepreview PR
+  mode in separate isolated worktrees. Each writes only its own artifact,
+  submits before Controller reads either conclusion, checks complete PR diff,
+  actual 180 timeout/91-test/body-hash/inventory evidence and PR-body accuracy,
+  and stops without approve/merge/mark-ready/reviewer request/external comment.
+
+### PA53 PR #66 review passed - accepted PR-review commit
+
+- Both fresh PR reviewers examined frozen head
+  `c612f771cab5534fe7437fd515f4e9f783f649df` in independent detached
+  worktrees and submitted before Controller read either conclusion.
+- Reviewer A task `pa53-pr66-review-a-claude-ds-20261226-092831` exited `0`;
+  JSON has `subtype=success`, `is_error=false`, `stop_reason=end_turn`,
+  nonempty result, empty stderr and 33 sandbox restrictions. Artifact
+  `docs/reviews/pr-66-review-20261226-092831.md` SHA256
+  `87748d58bacb47494df524c92ab45039a9f13e7dc84698d7b53d5a1198f549fa`;
+  verdict no substantive issue/pass, no finding.
+- Reviewer B task `pa53-pr66-review-b-gpt56terra-20261226-092832` exited `0`;
+  all 37 nonempty JSONL records valid, one `turn.completed`, zero
+  `turn.failed`/`error`, with nonfatal 4090-byte worktree gitdir stderr.
+  Artifact `docs/reviews/pr-66-review-20261226-092832.md` SHA256
+  `53c42012225dad8f3e5fc964c38dbb1ed959aa9995e9f97212d0c89dd50d2921`;
+  verdict `pass-with-risks`, no material finding; ran 91 offline tests OK.
+- Controller adopts both: exact two-scalar CRLF-preserving diff, five-timeout
+  map, frozen body hashes/inventory/91 identities, report/PR body accuracy,
+  clean diff and no production/docs overreach. Residual hosted duration and
+  unavailable actionlint are explicit limitations, not defects. Deferred
+  operations-doc timeout table retains Controller/documentation owner.
+- Current gate / next entry point: create protected accepted-PR-review commit
+  with exactly both review artifacts and this record, push; verify local/
+  upstream/PR head, record draft-PR-pass and create final closeout summary,
+  then final closeout pass. No merge/approval/ready/reviewer request/external
+  comment.
+
+### PA53 S1 final push, draft-PR-pass and final closeout
+
+- Accepted PR-review checkpoint
+  `47440a3f45e1e950e0a2d78141f8bb83c4206e3f` was pushed to origin; local HEAD,
+  upstream and PR #66 head matched; PR remained OPEN/Draft, reviewRequests
+  empty. No completed hosted check was yet populated for this new head at the
+  observation.
+- `draft-PR-pass` accepted: both independent PR reviews passed with no material
+  finding, all accepted findings closed, exact checkpoint pushed and heads
+  matched, PR body accurately bounded. Remaining hosted duration/actionlint/
+  operations-doc limitations are explicit nonblocking risks.
+- Final closeout summary:
+  `docs/gateflow/pa53-ci-full-runtime-timeout-final-closeout.md`. It records
+  exact two-scalar source change, causal PA52 hosted-timeout failure, raw/LF
+  and CRLF-preserving validation, 91/91 offline tests, parsed timeouts/frozen
+  hashes/inventory, docs/finding status, residuals/owners, Draft PR URL and
+  post-merge next entry.
+- Residual reconciliation: hosted runtime may still exceed 180 minutes
+  (Controller/CI observes merged main run); operations table remains at 120
+  under separately authorized docs owner; actionlint absent remains explicit
+  bounded-evidence limitation; no unclassified risk or required artifact is
+  missing.
+- PA53-ci-full-runtime-timeout is complete at `final closeout pass`. This
+  final-closeout commit is Controller/documentation-only and does not change
+  the reviewed two-scalar source bytes.
+- Post-merge next entry: after user merges PR #66, fetch updated `origin/main`,
+  create a fresh worktree/`codex/` branch from the merge commit, reread Control
+  and design sources, and run fresh Phaseflow goal confirmation. No next work
+  unit is named or authorized here; inspect merged-main hosted CI result before
+  deciding follow-up if 180 minutes is still insufficient.
+- No merge, approval, mark-ready, GitHub reviewer request, external comment,
+  issue mutation, branch deletion, deployment, Maven rerun or hosted dispatch
+  occurred.
+
+## Historical resume checkpoint - PA52
 
 ### PA52 IVR activation-confirm foundation - goal confirmed
 
