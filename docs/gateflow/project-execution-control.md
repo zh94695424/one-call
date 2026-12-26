@@ -406,6 +406,40 @@
   then final closeout pass. No merge/approval/ready/reviewer request/external
   comment.
 
+### PA53 S1 final push, draft-PR-pass and final closeout
+
+- Accepted PR-review checkpoint
+  `47440a3f45e1e950e0a2d78141f8bb83c4206e3f` was pushed to origin; local HEAD,
+  upstream and PR #66 head matched; PR remained OPEN/Draft, reviewRequests
+  empty. No completed hosted check was yet populated for this new head at the
+  observation.
+- `draft-PR-pass` accepted: both independent PR reviews passed with no material
+  finding, all accepted findings closed, exact checkpoint pushed and heads
+  matched, PR body accurately bounded. Remaining hosted duration/actionlint/
+  operations-doc limitations are explicit nonblocking risks.
+- Final closeout summary:
+  `docs/gateflow/pa53-ci-full-runtime-timeout-final-closeout.md`. It records
+  exact two-scalar source change, causal PA52 hosted-timeout failure, raw/LF
+  and CRLF-preserving validation, 91/91 offline tests, parsed timeouts/frozen
+  hashes/inventory, docs/finding status, residuals/owners, Draft PR URL and
+  post-merge next entry.
+- Residual reconciliation: hosted runtime may still exceed 180 minutes
+  (Controller/CI observes merged main run); operations table remains at 120
+  under separately authorized docs owner; actionlint absent remains explicit
+  bounded-evidence limitation; no unclassified risk or required artifact is
+  missing.
+- PA53-ci-full-runtime-timeout is complete at `final closeout pass`. This
+  final-closeout commit is Controller/documentation-only and does not change
+  the reviewed two-scalar source bytes.
+- Post-merge next entry: after user merges PR #66, fetch updated `origin/main`,
+  create a fresh worktree/`codex/` branch from the merge commit, reread Control
+  and design sources, and run fresh Phaseflow goal confirmation. No next work
+  unit is named or authorized here; inspect merged-main hosted CI result before
+  deciding follow-up if 180 minutes is still insufficient.
+- No merge, approval, mark-ready, GitHub reviewer request, external comment,
+  issue mutation, branch deletion, deployment, Maven rerun or hosted dispatch
+  occurred.
+
 ## Historical resume checkpoint - PA52
 
 ### PA52 IVR activation-confirm foundation - goal confirmed
