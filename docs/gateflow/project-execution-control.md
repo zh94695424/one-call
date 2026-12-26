@@ -355,6 +355,29 @@
   dispatch fresh independent A/B PR review on the resulting final draft head.
   No merge/approval/ready/reviewer request/external comment.
 
+### PA53 draft PR created - PR review entry
+
+- Accepted-deepreview branch `codex/pa53-ci-full-runtime-timeout` was pushed
+  at `cae0074d8d03a50fe742b574d03dd5351ad95f6b`; origin/main remains
+  `78ef0303...`. Branch has eight PA53 commits / 13 paths; source diff is
+  exactly the two authorized scalar replacements and worktree is clean.
+- `gh pr create --draft` created PR #66:
+  `https://github.com/zh94695424/one-call/pull/66`, title
+  `ci: raise full-runtime timeout to 180 minutes`, base `main`, head branch
+  above, author `zh94695424`. GitHub query reports OPEN/Draft/MERGEABLE/CLEAN,
+  reviewRequests and checks empty at that initial observation. PR body states
+  exact two-scalar scope, PA52 cancellation evidence, 91-test/raw-byte
+  validation, no Maven/hosted-green claim and deferred hosted/doc risks.
+- Current gate / next entry point: commit this PR-facts Control record and push
+  it so PR review freezes the final head; then dispatch fresh independent PR
+  Reviewer A (`claude-agent-run --provider ds --no-persist`, official DeepSeek
+  `deepseek-flash[1m]`) and B
+  (`codex-agent-run --provider gpt56terra --no-persist`) under Deepreview PR
+  mode in separate isolated worktrees. Each writes only its own artifact,
+  submits before Controller reads either conclusion, checks complete PR diff,
+  actual 180 timeout/91-test/body-hash/inventory evidence and PR-body accuracy,
+  and stops without approve/merge/mark-ready/reviewer request/external comment.
+
 ## Historical resume checkpoint - PA52
 
 ### PA52 IVR activation-confirm foundation - goal confirmed
