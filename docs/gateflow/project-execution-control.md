@@ -79,6 +79,38 @@
   under GPT through `sub-agents`; the plan must stop after writing its
   planning artifact and may not implement or enter plan review.
 
+### PA53 plan return - independent plan-review entry
+
+- Fresh GPT planner task `pa53-plan-gpt-20261226-075518` exited `0`; all 42
+  nonempty JSONL records are valid, with one `turn.completed`, zero
+  `turn.failed`/`error` events and empty stderr. It created only
+  `docs/gateflow/pa53-ci-full-runtime-timeout-plan.md`.
+- Plan LF SHA256 is
+  `d98842128c076972b0505e3889ceff0548e5259bd0fa7a7af26955a66f2f62b9`
+  (main raw CRLF `72bb4c2265ad6ebbd975c0848634f2503c25371180678c3b218016272159913c`).
+- Plan scope remains exactly the confirmed goal: change the single
+  `full-runtime` timeout scalar 120 -> 180 in `.github/workflows/ci.yml` and
+  the existing expected tuple in
+  `.github/scripts/test_ci_validation.py`; all five job identities,
+  permissions/triggers/needs/conditions, decoded command bodies and frozen
+  body SHA256 constants remain unchanged. The 91 offline test identities stay
+  exact. It proposes no repeat of the unrelated 2,516-test Maven run; local
+  validation is offline 91-test suite, parsed five-timeout check, exact
+  two-byte-replacement audit, unchanged body/hash/inventory checks and
+  `git diff --check`. Historical PA48 artifacts and operations docs remain
+  unchanged; a known operations-doc timeout value is deferred to separate
+  documentation authority.
+- Current gate / next entry point is independent `plan review` under
+  Planreview. Commit the plan artifact and this Controller record first, then
+  dispatch fresh Reviewer A (`claude-agent-run --provider ds --no-persist`,
+  official DeepSeek `deepseek-flash[1m]`) and Reviewer B
+  (`codex-agent-run --provider gpt56terra --no-persist`) in separate isolated
+  worktrees on that checkpoint. Each writes only its own
+  `docs/reviews/plan-review-<system-clock-timestamp>.md`, submits before
+  Controller reads either conclusion, verifies the plan against goal,
+  workflow/test facts, hash assertions, scope and validation, and stops
+  without implementing, editing the plan, committing or entering fix.
+
 ## Historical resume checkpoint - PA52
 
 ### PA52 IVR activation-confirm foundation - goal confirmed
