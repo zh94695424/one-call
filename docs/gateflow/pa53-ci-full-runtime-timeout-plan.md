@@ -3,7 +3,9 @@
 ## Scope and confirmed goal
 
 - Work unit: `PA53-ci-full-runtime-timeout`.
-- Starting HEAD: `5571f4be947e561958e8467d00f4b77b93ac7aed`.
+- Historical planning-entry HEAD: `5571f4be947e561958e8467d00f4b77b93ac7aed`.
+  Implementation-entry HEAD must be the Controller-accepted plan-fix
+  checkpoint; record its actual hash at implementation runtime.
 - Goal source: `docs/gateflow/project-execution-control.md`, active checkpoint
   `PA53 CI full-runtime timeout - goal confirmed`.
 - The triggering evidence is merged main `78ef0303...` run `51769341016`:
@@ -170,9 +172,12 @@ introducing a new parser, abstraction, test, or runtime policy.
 ## Required implementation and verification sequence
 
 1. Confirm clean source scope, branch `codex/pa53-ci-full-runtime-timeout`,
-   and implementation-entry HEAD; record the pre-edit bytes or hashes
-   of the two source files and the Control file without editing Control.
-2. Apply exactly the two scalar replacements above using structured patching.
+   and accepted plan-fix implementation-entry HEAD. Immediately before edits,
+   capture both source files' raw working-tree bytes in a unique external
+   temporary directory, with hashes, HEAD, and the read-only Control hash,
+   using the baseline command below. Retain it through evidence handoff.
+2. Apply exactly the two scalar replacements above using structured patching,
+   preserving the captured working-tree line endings and every other byte.
 3. Inspect `git diff -- .github/workflows/ci.yml
    .github/scripts/test_ci_validation.py` and require exactly one deletion and
    one insertion in each source file, with no whitespace or reformatting.
@@ -198,20 +203,67 @@ introducing a new parser, abstraction, test, or runtime policy.
 ### Executable local audits
 
 Run these from repository root during the later implementation gate, before
-any implementation commit. `BASE` below is the immutable planning-entry HEAD;
-Controller-only gate bookkeeping may advance HEAD without changing these two
-source baselines. PyYAML is already available locally; use `BaseLoader` so the
-YAML `on` key is not coerced to a YAML 1.1 boolean. Do not install tools to make
-this check pass. A missing parser is a validation blocker, not a passing parse.
+any implementation commit. The accepted plan-fix checkpoint is the entry
+HEAD, not the historical planning commit. Git stores these source blobs as
+LF while this checkout uses CRLF; neither representation is an error. The
+byte baseline must therefore be the actual pre-edit working tree captured
+at implementation runtime, never `git show` output. Do not normalize or
+rewrite any repository file to establish or satisfy the audit.
+
+Run this capture once, immediately before step 2, in the same shell used for
+the final audit. Do not recapture after editing or overwrite the snapshots.
+A missing/corrupt baseline is a blocker, not permission to infer one from
+edited files. Record the external directory and manifest in the report.
+
+```sh
+export PA53_BASELINE_DIR="$(mktemp -d /tmp/pa53-pre-edit.XXXXXXXX)"
+python3 -B - <<'PY_BASELINE'
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+
+baseline = Path(os.environ["PA53_BASELINE_DIR"])
+source_paths = (".github/workflows/ci.yml", ".github/scripts/test_ci_validation.py")
+subprocess.run(["git", "diff", "--exit-code", "HEAD", "--", *source_paths], check=True)
+manifest = {"head": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+            "sha256": {}}
+for filename in source_paths:
+    original = Path(filename).read_bytes()
+    with (baseline / Path(filename).name).open("xb") as snapshot:
+        snapshot.write(original)
+    manifest["sha256"][filename] = hashlib.sha256(original).hexdigest()
+control_path = "docs/gateflow/project-execution-control.md"
+manifest["control_sha256"] = hashlib.sha256(Path(control_path).read_bytes()).hexdigest()
+with (baseline / "manifest.json").open("x") as output:
+    json.dump(manifest, output, indent=2)
+print(baseline, json.dumps(manifest, sort_keys=True))
+PY_BASELINE
+```
+
+Stop if capture fails; apply the two edits only after successful capture.
+After edits, run the following final audit. PyYAML is already available
+locally; use `BaseLoader` so the YAML `on` key is not coerced to a YAML 1.1
+boolean. Do not install tools to make this check pass. A missing parser is a
+validation blocker, not a passing parse.
 
 ```sh
 python3 -B - <<'PY_AUDIT'
 import ast
+import hashlib
+import json
+import os
 from pathlib import Path
+import re
 import subprocess
 import yaml
 
-base = "5571f4be947e561958e8467d00f4b77b93ac7aed"
+baseline = Path(os.environ["PA53_BASELINE_DIR"])
+manifest = json.loads((baseline / "manifest.json").read_bytes())
+assert subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() == manifest["head"]
+control_path = "docs/gateflow/project-execution-control.md"
+assert hashlib.sha256(Path(control_path).read_bytes()).hexdigest() == manifest["control_sha256"]
 workflow_path = ".github/workflows/ci.yml"
 test_path = ".github/scripts/test_ci_validation.py"
 replacements = {
@@ -220,11 +272,34 @@ replacements = {
 }
 originals = {}
 for filename, (old, new) in replacements.items():
-    original = subprocess.check_output(["git", "show", f"{base}:{filename}"])
+    original = (baseline / Path(filename).name).read_bytes()
+    assert hashlib.sha256(original).hexdigest() == manifest["sha256"][filename], filename
     current = Path(filename).read_bytes()
     originals[filename] = original
     assert original.count(old) == 1, filename
+    assert original.count(new) == 0, filename
+    if filename == workflow_path:
+        headers = list(re.finditer(rb"(?m)^  [a-z][a-z0-9-]*:\r?$", original))
+        selected = [index for index, header in enumerate(headers)
+                    if header.group().rstrip(b"\r") == b"  full-runtime:"]
+        assert len(selected) == 1
+        index = selected[0]
+        start = headers[index].start()
+        end = headers[index + 1].start() if index + 1 < len(headers) else len(original)
+        scope = original[start:end]
+        assert scope.splitlines().count(old) == 1, filename
+    else:
+        tree = ast.parse(original)
+        methods = [method for klass in tree.body if isinstance(klass, ast.ClassDef)
+                   and klass.name == "WorkflowContractTests" for method in klass.body
+                   if isinstance(method, ast.FunctionDef)
+                   and method.name == "test_exact_events_permissions_timeouts"]
+        assert len(methods) == 1
+        method = methods[0]
+        scope = b"".join(original.splitlines(keepends=True)[method.lineno - 1:method.end_lineno])
+    assert scope.count(old) == 1, filename
     assert current == original.replace(old, new, 1), filename
+    assert current.count(old) == 0 and current.count(new) == 1, filename
 
 workflow = yaml.load(Path(workflow_path).read_text(), Loader=yaml.BaseLoader)
 expected = {"classify": "5", "fast-java": "25", "fast-contracts": "25",
@@ -251,12 +326,17 @@ git status --short --untracked-files=all
 git diff --cached --quiet
 ```
 
-The byte-equality audit preserves line endings and every other workflow/test
-byte. Together with the passing existing hash tests it proves every frozen
-body hash and run count remains exact, without refreshing constants. The
-identity audit is read-only and is not an added 92nd test. If line endings
-have changed through checkout conversion since the stated base, stop and
-resolve the baseline discrepancy without normalizing or rewriting the files.
+The audit requires exactly two raw-byte replacements in total, one per
+authorized file, uniquely matched in the full-runtime job timeout line and
+the named contract-test method respectively. Equality to each captured raw
+working baseline after that single replacement preserves line endings and
+every other workflow/test byte. Together with the passing existing hash
+tests it proves every frozen body hash and run count remains exact, without
+refreshing constants. The identity audit is read-only and is not an added
+92nd test. If line endings or any other bytes change after capture beyond
+the authorized replacement,
+stop; ordinary LF/CRLF differences between Git blobs and the captured working
+files are not a blocker and are never compared by this audit.
 If `actionlint` is already present, additionally run
 `actionlint .github/workflows/ci.yml`; it is currently absent on PATH. A
 parser check is not a substitute claim for hosted Actions execution.
@@ -264,6 +344,12 @@ parser check is not a substitute claim for hosted Actions execution.
 The full Maven verify is not required for this bounded configuration change;
 the recorded 2,516/2,516 clean local verify is evidence for the budget
 decision, not a command to repeat as part of timeout-contract validation.
+
+Plan-fix self-check exercised both embedded Python audits on external LF and
+CRLF copies, without editing either repository source file. Both accepted
+the exact two replacements and rejected extra bytes, EOL conversion, a
+wrong-job edit, a wrong-tuple edit, and snapshot corruption. Git entry checks
+used the unchanged repository; no implementation or hosted result is claimed.
 
 ## Unambiguous stop conditions
 

@@ -163,6 +163,40 @@
   plan re-review or implementation. No workflow/test/runtime change is
   authorized in this planning gate.
 
+### PA53 plan fix1 return - plan re-review entry
+
+- Fresh GPT/high task `pa53-plan-fix1-gpt-20261226-081835` exited `0`; all 31
+  nonempty JSONL records are valid, exactly one `turn.completed`, zero
+  `turn.failed`/`error` events and empty stderr. It changed only
+  `docs/gateflow/pa53-ci-full-runtime-timeout-plan.md`; workflow and test
+  sources remain untouched.
+- Revised plan SHA256 is raw
+  `aaa58f9e3ea6697a228fb3533c8abca4cb61d5771bcad3af96e5a88ec0806c7f`
+  and LF `05837b8777680833433476a960d0edc784b8f4e15c4c5e18933c13be0abc8531`,
+  independently confirmed by Controller; `git diff --check` passes.
+- B-01 is corrected: implementation runtime captures pre-edit raw working
+  bytes, hashes and actual implementation-entry HEAD into a unique external
+  baseline before any edit; the final audit requires current bytes to equal
+  that captured baseline after exactly one full-runtime timeout replacement
+  and one exact contract-test tuple replacement, with job/method scoping,
+  unique match checks and no EOL normalization. It also verifies HEAD and
+  unchanged Control snapshot. The same audit rejects extra bytes/EOL drift
+  while accepting ordinary LF blob vs CRLF working checkout.
+- Existing parsed five-timeout check, 91-test offline suite, decoded body/hash
+  and inventory invariants, no-Maven-rerun boundary, docs deferral and
+  no-hosted-green rules remain intact. Agent self-check exercised the embedded
+  audit on external LF/CRLF copies and negative cases without editing repo
+  sources.
+- Current gate / next entry point is fresh independent Plan `re-review` under
+  Planreview on the new checkpoint commit created from this record. Dispatch
+  fresh Reviewer A (`claude-agent-run --provider ds --no-persist`, official
+  DeepSeek `deepseek-flash[1m]`) and B
+  (`codex-agent-run --provider gpt56terra --no-persist`) in separate isolated
+  worktrees with unique timestamps. Both must submit before Controller reads
+  either conclusion, verify B-01 is closed and no goal drift/validation
+  weakening was introduced, and stop without implementation/commit/review
+  mutation. No plan acceptance or workflow edit is authorized yet.
+
 ## Historical resume checkpoint - PA52
 
 ### PA52 IVR activation-confirm foundation - goal confirmed
