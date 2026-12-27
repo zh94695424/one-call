@@ -41,7 +41,55 @@
 > `turn.failed` events, empty stderr, and final message `ROUTE_OK`. It is
 > runtime-ready as Reviewer B's current primary.
 
-## Active resume checkpoint - PA54
+## Active resume checkpoint - PA55
+
+### PA55 CI validation layering timeout documentation repair - goal confirmed
+
+- Work unit: `PA55-ci-validation-layering-timeout-doc`, a bounded
+  documentation consistency repair, not a workflow, test or runtime feature.
+- Origin: PA54 PR #67 merged as
+  `77206e4e2078b16281a26f861b616c155d1b0f03` at
+  `2026-12-27T04:12:31Z`. The resulting push run `52055194974` completed
+  successfully at `2026-12-27T06:38:16Z`: `classify`, `fast-java`,
+  `fast-contracts`, `full-runtime` and `full-evidence` all passed.
+  `full-runtime` ran from `04:12:58Z` to `06:37:57Z` (about 2 hours
+  25 minutes), proving the 180-minute budget sufficient and the repaired
+  PA54 registry boundary crossable; `full-evidence` then passed.
+- Direct evidence: `.github/workflows/ci.yml:82` specifies
+  `timeout-minutes: 180` for `full-runtime`;
+  `.github/scripts/test_ci_validation.py:314-315` expects the five-job map
+  with `("full-runtime", 180)`. The active operations table at
+  `docs/operations/ci-validation-layering.md:18` still says
+  `full-runtime | 120 minutes`. That document is the confirmed active
+  documentation discrepancy.
+- Goal: change only that single `full-runtime` timeout cell in
+  `docs/operations/ci-validation-layering.md` from `120 minutes` to
+  `180 minutes`, and record the already-observed merged-main CI evidence in
+  the PA55 Gateflow/Control artifacts. No disposable CI run ID is embedded in
+  the durable operations contract.
+- Success signals: the operations table states 180 minutes for
+  `full-runtime`; every other byte of the operations document and every
+  workflow, Python test, Java registry, application, migration and historical
+  artifact remains unchanged; whitespace and exact-scope checks pass; the
+  merged-main success evidence is preserved in PA55 Gateflow records; and
+  independent A/B reviews pass without a material finding.
+- Non-goals: no workflow, contract-test, registry, production/test source,
+  POM/dependency, runtime, migration/schema, OpenAPI or broader documentation
+  change; no new timeout validator, automation, CI behavior, hosted rerun or
+  runtime claim; no unrelated cleanup. The known documentation defect is
+  small enough that splitting by file/layer would create artificial gates.
+- Slice principle: Control defines no PA55-specific override. Apply the
+  Gateflow default: use the fewest behaviorally verifiable slices, normally
+  avoid more than three, and do not split mechanically by file or layer.
+  Because this is one localized contract correction, the plan should prefer
+  one coherent implementation slice unless a concrete independent safety
+  boundary requires otherwise.
+- Blocking open questions: none. The user confirmed the bounded goal on
+  2026-12-27. Current gate / next entry point is `plan` under GPT through
+  `sub-agents`; the planner may create only its PA55 plan artifact and must
+  stop before implementation or plan review.
+
+## Historical resume checkpoint - PA54 (merged)
 
 ### PA54 CI timeout boundary registry repair - goal confirmed
 
