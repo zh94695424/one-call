@@ -177,6 +177,40 @@
   run only the plan's bounded byte/hash/whitespace/scope checks and stop before
   code review/commit/push/external actions.
 
+### PA55 implementation returned - independent code-review entry
+
+- Fresh GPT/high task `pa55-implementation-gpt-20261227-214133` exited `0`;
+  all 21 nonempty JSONL records are valid, with one `turn.completed`, zero
+  `error`/`turn.failed` events and 3,231-byte known gitdir stderr.
+- It changed exactly the two approved implementation paths:
+  `docs/operations/ci-validation-layering.md` and new
+  `docs/gateflow/pa55-ci-validation-layering-timeout-doc-implementation.md`
+  (8,285 bytes, SHA256
+  `49B589E25F07E12996A55B6DDB9D2A2F5898CAD634BAA1541CAC8789F8EE803B`).
+  The private `.codex` marker stayed untracked and untouched.
+- Controller independently verified the operations raw SHA256 moved
+  `DA3E8BA8C417CCB701FB184255AE97C51D6E107453F19B7D8F8D642C163F7B8E` ->
+  `96D30BC6B0EB3585029CB8E78BB59771E15728F75589352D9C4996E3462C1443`;
+  length remains 13,117 bytes, CRLF remains 216, old cell count is 0 and new
+  cell count is 1. Workflow remains
+  `0967EC89A1D71F850142159180938CF736F7AEA1406ACD833C14AA032DAE6F7F`;
+  Python test remains
+  `CD28C96FCE9C9E23E024BD8614737736DE9DC30DA7C7B576912AAA1FC6551FCA`.
+- The diff is exactly one removed/added row at line 18 differing only in
+  `120 minutes -> 180 minutes`; `git diff --check` passes, the new report's
+  no-index check has no diagnostics, no path is staged, and no protected or
+  unrelated path changed. Implementation report records the already-observed
+  PR #67 merge/run evidence and makes no fresh CI/runtime claim.
+- Current gate / next entry point: create a protected implementation-review
+  checkpoint containing exactly the operations document, implementation
+  report and this Control; then dispatch fresh peer-isolated A/B code reviews
+  under Deepreview Current Changes mode against accepted-plan base
+  `c9e4a008b0d8948a761b9828e260be08a8996539`. Reviewer A uses
+  `claude-agent-run --provider ds --no-persist`; Reviewer B uses
+  `codex-agent-run --provider gpt56terra --no-persist`. Each may create only
+  its own timestamped `docs/reviews/code-review-*.md`, submit before
+  Controller reads either conclusion, and stop before fixes/acceptance.
+
 ## Historical resume checkpoint - PA54 (merged)
 
 ### PA54 CI timeout boundary registry repair - goal confirmed
