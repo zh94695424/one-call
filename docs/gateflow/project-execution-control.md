@@ -244,6 +244,27 @@
   draft PR with accurate bounded body and dispatch fresh A/B PR review. No
   merge/approval/ready/reviewer request/external comment.
 
+### PA54 draft PR created - PR review entry
+
+- Branch `codex/pa54-ci-timeout-boundary-registry` pushed; `gh pr create
+  --draft` created PR #67
+  `https://github.com/zh94695424/one-call/pull/67`, title
+  `test: update PA53 CI boundary inverse registry`, base main
+  `755df0f143ec51880d6db072b4d8e99d59c80dae`, head
+  `a9b2bd42785e05589306760c69415e89d93cd85b`, author `zh94695424`.
+  GitHub reports OPEN/Draft/MERGEABLE, checks queued in run `52053181766`
+  (`classify`, `fast-java`, `fast-contracts`), reviewRequests empty.
+- PR body states exact two inverse extensions, preserved old chain/inventories/
+  assertions, local focused6/adjacent82/Python91/full-unit177/1532 evidence
+  and no hosted-green claim.
+- Current gate / next entry point: commit/push this Control PR-facts record,
+  then dispatch fresh independent PR Reviewer A (`claude-agent-run
+  --provider ds --no-persist`) and B (`codex-agent-run --provider gpt56terra
+  --no-persist`) under Deepreview PR mode on resulting final head. Both submit
+  before Controller reads either, verify exact hash chains/scope/tests/body/
+  hosted-check truth, stop before approve/merge/mark-ready/reviewer/
+  external-comment.
+
 ## Historical resume checkpoint - PA53 (merged)
 
 ### PA53 CI full-runtime timeout - goal confirmed
