@@ -287,6 +287,28 @@
   peer-isolated A/B PR reviews on the resulting head. No merge, approval,
   mark-ready, reviewer request, external comment or issue mutation.
 
+### PA55 draft PR created - PR review entry
+
+- Branch `codex/pa55-ci-timeout-doc` was pushed and Draft PR #68 created at
+  `https://github.com/zh94695424/one-call/pull/68`, title
+  `docs: sync CI full-runtime timeout to 180 minutes`, base `main`
+  `77206e4e2078b16281a26f861b616c155d1b0f03`, initial head
+  `74c650886784e423fc96401f2b9f1c522eebf9ef`, author `zh94695424`.
+- GitHub reports OPEN/Draft/`mergeStateStatus=UNSTABLE`, reviewRequests empty,
+  with initial checks `classify`, `fast-java` and `fast-contracts` queued in
+  run `52119226376`. No hosted-green claim is made.
+- PR body accurately states the single documentation cell change, exact
+  raw/length/CRLF evidence, unchanged workflow/Python hashes, historical
+  merged-main PA54 evidence, A/B review passes, documentation-only scope and
+  the out-of-scope pre-existing inventory drift.
+- Current gate / next entry point: commit and push this Control PR-facts
+  record, verify local/remote/PR head equality, then dispatch fresh
+  peer-isolated PR Reviewer A (`claude-agent-run --provider ds --no-persist`)
+  and B (`codex-agent-run --provider gpt56terra --no-persist`) under
+  Deepreview PR mode on that resulting final head. Both must submit before
+  Controller reads either conclusion and stop before approve/merge/mark-ready/
+  reviewer request/external comment.
+
 ## Historical resume checkpoint - PA54 (merged)
 
 ### PA54 CI timeout boundary registry repair - goal confirmed
