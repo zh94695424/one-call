@@ -78,6 +78,38 @@
   under GPT through `sub-agents`; stop after the planning artifact and do not
   implement or enter plan review.
 
+### PA54 plan return - independent plan-review entry
+
+- Fresh GPT planner task `pa54-plan-gpt-20261227-103505` exited `0`; all 64
+  nonempty JSONL records are valid, one `turn.completed`, zero
+  `turn.failed`/`error`, empty stderr. It created only
+  `docs/gateflow/pa54-ci-timeout-boundary-registry-plan.md`.
+- Plan raw SHA256 is
+  `6f76888ebbc6cc6310a39e7bb58253a814b8d859897b7d953347544a724bf746`,
+  LF SHA256
+  `f1d418d8f46de0a83d3137dbb75a8bceecba4db388d8bc08005926f546b6d6a6`,
+  confirmed by Controller.
+- Plan authorizes only the existing boundary Java test plus a new PA54
+  implementation report. Exact planned stage transitions:
+  workflow current `eed406b3...` -> `bad10c08...` (Change count 10->11),
+  Python test current `55ec865b...` -> `0bc71153...` (4->5), total69->71,
+  preserving every old Change/hash and 30-inverse/67-path/21-new-production/
+  94-identity assertion. External read-only audit proves old/new/all-chain
+  reconstruction and negative cases.
+- Required validation is focused changed class, adjacent boundary consumers,
+  unchanged 91-test offline suite and full unfiltered non-container
+  `./mvnw -B -ntp test` expected177/1532 zero failures/errors/skips; no
+  container profile/full verify/hosted dispatch.
+- Current gate / next entry point is independent Plan `review` under
+  Planreview. Commit plan + Control, dispatch fresh A (`claude-agent-run
+  --provider ds --no-persist`, official DeepSeek `deepseek-flash[1m]`) and B
+  (`codex-agent-run --provider gpt56terra --no-persist`) on same checkpoint in
+  isolated worktrees. Each writes own `docs/reviews/plan-review-<timestamp>.md`,
+  submits before Controller reads either conclusion, checks exact hash-chain
+  math/prior-stage preservation/scope/validation and stops before
+  implementation or plan edits. No workflow/test/application/Control mutation
+  by reviewers.
+
 ## Historical resume checkpoint - PA53 (merged)
 
 ### PA53 CI full-runtime timeout - goal confirmed
