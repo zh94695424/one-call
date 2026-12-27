@@ -41,7 +41,44 @@
 > `turn.failed` events, empty stderr, and final message `ROUTE_OK`. It is
 > runtime-ready as Reviewer B's current primary.
 
-## Active resume checkpoint - PA53
+## Active resume checkpoint - PA54
+
+### PA54 CI timeout boundary registry repair - goal confirmed
+
+- Work unit: `PA54-ci-timeout-boundary-registry`, a bounded test-registry
+  integration repair, not a workflow/runtime feature.
+- Origin: PA53 PR #66 merged as
+  `755df0f143ec51880d6db072b4d8e99d59c80dae`. Post-merge main run
+  `51890570643` failed quickly (not timeout): `classify` and
+  `fast-contracts` succeeded; `fast-java` and `full-runtime` failed in
+  `IvrActivationConfirmBoundaryTests.pinsExactAllowlistAndReconstructsPrePa52Bytes`,
+  so container runtime was never reached; `full-evidence` cascaded failure.
+- Direct evidence: PA52's inverse registry still expects previous LF hashes
+  `eed406b3...` for `.github/workflows/ci.yml` and `55ec865b...` for
+  `.github/scripts/test_ci_validation.py`; main now contains PA53 LF hashes
+  `bad10c08c62e25826b6f5c25ae5226fe9c54b5e065212a5f3758a68979eafb02`
+  and `0bc71153680a5c96d681ae1b11a04203eed056d319c42213a201bda01353f33c`.
+  Repository search finds the stale hashes only in
+  `backend/src/test/java/com/onecall/archtests/architecture/IvrActivationConfirmBoundaryTests.java`
+  among code paths.
+- Goal: update only that existing boundary inverse registry so both paths
+  gain a PA53 transition from their exact old current bytes to exact new
+  current bytes, preserving every predecessor transition, base64 hunk,
+  historical hash, 30-inverse/67-path registry, 94 method identities and
+  assertion. No workflow, test_ci_validation.py, application/production,
+  migration/schema, OpenAPI, POM, dependency or historical-doc change.
+- Success signals: reconstruct/reverse-regression proves old and new stages
+  exactly; `IvrActivationConfirmBoundaryTests` and adjacent boundary imports
+  pass; 91-test offline CI suite remains unchanged/passes; diff and hashes
+  are exact; post-merge hosted fast-java and full-runtime can proceed beyond
+  the boundary gate. Hosted green is not claimed locally.
+- Non-goals: no timeout change, no runtime/test-logic optimization, no
+  weakening/removing inverse assertions, no production/DAO/SQL/API/docs work.
+- Blocking open questions: none. Current gate / next entry point is `plan`
+  under GPT through `sub-agents`; stop after the planning artifact and do not
+  implement or enter plan review.
+
+## Historical resume checkpoint - PA53 (merged)
 
 ### PA53 CI full-runtime timeout - goal confirmed
 
