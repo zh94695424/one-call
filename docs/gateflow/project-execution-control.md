@@ -41,7 +41,307 @@
 > `turn.failed` events, empty stderr, and final message `ROUTE_OK`. It is
 > runtime-ready as Reviewer B's current primary.
 
-## Active resume checkpoint - PA53
+## Active resume checkpoint - PA54
+
+### PA54 CI timeout boundary registry repair - goal confirmed
+
+- Work unit: `PA54-ci-timeout-boundary-registry`, a bounded test-registry
+  integration repair, not a workflow/runtime feature.
+- Origin: PA53 PR #66 merged as
+  `755df0f143ec51880d6db072b4d8e99d59c80dae`. Post-merge main run
+  `51890570643` failed quickly (not timeout): `classify` and
+  `fast-contracts` succeeded; `fast-java` and `full-runtime` failed in
+  `IvrActivationConfirmBoundaryTests.pinsExactAllowlistAndReconstructsPrePa52Bytes`,
+  so container runtime was never reached; `full-evidence` cascaded failure.
+- Direct evidence: PA52's inverse registry still expects previous LF hashes
+  `eed406b3...` for `.github/workflows/ci.yml` and `55ec865b...` for
+  `.github/scripts/test_ci_validation.py`; main now contains PA53 LF hashes
+  `bad10c08c62e25826b6f5c25ae5226fe9c54b5e065212a5f3758a68979eafb02`
+  and `0bc71153680a5c96d681ae1b11a04203eed056d319c42213a201bda01353f33c`.
+  Repository search finds the stale hashes only in
+  `backend/src/test/java/com/onecall/archtests/architecture/IvrActivationConfirmBoundaryTests.java`
+  among code paths.
+- Goal: update only that existing boundary inverse registry so both paths
+  gain a PA53 transition from their exact old current bytes to exact new
+  current bytes, preserving every predecessor transition, base64 hunk,
+  historical hash, 30-inverse/67-path registry, 94 method identities and
+  assertion. No workflow, test_ci_validation.py, application/production,
+  migration/schema, OpenAPI, POM, dependency or historical-doc change.
+- Success signals: reconstruct/reverse-regression proves old and new stages
+  exactly; `IvrActivationConfirmBoundaryTests` and adjacent boundary imports
+  pass; 91-test offline CI suite remains unchanged/passes; diff and hashes
+  are exact; post-merge hosted fast-java and full-runtime can proceed beyond
+  the boundary gate. Hosted green is not claimed locally.
+- Non-goals: no timeout change, no runtime/test-logic optimization, no
+  weakening/removing inverse assertions, no production/DAO/SQL/API/docs work.
+- Blocking open questions: none. Current gate / next entry point is `plan`
+  under GPT through `sub-agents`; stop after the planning artifact and do not
+  implement or enter plan review.
+
+### PA54 plan return - independent plan-review entry
+
+- Fresh GPT planner task `pa54-plan-gpt-20261227-103505` exited `0`; all 64
+  nonempty JSONL records are valid, one `turn.completed`, zero
+  `turn.failed`/`error`, empty stderr. It created only
+  `docs/gateflow/pa54-ci-timeout-boundary-registry-plan.md`.
+- Plan raw SHA256 is
+  `6f76888ebbc6cc6310a39e7bb58253a814b8d859897b7d953347544a724bf746`,
+  LF SHA256
+  `f1d418d8f46de0a83d3137dbb75a8bceecba4db388d8bc08005926f546b6d6a6`,
+  confirmed by Controller.
+- Plan authorizes only the existing boundary Java test plus a new PA54
+  implementation report. Exact planned stage transitions:
+  workflow current `eed406b3...` -> `bad10c08...` (Change count 10->11),
+  Python test current `55ec865b...` -> `0bc71153...` (4->5), total69->71,
+  preserving every old Change/hash and 30-inverse/67-path/21-new-production/
+  94-identity assertion. External read-only audit proves old/new/all-chain
+  reconstruction and negative cases.
+- Required validation is focused changed class, adjacent boundary consumers,
+  unchanged 91-test offline suite and full unfiltered non-container
+  `./mvnw -B -ntp test` expected177/1532 zero failures/errors/skips; no
+  container profile/full verify/hosted dispatch.
+- Current gate / next entry point is independent Plan `review` under
+  Planreview. Commit plan + Control, dispatch fresh A (`claude-agent-run
+  --provider ds --no-persist`, official DeepSeek `deepseek-flash[1m]`) and B
+  (`codex-agent-run --provider gpt56terra --no-persist`) on same checkpoint in
+  isolated worktrees. Each writes own `docs/reviews/plan-review-<timestamp>.md`,
+  submits before Controller reads either conclusion, checks exact hash-chain
+  math/prior-stage preservation/scope/validation and stops before
+  implementation or plan edits. No workflow/test/application/Control mutation
+  by reviewers.
+
+### PA54 plan review passed - accepted plan and implementation entry
+
+- Both fresh Plan reviewers examined frozen commit
+  `688655ec2cdde02bbf43368b26476bb1c4c2a58d` in separate isolated worktrees
+  and submitted before Controller read either conclusion.
+- Reviewer A task `pa54-plan-review-a-claude-ds-20261227-104616` used
+  `claude-agent-run --provider ds --no-persist` and exited `0`; JSON has
+  `subtype=success`, `is_error=false`, `stop_reason=end_turn`, nonempty
+  result, empty stderr and 23 sandbox restrictions. Artifact
+  `docs/reviews/plan-review-20261227-104616.md` SHA256
+  `56e12720029a659979415e6bb11ee6811ad3aa4ed53aa5eaa645275cbf0a7261`;
+  verdict `pass-with-risks`, no finding.
+- Reviewer B task `pa54-plan-review-b-gpt56terra-20261227-104617` used
+  `codex-agent-run --provider gpt56terra --no-persist` and exited `0`; all 46
+  nonempty JSONL records valid, one `turn.completed`, zero
+  `turn.failed`/`error`, nonfatal3917-byte gitdir stderr. Artifact
+  `docs/reviews/plan-review-20261227-104617.md` SHA256
+  `1014b23ba5434eed6cfb8cd09eb8b00d329e72e370d9acb5c306ce15d4103fa7`;
+  verdict `pass-with-risks`, no finding. B ran external before/after audit and
+  confirmed exact 30 inverse round trips, 69->71 changes, hash math and
+  negative controls; A independently verified live bytes/chain tables.
+- Controller adopts both. Residuals (full unit runtime availability, CRLF-safe
+  patch preflight, report ordering/count semantics, future hosted observation)
+  are explicitly assigned and nonblocking. No plan finding or goal drift.
+- Accepted plan raw SHA256
+  `6f76888ebbc6cc6310a39e7bb58253a814b8d859897b7d953347544a724bf746`,
+  LF SHA256
+  `f1d418d8f46de0a83d3137dbb75a8bceecba4db388d8bc08005926f546b6d6a6`.
+- Current gate / next entry point: create protected accepted-plan commit with
+  exactly both plan-review artifacts and this record, then enter single bounded
+  implementation S1 using fresh GPT/high. Authority is existing
+  `IvrActivationConfirmBoundaryTests.java` two inverse entries only plus new
+  `docs/gateflow/pa54-ci-timeout-boundary-registry-implementation.md`; no
+  workflow/CI/POM/production/Control/other test edits. Run plan's external
+  baseline/before/after audit, exact structured patch, focused Java boundary +
+  adjacent consumers, 91 offline tests and mandatory full non-container
+  `./mvnw -B -ntp test` expected177/1532 zero failures/errors/skips; stop
+  before commit/push/PR/review.
+
+### PA54 implementation returned - independent code-review entry
+
+- Fresh GPT/high task `pa54-implementation-gpt-20261227-105722` exited `0`;
+  all 125 nonempty JSONL records valid, exactly one `turn.completed`, zero
+  `turn.failed`/`error` events and empty stderr.
+- Authored delta is exactly the authorized Java boundary file plus new
+  implementation report:
+  `backend/src/test/java/com/onecall/archtests/architecture/IvrActivationConfirmBoundaryTests.java`
+  changed two outer current hashes and appended exactly two terminal Changes;
+  report
+  `docs/gateflow/pa54-ci-timeout-boundary-registry-implementation.md`
+  SHA256 raw=LF
+  `8e07c113610c27cc37c4529f2425fe0ffc9f200394e7af320d941defb461b6e4`.
+  No workflow/Python/application/plan/Control/other test change; index clean.
+- New chain endpoints are workflow `eed406b3...` -> `bad10c08...` (10->11)
+  and Python `55ec865b...` -> `0bc71153...` (4->5); total Changes69->71.
+  External evidence `/tmp/pa54-registry.5gi5oJzA` retained baseline, helper,
+  binary patch, old/new/full 30-chain audits, 16 negative controls, protected
+  manifests and fresh command XML. Java final raw/LF hashes are
+  `8cf880dd87ec65ddfeba96ffb1622c45cc33e7dd02885586f8704d5955491b19` /
+  `35d530ce972225fa5d427c7024a4820915a4fa135e0c5d93a36e1eb471bd1802`;
+  CRLF pairs remain exactly294/294.
+- Controller independently parsed archived XML: focused1/6, adjacent11/82,
+  full-unit177/1532, all zero failures/errors/skips; agent Python log reports
+  91/91 OK. `git diff --check` clean; report hash matches.
+  Retained auxiliary extraction/inventory/handoff wrapper failures are
+  honestly documented and did not alter canonical audit/tests/source.
+- Current gate / next entry point is independent `code review` under
+  Deepreview on the review checkpoint commit created from this record.
+  Dispatch fresh Reviewer A (`claude-agent-run --provider ds --no-persist`)
+  and B (`codex-agent-run --provider gpt56terra --no-persist`) in separate
+  isolated worktrees. Both submit before Controller reads either conclusion,
+  verify exact two entry extensions and preserved old chains/assertions/
+  inventories, independently run/check focused/full tests where possible, and
+  stop without code/commit/PR mutation. No reviewer may read peer artifacts.
+
+### PA54 S1 code review passed - accepted slice commit
+
+- Both fresh reviewers examined frozen target
+  `d581b2093c19d476310edd301f43db4099b7f1e4` against accepted plan base
+  `ab25b103fe62945f438eaddf2559858481d4fb41` and submitted before Controller
+  read either conclusion.
+- Reviewer A task `pa54-code-review-a-claude-ds-20261227-111912` exited `0`;
+  JSON has `subtype=success`, `is_error=false`, `stop_reason=end_turn`,
+  nonempty result, empty stderr and 38 sandbox restrictions. Artifact
+  `docs/reviews/code-review-20261227-111912.md` SHA256
+  `dbc1463eef370e73e8215f4df1c490e648bb8926046f185094fcd0df776229c6`;
+  verdict no material finding. It reversed only two terminal/hash updates to
+  reproduce exact Java baseline, confirming every other byte preserved.
+- Reviewer B task `pa54-code-review-b-gpt56terra-20261227-111913` exited `0`;
+  all 49 nonempty JSONL records valid, one `turn.completed`, zero
+  `turn.failed`/`error`, nonfatal4090-byte gitdir stderr. Artifact
+  `docs/reviews/code-review-20261227-111913.md` SHA256
+  `e25fb27bdc0473fdd08ea4b80749e6fc4bc117fb0944acce5c4db4ce50f731eb`;
+  verdict no findings; independently parsed all30 chains/71 unique continuous
+  replacements and verified archived focused/adjacent/full-unit XML evidence.
+- Controller adopts both: exact two inverse extensions, all prior Changes/
+  hashes/assertions/inventories preserved, no self-reference/EOL drift/report
+  mismatch, Controller-verified XML counts6/82/1532 all green. No blocking
+  residual within PA54 authoring goal; hosted outcome remains post-merge CI.
+- Current gate / next entry point is protected local accepted-slice commit
+  containing exactly both artifacts and this record; then enter independent
+  aggregate deepreview A/B on that commit under Deepreview. No merge/approval/
+  ready/reviewer request/external comment.
+
+### PA54 aggregate deepreview passed - accepted deepreview commit
+
+- Both fresh aggregate reviewers examined accepted slice
+  `d3a40478bf2e9f16fc717c5189f1206c787f2dcd` in isolated worktrees and
+  submitted before Controller read either conclusion.
+- Reviewer A task `pa54-aggregate-a-claude-ds-20261227-113030` exited `0`;
+  JSON `subtype=success`, `is_error=false`, `stop_reason=end_turn`, nonempty
+  result, empty stderr, 61 sandbox restrictions. Artifact
+  `docs/reviews/code-review-20261227-113030.md` SHA256
+  `13faa3e9784b77626f99c54980e60e22992b0e6a0afbc07d412d17068b5a49b8`;
+  verdict no material finding. It independently reconstructed Java baseline by
+  removing only two appended Changes/reverting outer hashes, reversed all30
+  chains and verified 67/30/21/94/assertion preservation.
+- Reviewer B task `pa54-aggregate-b-gpt56terra-20261227-113031` exited `0`;
+  all71 nonempty JSONL records valid, one `turn.completed`, zero failed/error,
+  nonfatal4970-byte gitdir stderr. Artifact
+  `docs/reviews/code-review-20261227-113031.md` SHA256
+  `84cf218c0f6c170765df25ab7f4424e6674aef8cf523db9e2211db450e1ac568`;
+  verdict no finding; independent read-only deterministic audit parsed/reversed
+  all30 entries,71 unique replacements and verified exact two-line Java delta/
+  EOL/hash/report/inventory evidence.
+- Controller adopts both passes. All accepted findings/risks closed within
+  PA54 scope; future hosted exact-head run is external CI observation, not a
+  plan/code defect. No source edit beyond Java+report.
+- Current gate / next entry point: create protected accepted-deepreview commit
+  with exactly both aggregate artifacts and this record; enter
+  `ready-to-open-draft-PR`, verify clean branch/diff against main, push, create
+  draft PR with accurate bounded body and dispatch fresh A/B PR review. No
+  merge/approval/ready/reviewer request/external comment.
+
+### PA54 draft PR created - PR review entry
+
+- Branch `codex/pa54-ci-timeout-boundary-registry` pushed; `gh pr create
+  --draft` created PR #67
+  `https://github.com/zh94695424/one-call/pull/67`, title
+  `test: update PA53 CI boundary inverse registry`, base main
+  `755df0f143ec51880d6db072b4d8e99d59c80dae`, head
+  `a9b2bd42785e05589306760c69415e89d93cd85b`, author `zh94695424`.
+  GitHub reports OPEN/Draft/MERGEABLE, checks queued in run `52053181766`
+  (`classify`, `fast-java`, `fast-contracts`), reviewRequests empty.
+- PR body states exact two inverse extensions, preserved old chain/inventories/
+  assertions, local focused6/adjacent82/Python91/full-unit177/1532 evidence
+  and no hosted-green claim.
+- Current gate / next entry point: commit/push this Control PR-facts record,
+  then dispatch fresh independent PR Reviewer A (`claude-agent-run
+  --provider ds --no-persist`) and B (`codex-agent-run --provider gpt56terra
+  --no-persist`) under Deepreview PR mode on resulting final head. Both submit
+  before Controller reads either, verify exact hash chains/scope/tests/body/
+  hosted-check truth, stop before approve/merge/mark-ready/reviewer/
+  external-comment.
+
+### PA54 PR #67 review passed - accepted PR-review commit
+
+- Both fresh PR reviewers examined frozen head
+  `08c2d881fd6031bcc8c6245b0ba053d84e5e1787` in independent worktrees and
+  submitted before Controller read either conclusion.
+- Reviewer A task `pa54-pr67-review-a-claude-ds-20261227-115300` exited `0`;
+  JSON subtype success, is_error false, stop end_turn, nonempty result, empty
+  stderr, 33 sandbox restrictions. Artifact
+  `docs/reviews/pr-67-review-20261227-115300.md` SHA256
+  `a0085121b2c22fd4173f5ad5201c665a17e4aa9c45e906f576862a9a93409527`;
+  verdict no material finding; independently reconstructed baseline by removing
+  only two terminal extensions and verified chains/counts/EOL/scope/report.
+- Reviewer B task `pa54-pr67-review-b-gpt56terra-20261227-115303` exited `0`;
+  59 nonempty JSONL valid, one turn.completed, zero failed/error, nonfatal
+  4090-byte gitdir stderr. Artifact
+  `docs/reviews/pr-67-review-20261227-115303.md` SHA256
+  `4e8a2d6838f5ab245525382f8aa7be750837f2b01c9a27e850390b7e6e44a25f`;
+  verdict no finding; independently reversed/applied all30 entries and ran
+  offline91 tests OK. B's local Maven rerun was blocked by WSL vsock before
+  startup; no hostile test failure or hosted claim, implementation/Controller
+  fresh177/1532 evidence remains valid bounded local proof.
+- Controller adopts both passes: exact two-entry inverse extension, old
+  history/payloads/assertions/inventories preserved, no self-reference/EOL/
+  scope/body/report defect. Residual hosted exact-head observation and
+  independent-review Maven environment limitation are explicit nonblocking.
+- Current gate / next entry point: create protected accepted-PR-review commit
+  with exactly both artifacts and this record, push; record draft-PR-pass and
+  final closeout summary, then final closeout pass. No merge/approval/ready/
+  reviewer request/external comment.
+
+### PA54 S1 final push, draft-PR-pass and final closeout
+
+- Accepted PR-review checkpoint
+  `461b8d2df3906fb52a67d9ddc4384ac128cbc8f6` was pushed to
+  `origin/codex/pa54-ci-timeout-boundary-registry`; local HEAD, upstream,
+  remote branch and PR #67 head matched. PR #67
+  `https://github.com/zh94695424/one-call/pull/67` remained OPEN/Draft with
+  base `755df0f143ec51880d6db072b4d8e99d59c80dae`.
+- `draft-PR-pass` is accepted: both independent PR reviews passed with no
+  material finding, all accepted findings are closed, the accepted PR-review
+  checkpoint is pushed and heads match, and the PR body remains accurately
+  bounded to the two registry-entry extensions.
+- Hosted CI truth at this observation: run `52054424090` on accepted
+  PR-review head `461b8d2...` was pending; `classify` succeeded,
+  `fast-java` and `fast-contracts` were in progress, and `full-runtime` was
+  pending. No hosted-green, boundary-crossing, container-completion or
+  180-minute-sufficiency claim is made.
+- Final closeout summary:
+  `docs/gateflow/pa54-ci-timeout-boundary-registry-final-closeout.md`. It
+  records the exact two-entry inverse-registry repair, raw/LF/CRLF and chain
+  evidence, focused 6/adjacent 82/Python 91/full-unit 177/1532 validation,
+  independent review status, docs, residuals/owners, Draft PR URL and
+  post-merge next entry.
+- Residual reconciliation is complete: hosted exact-head boundary/runtime/
+  evidence completion is owned by Controller/CI for PR #67 and post-merge
+  `origin/main`; Reviewer B's WSL-vsock Maven startup limitation is covered by
+  implementation/Controller fresh local evidence and independent hosted/chain
+  validation; omitted container-smoke/Failsafe/full-clean-verify is assigned
+  to hosted CI on the same exact head; the stale operations-document `120`
+  entry remains with Documentation plus separately authorized follow-up.
+- PA54-ci-timeout-boundary-registry is complete at `final closeout pass`.
+  This final closeout commit is Controller/documentation-only and does not
+  change the reviewed Java test, workflow or Python contract bytes. Any CI
+  run triggered by this docs-only commit must be observed separately and is
+  not claimed green here.
+- Post-merge next entry: after the user merges PR #67, fetch updated
+  `origin/main`, create a fresh managed worktree and `codex/` branch from the
+  merge commit, preserve older worktrees/private helpers, reread this Control,
+  and inspect the merged-main hosted run. Observe `fast-java`/`full-runtime`
+  passing the repaired boundary and actual `full-evidence` resolution; no next
+  work-unit name or scope is authorized. If 180 minutes remains insufficient
+  or another runtime failure occurs, use a fresh Phaseflow goal confirmation.
+- No merge, approval, mark-ready transition, GitHub reviewer request, external
+  comment, issue mutation, branch deletion, deployment or hosted dispatch
+  occurred.
+
+## Historical resume checkpoint - PA53 (merged)
 
 ### PA53 CI full-runtime timeout - goal confirmed
 
