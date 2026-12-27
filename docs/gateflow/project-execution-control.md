@@ -295,6 +295,52 @@
   final closeout summary, then final closeout pass. No merge/approval/ready/
   reviewer request/external comment.
 
+### PA54 S1 final push, draft-PR-pass and final closeout
+
+- Accepted PR-review checkpoint
+  `461b8d2df3906fb52a67d9ddc4384ac128cbc8f6` was pushed to
+  `origin/codex/pa54-ci-timeout-boundary-registry`; local HEAD, upstream,
+  remote branch and PR #67 head matched. PR #67
+  `https://github.com/zh94695424/one-call/pull/67` remained OPEN/Draft with
+  base `755df0f143ec51880d6db072b4d8e99d59c80dae`.
+- `draft-PR-pass` is accepted: both independent PR reviews passed with no
+  material finding, all accepted findings are closed, the accepted PR-review
+  checkpoint is pushed and heads match, and the PR body remains accurately
+  bounded to the two registry-entry extensions.
+- Hosted CI truth at this observation: run `52054424090` on accepted
+  PR-review head `461b8d2...` was pending; `classify` succeeded,
+  `fast-java` and `fast-contracts` were in progress, and `full-runtime` was
+  pending. No hosted-green, boundary-crossing, container-completion or
+  180-minute-sufficiency claim is made.
+- Final closeout summary:
+  `docs/gateflow/pa54-ci-timeout-boundary-registry-final-closeout.md`. It
+  records the exact two-entry inverse-registry repair, raw/LF/CRLF and chain
+  evidence, focused 6/adjacent 82/Python 91/full-unit 177/1532 validation,
+  independent review status, docs, residuals/owners, Draft PR URL and
+  post-merge next entry.
+- Residual reconciliation is complete: hosted exact-head boundary/runtime/
+  evidence completion is owned by Controller/CI for PR #67 and post-merge
+  `origin/main`; Reviewer B's WSL-vsock Maven startup limitation is covered by
+  implementation/Controller fresh local evidence and independent hosted/chain
+  validation; omitted container-smoke/Failsafe/full-clean-verify is assigned
+  to hosted CI on the same exact head; the stale operations-document `120`
+  entry remains with Documentation plus separately authorized follow-up.
+- PA54-ci-timeout-boundary-registry is complete at `final closeout pass`.
+  This final closeout commit is Controller/documentation-only and does not
+  change the reviewed Java test, workflow or Python contract bytes. Any CI
+  run triggered by this docs-only commit must be observed separately and is
+  not claimed green here.
+- Post-merge next entry: after the user merges PR #67, fetch updated
+  `origin/main`, create a fresh managed worktree and `codex/` branch from the
+  merge commit, preserve older worktrees/private helpers, reread this Control,
+  and inspect the merged-main hosted run. Observe `fast-java`/`full-runtime`
+  passing the repaired boundary and actual `full-evidence` resolution; no next
+  work-unit name or scope is authorized. If 180 minutes remains insufficient
+  or another runtime failure occurs, use a fresh Phaseflow goal confirmation.
+- No merge, approval, mark-ready transition, GitHub reviewer request, external
+  comment, issue mutation, branch deletion, deployment or hosted dispatch
+  occurred.
+
 ## Historical resume checkpoint - PA53 (merged)
 
 ### PA53 CI full-runtime timeout - goal confirmed
