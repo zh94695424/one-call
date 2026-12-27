@@ -89,6 +89,44 @@
   `sub-agents`; the planner may create only its PA55 plan artifact and must
   stop before implementation or plan review.
 
+### PA55 plan return - independent plan-review entry
+
+- Fresh GPT planner task `pa55-plan-gpt-20261227-133500` exited `0`; all 27
+  nonempty JSONL records are valid, with one `turn.completed`, zero
+  `error`/`turn.failed` events. Its 4,524-byte stderr contains known
+  managed-worktree Windows gitdir mapping diagnostics, not task failure.
+- Planner created only
+  `docs/gateflow/pa55-ci-validation-layering-timeout-doc-plan.md`, 12,753
+  bytes, SHA256
+  `e450ebf95c7eb2640d1f48283aafa074b310814a317213f8ecd1f41c068da860`.
+  Controller read the complete artifact. The runner-created private `.codex`
+  marker remains untracked and excluded from all commits.
+- The plan proposes one coherent implementation slice, consistent with the
+  confirmed goal and Gateflow's default: change exactly the operations table
+  cell `| full-runtime | 120 minutes |` to `180 minutes`, preserving every
+  other byte and the file's 13,117-byte / 216-CRLF representation; add only
+  `docs/gateflow/pa55-ci-validation-layering-timeout-doc-implementation.md`
+  as the required evidence report. No workflow, contract test, Java registry,
+  production/test source, POM, runtime, migration or historical artifact is
+  in scope, and no Maven/container/Python/hosted rerun is proposed.
+- Controller independently confirmed the raw before hashes:
+  operations `DA3E8BA8C417CCB701FB184255AE97C51D6E107453F19B7D8F8D642C163F7B8E`,
+  workflow `0967EC89A1D71F850142159180938CF736F7AEA1406ACD833C14AA032DAE6F7F`
+  and Python test
+  `CD28C96FCE9C9E23E024BD8614737736DE9DC30DA7C7B576912AAA1FC6551FCA`.
+  The plan defines exact byte assertions, unchanged protected hashes,
+  one-cell diff, whitespace and scope checks, and preserves the already
+  observed PA54 merged-main run evidence without rerunning CI.
+- No blocking design/product question or goal drift is identified at plan
+  return. Final acceptance remains pending independent review.
+- Current gate / next entry point: freeze this plan artifact plus this
+  Controller record in a protected checkpoint, then dispatch fresh,
+  peer-isolated A/B plan reviews under Planreview on the identical commit.
+  Reviewer A uses `claude-agent-run --provider ds --no-persist`; Reviewer B
+  uses `codex-agent-run --provider gpt56terra --no-persist`. Each may create
+  only its own timestamped `docs/reviews/plan-review-*.md`, submit before
+  Controller reads either conclusion, and stop before implementation/fix.
+
 ## Historical resume checkpoint - PA54 (merged)
 
 ### PA54 CI timeout boundary registry repair - goal confirmed
