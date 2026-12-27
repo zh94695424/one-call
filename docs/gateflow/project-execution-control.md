@@ -245,6 +245,48 @@
   against `origin/main`. Both must submit before Controller reads either
   conclusion and stop before any fix/acceptance or external action.
 
+### PA55 aggregate deepreview passed - accepted deepreview commit
+
+- Both fresh aggregate reviewers examined accepted slice
+  `a1ad435ec61dfd5abbaf4269cbfe7349b00d7b95` against `origin/main`
+  `77206e4e2078b16281a26f861b616c155d1b0f03` in isolated worktrees and
+  submitted before Controller read either conclusion.
+- Reviewer A task `pa55-aggregate-a-claude-ds-20261227-215250` exited `0`;
+  JSON is `subtype=success`, `is_error=false`, `stop_reason=end_turn`, with
+  nonempty result, empty stderr and 34 permission denials. Its only
+  repository output is `docs/reviews/code-review-20261227-215603.md`, 8,388
+  bytes, SHA256
+  `E65B767480F1DD358B364D36BF4C57F618F806B5AF9E81AD46C88DA77FB68073`;
+  verdict `pass`, no material finding.
+- Reviewer B task `pa55-aggregate-b-gpt56terra-20261227-215250` exited `0`;
+  all 45 nonempty JSONL records are valid, one `turn.completed`, zero
+  `error`/`turn.failed`, 4,797-byte known gitdir stderr. Its isolated
+  worktree contains only `.codex` and
+  `docs/reviews/code-review-20261227-215700.md`, 2,605 bytes, SHA256
+  `E48E3EECCC62A8A6E55557E90C6575C0381DBE0EA35A1F4BB7185C8A744FAF3B`;
+  verdict `pass`, no material finding.
+- Controller adopts both: the complete intended branch diff is the operations
+  one-cell correction plus PA55 Gateflow artifacts; raw hashes, one-byte
+  reverse proof, length/CRLF, unchanged CI inputs, prior review reconciliation
+  and historical-vs-fresh evidence boundaries all agree. The historical B
+  plan-review process deviation is quarantined and explicitly rejected; it
+  creates no material risk to frozen target bytes, and later B runs stayed
+  within write scope.
+- Nonblocking out-of-scope observation: Reviewer A found pre-existing
+  operations-document inventory text at lines 92/114-115/180 still describing
+  145/1,304 unit and 54/826 integration inventories, while current
+  `.github/scripts/ci_validation.py` pins 177/1,532 unit and 69/984
+  integration. Controller confirmed the direct facts. This predates PA55 and
+  is intentionally excluded by the frozen single-cell scope; assign to
+  Documentation with Controller for a separately authorized follow-up, not a
+  PA55 finding or fix.
+- Current gate / next entry point: create the protected accepted-deepreview
+  commit containing exactly both aggregate artifacts and this Control record,
+  then enter `ready-to-open-draft-PR`: verify clean exact branch scope against
+  origin/main, push, open a Draft PR with bounded body, and dispatch fresh
+  peer-isolated A/B PR reviews on the resulting head. No merge, approval,
+  mark-ready, reviewer request, external comment or issue mutation.
+
 ## Historical resume checkpoint - PA54 (merged)
 
 ### PA54 CI timeout boundary registry repair - goal confirmed
