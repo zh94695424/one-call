@@ -89,6 +89,42 @@
   under GPT through `sub-agents`; the planner may create only its PA56 plan
   artifact and must stop before implementation or plan review.
 
+### PA56 plan return - independent plan-review entry
+
+- Fresh GPT planner task `pa56-plan-gpt-20261228-215649` exited `0`; all 26
+  nonempty JSONL records are valid, with one `turn.completed`, zero
+  `error`/`turn.failed` events and 4,902-byte known gitdir stderr.
+- Planner created only
+  `docs/gateflow/pa56-ci-validation-inventory-doc-sync-plan.md`, 16,350
+  bytes, SHA256
+  `57857bddd0f538edc5403140f27d85365b9e3fb3cc96391801d3390b2c25bbe4`.
+  Controller read the complete artifact; `.codex` remains private and
+  untracked.
+- The plan proposes one coherent slice with four exact replacements:
+  `145 classes / 1,304 methods are frozen for PA48.` ->
+  `177 classes / 1,532 methods are the current contract.`;
+  `145/1,304 Surefire,` -> `177/1,532 Surefire,`;
+  `54/826 Failsafe, exactly 54 POM includes,` ->
+  `69/984 Failsafe, exactly 69 POM includes,`; and
+  `145/1304/54/826 inventory.` -> `177/1532/69/984 inventory.`.
+  It preserves the explicitly reviewed-contract-change rule and all unrelated
+  prose/CRLF.
+- Controller verified the plan's expected operations raw SHA256
+  `462ab6c0bd1f0d78ab02c6fcb181c7161b15bcaf0c24c66220d961f957e122d5`,
+  13,122 bytes / 216 CRLF. Plan read-only evidence confirms current helper,
+  workflow and POM inventory; protected executable hashes stay unchanged.
+  Merged-main PA55 run `52196073397` is attributed to Control and kept out of
+  the durable operations document.
+- No blocking design question or goal drift is identified at plan return.
+  Final acceptance remains pending independent review.
+- Current gate / next entry point: freeze this plan and Control in a protected
+  checkpoint, then dispatch fresh peer-isolated A/B plan reviews under
+  Planreview on the identical commit. Reviewer A uses
+  `claude-agent-run --provider ds --no-persist`; Reviewer B uses
+  `codex-agent-run --provider gpt56terra --no-persist`. Each writes only its
+  own timestamped `docs/reviews/plan-review-*.md`, submits before Controller
+  reads either conclusion, and stops before implementation/fix.
+
 ## Historical resume checkpoint - PA55 (merged)
 
 ### PA55 CI validation layering timeout documentation repair - goal confirmed
