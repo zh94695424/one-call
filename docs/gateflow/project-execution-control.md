@@ -172,6 +172,50 @@
   run only the plan's bounded raw/CRLF/hash/whitespace/scope checks and stop
   before code review/commit/push/external actions.
 
+### PA56 implementation returned - independent code-review entry
+
+- First GPT/high implementation task `pa56-implementation-gpt-20261228-221029`
+  exited `0` with 22 valid JSONL records, one `turn.completed`, zero
+  `error`/`turn.failed` and 3,501-byte known gitdir stderr. It applied the
+  four visible replacements but correctly stopped when text-mode apply_patch
+  converted four modified-line CRLF endings to LF: actual 13,118 bytes /
+  212 CRLF, SHA256
+  `d6b55ddb71cfed7dfd70cb4cdb0881e31948b340907ad536752bebfe6649cc94`
+  versus required 13,122 / 216 / `462ab6...`. It created no report and
+  claimed no acceptance.
+- Controller authorized one bounded recovery within the same S1: convert
+  only the four bare LF bytes back to CRLF, preserve every other byte and run
+  the plan's after assertions before writing the report. Recovery GPT/high
+  task `pa56-implementation-recovery-gpt-20261228-221238` exited `0`; all
+  32 nonempty JSONL records are valid, with one `turn.completed`, zero
+  `error`/`turn.failed` and 4,435-byte known gitdir stderr.
+- Final operations document is exactly 13,122 bytes and 216 CRLF with zero
+  bare CR/LF; raw SHA256 is
+  `462ab6c0bd1f0d78ab02c6fcb181c7161b15bcaf0c24c66220d961f957e122d5`.
+  Diff is exactly four replacement lines; inverse proof restores original
+  `96d30bc6...`, explicit-review wording is unchanged, and stale
+  `145/1,304`, `54/826`, `54 POM includes`, `145/1304/54/826` and
+  `frozen for PA48` are absent.
+- Protected executable hashes remain unchanged:
+  workflow `0967EC89...`, helper `724527B6...`, Python test `CD28C96F...`,
+  POM `085FAA73...`. The recovery changed only the operations file; its only
+  other write is the new implementation report,
+  `docs/gateflow/pa56-ci-validation-inventory-doc-sync-implementation.md`,
+  9,483 bytes, SHA256
+  `BFECB9706B8E3E2AC2554B70D6A8A89B2770888308710A974707BF229E447C66`.
+  `git diff --check` and report no-index whitespace check have no
+  diagnostics; nothing is staged, `.codex` remains private/untracked and no
+  other path changed.
+- Current gate / next entry point: create a protected implementation-review
+  checkpoint containing exactly the operations doc, implementation report and
+  this Control; then dispatch fresh peer-isolated A/B code reviews under
+  Deepreview Current Changes mode against accepted-plan base
+  `92e35b836f90caf1b00c5fd4f0e26b1473ed99dc`. Reviewer A uses
+  `claude-agent-run --provider ds --no-persist`; Reviewer B uses
+  `codex-agent-run --provider gpt56terra --no-persist`. Each writes only its
+  own timestamped `docs/reviews/code-review-*.md`, submits before Controller
+  reads either, and stops before fixes/acceptance.
+
 ## Historical resume checkpoint - PA55 (merged)
 
 ### PA55 CI validation layering timeout documentation repair - goal confirmed
