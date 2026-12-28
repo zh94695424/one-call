@@ -125,6 +125,53 @@
   own timestamped `docs/reviews/plan-review-*.md`, submits before Controller
   reads either conclusion, and stops before implementation/fix.
 
+### PA56 plan review passed - accepted plan and implementation entry
+
+- Both P0 checkpoints were reviewed against frozen commit
+  `b6863db2a683bb3f1a2884fbee934493290a20f1` in isolated worktrees.
+  Reviewer A and initial Reviewer B submitted before Controller read either;
+  initial B was then invalidated and a fresh B2 ran on the same frozen input
+  without exposure to A's conclusion.
+- Reviewer A task `pa56-plan-review-a-claude-ds-20261228-215951` exited `0`;
+  valid JSON `subtype=success`, `is_error=false`, `stop_reason=end_turn`,
+  nonempty result, empty stderr and 15 permission denials. Artifact
+  `docs/reviews/plan-review-20261228-220254.md`, 6,991 bytes, SHA256
+  `E94A09959A91DA04D94AA5D8D2D9F895A998AE65713B4752D7AED3350328F085`,
+  reported finding 1 and verdict `fail`. Controller adjudicates finding 1
+  `rejected-with-reason`: it inferred `codex-call61` was wrong from its own
+  detached reviewer worktree (`codex-call62`), but the plan explicitly targets
+  S1 execution in the PA56 worktree whose `.git` is actually `codex-call61`;
+  Controller re-verified that direct fact. The plan already includes
+  environment-adaptation/stop-on-drift language. The three replacement, hash,
+  CRLF, scope and design findings were otherwise sound.
+- Initial Reviewer B task `pa56-plan-review-b-gpt56terra-20261228-215951`
+  exited `0` but its artifact was invalidated: it used an unquoted shell
+  heredoc, so backtick command substitution removed task/commit/hash/code
+  fields and the final conclusion. The malformed artifact is quarantined and
+  not imported; its final-message opinion is not accepted as artifact proof.
+- One fresh same-provider retry, task
+  `pa56-plan-review-b2-gpt56terra-20261228-220616`, exited `0`; all 34
+  nonempty JSONL records are valid, with one `turn.completed`, zero
+  `error`/`turn.failed` events and 5,033-byte known gitdir stderr. Its
+  worktree contains only `.codex` and
+  `docs/reviews/plan-review-20261228-220859.md`, 3,141 bytes, SHA256
+  `B65A7A5C43B6A97E365AFCE22916FDD23AD903FD747C17DAFF864DF6EE46E8AC`;
+  verdict `pass`, no material finding. The artifact preserves all literal
+  identifiers, backticks and conclusion.
+- Controller adopts the plan after rejecting A's sole finding and accepting
+  B2's valid pass: all four replacements, 13,122-byte / 216-CRLF candidate,
+  raw candidate hash, protected executable hashes, explicit-review rule and
+  single-slice scope agree. No plan fix or re-review is required.
+- Current gate / next entry point: create the protected accepted-plan commit
+  containing exactly both imported valid review artifacts (A and B2) and this
+  Control record, then enter S1 implementation under GPT/high through
+  `sub-agents`. The implementer must first confirm its main worktree `.git`
+  actually resolves through `codex-call61`, stop on mismatch, modify only
+  `docs/operations/ci-validation-layering.md` (four planned literals) and add
+  `docs/gateflow/pa56-ci-validation-inventory-doc-sync-implementation.md`;
+  run only the plan's bounded raw/CRLF/hash/whitespace/scope checks and stop
+  before code review/commit/push/external actions.
+
 ## Historical resume checkpoint - PA55 (merged)
 
 ### PA55 CI validation layering timeout documentation repair - goal confirmed
