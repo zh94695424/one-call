@@ -253,6 +253,45 @@
   `origin/main` `1a9cb2e1...`. Both submit before Controller reads either
   conclusion and stop before fix/acceptance/external action.
 
+### PA56 aggregate deepreview passed - accepted deepreview commit
+
+- Both fresh aggregate reviewers examined accepted slice
+  `ae43ec674bcbc30bd407d2b0c269f652173bda2b` against `origin/main`
+  `1a9cb2e1f9fe24ddfac3e5d0bf9418cfdcd9fba0` in isolated worktrees and
+  submitted before Controller read either conclusion.
+- Reviewer A task `pa56-aggregate-a-claude-ds-20261228-222841` exited `0`;
+  JSON `subtype=success`, `is_error=false`, `stop_reason=end_turn`, nonempty
+  result, empty stderr, 32 permission denials. Its worktree output is only
+  `docs/reviews/code-review-20261228-223233.md`, 5,024 bytes, SHA256
+  `788024B140A246B6D05221700648EB9A1E622D406E0AC4FD5ACC5A5A50323626`;
+  verdict `pass-with-risks`, no material finding. Session permissions blocked
+  Git/diff and native apply_patch; it disclosed use of the harness Write tool
+  for the sole authorized artifact, and independently checked file bytes,
+  normalized blob identities, CRLF, replacements, protected hashes and
+  whitespace. Controller retains the artifact with this process deviation
+  documented; no peer artifact or other path was touched.
+- Reviewer B task `pa56-aggregate-b-gpt56terra-20261228-222841` exited `0`;
+  all 41 nonempty JSONL records are valid, one `turn.completed`, zero
+  `error`/`turn.failed`, 4,797-byte known gitdir stderr. Worktree contains
+  only `.codex` and `docs/reviews/code-review-20261228-223400.md`, 2,599
+  bytes, SHA256
+  `B3FCC25D8B43E192B68A684B6403B52C904051CC289F5B24534E5B6FE716CFFA`;
+  verdict `pass`, no material finding.
+- Controller adopts both: the complete branch diff is the four operations
+  replacements plus authorized PA56 Gateflow/review artifacts; final
+  operations hash/size/CRLF/inverse, original-failure/recovery hashes,
+  protected executable hashes, artifact/blob identities, Control adjudications
+  and historical-only CI evidence agree. A's Git tool limitation is covered
+  by Controller direct checks and B's independent diff; the historical B1
+  malformed artifact and A plan-review finding are already quarantined/rejected
+  coherently. No PA56 material finding or fix remains.
+- Current gate / next entry point: create the protected accepted-deepreview
+  commit containing exactly both aggregate artifacts and this Control, then
+  enter ready-to-open-draft-PR: verify exact clean branch scope against
+  origin/main, push, create a Draft PR with bounded body, and dispatch fresh
+  A/B PR reviews on the resulting head. No merge/approval/mark-ready/reviewer
+  request/external comment.
+
 ## Historical resume checkpoint - PA55 (merged)
 
 ### PA55 CI validation layering timeout documentation repair - goal confirmed
