@@ -313,6 +313,40 @@
   Controller reads either conclusion and stop before approve/merge/mark-ready/
   reviewer request/external comment.
 
+### PA56 PR #69 review passed - accepted PR-review commit
+
+- Both fresh PR reviewers examined frozen head
+  `9320bf2956374109e13f55ef54c6413ac0299f8b` in independent worktrees and
+  submitted before Controller read either conclusion.
+- Reviewer A task `pa56-pr69-review-a-claude-ds-20261228-223622` exited `0`;
+  JSON `subtype=success`, `is_error=false`, `stop_reason=end_turn`, nonempty
+  result, empty stderr, 39 permission denials. Its only worktree output is
+  `docs/reviews/pr-69-review-20261228-224039.md`, 5,524 bytes, SHA256
+  `C5AD81CA670F7A28EC5086E2C88E2A88A1F8A8B7E8DE073A55528C52DFB9920D`;
+  verdict `pass-with-risks`, no material finding. Permission gates blocked
+  Git/Python/apply_patch; it disclosed harness Write for the sole authorized
+  artifact and independently verified raw hashes, bytes, CRLF, replacements,
+  protected inputs and artifact identities. Controller retains the evidence
+  with the deviation documented and already performed commit-level diff.
+- Reviewer B task `pa56-pr69-review-b-gpt56terra-20261228-223622` exited `0`;
+  all 37 nonempty JSONL records are valid, one `turn.completed`, zero
+  `error`/`turn.failed`, 5,012-byte known gitdir stderr. Worktree contains
+  only `.codex` and `docs/reviews/pr-69-review-20261228-224011.md`, 2,077
+  bytes, SHA256
+  `6E28CF6C8FF8E62958A3B79F5EF1901AD5CE90C0ACA25508F7EA7FFA8E5868B7`;
+  verdict `pass-with-risks`, no material finding. Residual is only
+  unpopulated new-head hosted checks; no green claim.
+- Controller adopts both passes: the complete frozen PR range is the four
+  operations replacements plus authorized PA56 Gateflow/review records; raw
+  original/intermediate/final hashes, CRLF, protected files, report and PR-body
+  truth agree; no private file or material defect appears. A's harness Write
+  process deviation is confined to its single authorized artifact/worktree.
+- Current gate / next entry point: create the protected accepted-PR-review
+  commit containing exactly both imported PR-review artifacts and this
+  Control, push and verify local/remote/PR head equality, then record
+  `draft-PR-pass` and final closeout. No merge/approval/mark-ready/reviewer
+  request/external comment/issue mutation/branch deletion.
+
 ## Historical resume checkpoint - PA55 (merged)
 
 ### PA55 CI validation layering timeout documentation repair - goal confirmed
