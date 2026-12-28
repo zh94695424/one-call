@@ -41,7 +41,55 @@
 > `turn.failed` events, empty stderr, and final message `ROUTE_OK`. It is
 > runtime-ready as Reviewer B's current primary.
 
-## Active resume checkpoint - PA55
+## Active resume checkpoint - PA56
+
+### PA56 CI validation inventory documentation sync - goal confirmed
+
+- Work unit: `PA56-ci-validation-inventory-doc-sync`, a bounded
+  documentation-consistency repair, not a runtime, test or CI-behavior change.
+- Origin: PA55 PR #68 merged as
+  `1a9cb2e1f9fe24ddfac3e5d0bf9418cfdcd9fba0`. Its merged-main push run
+  `52196073397` completed successfully: `classify`, `fast-java`,
+  `fast-contracts`, `full-runtime` and `full-evidence` passed;
+  `full-runtime` ran approximately 2 hours 24 minutes within the 180-minute
+  budget. This closes the PA55 hosted-CI residual and supplies historical
+  evidence to record in PA56 Gateflow/Control artifacts, not in the durable
+  operations contract.
+- Direct evidence:
+  `docs/operations/ci-validation-layering.md:92,114-115,180` still describes
+  145/1,304 unit, 54/826 integration and 54 POM-include inventory (including
+  a stale PA48 designation). The current executable sources agree on
+  177/1,532 unit and 69/984 integration: `.github/scripts/ci_validation.py:25-26,114-115`,
+  `.github/workflows/ci.yml:215-216,3449-3469`, and current
+  `backend/pom.xml`/workflow contain 69 Failsafe includes.
+- Goal: synchronize only those current-contract inventory statements in
+  `docs/operations/ci-validation-layering.md` to `177 classes / 1,532 methods`
+  Surefire, `69/984` Failsafe and `69 POM includes`, removing the stale
+  `frozen for PA48` characterization while preserving the document's meaning,
+  CRLF representation and all unrelated text. Add PA56 plan, implementation,
+  review and closeout evidence plus Controller records; record merged-main run
+  `52196073397` only in PA56 evidence/Control.
+- Success signals: active operations text matches the current executable
+  inventory; no obsolete `145/1,304`, `54/826` or `54 POM includes` remains;
+  all workflow/Python helper/test/Java/POM bytes remain unchanged; exact
+  before/after hashes, CRLF preservation, whitespace and scope checks pass;
+  independent A/B reviews pass without material findings. No fresh CI rerun is
+  required for this documentation-only correction.
+- Non-goals: no workflow, Python helper/contract test, POM, application/test
+  source, migration/schema, OpenAPI, runtime behavior, historical artifact,
+  new validator or broad operations-doc cleanup. Do not treat the prior
+  inventory history as permission to refresh unrelated historical records.
+- Slice principle: Control defines no PA56-specific override. Apply Gateflow's
+  default: use the fewest behaviorally verifiable slices, normally avoid more
+  than three, and do not split mechanically by file or layer. Prefer one
+  coherent documentation slice unless an independent safety boundary requires
+  otherwise.
+- Blocking open questions: none. The user confirmed continuation after the
+  PA56 inventory-drift assessment. Current gate / next entry point is `plan`
+  under GPT through `sub-agents`; the planner may create only its PA56 plan
+  artifact and must stop before implementation or plan review.
+
+## Historical resume checkpoint - PA55 (merged)
 
 ### PA55 CI validation layering timeout documentation repair - goal confirmed
 
