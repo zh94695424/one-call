@@ -103,6 +103,54 @@
   through `sub-agents`; the planner may create only its PA57 plan artifact and
   must stop before implementation or plan review.
 
+### PA57 plan return - independent plan-review entry
+
+- Fresh GPT planner task `pa57-plan-gpt-20261229-104241` exited `0` with 121
+  nonempty JSONL records, one `turn.completed`, zero `turn.failed`, and
+  6,627-byte stderr containing known managed-worktree gitdir diagnostics.
+  Six `type=error` events were provider `504 Gateway Timeout` reconnect
+  notices (`Reconnecting 1/5`/`2/5`) to the configured gateway; all retries
+  recovered, the turn completed and exit was zero. No terminal failure event
+  remains; the transient provider history is retained as an evidence
+  limitation.
+- Planner created only
+  `docs/gateflow/pa57-ivr-direct-outbound-authorization-foundation-plan.md`,
+  75,163 bytes, SHA256
+  `8b637a38b1440d2ae0211d320b5c047adfdb0018992ffc38b190ed3fa34b5d4f`.
+  Controller read the complete artifact; `.codex` remains private/untracked.
+- The plan proposes one coherent end-to-end S1 and a closed 40-file
+  implementation allowlist: 10 new production Java, 12 new test Java plus
+  finite web/historical-adapter/POM/CI/doc edits and one implementation
+  report. It extends the shared decision model/codec/selector and adds the
+  direct-authorization HTTP/trust/verifier boundary, repository/service,
+  same-connection owner transaction, locks/savepoints/rollback, audit/Outbox,
+  exact `DIRECT_AUTHORIZATION` chains and lost-ack convergence. It preserves
+  V001-V024, OpenAPI and owner implementations; production verifier remains
+  fail-closed unavailable.
+- The plan rejects using the restricted platform idempotency scope for
+  `IVR_DIRECT_AUTH`; it uses the existing V005 unique decision/source
+  constraints and call/purpose replay store with no alias receipt or new
+  schema/role/grant. It describes exact ten-field canonical fingerprint,
+  redacted vs encrypted payload, reason/action registry, existing four-role
+  transaction witnesses, named unique retry bounds, and no task/activation/
+  trial/provider side effects.
+- Test/CI closure is explicit: 96 new Java test identities (56 unit/web/
+  arch + 40 real PostgreSQL 16), expected current source/CI/POM/XML
+  184/1588 unit + 73/1024 integration = 257/2612, annotation scan 2613,
+  73 includes, helper 91. Focused/adjacent/full/clean/JAR/firewall/contract
+  commands and predecessor inverse projections through PA57->PA52->PA51->PA50
+  are specified. These are planning obligations, not executed validation.
+- No planning blocker or goal drift is asserted by the planner; independent
+  review must stress-test the very large transactional/replay/test closure,
+  exact counts, allowlist, and whether any simplification or blocker exists.
+- Current gate / next entry point: freeze this plan and this Controller record
+  in a protected checkpoint, then dispatch fresh peer-isolated A/B Planreview
+  on the identical commit. Reviewer A uses
+  `claude-agent-run --provider ds --no-persist`; Reviewer B uses
+  `codex-agent-run --provider gpt56terra --no-persist`. Each writes only its
+  own `docs/reviews/plan-review-*.md`, submits before Controller reads either,
+  and stops before implementation/fix/external action.
+
 ## Historical resume checkpoint - PA56 (merged)
 
 ### PA56 CI validation inventory documentation sync - goal confirmed
