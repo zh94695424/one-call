@@ -237,6 +237,27 @@
   reassignment. Each writes only its own timestamped review artifact, submits
   before Controller reads either, and stops before implementation.
 
+### PA57 plan re-review split - plan-fix-2 required
+
+- Fresh re-review on fixed target `98e2f555...`: A artifact
+  `docs/reviews/plan-review-20261229-205934.md` (SHA256 `02ca02ba...`) verdict
+  `fail`; MiMo B artifact `docs/reviews/plan-review-20261229-205927.md`
+  (SHA256 `6b150eff...`) verdict `pass`.
+- A verified A1/A2/A3 fixed but found new High PA57-PR-A4: seven existing
+  architecture tests directly assert old live 440/306, 177/1532/69/984,
+  2517, 69 includes or old workflow/helper literals and are absent from the
+  closed 42-file allowlist, so full clean unit gate cannot pass. Controller
+  checked source and confirms the finding is valid: B's pass missed it and is
+  rejected as insufficient. Accept PA57-PR-A4.
+- Next entry: plan-fix-2 by GPT/high. Re-audit the complete live-count/CI
+  assertion consumer surface (at least CustomerCatalogOfferReadAclBoundaryTests,
+  CustomerOrderCreationBoundaryTests, CustomerOrderReadBoundaryTests,
+  OperationsCatalogDraftBoundaryTests, OperationsCatalogVersionBoundaryTests,
+  OperationsTrialPolicyWriteBoundaryTests, EvidenceRoleIvrAssociationAclBoundaryTests),
+  add every truly affected existing test/inverse/anchor to the exact closed
+  allowlist, update current literals to 184/1588/73/1024/2613/73 and preserve
+  historical projection, then recompute all counts and re-review A/B.
+
 ## Historical resume checkpoint - PA56 (merged)
 
 ### PA56 CI validation inventory documentation sync - goal confirmed
