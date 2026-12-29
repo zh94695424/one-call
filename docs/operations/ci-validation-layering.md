@@ -89,7 +89,7 @@ same-job freshness guard, not a cross-run proof or an attestation.
 The helper derives fully qualified class names and unique method names from
 `backend/src/test/java`, excluding `*IT.java`, using the accepted
 `@Test` followed by optional `public`, `void`, method-name convention. Exactly
-145 classes / 1,304 methods are frozen for PA48. A changed inventory requires an
+177 classes / 1,532 methods are the current contract. A changed inventory requires an
 explicitly reviewed contract change, not an automatic count update. Conditional,
 disabled, parameterized, repeated, dynamic and nested test annotations and
 unsupported `@Test` conventions fail. Reports must have exactly the expected
@@ -111,8 +111,8 @@ pins and six unchanged command bodies:
 1. Exact toolchain assertions.
 2. `docker info`.
 3. `./mvnw -B -ntp -Pcontainer-smoke verify`.
-4. Complete container/report/source/POM/security assertions: 145/1,304 Surefire,
-   54/826 Failsafe, exactly 54 POM includes, zero failures/errors/skips, all
+4. Complete container/report/source/POM/security assertions: 177/1,532 Surefire,
+   69/984 Failsafe, exactly 69 POM includes, zero failures/errors/skips, all
    existing migration, no-leak, HikariPool and other guards.
 5. Default and opt-in web executable-JAR smokes.
 6. Production-JAR dependency firewall, packaged-resource and migration checks.
@@ -177,7 +177,7 @@ After the unchanged firewall, `attest` independently checks actual HEAD against
 depth-one full checkout), recomputes identity, and writes only
 `${RUNNER_TEMP}/pa48-full-evidence/evidence.json`. `pa48-full-v1` records numeric
 repository/run/attempt, `full-runtime`, workflow path/blob, event/action/PR,
-tested/head/base identities, runtime-tree digest and 145/1304/54/826 inventory.
+tested/head/base identities, runtime-tree digest and 177/1532/69/984 inventory.
 There is no self-invented artifact ID. Upload v4 publishes exactly that JSON as
 `pa48-full-evidence-${{ github.run_id }}-${{ github.run_attempt }}` with 30-day
 retention, missing-file error and no overwrite. Upload failure fails full.
