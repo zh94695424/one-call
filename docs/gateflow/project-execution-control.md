@@ -41,7 +41,69 @@
 > `turn.failed` events, empty stderr, and final message `ROUTE_OK`. It is
 > runtime-ready as Reviewer B's current primary.
 
-## Active resume checkpoint - PA56
+## Active resume checkpoint - PA57
+
+### PA57 IVR direct outbound authorization foundation - goal confirmed
+
+- Work unit: `PA57-ivr-direct-outbound-authorization-foundation`, a bounded
+  IVR backend feature foundation, not live telephony/provider integration.
+- Origin: PA56 PR #69 merged as
+  `d12be72d9b4f6c930abdfed668a3f2416c331519`. The resulting main run
+  `52426669081` had `classify`, `fast-java` and `fast-contracts` successful
+  with `full-runtime` still in progress at goal confirmation; final hosted
+  status remains a separate Controller observation and is not claimed here.
+- Direct evidence:
+  `docs/13-ivr-call-task-and-inbound-design.md:234,241-249` defines the
+  no-task `ENTER_CALLEE` direct-DTMF path and the next endpoint;
+  `docs/16-production-ivr-protocol-spec.md:50-76,122,182-183` freezes
+  `DIRECT_AUTHORIZATION` semantics; `api/openapi/onecall-v1.openapi.yaml:3260-3343,6858-6885`
+  freezes `POST /api/v1/ivr/calls/{callId}/outbound-authorizations` and
+  `IvrDirectAuthorizationRequest`. V005
+  `backend/src/main/resources/db/migration/V005__ivr_task_session_call.sql:337-387`
+  already permits `purpose=DIRECT_AUTHORIZATION` with source domain
+  `IVR_DIRECT_AUTH`, required reservation on direct success and no reservation
+  on normal non-dial actions. Current backend has no controller for this
+  operation, and `IvrInboundDecisionCodec` only admits
+  `INBOUND_RESOLVE`/`ACTIVATION_NEXT_ACTION`.
+- Goal: implement the frozen direct-authorization endpoint end to end for the
+  no-task `ENTER_CALLEE` path. It confirms the server-normalized DTMF callee,
+  rejects task identity/fallback, freezes a `DIRECT_AUTHORIZATION` decision
+  with `eventId + callId` idempotency, and atomically creates/reuses the
+  `UsageReservation` and owner facts only after caller, activation, consent
+  and entitlement checks pass. Direct success returns `action=null`,
+  `taskMatch=NONE`, `DIRECT_AUTHORIZED`, no task fields and a reservation;
+  full callee remains only in the encrypted payload. Normal non-dial outcomes
+  are `200 IvrDecision` without reservation. Replays never extend or rewrite
+  the first decision, and changed identity/fingerprint conflicts fail closed.
+- Success signals: exact OpenAPI route/filter/response/error contract;
+  no task claim/update/fallback; stale/lost-ack replay, same semantics with a
+  new eventId, changed semantic conflict, concurrent first authorization and
+  rollback/role restoration are proven; the endpoint and affected owner seams
+  pass focused unit/web/architecture and PostgreSQL 16 native tests with no
+  weakened existing assertions/inventories; required full validation and
+  independent A/B reviews pass. The plan must state exact focused/full
+  validation and any contract/architecture documentation updates needed.
+- Non-goals: no task-path behavior change, no `events`, `recordings` or media
+  upload lifecycle, no payment callback, no telephony dial, provider ingress,
+  key custody, policy-value invention or front-end work. Do not add a new
+  OpenAPI operation or rewrite V001-V024. No new migration is presumed because
+  V005 already freezes the direct shape; if the planner proves it insufficient,
+  stop and request re-confirmation rather than expanding scope silently.
+- Slice principle: Control defines no PA57-specific override. Use Gateflow's
+  fewest behaviorally verifiable slices, normally at most three; prefer one
+  coherent end-to-end endpoint slice and do not split mechanically by
+  controller/service/repository/test layer unless an independent safety
+  boundary justifies it.
+- Overdesign boundary: reuse the established PA51/PA52 IVR decision codec,
+  transaction/savepoint, role-restoration, repository and verifier patterns.
+  Do not create a general workflow engine, second authorization registry,
+  provider simulator or future-slice media/payment abstraction.
+- Blocking open questions: none. The user confirmed this bounded goal in the
+  current continuation. Current gate / next entry point is `plan` under GPT
+  through `sub-agents`; the planner may create only its PA57 plan artifact and
+  must stop before implementation or plan review.
+
+## Historical resume checkpoint - PA56 (merged)
 
 ### PA56 CI validation inventory documentation sync - goal confirmed
 
