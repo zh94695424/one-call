@@ -151,6 +151,63 @@
   own `docs/reviews/plan-review-*.md`, submits before Controller reads either,
   and stops before implementation/fix/external action.
 
+### PA57 plan review failed - plan-fix entry
+
+- Reviewer A task `pa57-plan-review-a-claude-ds-20261229-180250` exited `0`;
+  valid JSON `subtype=success`, `is_error=false`, `stop_reason=end_turn`,
+  nonempty result, empty stderr, 11 permission denials. Artifact
+  `docs/reviews/plan-review-20261229-180906.md`, 16,544 bytes, SHA256
+  `2E452E8033B4E02A233FD197F727DE72C44D8CFBD0E9785B7B527DD064053C17`,
+  verdict `fail` with three findings:
+  - PA57-PR-A1 (High) `accepted`: full web filter chain reaches
+    `CustomerBoundaryFilter`, which only admits resolve/activation-confirm
+    routes and returns 404 for canonical direct authorization. The plan omits
+    that filter from its allowlist and lacks an Available-verifier full-chain
+    test.
+  - PA57-PR-A2 (High) `accepted`: `IvrBoundaryFilter` constructor change
+    breaks existing `IvrActivationConfirmConfigurationTests`, which is absent
+    from the closed allowlist/inverse registry.
+  - PA57-PR-A3 (Medium) `accepted`: the existing reservation owner's role
+    restoration in an aborted transaction loses the named
+    `uq_usage_reservation_call` 23505, so the plan cannot both preserve owner
+    code and retry that constraint as written.
+- After the user reassigned Reviewer B to `mimo26flash`, actual Reviewer B task
+  `pa57-plan-review-b-mimo26flash-20261229-181536` used
+  `claude-agent-run --provider mimo26flash` and exited `0`; JSON
+  `subtype=success`, `is_error=false`, `stop_reason=end_turn`, nonempty
+  result, empty stderr, 26 permission denials. Artifact
+  `docs/reviews/plan-review-20261229-183220.md`, 15,831 bytes, SHA256
+  `9B3B77B1D49770C9AD3913E154E5D25D63B938A3168D7C59FDEB338EB65E58F3`,
+  verdict `fail`. Its sole High finding duplicates PA57-PR-A2: the missing
+  `IvrActivationConfirmConfigurationTests` allowlist/inverse entry makes the
+  40-file closed set non-compilable. The artifact's provider line mistakenly
+  says `gpt56terra`; Controller actual launch evidence confirms
+  `claude-agent-run --provider mimo26flash`, and retains the valid finding
+  with that metadata correction. Earlier `gpt56terra` B attempts produced no
+  artifact and are quarantined.
+- Controller accepts A1/A2/A3 and the duplicate B finding. Required bounded
+  plan correction: add exact canonical direct bypass to
+  `CustomerBoundaryFilter` without importing IVR internals; add that filter
+  and `IvrActivationConfirmConfigurationTests` to the closed allowlist and
+  inverse/current inventory; prove an Available-verifier full filter-chain
+  direct request; reconcile reservation unique handling by keeping owner code
+  unchanged and retrying only `uq_ivr_decision_call_purpose` /
+  `uq_ivr_decision_source`, with reservation-owner/unexpected unique failures
+  remaining full-rollback 503/DATA_INTEGRITY. Update all file/inverse/test/CI
+  counts consistently.
+- Nonblocking open-question dispositions for fix: explicitly map typed
+  allocation denial through the existing `IvrCallUsageReservation.Denial`
+  vocabulary (`DATA_INTEGRITY`/`NO_AVAILABLE_ENTITLEMENT`) without inventing
+  new codes; explicitly state A1/OpenAPI internal-only `authorization` shape
+  and document the docs/14 masked-callee tension in the PA57 overlay.
+- Current gate / next entry: create protected plan-fix checkpoint with exactly
+  both imported review artifacts and this Control, then dispatch fresh
+  GPT/high plan-fix author. It may edit only the PA57 plan artifact and add
+  `docs/gateflow/pa57-ivr-direct-outbound-authorization-foundation-plan-fix-1.md`;
+  no implementation, source, Control or external action. After author
+  completion, Controller validates and dispatches fresh peer-isolated A/B
+  re-review on the fixed plan.
+
 ## Historical resume checkpoint - PA56 (merged)
 
 ### PA56 CI validation inventory documentation sync - goal confirmed
