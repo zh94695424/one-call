@@ -258,6 +258,12 @@
   allowlist, update current literals to 184/1588/73/1024/2613/73 and preserve
   historical projection, then recompute all counts and re-review A/B.
 
+### PA57 plan fix 2 returned - fresh re-review entry
+
+- GPT task `pa57-plan-fix2-gpt-20261229-210500` exited `0`; 85 nonempty JSONL records, one `turn.completed`, zero error/failed. It changed only plan and added plan-fix-2. Plan SHA `1b9cdcbd...`; fix-2 SHA `08f93f8b...`.
+- Exhaustive audit found exactly seven additional consumers; closed set is now 49 files /26 inverses, targets remain 450/477/318, 184/1588+73/1024=257/2612, scan2613/includes73/helper91. No runtime tests.
+- Next: fresh A (`claude-agent-run --provider ds`) and MiMo B (`claude-agent-run --provider mimo26flash`) re-review.
+
 ## Historical resume checkpoint - PA56 (merged)
 
 ### PA56 CI validation inventory documentation sync - goal confirmed
