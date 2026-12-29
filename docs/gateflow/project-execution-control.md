@@ -208,6 +208,35 @@
   completion, Controller validates and dispatches fresh peer-isolated A/B
   re-review on the fixed plan.
 
+### PA57 plan fix 1 returned - independent re-review entry
+
+- GPT/high task `pa57-plan-fix1-gpt-20261229-204421` exited `0`; all 65
+  nonempty JSONL records are valid, one `turn.completed`, zero errors, known
+  gitdir stderr only. It changed exactly the fixed plan and added
+  `docs/gateflow/pa57-ivr-direct-outbound-authorization-foundation-plan-fix-1.md`.
+  Fixed plan: 84,228 raw bytes / 481 CRLF lines, SHA256
+  `1f8800f1a32bb981f4e0c8e7f4e00d41e813fdefbc4baae748e757c2321dd394`;
+  fix artifact SHA256
+  `6c2176d3d855ad7ad0897b589ed784ea9231ed7c79cac084e8f04da1f1ee485b`.
+- Controller read the fix artifact and exact plan diff. A1 is addressed by
+  exact customer-filter canonical direct bypass without IVR-internal import
+  plus Available-verifier full filter-chain proof. A2/B duplicate is addressed
+  by adding `IvrActivationConfirmConfigurationTests` for plumbing only. A3 is
+  resolved preserving owner code: retry only genuine named decision/source
+  23505; reservation-owner/unexpected unique failures full-rollback 503/
+  integrity. Typed allocation maps only existing Denial values; docs14 overlay
+  reconciles internal-only callee shape.
+- Corrected arithmetic is internally consistent: 40->42 files, 17->19
+  edited-existing inverses, 96 test identities unchanged, 450 production Java,
+  318 test Java, 184/1588 + 73/1024 = 257/2612, annotation 2613, includes 73,
+  helper 91. No implementation/tests were run.
+- Current gate / next entry: freeze fixed plan, fix artifact and this Control
+  in a protected checkpoint, then dispatch fresh peer-isolated A/B re-review
+  under Planreview on that commit. Reviewer A remains Claude official DeepSeek
+  `ds`; Reviewer B is now `claude-agent-run --provider mimo26flash` per user
+  reassignment. Each writes only its own timestamped review artifact, submits
+  before Controller reads either, and stops before implementation.
+
 ## Historical resume checkpoint - PA56 (merged)
 
 ### PA56 CI validation inventory documentation sync - goal confirmed
