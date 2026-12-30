@@ -145,10 +145,22 @@ class IvrDirectAuthorizationIT {
                     case "NO_AVAILABLE_ENTITLEMENT" -> fixture.execute("UPDATE entitlement_metering.entitlement_balance SET consumed_units=granted_units,status='EXHAUSTED',revision=revision+1,updated_at=clock_timestamp()");
                     default -> throw new AssertionError(reason);
                 }
+                String callBefore = fixture.sql("SELECT row_to_json(row)::text FROM ivr.call_record row");
+                assertThat(fixture.sql("SELECT status FROM ivr.call_record")).isEqualTo("ACTIVE");
                 var result = fixture.service().authorizeIvrDirectOutbound(request);
                 assertThat(result.reasonCode()).isEqualTo(reason);
                 assertThat(result.reservationId()).isNull(); assertThat(result.authorization()).isNull(); assertThat(result.task()).isNull();
                 assertThat(fixture.sql("SELECT count(*) FROM entitlement_metering.usage_reservation")).isEqualTo("0");
+                if (reason.equals("NO_AVAILABLE_ENTITLEMENT")) {
+                    assertThat(result.action()).isEqualTo(IvrInboundResolveService.Action.GUIDE_PURCHASE);
+                    assertThat(fixture.sql("SELECT row_to_json(row)::text FROM ivr.call_record row")).isEqualTo(callBefore);
+                    assertThat(fixture.sql("SELECT status FROM ivr.call_record")).isEqualTo("ACTIVE");
+                    assertThat(fixture.service().authorizeIvrDirectOutbound(request)).isEqualTo(result);
+                    assertThat(fixture.sql("SELECT row_to_json(row)::text FROM ivr.call_record row")).isEqualTo(callBefore);
+                } else {
+                    assertThat(fixture.sql("SELECT status FROM ivr.call_record")).isEqualTo("REJECTED");
+                    assertThat(fixture.sql("SELECT end_reason FROM ivr.call_record")).isEqualTo(reason);
+                }
             }
         }
         try (var fixture = new IvrDirectAuthorizationFixture()) {

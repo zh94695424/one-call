@@ -233,6 +233,9 @@ class IvrDirectAuthorizationServiceTests {
             Action action = reason.equals("ACTIVATION_SUSPENDED") ? Action.REJECT_SUSPENDED : reason.equals("CALL_IN_PROGRESS") ? Action.REJECT_CALL_IN_PROGRESS : reason.equals("NO_AVAILABLE_ENTITLEMENT") ? Action.GUIDE_PURCHASE : Action.REJECT;
             CallerState state = reason.equals("ACTIVATION_SUSPENDED") ? CallerState.SUSPENDED : reason.equals("ACTIVATION_REQUIRED") ? CallerState.UNREGISTERED : CallerState.ACTIVE;
             assertRefusal(candidate.run(), reason, action, state); verify(candidate.usage, never()).reserve(anyString(), any(), any(), any(), any()); noTaskEffects(candidate);
+            if (action == Action.GUIDE_PURCHASE || reason.equals("CONFIRMATION_NOT_ALLOWED"))
+                verify(candidate.inbound, never()).reject(any(), any(), anyString());
+            else verify(candidate.inbound).reject(any(), any(), eq(reason));
         }
     }
     @Test void excludesCurrentCallAndNeverMutatesUnresolvedCalls() {
@@ -265,6 +268,13 @@ class IvrDirectAuthorizationServiceTests {
             ordered.verify(rig.status).createSavepoint(); ordered.verify(rig.usage).reserve(anyString(), any(), any(), any(), any());
             ordered.verify(rig.status).rollbackToSavepoint(any()); ordered.verify(rig.status).releaseSavepoint(any());
             ordered.verify(rig.repository).freeze(any(), anyString(), any(), any(), any());
+            if (denial == IvrCallUsageReservation.Denial.NO_AVAILABLE_ENTITLEMENT) {
+                assertThat(result.action()).isEqualTo(Action.GUIDE_PURCHASE);
+                verify(rig.inbound, never()).reject(any(), any(), anyString());
+            } else {
+                assertThat(result.action()).isEqualTo(Action.REJECT);
+                verify(rig.inbound).reject(any(), any(), eq("DATA_INTEGRITY"));
+            }
         }
     }
     @Test void rollsBackTechnicalFailuresAndRestoresRoles() {

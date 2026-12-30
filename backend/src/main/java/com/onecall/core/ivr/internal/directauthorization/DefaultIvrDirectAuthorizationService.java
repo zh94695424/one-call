@@ -152,7 +152,8 @@ public final class DefaultIvrDirectAuthorizationService implements IvrDirectAuth
                             reservation == null ? null : reservation.authorizationExpiresAt(), now, null, reservation == null ? null : new Authorization(callee));
                 }
             }
-            if (result.action() != null && !"CONFIRMATION_NOT_ALLOWED".equals(result.reasonCode())) inbound.reject(session, call, result.reasonCode());
+            if (result.action() != null && Set.of(Action.REJECT, Action.REJECT_CALL_IN_PROGRESS, Action.REJECT_SUSPENDED).contains(result.action())
+                    && !"CONFIRMATION_NOT_ALLOWED".equals(result.reasonCode())) inbound.reject(session, call, result.reasonCode());
             var stored = codec.sealDirect(result, identity, fingerprint);
             Object recovery = status.createSavepoint();
             try { repository.freeze(stored, invocation.command().eventId(), line.serviceId(), invocation.traceId(), witness); }
