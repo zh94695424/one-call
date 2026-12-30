@@ -153,6 +153,50 @@ CI before merge; this policy applies to PA58 and later work units.
   is `plan` under GPT through `sub-agents`; the planner may create only its
   PA58 plan artifact and must stop before implementation or plan review.
 
+### PA58 plan return - independent plan-review entry
+
+- Planner task `pa58-call-event-plan-gpt-20261231-01` (`codex-agent-run
+  --provider gpt`, fresh/no-persist, workspace-write, high planner role)
+  exited `0`. Its 128 nonempty JSONL records all parse, with one
+  `turn.completed`, zero `turn.failed` and zero `type=error` events. The
+  4,482-byte stderr contains only the known managed-worktree Windows `.git`
+  resolution diagnostics; the structured turn completed and the final
+  message is nonempty. No blocker or provider switch occurred.
+- Plan artifact
+  `docs/gateflow/pa58-ivr-call-event-ingestion-foundation-plan.md` is 78,378
+  bytes / 507 lines, SHA-256
+  `a18d4d66720e922063379e659e482da6f613329fb73c5e002006cb8ec73acc4c`.
+  Controller intake confirms only this new plan artifact changed in the
+  repository; every tracked base file remains byte-identical, the private
+  untracked `.codex` output is excluded, and no source/test/migration/OpenAPI
+  or historical artifact was edited.
+- The plan proposes one coherent behavioral slice and a prospective
+  implementation allowlist of 55 paths: 26 new (13 production + 13 test) and
+  29 edited (6 production + 17 test + 6 CI/documentation). Controller path
+  audit confirms all new paths are absent, all edited paths exist, and the
+  26/29/55 arithmetic is internally consistent. Proposed target inventories
+  are 192 classes / 1,652 unit methods plus 77 classes / 1,064 native
+  methods; these are planning claims, not executed evidence.
+- The plan preserves V001-V024 and OpenAPI/protocol bytes, claims the
+  existing schema is sufficient, defines the trusted boundary, 11 closed
+  events, replay/conflict, apply/ignore/quarantine, terminal/UNKNOWN/
+  reconciliation, backend-receive-time expiry, owner settlement/release and
+  rollback/concurrency/role proofs. Its four §3.1 contract interpretations
+  (occurredAt replay comparison, excess-duration terminal versus metering
+  quarantine, sequence/immutable leg-start handling, and fresh UNKNOWN
+  expiry maintenance) are explicitly untrusted author proposals pending
+  independent review; they are not accepted by Controller intake.
+- Current gate / next entry point is independent `plan review` on the exact
+  plan bytes above under the `planreview` skill. Freeze two peer-isolated
+  copies of the same committed plan/Control checkpoint and dispatch fresh
+  Reviewer A=`claude-agent-run --provider ds` and Reviewer B=
+  `claude-agent-run --provider mimo26flash` concurrently. Each may write
+  only its own timestamped `docs/reviews/plan-review-*.md` artifact and must
+  submit before Controller reads either conclusion. No plan edit,
+  implementation, staging, commit beyond this checkpoint, push, PR, merge,
+  approval, ready action, reviewer request or external comment is authorized
+  during review.
+
 ## Historical resume checkpoint - PA57 (merged)
 
 ### PA57 IVR direct outbound authorization foundation - goal confirmed
