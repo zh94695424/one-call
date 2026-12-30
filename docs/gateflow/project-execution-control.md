@@ -41,7 +41,272 @@
 > `turn.failed` events, empty stderr, and final message `ROUTE_OK`. It is
 > runtime-ready as Reviewer B's current primary.
 
-## Active resume checkpoint - PA56
+## Validation tiering policy - subsequent work units
+
+User confirmed on 2026-12-30 that subsequent ONECALL work units must use
+impact-based validation rather than automatically repeating the full suite at
+every fix iteration. This policy does not weaken or retroactively alter the
+currently frozen PA57 plan/evidence; PA57 must still finish its running
+final-byte full validation and exact-head CI gate.
+
+- Fast feedback: run affected/focused unit/web/architecture tests, canonical
+  line-ending/contracts/helper checks and only the directly affected native
+  tests. Do not start clean full for an intermediate fix iteration when more
+  review/fix changes are expected.
+- Impact matrix: documentation-only changes need only the relevant document,
+  link and contract checks; test-only changes need affected tests plus the
+  applicable unit layer and may reuse unchanged production/runtime evidence by
+  exact content hash; single-module production changes need affected/focused
+  tests and targeted native evidence; shared-owner, transaction, lock,
+  idempotency, schema/public-contract changes additionally need the relevant
+  adjacent native classes.
+- Native commands must avoid repeating the complete 1,588-method unit phase
+  when a separate clean-unit run owns that evidence. Use an approved focused
+  Surefire filter/profile only after a route smoke proves the unit phase is
+  actually skipped; never assume a Maven skip flag worked.
+- Run clean full (all native classes plus unit evidence) exactly once on the
+  final candidate bytes before acceptance/PR push. The final clean full covers
+  all direct and adjacent native classes, so a separate full adjacent-native
+  rerun immediately before it is redundant; targeted native runs are for fast
+  diagnosis, while the final clean full supplies acceptance evidence.
+- Reuse evidence only when the relevant Git tree/content hashes, command,
+  toolchain and dependencies are identical. Review-artifact/Control-only
+  bookkeeping does not invalidate code/test evidence. Any production, test,
+  CI/POM/helper or relevant contract byte change invalidates its affected
+  evidence; final full evidence must correspond to the final candidate tree.
+- Every plan must state its exact fast layer, impact triggers, final full
+  command, evidence reuse proof and invalidation rule. Optimizations must keep
+  exact source/CI/POM/XML identities, fail-closed validation, real PostgreSQL
+  requirements and all frozen Gateflow evidence obligations.
+- Hosted CI sharding of the independent native classes (for example 3-4 jobs
+  with exact XML/method aggregation) is a later CI-contract work unit requiring
+  plan/review; it must not parallelize cooperating lock/database proofs on one
+  shared PostgreSQL instance.
+
+## Active resume checkpoint - PA57
+
+### PA57 IVR direct outbound authorization foundation - goal confirmed
+
+- Work unit: `PA57-ivr-direct-outbound-authorization-foundation`, a bounded
+  IVR backend feature foundation, not live telephony/provider integration.
+- Origin: PA56 PR #69 merged as
+  `d12be72d9b4f6c930abdfed668a3f2416c331519`. The resulting main run
+  `52426669081` had `classify`, `fast-java` and `fast-contracts` successful
+  with `full-runtime` still in progress at goal confirmation; final hosted
+  status remains a separate Controller observation and is not claimed here.
+- Direct evidence:
+  `docs/13-ivr-call-task-and-inbound-design.md:234,241-249` defines the
+  no-task `ENTER_CALLEE` direct-DTMF path and the next endpoint;
+  `docs/16-production-ivr-protocol-spec.md:50-76,122,182-183` freezes
+  `DIRECT_AUTHORIZATION` semantics; `api/openapi/onecall-v1.openapi.yaml:3260-3343,6858-6885`
+  freezes `POST /api/v1/ivr/calls/{callId}/outbound-authorizations` and
+  `IvrDirectAuthorizationRequest`. V005
+  `backend/src/main/resources/db/migration/V005__ivr_task_session_call.sql:337-387`
+  already permits `purpose=DIRECT_AUTHORIZATION` with source domain
+  `IVR_DIRECT_AUTH`, required reservation on direct success and no reservation
+  on normal non-dial actions. Current backend has no controller for this
+  operation, and `IvrInboundDecisionCodec` only admits
+  `INBOUND_RESOLVE`/`ACTIVATION_NEXT_ACTION`.
+- Goal: implement the frozen direct-authorization endpoint end to end for the
+  no-task `ENTER_CALLEE` path. It confirms the server-normalized DTMF callee,
+  rejects task identity/fallback, freezes a `DIRECT_AUTHORIZATION` decision
+  with `eventId + callId` idempotency, and atomically creates/reuses the
+  `UsageReservation` and owner facts only after caller, activation, consent
+  and entitlement checks pass. Direct success returns `action=null`,
+  `taskMatch=NONE`, `DIRECT_AUTHORIZED`, no task fields and a reservation;
+  full callee remains only in the encrypted payload. Normal non-dial outcomes
+  are `200 IvrDecision` without reservation. Replays never extend or rewrite
+  the first decision, and changed identity/fingerprint conflicts fail closed.
+- Success signals: exact OpenAPI route/filter/response/error contract;
+  no task claim/update/fallback; stale/lost-ack replay, same semantics with a
+  new eventId, changed semantic conflict, concurrent first authorization and
+  rollback/role restoration are proven; the endpoint and affected owner seams
+  pass focused unit/web/architecture and PostgreSQL 16 native tests with no
+  weakened existing assertions/inventories; required full validation and
+  independent A/B reviews pass. The plan must state exact focused/full
+  validation and any contract/architecture documentation updates needed.
+- Non-goals: no task-path behavior change, no `events`, `recordings` or media
+  upload lifecycle, no payment callback, no telephony dial, provider ingress,
+  key custody, policy-value invention or front-end work. Do not add a new
+  OpenAPI operation or rewrite V001-V024. No new migration is presumed because
+  V005 already freezes the direct shape; if the planner proves it insufficient,
+  stop and request re-confirmation rather than expanding scope silently.
+- Slice principle: Control defines no PA57-specific override. Use Gateflow's
+  fewest behaviorally verifiable slices, normally at most three; prefer one
+  coherent end-to-end endpoint slice and do not split mechanically by
+  controller/service/repository/test layer unless an independent safety
+  boundary justifies it.
+- Overdesign boundary: reuse the established PA51/PA52 IVR decision codec,
+  transaction/savepoint, role-restoration, repository and verifier patterns.
+  Do not create a general workflow engine, second authorization registry,
+  provider simulator or future-slice media/payment abstraction.
+- Blocking open questions: none. The user confirmed this bounded goal in the
+  current continuation. Current gate / next entry point is `plan` under GPT
+  through `sub-agents`; the planner may create only its PA57 plan artifact and
+  must stop before implementation or plan review.
+
+### PA57 plan return - independent plan-review entry
+
+- Fresh GPT planner task `pa57-plan-gpt-20261229-104241` exited `0` with 121
+  nonempty JSONL records, one `turn.completed`, zero `turn.failed`, and
+  6,627-byte stderr containing known managed-worktree gitdir diagnostics.
+  Six `type=error` events were provider `504 Gateway Timeout` reconnect
+  notices (`Reconnecting 1/5`/`2/5`) to the configured gateway; all retries
+  recovered, the turn completed and exit was zero. No terminal failure event
+  remains; the transient provider history is retained as an evidence
+  limitation.
+- Planner created only
+  `docs/gateflow/pa57-ivr-direct-outbound-authorization-foundation-plan.md`,
+  75,163 bytes, SHA256
+  `8b637a38b1440d2ae0211d320b5c047adfdb0018992ffc38b190ed3fa34b5d4f`.
+  Controller read the complete artifact; `.codex` remains private/untracked.
+- The plan proposes one coherent end-to-end S1 and a closed 40-file
+  implementation allowlist: 10 new production Java, 12 new test Java plus
+  finite web/historical-adapter/POM/CI/doc edits and one implementation
+  report. It extends the shared decision model/codec/selector and adds the
+  direct-authorization HTTP/trust/verifier boundary, repository/service,
+  same-connection owner transaction, locks/savepoints/rollback, audit/Outbox,
+  exact `DIRECT_AUTHORIZATION` chains and lost-ack convergence. It preserves
+  V001-V024, OpenAPI and owner implementations; production verifier remains
+  fail-closed unavailable.
+- The plan rejects using the restricted platform idempotency scope for
+  `IVR_DIRECT_AUTH`; it uses the existing V005 unique decision/source
+  constraints and call/purpose replay store with no alias receipt or new
+  schema/role/grant. It describes exact ten-field canonical fingerprint,
+  redacted vs encrypted payload, reason/action registry, existing four-role
+  transaction witnesses, named unique retry bounds, and no task/activation/
+  trial/provider side effects.
+- Test/CI closure is explicit: 96 new Java test identities (56 unit/web/
+  arch + 40 real PostgreSQL 16), expected current source/CI/POM/XML
+  184/1588 unit + 73/1024 integration = 257/2612, annotation scan 2613,
+  73 includes, helper 91. Focused/adjacent/full/clean/JAR/firewall/contract
+  commands and predecessor inverse projections through PA57->PA52->PA51->PA50
+  are specified. These are planning obligations, not executed validation.
+- No planning blocker or goal drift is asserted by the planner; independent
+  review must stress-test the very large transactional/replay/test closure,
+  exact counts, allowlist, and whether any simplification or blocker exists.
+- Current gate / next entry point: freeze this plan and this Controller record
+  in a protected checkpoint, then dispatch fresh peer-isolated A/B Planreview
+  on the identical commit. Reviewer A uses
+  `claude-agent-run --provider ds --no-persist`; Reviewer B uses
+  `codex-agent-run --provider gpt56terra --no-persist`. Each writes only its
+  own `docs/reviews/plan-review-*.md`, submits before Controller reads either,
+  and stops before implementation/fix/external action.
+
+### PA57 plan review failed - plan-fix entry
+
+- Reviewer A task `pa57-plan-review-a-claude-ds-20261229-180250` exited `0`;
+  valid JSON `subtype=success`, `is_error=false`, `stop_reason=end_turn`,
+  nonempty result, empty stderr, 11 permission denials. Artifact
+  `docs/reviews/plan-review-20261229-180906.md`, 16,544 bytes, SHA256
+  `2E452E8033B4E02A233FD197F727DE72C44D8CFBD0E9785B7B527DD064053C17`,
+  verdict `fail` with three findings:
+  - PA57-PR-A1 (High) `accepted`: full web filter chain reaches
+    `CustomerBoundaryFilter`, which only admits resolve/activation-confirm
+    routes and returns 404 for canonical direct authorization. The plan omits
+    that filter from its allowlist and lacks an Available-verifier full-chain
+    test.
+  - PA57-PR-A2 (High) `accepted`: `IvrBoundaryFilter` constructor change
+    breaks existing `IvrActivationConfirmConfigurationTests`, which is absent
+    from the closed allowlist/inverse registry.
+  - PA57-PR-A3 (Medium) `accepted`: the existing reservation owner's role
+    restoration in an aborted transaction loses the named
+    `uq_usage_reservation_call` 23505, so the plan cannot both preserve owner
+    code and retry that constraint as written.
+- After the user reassigned Reviewer B to `mimo26flash`, actual Reviewer B task
+  `pa57-plan-review-b-mimo26flash-20261229-181536` used
+  `claude-agent-run --provider mimo26flash` and exited `0`; JSON
+  `subtype=success`, `is_error=false`, `stop_reason=end_turn`, nonempty
+  result, empty stderr, 26 permission denials. Artifact
+  `docs/reviews/plan-review-20261229-183220.md`, 15,831 bytes, SHA256
+  `9B3B77B1D49770C9AD3913E154E5D25D63B938A3168D7C59FDEB338EB65E58F3`,
+  verdict `fail`. Its sole High finding duplicates PA57-PR-A2: the missing
+  `IvrActivationConfirmConfigurationTests` allowlist/inverse entry makes the
+  40-file closed set non-compilable. The artifact's provider line mistakenly
+  says `gpt56terra`; Controller actual launch evidence confirms
+  `claude-agent-run --provider mimo26flash`, and retains the valid finding
+  with that metadata correction. Earlier `gpt56terra` B attempts produced no
+  artifact and are quarantined.
+- Controller accepts A1/A2/A3 and the duplicate B finding. Required bounded
+  plan correction: add exact canonical direct bypass to
+  `CustomerBoundaryFilter` without importing IVR internals; add that filter
+  and `IvrActivationConfirmConfigurationTests` to the closed allowlist and
+  inverse/current inventory; prove an Available-verifier full filter-chain
+  direct request; reconcile reservation unique handling by keeping owner code
+  unchanged and retrying only `uq_ivr_decision_call_purpose` /
+  `uq_ivr_decision_source`, with reservation-owner/unexpected unique failures
+  remaining full-rollback 503/DATA_INTEGRITY. Update all file/inverse/test/CI
+  counts consistently.
+- Nonblocking open-question dispositions for fix: explicitly map typed
+  allocation denial through the existing `IvrCallUsageReservation.Denial`
+  vocabulary (`DATA_INTEGRITY`/`NO_AVAILABLE_ENTITLEMENT`) without inventing
+  new codes; explicitly state A1/OpenAPI internal-only `authorization` shape
+  and document the docs/14 masked-callee tension in the PA57 overlay.
+- Current gate / next entry: create protected plan-fix checkpoint with exactly
+  both imported review artifacts and this Control, then dispatch fresh
+  GPT/high plan-fix author. It may edit only the PA57 plan artifact and add
+  `docs/gateflow/pa57-ivr-direct-outbound-authorization-foundation-plan-fix-1.md`;
+  no implementation, source, Control or external action. After author
+  completion, Controller validates and dispatches fresh peer-isolated A/B
+  re-review on the fixed plan.
+
+### PA57 plan fix 1 returned - independent re-review entry
+
+- GPT/high task `pa57-plan-fix1-gpt-20261229-204421` exited `0`; all 65
+  nonempty JSONL records are valid, one `turn.completed`, zero errors, known
+  gitdir stderr only. It changed exactly the fixed plan and added
+  `docs/gateflow/pa57-ivr-direct-outbound-authorization-foundation-plan-fix-1.md`.
+  Fixed plan: 84,228 raw bytes / 481 CRLF lines, SHA256
+  `1f8800f1a32bb981f4e0c8e7f4e00d41e813fdefbc4baae748e757c2321dd394`;
+  fix artifact SHA256
+  `6c2176d3d855ad7ad0897b589ed784ea9231ed7c79cac084e8f04da1f1ee485b`.
+- Controller read the fix artifact and exact plan diff. A1 is addressed by
+  exact customer-filter canonical direct bypass without IVR-internal import
+  plus Available-verifier full filter-chain proof. A2/B duplicate is addressed
+  by adding `IvrActivationConfirmConfigurationTests` for plumbing only. A3 is
+  resolved preserving owner code: retry only genuine named decision/source
+  23505; reservation-owner/unexpected unique failures full-rollback 503/
+  integrity. Typed allocation maps only existing Denial values; docs14 overlay
+  reconciles internal-only callee shape.
+- Corrected arithmetic is internally consistent: 40->42 files, 17->19
+  edited-existing inverses, 96 test identities unchanged, 450 production Java,
+  318 test Java, 184/1588 + 73/1024 = 257/2612, annotation 2613, includes 73,
+  helper 91. No implementation/tests were run.
+- Current gate / next entry: freeze fixed plan, fix artifact and this Control
+  in a protected checkpoint, then dispatch fresh peer-isolated A/B re-review
+  under Planreview on that commit. Reviewer A remains Claude official DeepSeek
+  `ds`; Reviewer B is now `claude-agent-run --provider mimo26flash` per user
+  reassignment. Each writes only its own timestamped review artifact, submits
+  before Controller reads either, and stops before implementation.
+
+### PA57 plan re-review split - plan-fix-2 required
+
+- Fresh re-review on fixed target `98e2f555...`: A artifact
+  `docs/reviews/plan-review-20261229-205934.md` (SHA256 `02ca02ba...`) verdict
+  `fail`; MiMo B artifact `docs/reviews/plan-review-20261229-205927.md`
+  (SHA256 `6b150eff...`) verdict `pass`.
+- A verified A1/A2/A3 fixed but found new High PA57-PR-A4: seven existing
+  architecture tests directly assert old live 440/306, 177/1532/69/984,
+  2517, 69 includes or old workflow/helper literals and are absent from the
+  closed 42-file allowlist, so full clean unit gate cannot pass. Controller
+  checked source and confirms the finding is valid: B's pass missed it and is
+  rejected as insufficient. Accept PA57-PR-A4.
+- Next entry: plan-fix-2 by GPT/high. Re-audit the complete live-count/CI
+  assertion consumer surface (at least CustomerCatalogOfferReadAclBoundaryTests,
+  CustomerOrderCreationBoundaryTests, CustomerOrderReadBoundaryTests,
+  OperationsCatalogDraftBoundaryTests, OperationsCatalogVersionBoundaryTests,
+  OperationsTrialPolicyWriteBoundaryTests, EvidenceRoleIvrAssociationAclBoundaryTests),
+  add every truly affected existing test/inverse/anchor to the exact closed
+  allowlist, update current literals to 184/1588/73/1024/2613/73 and preserve
+  historical projection, then recompute all counts and re-review A/B.
+
+### PA57 plan fix 2 returned - fresh re-review entry
+
+- GPT task `pa57-plan-fix2-gpt-20261229-210500` exited `0`; 85 nonempty JSONL records, one `turn.completed`, zero error/failed. It changed only plan and added plan-fix-2. Plan SHA `1b9cdcbd...`; fix-2 SHA `08f93f8b...`.
+- Exhaustive audit found exactly seven additional consumers; closed set is now 49 files /26 inverses, targets remain 450/477/318, 184/1588+73/1024=257/2612, scan2613/includes73/helper91. No runtime tests.
+- Next: fresh A (`claude-agent-run --provider ds`) and MiMo B (`claude-agent-run --provider mimo26flash`) re-review.
+
+## Historical resume checkpoint - PA56 (merged)
 
 ### PA56 CI validation inventory documentation sync - goal confirmed
 
@@ -18503,3 +18768,106 @@ Six review questions are resolved within existing scope; they do not require a n
 - Accepted checkpoint commit: `2d3c10eaf5cbdc2e76c13decfe59a631c016d969`, `gateflow: accept PA8 PR review`; the commit contains exactly the control document and the two independent PR review artifacts. The working tree index is clean for intended paths; private `.pa8-*` and `.codex` files remain untracked and excluded.
 - Push attempt 1 at the accepted checkpoint failed with GitHub HTTPS `Failed to connect to github.com port 443 after 21107 ms`; retry 2 failed with `Recv failure: Connection was reset`. `git ls-remote origin refs/heads/codex/pa8-v008-evidence-foundation refs/pull/16/head` also failed with the same 443 connectivity condition. Local branch is ahead of its configured remote by one commit; remote/PR head equality is therefore unverified.
 - Gate state remains `push` pending network recovery. `draft-PR-pass` and final closeout are not claimed until the accepted checkpoint is pushed and both branch and PR heads are verified. No merge, approval, mark-ready action, reviewer request, external comment or PR mutation occurred.
+
+### PA57 plan re-review 2 passed - implementation entry
+
+- Fresh A (`plan-review-20261229-225033.md`, SHA256 `209dc4a6...`) and MiMo B (`plan-review-20261229-225440.md`, SHA256 `4f294aa7...`) both returned `pass` on fixed commit `f5805c6a...`.
+- Both verified A4 closed: seven live-count consumers enrolled; closed set 49 files/26 inverses; all 26 anchors verified; counts 450/477/318, 184/1588+73/1024=257/2612, scan2613/includes73/helper91. No material findings/regressions.
+- Current gate / next: create accepted-plan commit with both artifacts+Control, then GPT/high implementation S1 exactly per fixed plan. No implementation scope beyond plan; Reviewer A/B remain ds/mimo26flash.
+
+### PA57 implementation S1 returned - code review entry
+
+- GPT/high task `pa57-implementation-gpt-impl9-20261230-061547` exited `0`; all 679 nonempty JSONL records parse, with one `turn.completed`, zero `error`/`turn.failed`, and 97 stderr lines consisting only of the known managed-worktree gitdir diagnostic. Last message SHA256 `9d1f2ad498f5fb51b37936995e0b2ffba81b770ef73cff26f6e768045c5b421c`, JSONL SHA256 `c591e12a3236abe0241808a3e2451fc95f0b25046fb72f77d5ae601b7026e8a2`, stderr SHA256 `2edc368adf8e7abc6d7e6a9864b435ee07a6484a94a12917d17784593083bd4a`. Final implementation report `docs/gateflow/pa57-ivr-direct-outbound-authorization-foundation-s1-implementation.md` is 65,365 bytes, SHA256 `fc386e0b1146d8269f73f6d86302ed1e47fe63bcc1d3b3dae0ffbb2a20412392`.
+- Controller independently verified exactly 49 candidate paths: 26 modified tracked paths plus 23 new paths, excluding private `.codex`. The report lists all 49 and all 26 edited predecessor LF anchors match the accepted plan exactly; all 48 non-self report final LF hashes match actual files. The report self-hash is intentionally held in external `final-inventory.json`. No V001-V024, public OpenAPI, provisioning, owner implementation outside the allowlist, or dependency coordinate changed. Option A remains satisfied: final docs/14 is locally LF-materialized with 5,182 LF and zero CRLF/CR bytes; its accepted pre-PA57 SHA256 `4fb5d025...bc865` is the entry anchor and the accepted bounded overlay changed content as planned.
+- Controller independently read key private evidence: clean unit XML reports `184` suites / `1,588` tests, clean full reports `257` / `2,612`, focused reports `40` / `275`, zero failures/errors/skips; helper `91/91`, decoded contracts and runtime blocks 3/4/5 all report exit `0`; JAR smokes, verifier firewall, final inventory `450` production Java / `477` main / `318` test Java / `184+73=257` classes / `1,588+1,024=2,612` methods / annotation scan `2,613` / includes `73` and accepted-authority preservation checks pass. These are local execution evidence, not hosted CI or production acceptance.
+- Accepted implementation return for review. Current gate / next entry point is independent `code review` of the one approved S1 candidate. Freeze two byte-identical peer-isolated snapshots of the same 49-path candidate plus the same controller context, then dispatch fresh Reviewer A `claude-agent-run --provider ds` and Reviewer B `claude-agent-run --provider mimo26flash` concurrently. Each reviewer writes only its own timestamped `docs/reviews/code-review-*.md` and submits before Controller reads either conclusion. No reviewer may read the peer artifact or peer snapshot; no source fix, staging, commit, push, PR, merge, approval, ready action, reviewer request or external comment is authorized by this dispatch.
+
+### PA57 S1 code review split - bounded test fix required
+
+- Independent code review completed on identical 49-path snapshots under `/mnt/c/Users/Administrator/AppData/Local/Temp/pa57-code-review-20261230-113648/{A,B}/workspace`, frozen manifest SHA256 `3fe769a8a41b942faab143087b9cb7e6bdd0d9506824bb4ff0f02c69ab23602b`. Both reviewer runners exited successfully with JSON `subtype=success`, `is_error=false`, `stop_reason=end_turn`, nonempty result and empty stderr; both recomputed candidate hashes matched all 49 manifest entries and neither changed a candidate file. A submitted before B completed; Controller read neither conclusion until both artifacts existed. A artifact `docs/reviews/code-review-20261230-034502.md`, 6,913 bytes, SHA256 `b9c68542558ebae80b9b882be372160751ce52f50cf4c721ee468d108b524f47`; B artifact `docs/reviews/code-review-20261230-120355.md`, 14,425 bytes, SHA256 `f68aa38dda939b1b2357b25efb2385e0eabb96800a943097624fa7e016878ddd`.
+- Reviewer A verdict `pass-with-risks` and Reviewer B verdict `未发现实质性问题`; both found no production defect. Their sandbox could not read the external manifest/skill or run `git diff`, and Controller independently supplied the full 49-path scope, 26 inverse, final LF hash and manifest proof. Controller accepts both artifacts as valid independent review evidence and accepts their production-code observations.
+- Controller rejects the pass as sufficient for gate acceptance and accepts two bounded evidence findings. **PA57-CR-C1 (Medium, accepted):** `IvrDirectAuthorizationConfigurationTests.rejectsMissingAmbiguousThrowingAndUnavailableProviders` is required by plan §8.1 to prove the full ApprovedInputs/NumberIndex/DecisionCipher/trust verifier/service missing/ambiguous/throwing/unavailable closure with no fallback, but the implemented method only proves a missing direct service and counts two registered beans. The generic `unique()` production helper looks correct, but the frozen required evidence is absent. **PA57-CR-C2 (Medium, accepted):** the 40 native-method assertion mapping in plan §8.2 is implemented as subsets in several named methods. Direct examples: `IvrDirectAuthorizationIT.taskAndObsoletePurposeChainsAreNormalRefusals` tests only a PENDING task with an expired flag, omitting claimed/linked/late no-dial/contradictory metadata; `snapshotsAuditOutboxAndErrorsRemainRedacted` covers only one direct success, omitting the required error/refusal and task/activation/consent/trial immutability matrix; `IvrDirectAuthorizationConcurrencyIT.currentBindingRiskOpenAndClearSerializeWithReplay` covers one success/OPEN/CLEARED replay, not the required fresh/same/new-event/lost-ack risk-barrier matrix. Reviewer A recorded the same test-strength concern only as residual risk; both pass verdicts missed that the frozen plan makes these exact methods the mandatory evidence, so Controller cannot defer them to a later work unit.
+- Current gate / next entry point is bounded `fix`, routed to fresh GPT/high. The fix author must audit every one of the frozen 96 unit/web/architecture/native identities against plan §§8.1-8.2 and strengthen the existing named methods so every required assertion matrix is actually exercised, retaining all 96 identities and exact source/CI/XML counts. It may edit only allowlisted PA57 test source paths plus add `docs/gateflow/pa57-ivr-direct-outbound-authorization-foundation-s1-code-review-fix-1.md`; no production implementation, schema, OpenAPI, CI counts, plan, implementation report, reviews, Control or unrelated path is authorized. If a strengthened test reveals a production defect, stop and report it rather than silently changing production code. Run focused affected tests and the required bounded native/full validation for modified test evidence; do not commit, push, PR, merge, approve, mark ready, request reviewers, comment externally or enter re-review. After author return, run fresh independent A/B re-review against the same newly frozen post-fix 49-path candidate with the same A=`ds`, B=`mimo26flash` routing and submission isolation.
+
+### PA57 code-review fix 1 exposed production retry defect - fix 2 entry
+
+- Test-only fix continuation `pa57-code-review-fix1b-gpt-20261230-124547` exited `0`; all 198 nonempty JSONL records parse, one `turn.completed`, zero error/failed. Its stderr has one non-gitdir `write_stdin` closed-session diagnostic unrelated to repository behavior. It fixed the Boot test import, retained all 96 identities, and final source audit shows exactly 12 allowlisted test files plus `docs/gateflow/pa57-ivr-direct-outbound-authorization-foundation-s1-code-review-fix-1.md` changed since the reviewed candidate. Fix artifact SHA256 `cd6a65c55de4efb4fe76775d332e9d909bcc5a7700994422d9d1daef55b2ec40`.
+- The strengthened real-PostgreSQL `balanceContentionAndNamedUniqueRacesNeverDoubleReserve` exposed a production defect before completing its positive named-unique retry matrix. `IvrDirectAuthorizationConcurrencyIT` ran 10 methods with zero assertion failures and one error: `SERVICE_UNAVAILABLE` escaped `inbound.restore` from `DefaultIvrDirectAuthorizationService.execute:169`, masking the original SQL failure. The completed native invocation ran 184 unit classes / 1,588 passing tests plus the four direct native classes / 40 methods with this one error; final clean/full validation did not start and no green final-byte claim is made. Evidence `/tmp/pa57-fix1-evidence/native-final.log` SHA256 `f12e1c17d2c260b7da4a79b1f037c5848614b6eb2ab6806c22aa7de9a9c98309` and `blocked-concurrency.xml` SHA256 `2dc5361dd4dbfd9e7c89743a5e5436daf7b9111c674064c57fdb73c526ef090b`.
+- **PA57-CR-C3 (High, accepted):** the production named-unique recovery path is not reachable as frozen. `JooqIvrDirectAuthorizationRepository` is annotated `@Transactional(transactionManager = "ivrInboundTransactionManager", propagation = MANDATORY)`. When `freeze` throws the genuine structured decision/source `23505`, its transactional proxy marks the participating transaction rollback-only before `DefaultIvrDirectAuthorizationService` can roll back its savepoint and throw `DecisionRace`. The service finally calls `inbound.restore`; the repository/inbound holder observes rollback-only and turns the path into safe 503, masking the original cause. Thus the planned at-most-once whole-attempt retry for a genuine direct decision/source race is not implemented end-to-end, and an ordinary caller receives unavailable instead of converging after the narrowed race. This is a production transaction-boundary defect, not a weakened-test issue. The fix must preserve fail-closed rollback for reservation-owner, PK, unrelated, technical and role-restoration failures.
+- Current gate / next entry point is bounded `fix 2` by fresh GPT/high within the original closed 49-path implementation allowlist, now explicitly authorizing the minimum PA57 production files needed to repair PA57-CR-C3, plus the strengthened test files and an updated/new bounded fix evidence artifact. Do not change schema/migrations/OpenAPI/owner implementations outside the original allowlist or expand to a new design. Preserve all 96 test identities and inventory counts. The fix must prove, on real PostgreSQL 16, that genuine structured `uq_ivr_decision_call_purpose` and `uq_ivr_decision_source` 23505 recover with exactly two owner attempts and one final committed reservation/decision/Outbox/audit; `uq_usage_reservation_call`, primary-key/unrelated 23505, technical failures and role-restoration failure remain full rollback/503 without retry or a second reservation. Run the affected focused/native proofs and final clean full/inventory/runtime gates on the final bytes. No commit, push, PR, merge, approval, ready action, reviewer request or external comment. After completion, freeze the same new 49-path candidate and dispatch fresh A=`ds` / B=`mimo26flash` re-review.
+
+### PA57 fix 2 returned - PA57-CR-C3 rejected, fresh re-review entry
+
+- GPT/high task `pa57-code-review-fix2-gpt-20261230-132616` exited `0`; all 307 nonempty JSONL records parse, with one `turn.completed`, zero error/failed. Stderr has one non-gitdir closed-`write_stdin` harness diagnostic unrelated to repository behavior. Last message SHA256 `99a4a660cac346e674385058b331f26e8d3a80852d06a7c00a9036362f8fef36`, JSONL SHA256 `9fc24cc35aae6e966fd6616a84d64140e2d00bd9499830542b99cd6e0dc06387`. Fix-2 artifact `docs/gateflow/pa57-ivr-direct-outbound-authorization-foundation-s1-code-review-fix-2.md` is 19,294 bytes, SHA256 `d4a5c589459354e5990c4ed23ad805a4deb5971be50306d17a462e0e10eaa4ad`.
+- **PA57-CR-C3 is `rejected-with-reason` as a production finding; its causal evidence is invalidated.** The earlier conclusion inferred rollback-only from the finally-path masked 503, not from the original SQLState. Diagnostic unmasking proved the test trigger failed before any 23505 because `ivr_role` lacked schema `public` USAGE in the inherited fixture probe. With the probe sequence placed in authorized schema `ivr` and the original production `MANDATORY` repository restored, both real `uq_ivr_decision_call_purpose` and `uq_ivr_decision_source` races recover with two owner attempts and one committed reservation/balance change/decision/Outbox/audit; the real primary-key/unrelated negative remains one attempt and full rollback. Spring 7.0.10 `rollbackToSavepoint` resets rollback-only as directly verified. Production `JooqIvrDirectAuthorizationRepository` remains SHA256 `ebd1d78e3f1b30782d6442ca11fef3a27690cbe60c956bf2071c4b3ae777764e` and `DefaultIvrDirectAuthorizationService` remains `4abbcf4c3be4d8f1170ec359e6a45f149edec6f04cc4d6c9443b0333a5e460ad`; no production byte changed in fix 2. Corrective test-only changes are `IvrDirectAuthorizationConcurrencyIT.java` and `IvrDirectAuthorizationFixture.java`, preserving real repository advice and all 96 identities.
+- Controller independently verified fix-2 XML evidence: focused recovery 9 suites/59 tests, focused 40/275, direct native 188/1,628 (184 unit classes/1,588 plus 40 native), adjacent native 196/1,768, clean unit 184/1,588 and clean full 257/2,612, all with zero failures/errors/skips. Helper `91/91`, decoded contracts, runtime blocks 3/4/5, JAR/firewall and scope/hash audit logs report exit `0`. These are fresh local final-byte results, not hosted CI or production acceptance.
+- PA57-CR-C1 and PA57-CR-C2 have bounded source-test fixes and fresh green evidence, but are not finally closed by the fix author. Current gate / next entry point is fresh independent `re-review` of the same 49-path current candidate plus the two fix artifacts as context, with A=`claude-agent-run --provider ds` and B=`claude-agent-run --provider mimo26flash`, identical peer-isolated snapshots and submission isolation. They must verify C1/C2 closure, reject/retire C3, audit the 96 exact assertions, production byte preservation, 49/26 scope, LF docs/14, full validation evidence and no regression. Neither reviewer may read the peer's new artifact before submitting its own. No commit, push, PR, merge, approval, ready action, reviewer request or external comment is authorized at re-review. A/B pass closes the code-review loop and permits the accepted slice commit; any material finding returns to bounded fix.
+
+### PA57 S1 independent re-review passed - accepted slice commit entry
+
+- Fresh post-fix re-review ran on two byte-identical peer-isolated snapshots under `/mnt/c/Users/Administrator/AppData/Local/Temp/pa57-code-rereview-20261230-183608/{A,B}/workspace`, frozen 49-path manifest SHA256 `dab9ab768da1f52b4d4c2a2ef19f9dee08509afa20ec679c7fde7c9bf8306675`, with identical prior reviews/fix artifacts/Control copied read-only into `.review-context`. A (`claude-agent-run --provider ds`) and B (`claude-agent-run --provider mimo26flash`) both exited with valid JSON `subtype=success`, `is_error=false`, `stop_reason=end_turn`, nonempty result and empty stderr; all 49 hashes matched in each snapshot. A submitted before B completed; Controller read neither current-round conclusion until both artifacts existed and both runners had exited.
+- Reviewer A artifact `docs/reviews/code-review-20261230-184036.md`, 10,907 bytes, SHA256 `ff6fbd6747f1e40e118d53ecb5a17f8fca9795467fa8c39a93da19fd44702565`; Reviewer B artifact `docs/reviews/code-review-20261230-185309.md`, 12,205 bytes, SHA256 `edc67d1ff4704b6997d07e9a0b2026227322c924e53f8e1ef6a653ad760086f0`. Both verdicts: no material finding (`未发现实质性问题`). Both independently verified PA57-CR-C1 fixed: full ApprovedInputs/NumberIndex/DecisionCipher/trust verifier/service missing/ambiguous/throwing/unavailable closure through real production factory/filter/controller with no-fallback assertions. Both verified PA57-CR-C2 fixed: all 96 exact identities retained and the previously missing provider, obsolete/task chain, redaction/immutability, risk-barrier and real named-unique matrices are now present without disabled/parameterized/reduced identities.
+- PA57-CR-C3 final disposition is `rejected-with-reason`: both re-reviewers independently corroborated that production repository/service bytes are unchanged, the old trigger failed on `public` schema permission before any 23505, and the corrected genuine probe exercises real Spring MANDATORY advice and recovers both exact named constraints with two owner attempts/one committed result while PK/unrelated/reservation/technical failures remain fail-closed. A's note that the native lost-ack method covers connection/risk/source/hash rollback while the absent-row proof lives in the service unit method is `deferred-with-owner` to existing test-maintenance evidence classification: both methods pass, the required behavior is covered across the 96 identity matrix, and no production or required final-byte gate is missing. A also confirms the implementation report's table is the historical impl9 snapshot; fix artifacts plus Controller manifests are the post-fix hash authority.
+- Residuals remain classified with owners: hosted final-head CI, production unavailable verifier/key/policy custody, noncooperating SQL, telephony/B-leg settlement/media and locked OpenAPI npm audit findings. No accepted blocking finding or unclassified residual remains for this slice review loop. Current gate / next entry point is `accepted slice commit`: stage exactly the closed 49 candidate paths, fix-1/fix-2 artifacts, the four code-review/re-review artifacts and this Control; exclude `.codex`, private temp snapshots and unrelated files. Run cached whitespace/name/scope checks, create `gateflow: accept PA57-ivr-direct-outbound-authorization-foundation S1`, then proceed to aggregate deepreview. No merge, approval, mark-ready, reviewer request, external comment or branch deletion is authorized.
+
+### PA57 S1 accepted slice commit - aggregate deepreview entry
+
+- Accepted slice commit `7bb4768773923d52a67c0d55a706898eb3e166b7`, message `gateflow: accept PA57-ivr-direct-outbound-authorization-foundation S1`. It stages exactly 56 intended paths: the closed 49 implementation candidate, fix-1/fix-2 artifacts, four code-review/re-review artifacts and Control. Cached name comparison reports missing 0 / extra 0; `git diff --cached --check` exits 0. docs/14 stages only the accepted 12-line overlay, not line-ending noise; `.codex` remains untracked and excluded.
+- Branch delta from PA56 merge/origin-main base `d12be72d9b4f6c930abdfed668a3f2416c331519` to accepted slice `7bb47687...` contains 9 commits and 65 paths: the 56 accepted slice paths plus the accepted plan, two plan fixes and six plan-review artifacts. Accepted review-loop state: C1/C2 fixed and independently re-reviewed, C3 final `rejected-with-reason`, no material finding or unclassified slice residual. Final local evidence is fix-2's full-byte validation: focused recovery 9/59, focused 40/275, direct 188/1,628, adjacent 196/1,768, clean unit 184/1,588, clean full 257/2,612, helper 91, decoded contracts, actual runtime blocks 3/4/5, JAR/firewall and scope/hash audits all exit 0.
+- Current gate / next entry point is independent `aggregate deepreview` on the complete composed branch delta `d12be72d...` through `7bb47687...` plus this current Controller bookkeeping. Freeze two peer-isolated snapshots of the exact committed range and identical current Control/bookkeeping, then dispatch fresh A=`claude-agent-run --provider ds` and B=`claude-agent-run --provider mimo26flash` concurrently. Each writes only its own timestamped aggregate artifact and submits before Controller reads either. Reviewers must verify the complete work-unit semantics, plan/review/fix lifecycle, all accepted/final finding dispositions, production/transaction/security/replay correctness, exact 49/56/65 scope and inventories, docs/14 LF, local validation provenance, residual ownership, and absence of private/generated/out-of-scope content. No source edits, staging, commit, push, PR, merge, approval, ready action, reviewer request or external comment is authorized at aggregate deepreview. A/B pass permits the accepted deepreview commit; any material finding returns to bounded fix.
+
+### PA57 S1 aggregate deepreview passed - accepted deepreview commit entry
+
+- Independent aggregate A/B ran on two identical peer-isolated snapshots under `/mnt/c/Users/Administrator/AppData/Local/Temp/pa57-aggregate-20261230-185621/{A,B}/workspace`, complete committed range `d12be72d...` through `7bb47687...` plus identical current Controller bookkeeping, frozen 65-path manifest SHA256 `6b27bad724b372da21f781a2a6a108eea6904987331b803ddb206ecc3d458e59` and aggregate patch SHA256 `46939bcd5db46600f7c9d542fbd9c7efb43a0203f826114a4b9c43f2956af7ac`. A (`ds`) and B (`mimo26flash`) both returned valid Claude JSON `subtype=success`, `is_error=false`, `stop_reason=end_turn`, nonempty result, empty stderr and 65/65 own-snapshot hash matches. A submitted before B completed; Controller read neither conclusion until both runners/artifacts existed.
+- A artifact `docs/reviews/code-review-20261230-190134.md`, 12,532 bytes, SHA256 `702e586bd312b1011dd804084fcbda8607199a9eec26ed3c9cdfcbec21c96d9b`; B artifact `docs/reviews/code-review-20261230-193109.md`, 15,066 bytes, SHA256 `0a83f4062c11da998312f8fad71ff7dfde22948b85271f460b7139d30dcd2537`. Both verdicts: no material finding (`未发现实质性问题`). They independently closed the composed plan/plan-review/fix lifecycle, C1/C2 closure, C3 rejection with unchanged production bytes and corrected real-PG named-unique proof, direct authorization/trust/replay/transaction/role/redaction/Outbox correctness, compatibility, CI/inventories, LF docs/14, 49/56/65 scope and absence of private/generated content.
+- Residual dispositions: hosted exact-head CI is a later PR gate owned by Controller/Platform; production unavailable verifier/key-policy custody, noncooperating SQL, telephony/B-leg settlement/media and npm audit findings remain existing external owners; Spring rollback/savepoint provenance rests on Controller-supplied local evidence and real-PG probe; B's non-gating codec projection/exception assertion precision and snapshot materialization portability are `deferred-with-owner` to IVR test maintenance/tooling. B identified a historical review artifact count typo (`code-review-20261230-120355.md` wrote 11/11 where actual classes are 10/10; 96 aggregate remains exact): the artifact is immutable and this is corrected only in Control metadata, `rejected-with-reason` as a candidate-code finding and `deferred-with-owner` for documentation hygiene. No accepted blocking/material finding, blocking question or unclassified residual remains.
+- Current gate / next entry point is `accepted deepreview commit`: stage exactly the two aggregate review artifacts and this Control, run cached path/whitespace checks, create `gateflow: accept deepreview for PA57-ivr-direct-outbound-authorization-foundation`, then proceed to `ready-to-open-draft-PR` and the draft-PR gate group. No merge, approval, mark-ready, reviewer request, external comment or branch deletion is authorized.
+
+### PA57 S1 ready-to-open-draft-PR
+
+- Accepted deepreview commit: `2c82ed0fce151c1a4d2b96a72303188a36e21a13`, message `gateflow: accept deepreview for PA57-ivr-direct-outbound-authorization-foundation`; it stages exactly the two aggregate review artifacts and Control. Accepted slice checkpoint remains `7bb4768773923d52a67c0d55a706898eb3e166b7`.
+- Draft-PR readiness is satisfied: branch is `codex/pa57-ivr-direct-outbound-authorization-foundation`, based on PA56 merge/origin-main `d12be72d9b4f6c930abdfed668a3f2416c331519`; it contains only this work unit's plan/review/fix/implementation/review commits. The committed delta before this bookkeeping record is 10 commits and 67 paths: the 65-path plan-to-slice range plus the two aggregate review artifacts. Working tree has no tracked/untracked implementation residue; `.codex` is private and excluded. All approved slices, C1/C2 closure, C3 final rejection, aggregate A/B pass, full required local validation and docs decisions are present. Residual risks have named owners/destinations; no unclassified blocking risk or open question remains.
+- Proposed Draft PR: title `PA57: IVR direct outbound authorization foundation`, base `main`, head branch above, Draft=true, body summarizes the frozen direct-authorization endpoint, 96 new tests, local PostgreSQL 16/Maven/JAR/contracts evidence, A/B review lifecycle, explicit unavailable provider/production non-readiness boundaries and residual owners. Local green evidence is not represented as hosted CI. No issue closing keyword is invented.
+- Current gate / next entry point is `push`, then create the Draft PR and verify its number/url/base/head/draft/mergeability state before mandatory `PR review`. No merge, approval, mark-ready action, reviewer request, external comment, branch deletion or issue mutation is authorized.
+
+### PA57 Draft PR #70 created - mandatory PR review entry
+
+- Push/head verification: local `26573d4b6104a4effdce18375645e8f8e5f67841` matches `origin/codex/pa57-ivr-direct-outbound-authorization-foundation` and `refs/pull/70/head`. Branch delta from `origin/main` `d12be72d...` is 11 commits / 67 paths.
+- Draft PR: https://github.com/zh94695424/one-call/pull/70, title `PA57: IVR direct outbound authorization foundation`, base `main`, head branch above, state `OPEN`, `isDraft=true`, `mergeable=MERGEABLE`, `mergeStateStatus=UNSTABLE`. GitHub Actions run `52741852669` had `classify`, `fast-java` and `fast-contracts` jobs `QUEUED` at intake; hosted CI is not green and no exact-head CI pass is claimed. This is not a blocker for starting independent PR review.
+- Current gate / next entry point is mandatory `PR review` on the exact frozen PR head `26573d4b...` relative to base `d12be72d...`, plus this uncommitted Controller bookkeeping as identical context. Freeze two peer-isolated snapshots of the complete PR delta and same PR metadata/Control, then dispatch fresh A=`claude-agent-run --provider ds` and B=`claude-agent-run --provider mimo26flash` concurrently. Each writes only its own timestamped PR-review artifact and submits before Controller reads either. Reviewers must verify PR body claims, product/transaction/security/replay correctness, complete lifecycle/findings, 67-path scope, local evidence provenance, residual owners and CI status without representing queued/failed/unavailable hosted checks as green. No product edits, staging, commit, push, PR mutation, approval, mark-ready, reviewer request, external comment or later gate is authorized at PR review. A/B pass permits accepted PR review commit/final push; material finding returns to bounded fix/re-review.
+
+### PA57 Draft PR #70 PR review split - bounded PR fix required
+
+- PR review ran on identical peer-isolated snapshots under `/mnt/c/Users/Administrator/AppData/Local/Temp/pa57-pr-review-20261230-193659/{A,B}/workspace`, frozen PR head `26573d4b...`, 67-path manifest SHA256 `f134f9b1c04d74a5fc2f54b143453d4dacc44b2e56cfe050d3e4425cd7c92745`, patch SHA256 `688d338368674e7c52487915936fced5abd6c4be8db4fdd2fd2e99b6b18fa25f`. A (`ds`) and B (`mimo26flash`) both exited with valid Claude envelope, empty stderr and 67/67 own-snapshot hash matches. A submitted before B completed; Controller read neither current conclusion until both submitted.
+- A artifact `docs/reviews/pr-70-review-20261230-194416.md`, 13,480 bytes, SHA256 `bbdb7775e665989af03de706850ab0ff03af674f574e4d90475dd145f409cce4`, verdict no material finding. B artifact `docs/reviews/pr-70-review-20261230-195045.md`, 9,978 bytes, SHA256 `6570218c2e86f238f2c69267b008c5b35860ba3e2c82935a35d0c9a0535203f3`, verdict one Medium finding. **PA57-PR-B1 (Medium, accepted):** `DefaultIvrDirectAuthorizationService.execute` calls `inbound.reject` for every non-null action except `CONFIRMATION_NOT_ALLOWED`; for non-terminal `GUIDE_PURCHASE / NO_AVAILABLE_ENTITLEMENT` this irreversibly changes an eligible ACTIVE taskless call to REJECTED, while shared inbound `terminal(action)` excludes GUIDE_PURCHASE and the frozen plan's GUIDE_PURCHASE effects authorize no call finalization. Existing native/unit tests do not assert the call remains ACTIVE. The fix must align the reject condition with terminal actions (still excluding `CONFIRMATION_NOT_ALLOWED`) and add call_record/never-reject proof. A's pass missed this defect and is insufficient.
+- Independently verified hosted exact-head CI on `26573d4b...`, run `52741852669`: `classify=SUCCESS`, `fast-contracts=SUCCESS`, but `fast-java=FAILURE`, `full-runtime=FAILURE`, `full-evidence=FAILURE`; metadata is OPEN/Draft/MERGEABLE/UNSTABLE. **PA57-PR-CI1 (High operational, accepted):** `IvrDirectAuthorizationBoundaryTests.pinsFrozenMigrationsOpenApiAndCredentialProvisioning` treats the first FROZEN hash (Windows CRLF worktree bytes) as the sole raw expectation. GitHub Linux checkout materializes the canonical Git blob LF bytes, so V005/V012 raw assertions fail (`fast-java`, see `IvrDirectAuthorizationBoundaryTests:241`); `full-runtime` fails on the same unit failure, and `full-evidence` fails because required runtime evidence is absent. The fix must accept the two frozen platform materializations while still requiring the LF-normalized canonical hash unchanged (for example raw hash in `{frozen CRLF, frozen LF}` and normalized hash exactly frozen LF); do not alter migration/OpenAPI/provisioning bytes or weaken the canonical pin.
+- B's docs/14 LF open question is resolved as platform materialization, not committed EOL drift: Git tree/index stores the canonical LF blob and this branch stages only the 12-line overlay; the Windows temp snapshot materializes CRLF under `core.autocrlf`, which raw snapshot hashing shows but does not represent the committed blob. Keep Option A, do not re-normalize or rewrite historical docs. B's GUIDE_PURCHASE open question is answered by accepted finding PA57-PR-B1.
+- Current gate / next entry point is bounded `PR fix 1` by fresh GPT/high. Modify only the original closed allowlist production/test paths needed for PA57-PR-B1 and PA57-PR-CI1 plus add `docs/gateflow/pa57-ivr-direct-outbound-authorization-foundation-pr70-review-fix-1.md`; preserve all 96 test identities/counts, source/CI/POM/XML inventories, migrations/OpenAPI/provisioning bytes, LF docs/14, plan/report/historical reviews and Control. Run affected unit/native plus final clean/full/inventory/runtime/JAR gates on final bytes, and explicitly simulate/assert Linux canonical-LF behavior for the frozen hashes. Do not stage, commit, push, mutate PR, merge, approve, mark ready, request reviewers, comment externally or enter re-review. Controller will validate, freeze post-fix candidate, run fresh A/B PR re-review, then accepted PR review commit/final push.
+
+### PA57 PR fix 1 returned - fresh PR re-review entry
+
+- GPT/high fix author and attached continuations completed on the final bytes: primary task `pa57-pr70-fix1-gpt-20261230-195700`, execution continuation `pa57-pr70-fix1b-gpt-20261230-204605`, and short scope reconciliation `pa57-pr70-fix1c-gpt-20261231-005602`. The last continuation exited `0`, 48 nonempty JSONL records all parse, one `turn.completed`, zero error/failed, empty stderr; last SHA256 `8c5e2da0504bfb7325dc1e10690816da160d64e712e0e823acb77ff2d3883993`, JSONL SHA256 `e9df67bee07f011c5c456f585d93102c61fcaae0e931579ad95f39d173010e8d`. Controller independently read the green fix artifact `docs/gateflow/pa57-ivr-direct-outbound-authorization-foundation-pr70-review-fix-1.md`, 21,752 bytes, SHA256 `93efc96d22b3bbab00ea2344db39a4c51f3e4f406ba406fea3eced75c847fd78`.
+- Scope reconciliation: author changes are exactly four allowlisted Java files: `DefaultIvrDirectAuthorizationService.java` (terminal-action reject only; GUIDE_PURCHASE no longer finalizes), `IvrDirectAuthorizationServiceTests.java`, `IvrDirectAuthorizationIT.java` (real call_record ACTIVE/unchanged proof for GUIDE_PURCHASE plus positive terminal reject proof), and `IvrDirectAuthorizationBoundaryTests.java` (raw hash accepts platform materialization while LF-normalized canonical pin remains exact). New fix artifact is author evidence. Control contains Controller-owned PR-review and Validation-tiering bookkeeping; the two PR-review artifacts are Controller-owned pending intake. No other source/test/CI/POM/contract/doc/owner path changed; all 96 identities, 2,612 ordinary identities, inventory counts and canonical frozen bytes remain exact.
+- Fresh final-byte validation is green: affected 20, focused 275, direct native 40 plus unit 1,588, adjacent native 180, clean unit 184/1,588, helper 91, clean full 257/2,612, all zero failures/errors/skips; canonical Python proof and actual Java execution over 26 canonical Git LF blobs pass; contracts, report guards, decoded runtime/JAR/firewall and final ownership-aware scope/hash audit exit 0. The clean-full exit is timestamped 2026-12-31 00:46:39 +08:00. This is local final-byte evidence, not recovered hosted CI.
+- Current gate / next entry point is fresh independent PR re-review of the post-fix candidate relative to base `d12be72d...`, based on Draft PR #70 head `26573d4b...` plus the four fix Java files, fix artifact, two pending-intake PR reviews and current Controller bookkeeping. Freeze identical peer-isolated snapshots and dispatch A=`claude-agent-run --provider ds` / B=`claude-agent-run --provider mimo26flash` concurrently. They must verify PA57-PR-B1, PA57-PR-CI1, full composed behavior, exact scope/96 identities/canonical LF, green local evidence and no new regression, submitting before Controller reads either. No product edits, stage/commit/push, PR mutation, merge, approval, ready action, reviewer request or external comment is authorized at re-review. A/B pass permits accepted PR review commit/final push and exact-head hosted CI verification; any material finding returns to bounded fix.
+
+### PA57 PR fix 1 re-review passed - accepted PR review commit entry
+
+- Fresh post-fix PR re-review used identical peer-isolated snapshots under `/mnt/c/Users/Administrator/AppData/Local/Temp/pa57-pr70-rereview-20261231-010613/{A,B}/workspace`, 70-path manifest SHA256 `93a523a6a6f3e8b08112d43bac2a0c398194c9ae257d6c488c2128a8a566b574`, patch SHA256 `8d190e36288f20891c59e4219df16310e3971ebc0d123b1f31c0f0fd793aa6f9`. A (`ds`) and B (`mimo26flash`) both returned valid JSON `subtype=success`, `is_error=false`, `stop_reason=end_turn`, nonempty result, empty stderr and 70/70 own-snapshot hash matches. A submitted before B completed; Controller read neither current conclusion until both existed.
+- A artifact `docs/reviews/pr-70-review-20261231-010928.md`, 10,472 bytes, SHA256 `610e8e9a243cb0e7ec96ea3995e53b6f599122da9623537b373d2875cf5b5dcb`; B artifact `docs/reviews/pr-70-review-20261231-012733.md`, 15,787 bytes, SHA256 `a000db353771808f04fbae4d4f7a15365cc9ad3d8beccf2d302a10631d3f87b8`. Both verdicts: no material finding. Both independently closed **PA57-PR-B1 fixed** (direct reject gate set-identical to shared terminal actions; GUIDE_PURCHASE never rejects; unit/native tests cover never-reject, complete call_record ACTIVE/unchanged plus replay invariant, positive reject for terminal/DATA_INTEGRITY paths) and **PA57-PR-CI1 fixed** (all 26 FROZEN entries accept only the exact platform CRLF/LF pair; LF-normalized canonical pin remains exact; canonical Git LF Python and actual-Java proof pass; `.gitattributes` reconciles OpenAPI/provisioning CRLF materialization).
+- Local final-byte fix evidence remains green and Controller accepted: affected 20, focused 275, direct native 40 plus unit 1,588, adjacent 180, clean unit 184/1,588, clean full 257/2,612, helper 91, zero failures/errors/skips; contracts, 26 canonical Git LF proof, runtime/JAR/firewall and ownership-aware scope audit exit 0. Author scope is exactly the four allowlisted Java paths plus the PR-fix artifact; two prior PR reviews and Control are Controller-owned. No additional source edit is authorized after those validated bytes.
+- Nonblocking residuals remain classified: A notes duplicated three-action terminal literal between shared inbound and direct service (IVR maintenance), and that CALL_IN_PROGRESS finalization has unit positive reject plus native isolation rather than a new native end-to-end finalization case (test maintenance); B notes the same duplicated terminal-set maintenance risk. Hosted exact-head CI on the pushed accepted correction remains a required Controller/Infrastructure observation, not claimed by local evidence. Provider/key custody, noncooperating SQL, telephony/B-leg, settlement/media and npm audit remain existing owners. No accepted blocking finding or unclassified PR-gate residual remains.
+- Current gate / next entry point is `accepted PR review commit`: stage exactly the four fixed Java files, PR-fix artifact, four PR-review/re-review artifacts and Control; exclude `.codex` and temp snapshots. Run cached name/whitespace/scope checks, create `gateflow: accept PR review for PA57-ivr-direct-outbound-authorization-foundation`, push non-force, verify remote branch/PR head and observe exact-head CI. Then record `draft-PR-pass` only after accepted-review push/head verification and execute final closeout. No merge, approval, mark-ready action, reviewer request, external comment or branch deletion is authorized.
+
+### PA57 accepted PR review commit pushed - exact-head CI observation
+
+- Accepted PR review commit `cd5bfe6feb19cbd20f3ca5a9e35ec1a0b48aa422`, message `gateflow: accept PR review for PA57-ivr-direct-outbound-authorization-foundation`; it contains exactly 10 intended paths: four fixed Java files, PR-fix artifact, four PR-review/re-review artifacts and Control. Cached name/whitespace checks passed; `.codex` excluded.
+- Non-force push succeeded. Local HEAD, `origin/codex/pa57-ivr-direct-outbound-authorization-foundation` and `refs/pull/70/head` all match `cd5bfe6f...`. Draft PR #70 remains OPEN/Draft/MERGEABLE/UNSTABLE at observation.
+- Exact-head GitHub Actions run `52804020511` was created for `cd5bfe6f...`; `classify`, `fast-java` and `fast-contracts` were QUEUED at first observation. Hosted CI is not yet green and no pass is claimed. Current gate / next entry point is exact-head CI observation; after completion, inspect every job/log, record `draft-PR-pass` only if exact-head evidence is acceptable, execute final closeout, residual reconciliation and post-merge next entry. No merge, approval, mark-ready action, reviewer request, external comment or branch deletion is authorized.
+
+### PA57 draft-PR-pass and final closeout
+
+- Exact-head GitHub Actions run `52804020511` on accepted PR-review head `cd5bfe6feb19cbd20f3ca5a9e35ec1a0b48aa422` completed `success`. All five jobs are `SUCCESS`: `classify`, `fast-contracts`, `fast-java`, `full-runtime` (completed 2026-12-30 19:24:40 UTC) and `full-evidence` (completed 19:25:02 UTC). Local/remote branch and `refs/pull/70/head` matched `cd5bfe6f...`; Draft PR #70 was OPEN/Draft/MERGEABLE/CLEAN at final intake. `draft-PR-pass` is accepted.
+- Final closeout artifact: `docs/gateflow/pa57-ivr-direct-outbound-authorization-foundation-final-closeout.md`. It records what changed, local and hosted verification, docs updates, all plan/code/PR finding dispositions, residual owner/destination reconciliation, PR URL/head, absence of issue association and the post-merge next entry.
+- Residual reconciliation is complete: production verifier/live ingress/key-policy custody (Product/Security/Provider; later provider work unit and Q15/Q26), noncooperating SQL/database backstops (Entitlement-Metering/IVR), telephony/B-leg/settlement/media/production acceptance (Telephony/IVR/Platform later units), duplicated terminal-set literal (IVR code maintenance), lock/timing test assumptions (IVR test maintenance), locked OpenAPI npm audit findings (Security/Platform dependency maintenance), and historical review-artifact typo (immutable history; Controller metadata only). Every residual has an owner/destination; none blocks this foundation. Hosted exact-head CI is now closed, not residual.
+- Work unit status: **PA57 final closeout pass / complete**. No merge, approval, mark-ready action, GitHub reviewer request, external comment, issue mutation or branch deletion occurred. After the user merges PR #70, fetch updated `main`, create a fresh managed worktree/`codex/` branch from the merge commit, and begin fresh Phaseflow goal confirmation for the next prioritized work unit. A tentative production direct-authorization provider boundary requires Q15/Q26 key/policy inputs first and is not authorized by PA57. Subsequent plans apply the validated impact-based Validation tiering policy while retaining one final clean full on final candidate bytes.

@@ -955,6 +955,12 @@ cd backend
 - Local command outcomes, retained logs/XML and hashes are recorded in `docs/gateflow/pa9-v009-sharing-foundation-s2-implementation.md` and `docs/gateflow/pa9-v009-sharing-foundation-s2-completion-1.md`. V009 remains frozen; the historical S2 gate added no sharing service/API/worker/integration or V010. Author completion is not controller acceptance, independent review, remote CI green or production readiness.
 
 
+## PA57 Direct Outbound Authorization
+
+The authenticated `POST /api/v1/ivr/calls/{callId}/outbound-authorizations` boundary uses the existing opt-in inbound persistence graph. Its default trusted verifier is unavailable; this foundation does not configure live ingress, policy, keys or telephony. A fresh no-task authorization freezes one `DIRECT_AUTHORIZATION` result and one reservation in the owner transaction. Same/new-event retries retain the original source, encrypted payload and cutoff, after current identity/binding/risk checks. A direct success has null action/task and an internal-only `authorization.calleeNumber`; redacted snapshots omit the entire authorization object.
+
+PA57's validation target is 450 production Java files, 318 test Java files, 184 unit classes/1588 methods and 73 PostgreSQL classes/1024 methods, with 24 unchanged migrations. These are required inventories, not a claim that a particular run has passed; fresh execution evidence and remaining obligations are recorded in `../docs/gateflow/pa57-ivr-direct-outbound-authorization-foundation-s1-implementation.md`.
+
 ## PA9 V009 S3 SQL Transaction And Race Evidence
 
 - At the historical PA9 S3 checkpoint, exactly `v009AdmissionCountOnceLimitAndAtomicRollbackBackstops` and `concurrentV009AdmissionIdentityLimitAndLifecycleHasOneWinner` completed the source/CI/XML inventory at 64, with 10 separate Surefire tests. Historical PA15 cumulative totals were 7 Failsafe classes/126 methods (64+10+10+8+8+18+8) / 19 Surefire classes/91 methods / 217 combined. Historical PA17 totals were 20 Surefire classes/103 methods + 9 Failsafe classes/162 methods = 265, including the 12-method ACL suite. Both suites require zero failures/errors/skips.

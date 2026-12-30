@@ -94,7 +94,7 @@ class UnitReportTests(OfflineTests):
         self.reject("source inventory")
 
     def test_wrong_frozen_counts(self):
-        with self.assertRaisesRegex(validation.ValidationError, "expected 177/1532"):
+        with self.assertRaisesRegex(validation.ValidationError, "expected 184/1588"):
             validation.source_inventory(self.source)
 
     def test_duplicate_source_method(self):
@@ -249,10 +249,10 @@ class UnitReportTests(OfflineTests):
             self.assertIn("fixture", output.getvalue())
 
     def test_cli_success(self):
-        with patch.object(validation, "validate_unit_reports", return_value=(177, 1532)):
+        with patch.object(validation, "validate_unit_reports", return_value=(184, 1588)):
             with redirect_stdout(io.StringIO()) as output:
                 self.assertEqual(validation.main(["unit-reports"]), 0)
-            self.assertIn("177 classes / 1532 methods", output.getvalue())
+            self.assertIn("184 classes / 1588 methods", output.getvalue())
 
 
 class WorkflowContractTests(OfflineTests):
@@ -434,9 +434,9 @@ class WorkflowContractTests(OfflineTests):
             "8143727d8befaa8dcb401919b35d07ea41eeeab1f20b2b07b734e8b4b05f2444",
             "4c32d9892772d9b9ea466ddf678b974fceb79404511fad4fdfe177a3dec663e3",
             "73c31634e01787727e3abbb00c3d7568e4052da5c68ceb5aec3e9b4d6221d54b",
-            "ef5a519aaf478e653449de1738069071ec21e7d8cf1c73f8b730aa9c70aba56f",
-            "c1295f0bfe96ae7a9fcbc4fc63b05d0e1e6a7a7bbaad32f4ba310e237cfe8d23",
-            "1a483552fb85de5198dcb6dd1dc18ee64965752faad5dc85e3cc552686d919fa",
+            "0f314e881c2cff5385712fbe0b3ccf99fca6f4484e66b21dd815a7511f60aa16",
+            "eb60ff63d29b2f2a045c8ce417ce0450389dc18a495493b2b96a954d34285e1c",
+            "1830a0824d6d29dfd8b58bdb3e09749e7b08af1538bf66a752ad834f53add293",
         ])
         self.assertEqual(len(self.decoded_runs("full-runtime")), 7)
 

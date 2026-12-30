@@ -519,7 +519,7 @@ Map.entry("src/main/java/com/onecall/core/ivr/package-info.java", new Inverse("d
         assertThat(current).hasSize(419); assertThat(hash((String.join("\n",current) + "\n").getBytes(StandardCharsets.UTF_8))).isEqualTo(CURRENT_MANIFEST_HASH);
         for (String name : PA50_DOC_HASHES.keySet()) {
             Path path = name.equals("README.md") ? Path.of(name) : Path.of("../docs/operations").resolve(name);
-            String text = new String(IvrInboundResolveBoundaryTests.prePa51Source(path, Files.readAllBytes(path)), StandardCharsets.UTF_8).replace("\r\n", "\n");
+            String text = new String(IvrInboundResolveBoundaryTests.prePa51Source(path.toAbsolutePath(), Files.readAllBytes(path)), StandardCharsets.UTF_8).replace("\r\n", "\n");
             assertThat(hash(text.getBytes(StandardCharsets.UTF_8))).isEqualTo(PA50_DOC_HASHES.get(name).getFirst());
             byte[] predecessor = preS3Documentation(path, text.getBytes(StandardCharsets.UTF_8));
             assertThat(hash(predecessor)).isEqualTo(PA50_DOC_HASHES.get(name).get(1));
@@ -565,8 +565,8 @@ Map.entry("src/main/java/com/onecall/core/ivr/package-info.java", new Inverse("d
         String original = sharing.replace("\"catalog_order::customer-order-query\", \"ivr::customer-outbound-task\"", "\"catalog_order::customer-order-query\"");
         assertThat(hash(original.getBytes(StandardCharsets.UTF_8))).isEqualTo("9192112831e74ee07747d4796e0896a4def4ed037368aed04393efd5d6eaf9c6");
         String pom = Files.readString(Path.of("pom.xml"));
-        assertThat(java.util.regex.Pattern.compile("<include>\\*\\*/[A-Za-z0-9]+IT\\.java</include>").matcher(pom).results().count()).isEqualTo(69);
-        assertThat(Files.readString(Path.of("../.github/scripts/ci_validation.py"))).contains("UNIT_CLASSES = 177", "UNIT_METHODS = 1532", "integration_classes\": 69", "integration_methods\": 984");
+        assertThat(java.util.regex.Pattern.compile("<include>\\*\\*/[A-Za-z0-9]+IT\\.java</include>").matcher(pom).results().count()).isEqualTo(73);
+        assertThat(Files.readString(Path.of("../.github/scripts/ci_validation.py"))).contains("UNIT_CLASSES = 184", "UNIT_METHODS = 1588", "integration_classes\": 73", "integration_methods\": 1024");
     }
     private static void registry(List<String> values) { assertThat(values).hasSize(66).doesNotHaveDuplicates().containsExactlyElementsOf(REGISTRY); }
     private static byte[] lf(byte[] bytes) { return new String(bytes,StandardCharsets.UTF_8).replace("\r\n","\n").getBytes(StandardCharsets.UTF_8); }

@@ -21,6 +21,10 @@ public final class IvrInboundDecisionCodec {
             String entryMode, String nodeId, String protocolVersion, UUID serviceId, UUID confirmedSubjectId) {
         @Override public String toString() { return "ConfirmationIdentity[redacted]"; }
     }
+    public record DirectIdentity(UUID sessionId, String callerHmac, UUID subjectId, UUID bindingId,
+            String entryMode, String nodeId, String protocolVersion, UUID serviceId) {
+        @Override public String toString() { return "DirectIdentity[redacted]"; }
+    }
     public record Stored(UUID id, String callId, UUID sessionId, String fingerprint, String action, String reason,
             String snapshot, String ciphertext, String sha256, int keyVersion, UUID reservationId, Instant decidedAt) {
         @Override public String toString() { return "Stored[redacted]"; }
@@ -29,11 +33,11 @@ public final class IvrInboundDecisionCodec {
     private final JsonMapper mapper = JsonMapper.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build();
     public IvrInboundDecisionCodec(IvrInboundProviders.DecisionCipher cipher) { this.cipher = cipher; }
     public static Map<String, Object> projection(Decision decision, boolean internal) {
-        if (decision == null || !java.util.Set.of("INBOUND_RESOLVE", "ACTIVATION_NEXT_ACTION").contains(decision.purpose()))
+        if (decision == null || !java.util.Set.of("INBOUND_RESOLVE", "ACTIVATION_NEXT_ACTION", "DIRECT_AUTHORIZATION").contains(decision.purpose()))
             throw IvrInboundResolveException.unavailable();
         var result = new TreeMap<String, Object>();
         result.put("decisionId", decision.decisionId().toString()); result.put("callId", decision.callId()); result.put("purpose", decision.purpose());
-        result.put("action", decision.action().name()); result.put("callerState", decision.callerState().name()); result.put("taskMatch", decision.taskMatch().name());
+        result.put("action", decision.action() == null ? null : decision.action().name()); result.put("callerState", decision.callerState().name()); result.put("taskMatch", decision.taskMatch().name());
         result.put("reasonCode", decision.reasonCode()); result.put("availableRecordingSeconds", decision.availableRecordingSeconds());
         result.put("balanceAsOf", decision.balanceAsOf().toString()); result.put("reservationId", decision.reservationId() == null ? null : decision.reservationId().toString());
         result.put("authorizedRecordingSeconds", decision.authorizedRecordingSeconds()); result.put("authorizationExpiresAt", decision.authorizationExpiresAt() == null ? null : decision.authorizationExpiresAt().toString());
@@ -44,6 +48,7 @@ public final class IvrInboundDecisionCodec {
             if (internal && decision.action() == Action.DIAL_TASK_CALLEE) task.put("calleeNumber", decision.task().calleeNumber());
         }
         result.put("task", task);
+        if (internal && decision.authorization() != null) result.put("authorization", Map.of("calleeNumber", decision.authorization().calleeNumber()));
         return result;
     }
     private static Map<String, Object> identity(Identity identity) {
@@ -57,6 +62,15 @@ public final class IvrInboundDecisionCodec {
     }
     public Stored sealConfirmation(Decision decision, ConfirmationIdentity identity, String fingerprint) {
         return seal(decision, identity.sessionId(), identity(identity), fingerprint, "ACTIVATION_NEXT_ACTION");
+    }
+    public Stored sealDirect(Decision decision, DirectIdentity identity, String fingerprint) {
+        return seal(decision, identity.sessionId(), identity(identity), fingerprint, "DIRECT_AUTHORIZATION");
+    }
+    private static Map<String, Object> identity(DirectIdentity identity) {
+        var result = identity(new Identity(identity.sessionId(), identity.callerHmac(), identity.subjectId(),
+                identity.bindingId(), identity.entryMode(), identity.nodeId(), identity.protocolVersion()));
+        result.put("serviceId", identity.serviceId());
+        return result;
     }
     private static Map<String, Object> identity(ConfirmationIdentity identity) {
         var result = identity(new Identity(identity.sessionId(), identity.callerHmac(), identity.subjectId(),
@@ -75,7 +89,7 @@ public final class IvrInboundDecisionCodec {
             envelope(envelope);
             opened = IvrInboundProviders.required(cipher.open(envelope, IvrInboundProviders.Purpose.IVR_DECISION, IvrInboundProviders.DataClass.D08));
             if (!MessageDigest.isEqual(plaintext, opened)) throw IvrInboundResolveException.unavailable();
-            return new Stored(decision.decisionId(), decision.callId(), sessionId, fingerprint, decision.action().name(), decision.reasonCode(), snapshot, envelope.ciphertext(), OutboundCallTaskSemantics.sha256(snapshot), envelope.keyVersion(), decision.reservationId(), decision.decisionAt());
+            return new Stored(decision.decisionId(), decision.callId(), sessionId, fingerprint, decision.action() == null ? null : decision.action().name(), decision.reasonCode(), snapshot, envelope.ciphertext(), OutboundCallTaskSemantics.sha256(snapshot), envelope.keyVersion(), decision.reservationId(), decision.decisionAt());
         } catch (RuntimeException failure) { throw IvrInboundResolveException.unavailable(); }
         finally { Arrays.fill(plaintext, (byte) 0); if (opened != null) Arrays.fill(opened, (byte) 0); }
     }
@@ -84,6 +98,9 @@ public final class IvrInboundDecisionCodec {
     }
     public Decision openConfirmation(Stored stored, ConfirmationIdentity identity) {
         return open(stored, identity.sessionId(), identity(identity), "ACTIVATION_NEXT_ACTION");
+    }
+    public Decision openDirect(Stored stored, DirectIdentity identity) {
+        return open(stored, identity.sessionId(), identity(identity), "DIRECT_AUTHORIZATION");
     }
     private Decision open(Stored stored, UUID sessionId, Map<String, Object> identity, String purpose) {
         byte[] opened = null;
@@ -100,9 +117,9 @@ public final class IvrInboundDecisionCodec {
             if (document.size() != 2 || document.get("identity") == null || !document.get("identity").isObject()) throw IvrInboundResolveException.unavailable();
             JsonNode storedIdentity = document.get("identity");
             JsonNode expectedIdentity = mapper.valueToTree(identity);
-            if ("ACTIVATION_NEXT_ACTION".equals(purpose) && !sameShape(storedIdentity, expectedIdentity)) throw IvrInboundResolveException.unavailable();
+            if (!"INBOUND_RESOLVE".equals(purpose) && !sameShape(storedIdentity, expectedIdentity)) throw IvrInboundResolveException.unavailable();
             if (!expectedIdentity.equals(storedIdentity)) {
-                if ("ACTIVATION_NEXT_ACTION".equals(purpose)) throw IvrInboundResolveException.conflict();
+                if (!"INBOUND_RESOLVE".equals(purpose)) throw IvrInboundResolveException.conflict();
                 throw IvrInboundResolveException.unavailable();
             }
             JsonNode wire = document.get("decision");
@@ -111,17 +128,18 @@ public final class IvrInboundDecisionCodec {
                 throw IvrInboundResolveException.unavailable();
             JsonNode task = wire.get("task");
             Task decodedTask = task == null || task.isNull() ? null : new Task(task.get("taskId").asString(), task.get("businessType").asString(), task.get("calleeMasked").asString(), task.has("calleeNumber") ? task.get("calleeNumber").asString() : null);
-            Decision decision = new Decision(UUID.fromString(wire.get("decisionId").asString()), wire.get("callId").asString(), purpose, Action.valueOf(wire.get("action").asString()), CallerState.valueOf(wire.get("callerState").asString()), TaskMatch.valueOf(wire.get("taskMatch").asString()), wire.get("reasonCode").asString(), wire.get("availableRecordingSeconds").asInt(), Instant.parse(wire.get("balanceAsOf").asString()), nullableUuid(wire.get("reservationId")), wire.get("authorizedRecordingSeconds").isNull() ? null : wire.get("authorizedRecordingSeconds").asInt(), nullableInstant(wire.get("authorizationExpiresAt")), Instant.parse(wire.get("decisionAt").asString()), decodedTask);
+            Authorization authorization = wire.has("authorization") ? new Authorization(wire.get("authorization").get("calleeNumber").asString()) : null;
+            Decision decision = new Decision(UUID.fromString(wire.get("decisionId").asString()), wire.get("callId").asString(), purpose, wire.get("action").isNull() ? null : Action.valueOf(wire.get("action").asString()), CallerState.valueOf(wire.get("callerState").asString()), TaskMatch.valueOf(wire.get("taskMatch").asString()), wire.get("reasonCode").asString(), wire.get("availableRecordingSeconds").asInt(), Instant.parse(wire.get("balanceAsOf").asString()), nullableUuid(wire.get("reservationId")), wire.get("authorizedRecordingSeconds").isNull() ? null : wire.get("authorizedRecordingSeconds").asInt(), nullableInstant(wire.get("authorizationExpiresAt")), Instant.parse(wire.get("decisionAt").asString()), decodedTask, authorization);
             validate(decision, purpose);
             String snapshot = OutboundCallTaskSemantics.canonical(projection(decision, false));
             if (!mapper.valueToTree(projection(decision, true)).equals(wire) || !mapper.readTree(snapshot).equals(mapper.readTree(stored.snapshot()))
                     || !OutboundCallTaskSemantics.sha256(snapshot).equals(stored.sha256()) || !decision.decisionId().equals(stored.id())
                     || !decision.callId().equals(stored.callId()) || !sessionId.equals(stored.sessionId())
-                    || !decision.action().name().equals(stored.action()) || !decision.reasonCode().equals(stored.reason())
+                    || !java.util.Objects.equals(decision.action() == null ? null : decision.action().name(), stored.action()) || !decision.reasonCode().equals(stored.reason())
                     || !java.util.Objects.equals(decision.reservationId(), stored.reservationId()) || !decision.decisionAt().equals(stored.decidedAt())) throw IvrInboundResolveException.unavailable();
             return decision;
         } catch (IvrInboundResolveException failure) {
-            if ("ACTIVATION_NEXT_ACTION".equals(purpose) && failure.code() == IvrInboundResolveException.Code.SESSION_IDENTITY_MISMATCH) throw failure;
+            if (!"INBOUND_RESOLVE".equals(purpose) && failure.code() == IvrInboundResolveException.Code.SESSION_IDENTITY_MISMATCH) throw failure;
             throw IvrInboundResolveException.unavailable();
         } catch (Exception failure) { throw IvrInboundResolveException.unavailable(); }
         finally { if (opened != null) Arrays.fill(opened, (byte) 0); }
@@ -146,8 +164,9 @@ public final class IvrInboundDecisionCodec {
         return actual.properties().stream().allMatch(entry -> expected.has(entry.getKey()));
     }
     private static void validate(Decision decision, String purpose) {
+        if ("DIRECT_AUTHORIZATION".equals(purpose)) { validateDirect(decision); return; }
         if (decision == null || decision.decisionId() == null || decision.action() == null || decision.callerState() == null || decision.taskMatch() == null
-                || !purpose.equals(decision.purpose()) || decision.reasonCode() == null || decision.balanceAsOf() == null || decision.decisionAt() == null || decision.availableRecordingSeconds() < 0) throw IvrInboundResolveException.unavailable();
+                || decision.authorization() != null || !purpose.equals(decision.purpose()) || decision.reasonCode() == null || decision.balanceAsOf() == null || decision.decisionAt() == null || decision.availableRecordingSeconds() < 0) throw IvrInboundResolveException.unavailable();
         IvrInboundResolveSemantics.text(decision.callId(), 128);
         var reasons = switch (decision.action()) {
             case GUIDE_ACTIVATION -> java.util.Set.of("ACTIVATION_REQUIRED", "CONSENT_REQUIRED");
@@ -185,6 +204,35 @@ public final class IvrInboundDecisionCodec {
                     || !normalizeCallee(decision.task().calleeNumber())) throw IvrInboundResolveException.unavailable();
         } else if (decision.reservationId() != null || decision.authorizedRecordingSeconds() != null || decision.authorizationExpiresAt() != null
                 || decision.task() != null && decision.task().calleeNumber() != null) throw IvrInboundResolveException.unavailable();
+    }
+    private static void validateDirect(Decision decision) {
+        if (decision == null || !"DIRECT_AUTHORIZATION".equals(decision.purpose()) || decision.decisionId() == null
+                || decision.callerState() == null || decision.taskMatch() != TaskMatch.NONE || decision.task() != null
+                || decision.balanceAsOf() == null || decision.decisionAt() == null || decision.availableRecordingSeconds() < 0)
+            throw IvrInboundResolveException.unavailable();
+        IvrInboundResolveSemantics.text(decision.callId(), 128);
+        if (decision.action() == null) {
+            if (!"DIRECT_AUTHORIZED".equals(decision.reasonCode()) || decision.callerState() != CallerState.ACTIVE
+                    || decision.authorization() == null || decision.authorization().calleeNumber() == null
+                    || !normalizeCallee(decision.authorization().calleeNumber()) || decision.authorization().calleeNumber().length() > 64
+                    || decision.reservationId() == null || decision.authorizedRecordingSeconds() == null
+                    || decision.authorizedRecordingSeconds() <= 0 || decision.authorizedRecordingSeconds() > decision.availableRecordingSeconds()
+                    || decision.authorizationExpiresAt() == null || !decision.authorizationExpiresAt().isAfter(decision.balanceAsOf()))
+                throw IvrInboundResolveException.unavailable();
+            return;
+        }
+        var reasons = switch (decision.action()) {
+            case REJECT -> java.util.Set.of("CONFIRMATION_NOT_ALLOWED", "CALLER_UNTRUSTED", "CALL_STATE_UNRESOLVED", "ACTIVATION_REQUIRED", "CONSENT_REQUIRED", "ORGANIZATION_INACTIVE", "ACCOUNT_DISABLED", "DATA_INTEGRITY");
+            case REJECT_SUSPENDED -> java.util.Set.of("ACTIVATION_SUSPENDED");
+            case REJECT_CALL_IN_PROGRESS -> java.util.Set.of("CALL_IN_PROGRESS");
+            case GUIDE_PURCHASE -> java.util.Set.of("NO_AVAILABLE_ENTITLEMENT");
+            default -> java.util.Set.<String>of();
+        };
+        if (!reasons.contains(decision.reasonCode()) || decision.authorization() != null || decision.reservationId() != null
+                || decision.authorizedRecordingSeconds() != null || decision.authorizationExpiresAt() != null
+                || decision.action() == Action.REJECT_SUSPENDED && decision.callerState() != CallerState.SUSPENDED
+                || "CALLER_UNTRUSTED".equals(decision.reasonCode()) && (decision.callerState() != CallerState.UNREGISTERED || decision.availableRecordingSeconds() != 0))
+            throw IvrInboundResolveException.unavailable();
     }
     private static boolean normalizeCallee(String value) { return value.equals(IvrInboundResolveSemantics.normalize(value)); }
 }
