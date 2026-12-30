@@ -158,14 +158,15 @@ public class IvrActivationConfirmBoundaryTests {
         String relative=input.normalize().toString().replace((char) 92,'/');
         return relative.startsWith("../")?relative.substring(3):relative;
     }
+    private static byte[] pa57Bytes(Path path) throws java.io.IOException { byte[] bytes=Files.readAllBytes(path);return IvrDirectAuthorizationBoundaryTests.isCurrentSource(path,bytes)?IvrDirectAuthorizationBoundaryTests.prePa57Source(path,bytes):bytes; }
     private static byte[] lf(byte[] bytes) { return new String(bytes,StandardCharsets.UTF_8).replace("\r\n","\n").getBytes(StandardCharsets.UTF_8); }
     private static String hash(byte[] bytes) {
         try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));}
         catch(Exception failure){throw new AssertionError(failure);}
     }
     private static String decode(String text){return new String(Base64.getDecoder().decode(text),StandardCharsets.UTF_8);}
-    public static boolean isNewProductionPath(Path input){return NEW_MAIN.containsKey(path(input));}
-    public static boolean isNewTestIdentity(String identity){int split=identity.indexOf('#');return split>0&&METHODS.getOrDefault(identity.substring(0,split),Set.of()).contains(identity.substring(split+1));}
+    public static boolean isNewProductionPath(Path input){return IvrDirectAuthorizationBoundaryTests.isNewProductionPath(input)||NEW_MAIN.containsKey(path(input));}
+    public static boolean isNewTestIdentity(String identity){if(IvrDirectAuthorizationBoundaryTests.isNewTestIdentity(identity))return true;int split=identity.indexOf('#');return split>0&&METHODS.getOrDefault(identity.substring(0,split),Set.of()).contains(identity.substring(split+1));}
     public static byte[] prePa52Source(Path input,byte[] bytes){
         String normalized=path(input);
         if(!INVERSES.containsKey(normalized)){
@@ -173,6 +174,7 @@ public class IvrActivationConfirmBoundaryTests {
             var matches=INVERSES.keySet().stream().filter(name->absolute.endsWith("/"+name)||input.getNameCount()==1&&name.endsWith("/"+input.getFileName())).toList();
             if(matches.size()==1)normalized=matches.getFirst();
         }
+        if(IvrDirectAuthorizationBoundaryTests.isCurrentSource(Path.of(normalized),bytes))bytes=IvrDirectAuthorizationBoundaryTests.prePa57Source(Path.of(normalized),bytes);
         Inverse inverse=INVERSES.get(normalized);if(inverse==null)return bytes;
         String historical=Map.of(
                 "docs/14-production-data-model-and-flyway-schema-spec.md","4c1a823d5a989d274fbd4eff0bbf3250bbb3ca80ccf85d25d6226d01a86f895f",
@@ -237,7 +239,7 @@ public class IvrActivationConfirmBoundaryTests {
     @Test void pinsExactAllowlistAndReconstructsPrePa52Bytes()throws Exception{
         assertThat(ALLOWLIST).hasSize(67);assertThat(INVERSES).hasSize(30);assertThat(NEW_MAIN).hasSize(21);
         for(var entry:INVERSES.entrySet()){
-            Path file=Path.of("..").resolve(entry.getKey());byte[] bytes=Files.readAllBytes(file);byte[] restored=prePa52Source(file,bytes);assertThat(hash(lf(restored))).isEqualTo(entry.getValue().predecessorHash());
+            Path file=Path.of("..").resolve(entry.getKey());byte[] bytes=pa57Bytes(file);byte[] restored=prePa52Source(file,bytes);assertThat(hash(lf(restored))).isEqualTo(entry.getValue().predecessorHash());
             assertThat(prePa52Source(Path.of("/tmp/pa52-path-projection").resolve(entry.getKey()),bytes)).isEqualTo(restored);
             if(INVERSES.keySet().stream().filter(name->Path.of(name).getFileName().equals(file.getFileName())).count()==1)assertThat(prePa52Source(file.getFileName(),bytes)).isEqualTo(restored);
             for(String bad:List.of("X"+new String(bytes,StandardCharsets.UTF_8),new String(bytes,StandardCharsets.UTF_8)+"X"))assertThatThrownBy(()->prePa52Source(file,bad.getBytes(StandardCharsets.UTF_8))).isInstanceOf(AssertionError.class);
@@ -256,7 +258,7 @@ public class IvrActivationConfirmBoundaryTests {
             }
         }
         for(var entry:NEW_MAIN.entrySet()){
-            Path production=Path.of("..").resolve(entry.getKey());assertThat(hash(lf(Files.readAllBytes(production)))).isEqualTo(entry.getValue());
+            Path production=Path.of("..").resolve(entry.getKey());assertThat(hash(lf(pa57Bytes(production)))).isEqualTo(entry.getValue());
             assertThat(isNewProductionPath(production)).isTrue();assertThat(IvrInboundResolveBoundaryTests.isNewProductionPath(production)).isTrue();
             assertThat(isNewProductionPath(Path.of(entry.getKey()+"X"))).isFalse();assertThat(isNewProductionPath(Path.of("X"+entry.getKey()))).isFalse();
             assertThat(isNewProductionPath(production.resolveSibling("Unregistered"+production.getFileName()))).isFalse();
@@ -282,13 +284,13 @@ public class IvrActivationConfirmBoundaryTests {
         }assertThat(total).isEqualTo(94);assertThat(isNewProductionPath(Path.of("backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/Other.java"))).isFalse();assertThat(isNewTestIdentity("com.onecall.archtests.IvrActivationConfirmWebTests#unlisted")).isFalse();
     }
     @Test void enrollsExactCiPomXmlAndPackagedInventory()throws Exception{
-        try(var main=Files.walk(Path.of("src/main/java"));var tests=Files.walk(Path.of("src/test/java"))){assertThat(main.filter(file->file.toString().endsWith(".java")).count()).isEqualTo(440);assertThat(tests.filter(file->file.toString().endsWith(".java")).count()).isEqualTo(306);}
-        String pom=Files.readString(Path.of("pom.xml"));for(String name:List.of("IvrActivationConfirmIT","IvrActivationConfirmConcurrencyIT","IvrActivationConfirmRollbackIT","IvrActivationConfirmRoleLeastPrivilegeIT"))assertThat(pom.split(Pattern.quote("<include>**/"+name+".java</include>"),-1)).hasSize(2);assertThat(Files.readString(Path.of("../.github/scripts/ci_validation.py"))).contains("UNIT_CLASSES = 177","UNIT_METHODS = 1532");
+        try(var main=Files.walk(Path.of("src/main/java"));var tests=Files.walk(Path.of("src/test/java"))){assertThat(main.filter(file->file.toString().endsWith(".java")).count()).isEqualTo(450);assertThat(tests.filter(file->file.toString().endsWith(".java")).count()).isEqualTo(318);}
+        String pom=Files.readString(Path.of("pom.xml"));for(String name:List.of("IvrActivationConfirmIT","IvrActivationConfirmConcurrencyIT","IvrActivationConfirmRollbackIT","IvrActivationConfirmRoleLeastPrivilegeIT"))assertThat(pom.split(Pattern.quote("<include>**/"+name+".java</include>"),-1)).hasSize(2);assertThat(Files.readString(Path.of("../.github/scripts/ci_validation.py"))).contains("UNIT_CLASSES = 184","UNIT_METHODS = 1588");
         String ci=Files.readString(Path.of("../.github/workflows/ci.yml"));assertThat(ci).contains("IvrActivationConfirmProviders$TrustedConfirmationVerifier", "IvrActivationConfirmUnavailableProviders", "confirmation_verifier_guard(entry, interfaces)", "AlternateVerifier", "FixtureVerifier", "IvrInboundUnavailableProviders$");
         String web=Files.readString(Path.of("src/main/java/com/onecall/core/ivr/internal/web/IvrWebConfiguration.java"));assertThat(web).contains("confirmationVerifiers", "Ordered.HIGHEST_PRECEDENCE", "DispatcherType.REQUEST, DispatcherType.ERROR");
     }
     @Test void rejectsSecretProvidersAndMigrationOrWireDrift()throws Exception{
-        String plan=Files.readString(Path.of("../docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2.md"));try(var migrations=Files.list(Path.of("src/main/resources/db/migration"))){var paths=migrations.filter(Files::isRegularFile).toList();assertThat(paths).hasSize(24);for(Path file:paths)assertThat(plan).contains("`"+file.getFileName()+"` | `"+hash(lf(Files.readAllBytes(file)))+"`");}
+        String plan=Files.readString(Path.of("../docs/gateflow/pa52-ivr-activation-confirm-foundation-plan-v2.md"));try(var migrations=Files.list(Path.of("src/main/resources/db/migration"))){var paths=migrations.filter(Files::isRegularFile).toList();assertThat(paths).hasSize(24);for(Path file:paths)assertThat(plan).contains("`"+file.getFileName()+"` | `"+hash(lf(pa57Bytes(file)))+"`");}
         for(String path:List.of("api/openapi/onecall-v1.openapi.yaml","backend/ops/postgresql/pa25-runtime-identities.sql"))assertThat(plan).contains(hash(lf(Files.readAllBytes(Path.of("..").resolve(path)))));
     }
 }

@@ -278,7 +278,7 @@ Map.entry("com.onecall.core.subject_number.internal.ivrinbound.IvrSubjectIdentit
             if(entry.getKey().endsWith("IT")){integration+=names.size();assertThat(pom).contains("**/"+source.getFileName());}else unit+=names.size();
         }
         assertThat(unit).isEqualTo(54);assertThat(integration).isEqualTo(40);
-        assertThat(ci).contains("!= 1532:","expected exactly 1532 Surefire unit/module tests","current_method_totals == [1532, 984]","current_line_scan_total == 2517");
+        assertThat(ci).contains("!= 1588:","expected exactly 1588 Surefire unit/module tests","current_method_totals == [1588, 1024]","current_line_scan_total == 2613");
     }
     @Test void forbidsUnapprovedWritesProvidersAndSensitiveProjections()throws Exception{
         for(String name:NEW_MAIN.keySet())if(name.endsWith(".java")){

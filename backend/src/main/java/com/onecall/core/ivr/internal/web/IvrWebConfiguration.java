@@ -2,6 +2,7 @@ package com.onecall.core.ivr.internal.web;
 
 import com.onecall.core.ivr.internal.inboundresolve.IvrInboundProviders;
 import com.onecall.core.ivr.internal.activationconfirm.IvrActivationConfirmProviders;
+import com.onecall.core.ivr.internal.directauthorization.IvrDirectAuthorizationProviders;
 import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
@@ -19,8 +20,9 @@ public class IvrWebConfiguration {
     @Bean IvrProblemWriter ivrProblemWriter() { return new IvrProblemWriter(); }
     @Bean FilterRegistrationBean<IvrBoundaryFilter> ivrBoundaryFilterRegistration(ObjectProvider<IvrInboundProviders.TrustedIngressVerifier> verifiers,
             ObjectProvider<IvrActivationConfirmProviders.TrustedConfirmationVerifier> confirmationVerifiers,
+            ObjectProvider<IvrDirectAuthorizationProviders.TrustedDirectAuthorizationVerifier> directVerifiers,
             IvrProblemWriter problems, @Value("${server.error.path:/error}") String errorPath) {
-        var registration = new FilterRegistrationBean<>(new IvrBoundaryFilter(verifiers, confirmationVerifiers, problems, errorPath));
+        var registration = new FilterRegistrationBean<>(new IvrBoundaryFilter(verifiers, confirmationVerifiers, directVerifiers, problems, errorPath));
         registration.addUrlPatterns("/*"); registration.setDispatcherTypes(DispatcherType.REQUEST, DispatcherType.ERROR);
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE); return registration;
     }

@@ -3066,6 +3066,18 @@ S1 response projections expose only internal IDs where authorized, masked displa
 
 The full callee is never written to `response_snapshot`, logs, audit, Outbox or a customer response. The redacted snapshot and logs use `calleeMasked` and task/decision IDs only. A direct authorization's redacted projection uses a masked callee; `authorization.calleeNumber` exists only in the encrypted payload. The protected-key denylist in §10.7 applies to every S2 platform/audit/Outbox snapshot.
 
+#### PA57 bounded implementation overlay — direct authorization
+
+For `DIRECT_AUTHORIZATION`, the frozen A1/OpenAPI shape refines the generic masked-callee prose above: the redacted projection omits the **entire** `authorization` object. It does not add `authorization.calleeMasked`. Only the encrypted internal payload and authenticated IVR success response contain `authorization.calleeNumber`; the response has `action:null`, `taskMatch:NONE`, `task:null` and reason `DIRECT_AUTHORIZED`. Task projections and the frozen dictionaries, registries and migrations are unchanged.
+
+Fresh authorization admits either the original `INBOUND_RESOLVE=ENTER_CALLEE` without a superseding confirmation decision, or `INBOUND_RESOLVE=GUIDE_ACTIVATION` followed by same-subject CONFIRMED session metadata and a committed `ACTIVATION_NEXT_ACTION=ENTER_CALLEE`. It neither claims nor expires a task. A linked task or any caller PENDING/CLAIMED task prevents direct authorization. CONFIRMED remains absorbing; UNKNOWN, started, terminal and task-linked calls are not destructively finalized by a refusal.
+
+The existing four-role LOGIN and single inbound transaction graph remain authoritative. Caller-number and subject advisory locks precede owned session/current-call locks; organization/account lifecycle advisories precede current owner reads. Subject discovery and usage reservation retain the same physical connection, session user, backend PID and transaction-ID witnesses. No activation/trial writer, foreign row lock, new role, grant, receipt registry or schema object is introduced.
+
+The usage owner's typed `Denial.NONE` requires coherent reservation fields, `NO_AVAILABLE_ENTITLEMENT` maps to `GUIDE_PURCHASE/NO_AVAILABLE_ENTITLEMENT`, and `DATA_INTEGRITY` maps to `REJECT/DATA_INTEGRITY`. Returned expected denials roll back the same-connection reservation savepoint before freezing the refusal. An owner SQL/role-restoration/uncertain failure instead rolls back the entire request and fails closed; it is never converted to a normal denial. In particular, the unchanged owner's role-restoration `finally` may mask a reservation constraint with an aborted-transaction failure. `uq_usage_reservation_call` is a database backstop, not an observable service retry promise.
+
+Only genuine structured PostgreSQL `23505` for `uq_ivr_decision_call_purpose` or `uq_ivr_decision_source` permits one fresh attempt after proven whole-attempt rollback. Commit uncertainty never starts a second write: a separate read-only transaction may return only the exact proven committed candidate after current identity/binding/risk checks. Same/new-event replay retains the first decision, source event, ciphertext, seconds and cutoff, including an expired cutoff. It creates no platform idempotency receipt and performs no new eligibility, reservation or task mutation. The direct Outbox remains exactly the seven members `decisionId`, `callId`, `action`, `reasonCode`, `reservationId`, `authorizedRecordingSeconds`, `authorizationExpiresAt`, with explicit refusal nulls and no callee, purpose or task identifier.
+
 ### 8.6 S3 sensitive-field detail
 
 | Table.column(s) | Representation and key reference | Prohibited exposure | S3 control |

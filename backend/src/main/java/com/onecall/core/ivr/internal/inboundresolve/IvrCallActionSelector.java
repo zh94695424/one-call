@@ -27,6 +27,49 @@ public final class IvrCallActionSelector {
             IvrCallUsageReservation.Preview preview, Candidate candidate, Call call) {
         @Override public String toString() { return "Selected[redacted]"; }
     }
+    public record DirectContext(IvrInboundResolveRepository repository, IvrCallUsageReservation usage,
+            Witness witness, UUID subjectId, boolean trusted, boolean owned, String activation,
+            boolean consent, boolean competing, boolean unresolved, String accessDenial,
+            String callId, IvrCallUsageReservation.ApprovedInput authorization) {
+        @Override public String toString() { return "DirectContext[redacted]"; }
+    }
+    public record DirectSelected(Selection selection, IvrCallUsageReservation.Preview preview,
+            IvrCallUsageReservation.Reservation reservation) {
+        @Override public String toString() { return "DirectSelected[redacted]"; }
+    }
+    public DirectSelected selectDirect(DirectContext context, TransactionStatus status) {
+        if (context == null || status == null) throw IvrInboundResolveException.unavailable();
+        Selection selection = directSelection(context, null, true);
+        if (selection.action() != Action.ENTER_CALLEE) return new DirectSelected(selection, null, null);
+        var witness = new IvrCallUsageReservation.Witness(context.witness().login(), context.witness().pid(), context.witness().transactionId());
+        var preview = context.usage().preview(context.subjectId(), context.authorization(), witness);
+        if (preview == null || preview.denial() == null || preview.balanceAsOf() == null || preview.availableUnits() < 0
+                || preview.denial() == IvrCallUsageReservation.Denial.NONE && (preview.balanceId() == null || preview.availableUnits() <= 0))
+            throw IvrInboundResolveException.unavailable();
+        selection = directSelection(context, preview.denial() == IvrCallUsageReservation.Denial.NONE ? null : preview.denial().name(), preview.availableUnits() > 0);
+        if (selection.action() != Action.ENTER_CALLEE) return new DirectSelected(selection, preview, null);
+        Object savepoint = status.createSavepoint();
+        var reservation = context.usage().reserve(context.callId(), context.subjectId(), context.authorization(), preview, witness);
+        if (reservation == null || reservation.denial() == null) throw IvrInboundResolveException.unavailable();
+        if (reservation.denial() != IvrCallUsageReservation.Denial.NONE) {
+            status.rollbackToSavepoint(savepoint);
+            status.releaseSavepoint(savepoint);
+            return new DirectSelected(directSelection(context, reservation.denial().name(), false), preview, null);
+        }
+        if (reservation.reservationId() == null || !Objects.equals(preview.balanceId(), reservation.balanceId())
+                || reservation.balanceAsOf() == null || reservation.availableUnits() <= 0 || reservation.authorizedUnits() == null
+                || reservation.authorizedUnits() <= 0 || reservation.authorizedUnits() > reservation.availableUnits()
+                || reservation.authorizationExpiresAt() == null || !reservation.authorizationExpiresAt().isAfter(reservation.balanceAsOf()))
+            throw IvrInboundResolveException.unavailable();
+        status.releaseSavepoint(savepoint);
+        return new DirectSelected(new Selection(null, "DIRECT_AUTHORIZED", selection.callerState(), TaskMatch.NONE), preview, reservation);
+    }
+    private static Selection directSelection(DirectContext context, String balanceDenial, boolean positive) {
+        var selected = IvrInboundResolveSemantics.select(new Predicates(context.trusted(), context.competing(), context.unresolved(),
+                context.activation(), context.owned(), context.consent(), true, context.accessDenial(), false, null, false, balanceDenial, positive));
+        return new Selection(selected.action() == Action.GUIDE_ACTIVATION ? Action.REJECT : selected.action(),
+                selected.reason(), selected.callerState(), TaskMatch.NONE);
+    }
     public Selected select(Context context, TransactionStatus status, Object attemptSavepoint) {
         if (context == null || context.mode() == null || status == null
                 || context.mode() == Mode.POST_ACTIVATION && attemptSavepoint == null) throw IvrInboundResolveException.unavailable();

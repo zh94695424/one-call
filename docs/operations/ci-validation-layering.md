@@ -204,6 +204,8 @@ reported current tested SHA as well as the chosen ref if it can move.
 
 ## Gateflow intake
 
+PA57 enrolls direct-authorization coverage in the existing jobs without changing the DAG, timeouts, evidence schema or reuse rules. Its required current inventories are 184/1588 unit and 73/1024 native classes/methods (257/2612 combined), 2613 annotation lines and 73 POM includes. Historical PA52/PA51 inventories remain reconstructed predecessor evidence rather than current counts. The two packaged web error-path boots each add eleven direct-route probes; an unavailable-verifier 503 does not substitute for Available-verifier full-filter-chain tests. Local completion requires exact fresh source/CI/POM/XML equality, owner transaction/role/concurrency/rollback evidence and the existing firewall, not only these declared targets.
+
 Local S2 validation is not hosted-green evidence or slice acceptance. Next comes
 Controller intake and independent S2 code review. Later authorized hosted B→A→C
 must observe runtime-sensitive full execution, eligible docs reuse, and runtime

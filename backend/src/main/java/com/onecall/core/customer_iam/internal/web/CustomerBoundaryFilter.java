@@ -56,7 +56,8 @@ public final class CustomerBoundaryFilter implements Filter {
             String contextPath = request.getContextPath();
             String requestUri = request.getRequestURI();
             String prefix = "/api/v1/ivr/calls/";
-            String suffix = "/activation-confirmations";
+            String suffix = requestUri != null && requestUri.endsWith("/outbound-authorizations")
+                    ? "/outbound-authorizations" : "/activation-confirmations";
             String segmentPattern = "(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+";
             if (contextPath != null && contextPath.matches("(?:/" + segmentPattern + ")*")
                     && requestUri != null && requestUri.startsWith(contextPath + prefix)

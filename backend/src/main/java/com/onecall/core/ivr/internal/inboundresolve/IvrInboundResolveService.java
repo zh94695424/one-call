@@ -16,13 +16,22 @@ public interface IvrInboundResolveService {
     record Task(String taskId, String businessType, String calleeMasked, String calleeNumber) {
         @Override public String toString() { return "Task[redacted]"; }
     }
+    record Authorization(String calleeNumber) {
+        @Override public String toString() { return "Authorization[redacted]"; }
+    }
     record Decision(UUID decisionId, String callId, String purpose, Action action, CallerState callerState, TaskMatch taskMatch,
             String reasonCode, int availableRecordingSeconds, Instant balanceAsOf, UUID reservationId,
-            Integer authorizedRecordingSeconds, Instant authorizationExpiresAt, Instant decisionAt, Task task) {
+            Integer authorizedRecordingSeconds, Instant authorizationExpiresAt, Instant decisionAt, Task task, Authorization authorization) {
         public Decision {
-            if (!"INBOUND_RESOLVE".equals(purpose) && !"ACTIVATION_NEXT_ACTION".equals(purpose)) {
+            if (!"INBOUND_RESOLVE".equals(purpose) && !"ACTIVATION_NEXT_ACTION".equals(purpose) && !"DIRECT_AUTHORIZATION".equals(purpose)) {
                 throw new IllegalArgumentException("invalid decision purpose");
             }
+        }
+        public Decision(UUID decisionId, String callId, String purpose, Action action, CallerState callerState, TaskMatch taskMatch,
+                String reasonCode, int availableRecordingSeconds, Instant balanceAsOf, UUID reservationId,
+                Integer authorizedRecordingSeconds, Instant authorizationExpiresAt, Instant decisionAt, Task task) {
+            this(decisionId, callId, purpose, action, callerState, taskMatch, reasonCode, availableRecordingSeconds,
+                    balanceAsOf, reservationId, authorizedRecordingSeconds, authorizationExpiresAt, decisionAt, task, null);
         }
         public Decision(UUID decisionId, String callId, Action action, CallerState callerState, TaskMatch taskMatch,
                 String reasonCode, int availableRecordingSeconds, Instant balanceAsOf, UUID reservationId,

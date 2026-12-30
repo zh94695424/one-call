@@ -249,6 +249,10 @@
                 <include>**/IvrActivationConfirmConcurrencyIT.java</include>
                 <include>**/IvrActivationConfirmRollbackIT.java</include>
                 <include>**/IvrActivationConfirmRoleLeastPrivilegeIT.java</include>
+                <include>**/IvrDirectAuthorizationIT.java</include>
+                <include>**/IvrDirectAuthorizationConcurrencyIT.java</include>
+                <include>**/IvrDirectAuthorizationRollbackIT.java</include>
+                <include>**/IvrDirectAuthorizationRoleLeastPrivilegeIT.java</include>
               </includes>
               <failIfNoTests>true</failIfNoTests>
             </configuration>
