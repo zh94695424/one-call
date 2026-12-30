@@ -4,27 +4,20 @@
 >
 > Design source: `docs/12-technology-stack-and-system-architecture.md`
 >
-> Branch: `codex/pa52-ivr-activation-confirm-foundation`
+> Branch: `codex/pa58-ivr-call-event-ingestion-foundation`
 >
 > Dispatch protocol: `sub-agents` via one-shot runner processes
 >
-> Dispatch providers: by user decision on 2026-12-01, ONECALL planning,
-> implementation and fixes use GPT through `codex-agent-run`; Qwen4 Max is
-> retired. By user decision on 2026-12-18, independent Reviewer A's primary
-> was `deepseekv41` / `deepseek-V4.1-Flash` through `codex-agent-run`. On
-> 2026-12-23 the user explicitly reassigned Reviewer A to the DeepSeek official
-> model through the Claude Code runner: `claude-agent-run --provider ds`,
-> endpoint `https://api.deepseek.com/anthropic`, model
-> `deepseek-flash[1m]` (DeepSeek-V4.1-Flash, 1,048,576-token context),
-> credential in private `DEEPSEEK_API_KEY`. Codex/DeepSeek Responses profiles
-> `deepseekv41` and `ds` are manual reserves only after explicit reassignment;
-> their recurring orphaned tool-call protocol failure is documented below.
-> Reviewer B's primary is
-> `gpt56terra` / `gpt-5.6-terra`. `glm54` is a retained
-> manual-reserve role after its provider route failed. A/B use fresh isolated
-> inputs, submit before the Controller reads either conclusion, and never
-> mutate source or remote state. All artifacts and adjudications follow the
-> current confirmed goal and accepted plan.
+> Dispatch providers: current ONECALL planning, implementation and fixes use
+> GPT through `codex-agent-run`; Qwen4 Max is retired. Independent Reviewer A
+> uses the DeepSeek official model through
+> `claude-agent-run --provider ds` (`deepseek-flash[1m]`, 1,048,576-token
+> context, private `DEEPSEEK_API_KEY`). Reviewer B's primary uses the MiMo 2.6
+> Flash route through `claude-agent-run --provider mimo26flash` with private
+> `MIMO_PLAN_API_KEY`. A/B use fresh isolated inputs, submit before the
+> Controller reads either conclusion, and never mutate source or remote
+> state. All artifacts and adjudications follow the current confirmed goal and
+> accepted plan.
 >
 > Reviewer B route probe 2026-12-01: `glm54` is registered and its private
 > credential loads, but the provider lists `glm-5.4` while both the Responses
@@ -45,9 +38,8 @@
 
 User confirmed on 2026-12-30 that subsequent ONECALL work units must use
 impact-based validation rather than automatically repeating the full suite at
-every fix iteration. This policy does not weaken or retroactively alter the
-currently frozen PA57 plan/evidence; PA57 must still finish its running
-final-byte full validation and exact-head CI gate.
+every fix iteration. PA57 completed its final-byte validation and exact-head
+CI before merge; this policy applies to PA58 and later work units.
 
 - Fast feedback: run affected/focused unit/web/architecture tests, canonical
   line-ending/contracts/helper checks and only the directly affected native
@@ -83,7 +75,85 @@ final-byte full validation and exact-head CI gate.
   plan/review; it must not parallelize cooperating lock/database proofs on one
   shared PostgreSQL instance.
 
-## Active resume checkpoint - PA57
+## Active resume checkpoint - PA58
+
+### PA58 IVR call-event ingestion foundation - goal confirmed
+
+- Work unit: `PA58-ivr-call-event-ingestion-foundation`, a bounded IVR backend
+  feature foundation, not live telephony, provider ingress or media delivery.
+- Origin: PA57 PR #70 merged as
+  `eaf74490ba0ffe043b6b71c1abe2d19d81f4b434`; `origin/main` was fetched and
+  matched that merge commit. A fresh managed worktree was created from the
+  merged main commit at
+  `C:\Users\Administrator\.codex\worktrees\pa58-next-work-unit\codex-call`
+  on branch `codex/pa58-ivr-call-event-ingestion-foundation`. The PA57
+  worktree, its `.codex` and private helper files were preserved and not
+  copied.
+- Direct evidence:
+  `docs/13-ivr-call-task-and-inbound-design.md:226-249` places
+  `POST /api/v1/ivr/calls/{callId}/events` immediately after the completed
+  direct-authorization endpoint and defines execution-fact convergence;
+  `api/openapi/onecall-v1.openapi.yaml:3344-3413,6886-6945` freezes
+  `ingestIvrCallEvent`; `docs/16-production-ivr-protocol-spec.md:192-267`
+  freezes the 11 event types, closed payloads, replay, ordering, quarantine,
+  terminal, UNKNOWN and reconciliation semantics; V005 already defines
+  `ivr.call_event`, `ivr.call_record`, `ivr.call_leg` and terminal guards;
+  V006 already defines usage reservation/fact shapes and unique settlement
+  identities. Current backend has resolve, activation-confirm and
+  direct-authorization controllers but no call-event controller or service.
+- Goal: implement the frozen event-ingestion endpoint for a known parent call.
+  Accept only the 11 frozen event types and closed payloads, authenticate and
+  bind them through the trusted IVR boundary, compute server-side semantic
+  fingerprints, enforce global `(IVR_EVENT, eventId)` replay/conflict and
+  sequence/leg ordering, converge call/leg/bridge/recording/terminal facts,
+  quarantine contradictions, absorb post-terminal facts, preserve UNKNOWN
+  occupancy until reconciliation, treat heartbeats as no-op durable events,
+  and atomically settle or release the involved task/reservation/usage state
+  under the existing owner boundaries. `OUTBOUND_NOT_STARTED` uses the
+  backend-observed receive time for authorization-expiry proof. Unknown parent
+  calls never create placeholders. Raw payload/ciphertext, full numbers and
+  provider/DB error details are never returned.
+- Success signals: exact OpenAPI route/filter/request/response/error contract;
+  every frozen event type has deterministic APPLIED/IGNORED/QUARANTINED
+  behavior; same-identity replay returns the first receipt without duplicate
+  mutation; semantic conflict returns `EVENT_ID_CONFLICT`; out-of-order and
+  contradictory facts converge or quarantine exactly; first terminal wins;
+  UNKNOWN never releases or double-settles and only valid reconciliation
+  converges it; expiry proof cannot release from client time or before the
+  deadline; call, task, reservation and usage facts commit or roll back
+  atomically with owner-role restoration; real PostgreSQL 16 proves normal,
+  replay/conflict, late/out-of-order, terminal, UNKNOWN/reconciliation,
+  authorization-expiry, concurrent-winner and rollback paths; affected
+  unit/web/architecture/native checks, independent A/B review and the
+  policy-compliant final clean full pass.
+- Non-goals: no recording declaration/upload/completion or evidence/media
+  lifecycle; no real telephony, B-leg local store, IVR event outbox runtime,
+  object storage, malware scanning, mTLS/signature key custody, provider
+  adapter or production ingress; no Q8/Q13/Q15/Q26/Q28 policy-value
+  invention beyond the already frozen protocol mapping; no new public
+  operation, schema, role, dependency, pool or module edge assumed. Preserve
+  V001-V024 and the frozen OpenAPI/protocol surfaces. If planning proves the
+  existing frozen database contract insufficient, stop and request renewed
+  goal confirmation rather than adding a migration silently.
+- Slice principle: Control defines no PA58-specific override. Use Gateflow's
+  fewest behaviorally verifiable slices, normally at most three; prefer one
+  coherent end-to-end event-ingestion slice unless an independently risky
+  settlement/reconciliation boundary requires a separate slice. Do not split
+  mechanically by controller/service/repository/test layer.
+- Validation: apply the Control-documented impact-based validation tiering.
+  The plan must name the exact fast layer, impact triggers, final clean-full
+  command, evidence-reuse proof and invalidation rule, while preserving one
+  final clean full on final candidate bytes and real PostgreSQL 16 evidence.
+- Overdesign boundary: reuse the established PA51/PA52/PA57 trusted boundary,
+  sealed request wrapper, decision/cipher seam, transaction/savepoint,
+  role-restoration, named-unique retry and owner-collaborator patterns. Do not
+  build a generic workflow engine, provider simulator, scheduler, external
+  IVR runtime or future media/payment abstraction.
+- Blocking open questions: none at goal level. Current gate / next entry point
+  is `plan` under GPT through `sub-agents`; the planner may create only its
+  PA58 plan artifact and must stop before implementation or plan review.
+
+## Historical resume checkpoint - PA57 (merged)
 
 ### PA57 IVR direct outbound authorization foundation - goal confirmed
 
