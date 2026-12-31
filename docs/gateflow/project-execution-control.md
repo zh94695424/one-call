@@ -717,6 +717,22 @@ CI before merge; this policy applies to PA58 and later work units.
   only; no merge, approval, mark-ready, GitHub reviewer request or external
   comment is authorized.
 
+### Parallel development v1 ready-to-open-draft-PR
+
+- Accepted deepreview checkpoint: `92051fa1a676af49a777e86705b2adfa2b9fea98`.
+  Final documentation validation passes: `git diff --check origin/main...HEAD`
+  exit 0; branch delta contains only governance/protocol/templates, plan/fix,
+  review and Control documents, no product/test/CI/POM/migration/OpenAPI or
+  private `.codex`; six S1 canonical hashes rechecked and all local artifacts
+  are UTF-8/LF-canonical. Validation is documentary only; no runtime or hosted
+  CI claim is made.
+- Current gate / next entry point is `push`, then create one Draft PR relative
+  to `main`. PR body must state the verified governance-v1 scope, all plan/code
+  and aggregate A/B evidence, tabletop-only validation boundary, residual
+  owners and that PA59 remains blocked until governance closeout. No merge,
+  approval, mark-ready, GitHub reviewer request or external comment is
+  authorized.
+
 ## Historical resume checkpoint - PA58 (merged)
 
 ### PA58 IVR call-event ingestion foundation - goal confirmed
