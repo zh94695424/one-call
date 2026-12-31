@@ -692,6 +692,31 @@ CI before merge; this policy applies to PA58 and later work units.
   re-review on the exact fixed candidate; no implementation or later gate is
   authorized.
 
+### Parallel development v1 aggregate re-review passed - accepted deepreview and final validation entry
+
+- Fresh aggregate re-review ran concurrently on identical peer-isolated
+  worktrees at `43979afd62ea823d5dcf8f96eb6420971c3d250f`:
+  A artifact `docs/reviews/code-review-20270101-042023.md`, 13,237 bytes,
+  SHA256
+  `7a7e8965e7696322b8713d40538c0d0e277c3195f30d37e46dab2d0e87b68691`,
+  pass; B artifact `docs/reviews/code-review-20270101-043904.md`, 26,385
+  bytes, SHA256
+  `c9b585ee76fada7711cb50f71ec4cd9cd759254a8794ec5900e9e5532bdecf42`,
+  pass. Both valid JSON envelopes, empty stderr, one authorized artifact each;
+  neither conclusion read before both existed.
+- Both close ADR-A01/AGG-B01, preserve prior A01-A08/B01-B02 closure and find
+  no product/CI/runtime change or regression. Board revision 6 points to the
+  current aggregate-bookkeeping-fix Control checkpoint, blob
+  `3cacb9ab48a03944500820c0df63221c3d1a4502`, canonical SHA256
+  `7fc4f8cc59c6368bf97fa597bcd4f811917265ff2ddbd378da8babc73b0caee6`.
+- Controller accepts the aggregate loop and creates the protected accepted
+  deepreview checkpoint with the two final aggregate artifacts and this
+  Control. Current gate / next entry point is final documentation validation
+  and `ready-to-open-draft-PR`: verify strict UTF-8/LF, exact scope/hashes,
+  local links and no runtime claim, then push the branch and create a Draft PR
+  only; no merge, approval, mark-ready, GitHub reviewer request or external
+  comment is authorized.
+
 ## Historical resume checkpoint - PA58 (merged)
 
 ### PA58 IVR call-event ingestion foundation - goal confirmed
