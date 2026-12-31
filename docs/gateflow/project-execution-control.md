@@ -352,6 +352,62 @@ CI before merge; this policy applies to PA58 and later work units.
   PR, merge, approval, ready action, reviewer request or external comment is
   authorized at this re-review.
 
+### PA58 plan re-review passed - accepted plan and implementation entry
+
+- Fresh plan re-review ran from identical peer-isolated snapshots under
+  `C:\Users\Administrator\AppData\Local\Temp\pa58-plan-rereview-20261231-01\{A,B}\workspace`,
+  both at frozen commit `221c4dfcd4d30e5704b58d0915232ac3b5f5b094`.
+  Fresh Reviewer A=`claude-agent-run --provider ds` and Reviewer B=
+  `claude-agent-run --provider mimo26flash` both exited `0` with valid Claude
+  JSON envelopes (`subtype=success`, `is_error=false`, `stop_reason=end_turn`,
+  nonempty results), empty stderr and one own artifact. A submitted before B
+  completed; Controller read neither current conclusion until both artifacts
+  existed.
+- A artifact `docs/reviews/plan-review-20261231-085315.md`, 21,927 bytes,
+  SHA256 `90fe76b565102db080a950c92dca03a49797fcefac3f915680e9a7bade6bf68d`;
+  conclusion `pass`, zero material findings. B artifact
+  `docs/reviews/plan-review-20261231-085901.md`, 22,380 bytes, SHA256
+  `494cd9ae958beaa25b814b4d216401c613d17046217c4e0116c08bcbc23f1df7`;
+  conclusion `pass`, zero material findings. Both independently verified the
+  exact LF plan/fix hashes, checked the frozen commit/tree at their sandbox
+  boundary, and explicitly closed A1-A4, typed no-line proof, `318→331`,
+  timestamp/eventId precedence and all four Controller interpretation
+  decisions. Neither found a new material regression, scope drift or
+  code-generation-readiness blocker.
+- Nonblocking review notes remain implementation-test obligations, not open
+  plan questions: pin the §5.2 split between unknown top-level envelope
+  members (422) and unknown event type/payload members (400), including
+  present-null optional envelope members and non-integral/overflow
+  `sequenceNo`; tests must resolve these inside
+  `rejectsMalformedEnvelopeAndClosedPayloads`. Production verifier/D10
+  custody, Q28 scheduler coordination, real PostgreSQL/ACL/guard evidence,
+  final packaged-JAR/firewall, exact inventories and final-head CI remain
+  assigned implementation/Controller/Platform/Security residuals. The
+  reviewers' inability to execute the Windows-managed gitdir is a sandbox
+  limitation already closed by Controller commit/hash verification.
+- Controller adjudication: plan review loop is accepted. The accepted fixed
+  plan is SHA256
+  `23d4e44ba5576a7e9f460d626cd51ed05e7d998d877ebb4c9f601a9655cd5029`;
+  its bounded fix-1 evidence is SHA256
+  `2537303de919dd9d62fec3e099eb77c9852c4c3439eaf23121fe891ddf6bf84e`.
+  The protected accepted-plan commit contains exactly the revised plan, fix
+  artifact, both fresh re-review artifacts, both prior review artifacts and
+  this Control (prior review artifacts remain byte-identical), with `.codex`
+  excluded.
+- Current gate / next entry point is implementation of the single approved
+  S1 under fresh GPT/high through `sub-agents`. Its code/test/CI/doc
+  allowlist is exactly the 55 prospective paths in plan §4 (26 new + 29
+  edited); its separate completion artifact is
+  `docs/gateflow/pa58-ivr-call-event-ingestion-foundation-s1-implementation.md`.
+  It must implement the fixed plan without adding V025, scope, providers or
+  dependencies; run the plan's impact-based fast feedback and targeted real
+  PostgreSQL 16 proofs, with the final clean full deferred until the final
+  candidate bytes are stable as the validation-tiering policy requires.
+  No commit, push, PR, merge, approval, ready action, reviewer request or
+  external comment is authorized during implementation. After author return,
+  Controller validates the 55-path candidate and dispatches fresh independent
+  A/B code review.
+
 ## Historical resume checkpoint - PA57 (merged)
 
 ### PA57 IVR direct outbound authorization foundation - goal confirmed
