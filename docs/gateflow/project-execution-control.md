@@ -730,6 +730,50 @@ CI before merge; this policy applies to PA58 and later work units.
   approval/ready action, reviewer request or external comment is authorized
   during aggregate deepreview.
 
+### PA58 aggregate deepreview passed - accepted deepreview and final validation entry
+
+- Aggregate deepreview ran from identical peer-isolated snapshots at accepted
+  slice `381cdcf6b02c00d10a5b957dbabcd7a07f6345bd` over base
+  `eaf74490ba0ffe043b6b71c1abe2d19d81f4b434`. Fresh Reviewer A=
+  `claude-agent-run --provider ds` and Reviewer B=
+  `claude-agent-run --provider mimo26flash` both exited `0` with valid Claude
+  JSON envelopes, empty stderr and one own artifact. Both submitted before
+  Controller read either conclusion.
+- A artifact `docs/reviews/code-review-20261231-143338.md`, 15,704 bytes,
+  SHA256 `d64dcc5e4df52c192b0af1963e76c361914f1b41d0d1de671dd2c1909bef6dbe`;
+  conclusion no material finding. B artifact
+  `docs/reviews/code-review-20261231-152120.md`, 19,657 bytes, SHA256
+  `f5ddc1e31fc93738d1fa773eff0d568db5024d482b005f706810ea6ede15bcb0`;
+  conclusion no material finding. Both independently re-verified the complete
+  composed branch, Goal/plan compliance, F1-F3 closure, accepted corrections,
+  55-path scope/inventories, frozen contracts, all major state/transaction/
+  security paths and 104 behavioral test identities; no new material
+  regression or out-of-scope change was found.
+- Residuals are classified with owners rather than hidden: the narrow
+  §9.2.1 edge-test surface remains `deferred-with-owner` to IVR test
+  maintenance; the single final clean full, exact XML/contract/JAR/firewall
+  evidence and later hosted exact-head CI belong to Controller/Platform;
+  production verifier/NoLineRequest proof/D10 custody remain
+  IVR/Security/Provider Q15/Q26; Q28 scheduler coordination belongs to
+  Metering/Operations; noncooperating SQL, telephony/B-leg, media/evidence,
+  policy, retention and dependency audit findings retain the accepted-plan
+  owners/destinations. None blocks aggregate acceptance.
+- Controller accepts the aggregate review loop. The accepted deepreview
+  checkpoint stages exactly the two aggregate artifacts and this Control on
+  top of `381cdcf6...`; reviewed implementation/fix/report/re-review bytes
+  do not change.
+- Current gate / next entry point remains `ready-to-open-draft-PR`, beginning
+  with the one final acceptance clean full on final candidate bytes as
+  required by the Control Validation tiering policy:
+  `export CI_UNIT_STARTED_NS="$(date +%s%N)"` and
+  `(cd backend && ./mvnw -B -ntp -Pcontainer-smoke clean verify)` under pinned
+  JDK 21.0.13/Maven 3.9.9 with real PostgreSQL 16. After it passes, run the
+  complete unit-report/XML/source/CI/POM/helper/contracts and exact decoded
+  packaged route/firewall/JAR evidence, record final candidate hashes and
+  create the draft-PR readiness checkpoint, push, and create Draft PR only
+  after readiness. No merge, approval, mark-ready action, GitHub reviewer
+  request, external comment or branch deletion is authorized.
+
 ## Historical resume checkpoint - PA57 (merged)
 
 ### PA57 IVR direct outbound authorization foundation - goal confirmed
