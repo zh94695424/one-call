@@ -295,6 +295,69 @@ CI before merge; this policy applies to PA58 and later work units.
   implementation review, merge, approval, GitHub reviewer request, external
   comment or gate advancement is authorized.
 
+### Parallel development v1 plan re-review split - bounded plan fix 2 required
+
+- Fresh independent plan re-review ran from identical peer-isolated detached
+  worktrees at `323952d2` under
+  `C:/Users/Administrator/AppData/Local/Temp/parallel-v1-plan-rereview-20261231-2215/{A,B}/workspace`.
+  Reviewer A=`claude-agent-run --provider ds` and Reviewer B=
+  `claude-agent-run --provider mimo26flash` ran concurrently with unique
+  no-persist instances. Both exited `0` with valid Claude JSON
+  `subtype=success`, `is_error=false`, nonempty result, `stop_reason=end_turn`
+  and empty stderr; A had 13 expected permission denials and B had 17. A
+  disclosed that its isolated environment exposed no apply_patch tool and used
+  the Write tool for its sole authorized artifact; independent workspace status
+  shows exactly that one new file and no other change, so Controller accepts
+  the artifact with the tooling deviation recorded. A exited first; Controller
+  read neither conclusion until B also exited and both artifacts existed.
+- A artifact `docs/reviews/plan-review-20261231-215850.md`, 16,134 bytes / 70
+  lines, SHA256
+  `7692dc71b3f8e5c594004bc9551a9095c340d5eafb6398911d05e8b154f0c104`;
+  conclusion `fail` with one Medium finding (`PRR-01`). B artifact
+  `docs/reviews/plan-review-20261231-222330.md`, 14,992 bytes / 85 lines,
+  SHA256
+  `09f75702a1d9fbf5206a6cdc095c8be81f8252d625814bac5c979496255ca5f1`;
+  conclusion `pass-with-risks`, no material finding, with OQ-1 explicitly
+  deferring exact `REJECTED/WITHDRAWN/BLOCKED/FAILED/CANCELLED/SUPERSEDED`
+  usage to S1 drafting.
+- Controller adjudication: both reviewers confirm that prior
+  PARALLEL-V1-PR-A01..A05, B01/B02 and bounded clarifications are otherwise
+  closed. `PARALLEL-V1-PRR-A01` (Medium) is `accepted`: plan §7 names
+  `BLOCKED`, `REJECTED` and `WITHDRAWN` explicit exits, then names
+  `FAILED`, `CANCELLED` and `SUPERSEDED` terminal for unsuccessful attempts,
+  while §9 keeps post-LANDED failures in `BLOCKED` until reconciliation.
+  B's observation that the name sets are disjoint is adopted, but its own
+  OQ-1 leaves the trigger mapping, BLOCKED exits, lock-custody timing and
+  re-entry identity to S1 drafting rather than implementation-ready plan
+  rules. That gap is material because S1 must record train state and lock
+  release without inventing state-machine semantics.
+- Required bounded correction: define one closed train state table/transition
+  graph with a single unambiguous trigger-to-state mapping. `BLOCKED` must be
+  explicitly non-terminal holding state that retains custody and never
+  auto-resumes; post-LANDED reconciliation must have a named return to CLOSED;
+  pre-LANDED blocking/rejection/withdrawal must have explicit terminal exits
+  and a new train/attempt identity for any retry. Remove or map every synonym
+  so `REJECTED/WITHDRAWN` and `FAILED/CANCELLED/SUPERSEDED` cannot overlap.
+  Extend V10/F10 to cover INPUT_CHECKED rejection, withdrawal, base-move
+  BLOCKED-to-terminal, post-LANDED BLOCKED-to-CLOSED, no old-ID reuse and no
+  premature lock release. Preserve the six-path allowlist, all closed prior
+  findings and every non-goal.
+- Non-material observations remain classified: A's live-board wording is
+  resolved by the already-required live/snapshot markers; its fix-report
+  raw-equality wording is historical author workspace language and is
+  superseded by normative plan §5, not an edit to the immutable report;
+  hosted CI classification is a later observation; Controller independently
+  verified the frozen commit.
+- Current gate / next entry point is bounded `plan fix 2` under GPT/high via
+  `codex-agent-run --provider gpt --sandbox workspace-write --no-persist`.
+  The author may modify only
+  `docs/gateflow/parallel-development-v1-plan.md` and add
+  `docs/gateflow/parallel-development-v1-plan-fix-2.md`. It must resolve
+  PARALLEL-V1-PRR-A01 within the same documentation-only slice, run plan-only
+  validation, and stop before re-review, implementation, staging, commit,
+  push or any external action. Controller will validate and freeze for a
+  fresh concurrent A/B re-review.
+
 ## Historical resume checkpoint - PA58 (merged)
 
 ### PA58 IVR call-event ingestion foundation - goal confirmed
