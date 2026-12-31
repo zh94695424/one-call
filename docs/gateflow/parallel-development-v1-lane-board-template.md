@@ -125,7 +125,7 @@ Exhaustive exceptional rules:
 
 | Fixture | Synthetic input/events | Expected documentary decision |
 | --- | --- | --- |
-| F7-capacity | `I1/P1/Audit1` reserve `/fixture/i1`, `/fixture/p1`, `/fixture/a1`; request second I2, P2 or Audit2; start review pair `R1=A∥B` | Admit first I/P/A; deny each second slot and any reviewer C; planning remains paused while A and B overlap |
+| F7-capacity | `I1/P1/Audit1` reserve `/fixture/i1`, `/fixture/p1`, `/fixture/a1`; deny R1 while P1 active; close P1; request second I2/P2/Audit2; reserve review pair `R1=A∥B` | Admit first I/P/A and R1 only after P1 closes; deny R1 as a second P activity, each second slot and reviewer C; planning remains paused while A and B overlap |
 | F7-intake | Reuse a worktree/branch; omit frozen input, owner, stop or manifest; overlap a path | Deny `RUNNING`; quarantine; stale branch/path requires a new attempt |
 | F8-pair | A launches 12:01:00Z, B 12:01:01Z on one bundle; sealed receipts 12:03:00Z and 12:04:00Z; first read 12:04:01Z | Admit concurrent pair; deny read before both receipts; deny serial substitute, mutation, leak, missing sealing or third reviewer; failure requires fresh A/B |
 | F9-native | N1 owns `80-native-postgresql-wsl`; N2 requests another container or reuses N1 XML | Queue N2; reject shared/reused evidence; no runtime proof is claimed by this fixture |

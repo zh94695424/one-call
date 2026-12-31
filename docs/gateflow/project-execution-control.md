@@ -524,15 +524,22 @@ CI before merge; this policy applies to PA58 and later work units.
   `turn.failed`/`error` events, exit `0`. It preserved the original protocol
   and handoff and reconciled final Controller board/Control hashes, C1/C2
   provenance and the live `RUNNING` handoff digest.
-- Final I-owned artifacts: `docs/operations/parallel-development-v1.md`,
+- I-owned artifacts emitted at implementation return (receipt later finalized
+  by the bounded C3 reconciliation): `docs/operations/parallel-development-v1.md`,
   24,211 bytes / 382 lines, SHA256
   `d2f2acc28ae10175ff7c0216613da0c884791c00b21dcca439938427488d1a23`;
   `docs/gateflow/parallel-development-v1-handoff-template.md`, 18,819 bytes /
   241 lines, SHA256
   `882c62aa0a25df384c27576e3d7cb3bd70b1f1df6dcfab369cf8b26e1949a883`;
-  `docs/gateflow/parallel-development-v1-s1-implementation.md`, 28,569 bytes /
-  313 lines, SHA256
-  `f5d05594bd34800c5bec9091462f181de565a16485adf614b64103c3ce227a7e`.
+  `docs/gateflow/parallel-development-v1-s1-implementation.md`: initial C2
+  receipt 28,569 bytes / 313 lines, SHA256
+  `f5d05594bd34800c5bec9091462f181de565a16485adf614b64103c3ce227a7e`
+  (historical after reconciliation); C3 finalized review-candidate receipt
+  33,700 bytes / 379 lines, SHA256
+  `7acc2ef8f7c3f20368136c81f9891c5f666250115f6dbbdf72dd7a1d7de3f10a`.
+  The review candidate commit is
+  `3febe76bd4a62374a9b0b21222e47b1cadfea53d`; post-review fixed receipt
+  identity is recorded by the code-fix return checkpoint below.
   Controller-owned S1 paths remain the board template, live board and bounded
   Control entries. The protocol and templates contain the accepted lane/state/
   lock/train/heartbeat/authority rules and completed non-live F5/F7-F12
