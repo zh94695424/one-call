@@ -481,6 +481,36 @@ CI before merge; this policy applies to PA58 and later work units.
   required real PostgreSQL 16 evidence. No path, repository, permission or
   external scope expansion is authorized.
 
+### PA58 S1 continuation reached all paths but ended without runner completion
+
+- GPT/high continuation `pa58-call-event-s1-impl3-gpt-20261231-01`
+  produced 513 parseable JSONL events and made substantive progress: all 55
+  accepted implementation paths are now present/changed in the worktree,
+  and the implementation report was updated to 27,430 bytes, SHA256
+  `40fcce8b112263fd57893b0081c7a5f2984e6f3b87ecc70d4994de9ffb74ea83`.
+  The report records positive focused-building evidence, PostgreSQL 16.16,
+  all 40 direct PA58 native tests passing, native-only sentinel proof,
+  packaged route/firewall checks and corrected failed attempts. No
+  implementation path was staged or committed.
+- The runner stream contains **no `turn.completed`**, no `turn.failed/error`
+  event, no final-message file and no trustworthy process exit record;
+  stderr is empty. This is an incomplete Codex runner session, not a pass.
+  The report itself still says final focused and adjacent validation is
+  pending and “must not be used to claim implementation completion.”
+  Therefore the worktree is preserved as an unaccepted near-complete
+  candidate; independent A/B code review is not authorized yet.
+- Current gate / next entry point remains the same approved S1. Use a fresh
+  GPT/high continuation under the working `danger-full-access` runtime and
+  the explicitly authorized `apply_patch` mechanism to finish only the
+  outstanding final focused/adjacent validation, repair any remaining
+  failure within the exact 55-path allowlist, and replace the report's
+  pending section with final commands, exits, XML/log hashes and any
+  residual limitations. Preserve all current code, evidence logs and
+  `.codex`; do not stage/commit or restart completed work. A valid
+  `turn.completed`, final message and final report are required before
+  Controller can freeze the implementation candidate for independent A/B
+  code review.
+
 ## Historical resume checkpoint - PA57 (merged)
 
 ### PA57 IVR direct outbound authorization foundation - goal confirmed
