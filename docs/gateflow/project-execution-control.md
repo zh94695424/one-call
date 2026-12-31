@@ -733,6 +733,24 @@ CI before merge; this policy applies to PA58 and later work units.
   approval, mark-ready, GitHub reviewer request or external comment is
   authorized.
 
+### Parallel development v1 Draft PR #72 created - mandatory PR review entry
+
+- Branch `codex/parallel-development-v1` is pushed and tracks origin; Draft PR
+  #72 https://github.com/zh94695424/one-call/pull/72 is OPEN, Draft,
+  MERGEABLE/CLEAN at intake, base `main`, head branch above. Hosted run
+  `53035295069` initially had classify/fast-contracts QUEUED; no hosted-green
+  claim is made.
+- Current gate / next entry point is mandatory independent A/B `PR review` on
+  the exact frozen PR head plus identical Controller bookkeeping. Freeze
+  peer-isolated worktrees at the exact candidate commit; dispatch fresh
+  A=`claude-agent-run --provider ds` and B=
+  `claude-agent-run --provider mimo26flash` concurrently with no peer-read
+  before both submit. Each writes only one timestamped
+  `docs/reviews/pr-72-review-*.md`. Reviewers verify PR body claims, complete
+  governance delta/lifecycle, six-path rules/fixtures/hashes/links, aggregate
+  findings closure, tabletop-only validation boundary, residual owners and
+  hosted CI observation without merge/approval/ready/reviewer request/comment.
+
 ## Historical resume checkpoint - PA58 (merged)
 
 ### PA58 IVR call-event ingestion foundation - goal confirmed
