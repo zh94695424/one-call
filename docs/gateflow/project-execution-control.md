@@ -286,6 +286,72 @@ CI before merge; this policy applies to PA58 and later work units.
   return, freeze the fixed plan and dispatch fresh independent A/B plan
   re-review.
 
+### PA58 plan fix 1 returned - fresh plan re-review entry
+
+- Fresh GPT/high plan-fix task `pa58-call-event-plan-fix1-gpt-20261231-01`
+  exited `0`. Its 71 nonempty JSONL records all parse, with one
+  `turn.completed`, zero `turn.failed` and zero `type=error` events. The
+  12,123-byte stderr contains only the known managed-worktree Windows `.git`
+  resolution diagnostics; the structured turn completed and the final message
+  is nonempty. No provider switch or retry occurred.
+- Revised plan
+  `docs/gateflow/pa58-ivr-call-event-ingestion-foundation-plan.md` is 98,656
+  bytes / 545 LF lines, SHA256
+  `23d4e44ba5576a7e9f460d626cd51ed05e7d998d877ebb4c9f601a9655cd5029`.
+  Fix artifact
+  `docs/gateflow/pa58-ivr-call-event-ingestion-foundation-plan-fix-1.md` is
+  19,318 bytes, SHA256
+  `2537303de919dd9d62fec3e099eb77c9852c4c3439eaf23121fe891ddf6bf84e`.
+  The author changed exactly those two authorized Gateflow files; all tracked
+  source/test/migration/OpenAPI/CI/review/Control files remain at the fix-entry
+  bytes. `.codex` is private, untracked and excluded.
+- Controller closure intake accepts the bounded revisions:
+  - **PA58-PR-A1 fixed-candidate:** Plan §7.4 now freezes only `call_record`
+    fields/revision under UNKNOWN while allowing forward-only owned leg
+    creation/advance under V005; bridge/recording call-record-only progress is
+    quarantined/ignored without mutation. The named PostgreSQL case proves a
+    delayed valid answer after UNKNOWN then a concise reconciliation using
+    stored leg facts, exactly one zero-use release and no stranded call.
+  - **PA58-PR-A2 fixed-candidate:** §§6.1/7.1/8.2 now require global
+    precheck, parent binding and locked identity recheck before any seal;
+    only a proven fresh candidate seals, once per fresh transaction attempt,
+    before inserts/domain/owner writes. Replays of all outcomes use zero
+    cipher calls even with unavailable/throwing cipher; failed fresh seal
+    leaves no partial row.
+  - **PA58-PR-A3 fixed-candidate:** §§7.1/8.2 now perform global identity
+    precheck and absent-parent recheck before `CALL_UNKNOWN`; an existing
+    other-call identity is `EVENT_ID_CONFLICT` without receipt disclosure,
+    while absent identity remains `404` with no placeholder. Same-call
+    visibility and cross-call unique races have explicit recheck/retry paths.
+  - **PA58-PR-A4 fixed-candidate:** §5.3 enrolls both new provider interfaces
+    in the actual packaged class-file firewall: two unavailable positives,
+    six interface-bearing alternate/fixture negatives and four renamed
+    packaged-class negatives, with cardinality/actual-class checks and all
+    inbound/confirmation/direct probes preserved.
+  - The fix also closes the accepted clarifications: a typed verifier
+    attestation distinguishes `EnvelopeAuthenticated` from
+    `NoLineRequestProven`; the test-Java inventory transition `318→331` is
+    explicit in all affected guards; timestamp precision and invalid
+    eventId error precedence are fixed with tests; and all four Controller
+    interpretation decisions are incorporated as binding plan contracts.
+- Scope/inventory reconciliation is unchanged: one behavioral slice, 55
+  prospective implementation paths (26 new + 29 edited), zero additional
+  methods/classes/fixture beyond 8×8 unit and 4×10 native, target 192/1,652
+  unit plus 77/1,064 native, `318→331` test Java files and one final clean
+  full on final candidate bytes. Planning/fix made no runtime, PostgreSQL,
+  contract, packaged-JAR or hosted-CI claim.
+- Current gate / next entry point is fresh independent A/B `plan re-review`
+  on the exact revised plan, fix artifact, prior A/B review artifacts and
+  this Control checkpoint. Freeze identical peer-isolated snapshots and
+  dispatch fresh A=`claude-agent-run --provider ds` and B=
+  `claude-agent-run --provider mimo26flash` concurrently. Each may write
+  only its own new timestamped `docs/reviews/plan-review-*.md`. Both must
+  submit before Controller reads either current conclusion. Reviewers must
+  close or reopen A1-A4/clarifications against the exact revised plan and
+  check for regressions/scope creep. No implementation, source edit, push,
+  PR, merge, approval, ready action, reviewer request or external comment is
+  authorized at this re-review.
+
 ## Historical resume checkpoint - PA57 (merged)
 
 ### PA57 IVR direct outbound authorization foundation - goal confirmed
