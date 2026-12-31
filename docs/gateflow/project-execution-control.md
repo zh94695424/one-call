@@ -4,7 +4,7 @@
 >
 > Design source: `docs/12-technology-stack-and-system-architecture.md`
 >
-> Branch: `codex/pa58-ivr-call-event-ingestion-foundation`
+> Branch: `codex/parallel-development-v1`
 >
 > Dispatch protocol: `sub-agents` via one-shot runner processes
 >
@@ -75,7 +75,68 @@ CI before merge; this policy applies to PA58 and later work units.
   plan/review; it must not parallelize cooperating lock/database proofs on one
   shared PostgreSQL instance.
 
-## Active resume checkpoint - PA58
+## Active resume checkpoint - PARALLEL-V1
+
+### Parallel development governance v1 - goal confirmed
+
+- Work unit: `parallel-development-v1`, a development-governance and
+  repository-tooling work unit, not a product feature.
+- Origin: PR #71 merged as
+  `910196515acfe5c5559535c5679899d527febc49`; `origin/main` was fetched and
+  matched that merge commit. A fresh managed worktree was created from it at
+  `C:\Users\Administrator\.codex\worktrees\parallel-development-v1\codex-call`
+  on branch `codex/parallel-development-v1`. The PA58 worktree, its `.codex`
+  and other private helper files were preserved and not copied.
+- Direct evidence: the PA58 closeout and Control next-entry record require
+  parallel governance v1 before PA59; `git worktree list` shows multiple
+  independent worktrees but the repository has no durable lane board,
+  ownership/lock/merge-train protocol or coordination heartbeat definition.
+  `docs/operations/ci-validation-layering.md` records the impact-based
+  validation and evidence ownership that parallel lanes must preserve, while
+  the Control validation policy restricts native database evidence to the
+  existing serial PostgreSQL environment and defers CI sharding to a separate
+  work unit.
+- Confirmed goal: land the user-approved parallel development governance v1
+  as repository-local, actionable Phaseflow/Gateflow rules, lane-board
+  templates and Control updates. Controller remains the sole owner of the
+  lane board and `docs/gateflow/project-execution-control.md`.
+- Confirmed success signals:
+  - At most one write implementation lane, one next-work-unit
+    planning/review lane and one read-only audit lane run in parallel.
+  - Every lane has a fresh managed worktree and `codex/` branch, an explicit
+    input commit/hash, disjoint file ownership, an owner and a stop condition.
+  - Reviewer A/B inspect the same frozen diff and submit their artifacts
+    before either conclusion is read by the Controller or the peer.
+  - Native PostgreSQL suites serialize on the single WSL host; a lane never
+    treats a concurrent run or shared database artifact as acceptance proof.
+  - POM, CI, migration, OpenAPI, global-count and Control changes take a
+    shared lock and enter through a single Controller-managed merge train.
+  - Coordination uses a ten-minute heartbeat and bounded status checks, never
+    continuous polling.
+  - Parallel governance v1 passes its own Gateflow before PA59 product work
+    starts.
+- Scope boundary: repository-local governance documentation, lane-board and
+  handoff templates, Control bookkeeping, and a small read-only validator
+  only if the plan proves it is necessary to enforce the written invariants.
+- Non-goals: no product backend/web/API behavior, migration, OpenAPI, build or
+  CI execution-semantics change; no persistent scheduler, daemon, lock server,
+  message broker or distributed lock service; no automatic merge, approval,
+  mark-ready action, GitHub reviewer request, external comment, issue
+  mutation or branch deletion. No PA59 implementation is authorized.
+- Overdesign boundary: v1 is a repository-local operating protocol for the
+  Controller and sub-agents. Prefer durable Markdown rules and templates; add
+  validation only where it prevents a concrete ownership, frozen-input,
+  lock-order or merge-train mistake. Do not build an orchestration platform.
+- Blocking open questions: none. The user confirmed this goal in the current
+  continuation. Current gate / next entry point is `plan` under GPT/high
+  through `sub-agents` via `codex-agent-run`. The planner may create only
+  `docs/gateflow/parallel-development-v1-plan.md` and must stop before plan
+  review, implementation, staging, commit, push or any external action. The
+  plan must be code-generation-ready, preserve the confirmed scope, name its
+  exact file allowlist, slice count and validation, and classify every
+  residual with an owner/destination.
+
+## Historical resume checkpoint - PA58 (merged)
 
 ### PA58 IVR call-event ingestion foundation - goal confirmed
 
