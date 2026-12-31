@@ -358,6 +358,49 @@ CI before merge; this policy applies to PA58 and later work units.
   push or any external action. Controller will validate and freeze for a
   fresh concurrent A/B re-review.
 
+### Parallel development v1 plan fix 2 returned - fresh A/B plan re-review 2 entry
+
+- Fresh GPT/high bounded-fix task
+  `parallel-v1-plan-fix2-gpt-20261231-2305` via
+  `codex-agent-run --provider gpt --sandbox workspace-write --no-persist`
+  exited `0` from `/tmp/parallel-v1-plan-fix2-gpt-20261231-2305`. The JSONL
+  has 45 parseable records, one `turn.completed`, zero `turn.failed` and zero
+  `error` events. Stderr is 5,461 bytes of known WSL/Windows gitdir
+  diagnostics and read-only command transcript lines; no terminal failure was
+  emitted.
+- Author scope is exactly two paths: modified
+  `docs/gateflow/parallel-development-v1-plan.md` and new
+  `docs/gateflow/parallel-development-v1-plan-fix-2.md`. Corrected plan is
+  61,334 bytes / 759 lines, SHA256
+  `784412ad5fa69018a4e7392ba4ecf1f0f4a2d1c17926b237a5ee8e8287572080`;
+  fix-2 report is 9,904 bytes / 114 lines, SHA256
+  `ddae595f5b5d6bde3cee2b349dba50c7728fb3dfbba2891b62e30071249a1c87`.
+  Prior plan-fix-1 and both re-review artifacts retain their exact hashes;
+  `.codex` is private and excluded.
+- Controller read the full fix-2 report and plan diff. PARALLEL-V1-PRR-A01 is
+  addressed by one closed 14-state train vocabulary, explicit terminal flags,
+  an ordered exhaustive transition graph, non-terminal `BLOCKED` custody,
+  deterministic trigger precedence, a named post-LANDED
+  `BLOCKED -> CLOSED` recovery, disjoint rejection/withdrawal/cancellation/
+  failure/supersession outcomes, terminal lock-release proof and new
+  train/attempt IDs after custody closure. V10 and F10 now cover rejection,
+  withdrawal, cancellation, base drift, failure, uncertainty, retry, landing
+  and late-landing reconciliation. The six-path future S1 allowlist and all
+  earlier closed findings/non-goals remain unchanged. Controller found no new
+  intake blocker.
+- Current gate / next entry point is fresh independent A/B `plan re-review 2`
+  on the identical protected checkpoint containing this Control, corrected
+  plan and fix-2 report. Freeze peer-isolated worktrees at the exact
+  checkpoint; dispatch fresh A=`claude-agent-run --provider ds` and
+  B=`claude-agent-run --provider mimo26flash` concurrently with unique
+  no-persist instances. Each may create only its own timestamped
+  `docs/reviews/plan-review-YYYYMMDD-HHMMSS.md`, must verify closure of
+  PARALLEL-V1-PRR-A01, all prior closed findings and state-model
+  implementation-readiness, and must submit before Controller reads either
+  conclusion. No plan/Control edit, stage, commit, push, future implementation
+  review, merge, approval, GitHub reviewer request, external comment or gate
+  advancement is authorized.
+
 ## Historical resume checkpoint - PA58 (merged)
 
 ### PA58 IVR call-event ingestion foundation - goal confirmed

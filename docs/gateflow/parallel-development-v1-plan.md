@@ -3,11 +3,12 @@
 ## 1. Identity, gate and binding contract
 
 - Original task: `parallel-v1-plan-gpt-20261231-1325`; work unit: `parallel-development-v1`.
-- Bounded correction task: `parallel-v1-plan-fix1-gpt-20261231-2200`, under
-  Control's **Parallel development v1 plan review split - bounded plan fix 1 required**.
+- Bounded correction task: `parallel-v1-plan-fix2-gpt-20261231-2305`, under
+  Control's **Parallel development v1 plan re-review split - bounded plan fix 2 required**;
+  only accepted finding `PARALLEL-V1-PRR-A01` is reopened.
 - Author/provider: GPT, acting as planner; exact runtime model identifier is
   not exposed to this planner; date: 2026-12-31.
-- Gate: **bounded plan fix 1 ONLY**. This is a proposed implementation contract, not an
+- Gate: **bounded plan fix 2 ONLY**. This is a proposed implementation contract, not an
   accepted plan, dispatch, implementation, review, runtime result or permission
   to advance a gate. Controller must separately authorize every later gate.
 - Deliver repository-local actionable Phaseflow/Gateflow rules, lane-board and
@@ -16,7 +17,7 @@
 - PA59 product work, including its lane dispatch, remains blocked until this
   governance work unit passes its own Gateflow and Controller records closeout.
 - Current-turn write allowlist is exactly this plan and
-  `docs/gateflow/parallel-development-v1-plan-fix-1.md` (fix report).
+  `docs/gateflow/parallel-development-v1-plan-fix-2.md` (fix report).
   No other file is authorized; the S1 allowlist below is unchanged.
 
 ### Confirmed requirements and decision keys
@@ -360,35 +361,87 @@ Controller train operation reserves its full ordered set in one transaction.
 Do not carry a worker's high-order native lock into low-order train acquisition:
 finish/release the worker run first, then re-reserve any needed train resources.
 
-Train states:
-`QUEUED -> INPUT_CHECKED -> RESERVED -> INTEGRATING -> VALIDATING -> ACCEPTED
--> LANDED -> CLOSED`; `BLOCKED`, `REJECTED` and `WITHDRAWN` are explicit exits.
-These are local operating states, not new Gateflow gates or remote actions.
+### Closed train state model
 
-- QUEUED records candidate base/head/tree, reviewed bundle, exact paths,
-  receipts, evidence, required locks and intended target base.
-- INPUT_CHECKED verifies permissions, A/B barrier/adjudication and scope;
-  RESERVED grants one train slot and its resource set. Others remain queued.
-- INTEGRATING is Controller-only, only under the corresponding authorized
-  Gateflow action. Never auto-merge or resolve conflicts speculatively.
-- VALIDATING compares integrated bytes/base to reviewed and tested identities.
-  A moved base, conflict or changed relevant bytes stops acceptance; re-evaluate
-  impact, freeze anew, obtain applicable A/B reviews and rerun invalid evidence.
-- ACCEPTED requires Controller's explicit current-gate decision. LANDED means
-  an actually authorized landing has occurred, not that review implies merge
-  permission. Remote merge, approval and publication require separate user
-  authorization; none is delegated by this plan.
-- CLOSED records resulting identity, residuals and next gate, releases resources
-  only after custody checks. Failed integration stays quarantined with evidence;
-  no force push, reset, branch deletion or invented green recovery.
+This table is the complete train-state vocabulary, distinct from the lane
+states in section 4. All transitions require a Controller-recorded event;
+these local operating states grant no Gateflow or remote-action permission.
+Each train has one immutable train ID and attempt ID, a landed flag, and, while
+BLOCKED, an origin state, cause/evidence and pending disposition.
 
-An unsuccessful train attempt exits to terminal `FAILED`, `CANCELLED` or
-`SUPERSEDED`, retaining its candidate, receipts and reason. Terminal states
-never re-enter QUEUED. After verified process/resource reconciliation,
-Controller closes custody and assigns a new train ID and attempt ID, linked
-to the predecessor, with freshly checked base, candidate and required review.
-Terminal status alone never releases a lock. Successful `LANDED -> CLOSED`
-likewise requires the post-LANDED synchronization in section 9.
+| State | Terminal? | Exact role / entry condition |
+| --- | --- | --- |
+| QUEUED | No | New identity records candidate base/head/tree, reviewed bundle, paths, receipts, required resources and target base; waiting grants no train slot |
+| INPUT_CHECKED | No | Controller begins the permissions, A/B barrier/adjudication and scope check; no resource reservation until it passes |
+| RESERVED | No | Input check passes and the full ordered resource set plus sole train slot is atomically granted; otherwise remain INPUT_CHECKED waiting |
+| INTEGRATING | No | Controller begins the separately authorized integration action under those grants |
+| VALIDATING | No | Integration completes without conflict/error; compare integrated bytes/base to reviewed/tested identities and required validation |
+| ACCEPTED | No | Validation passes and Controller explicitly accepts at the authorized current gate; this does not authorize landing |
+| LANDED | No | An actually authorized landing is confirmed with commit/tree evidence; landed flag is permanently true |
+| BLOCKED | **No** | Holding/quarantine state for a pre-LANDED safety stop or post-LANDED synchronization/custody failure; retains every unreleased grant and never auto-resumes |
+| CLOSED | **Yes** | Successful landed outcome only, after section 9 synchronization, verified custody and recorded Controller release proof |
+| REJECTED | **Yes** | INPUT_CHECKED permissions, A/B/adjudication or scope check rejects an otherwise current candidate; not a validation failure |
+| WITHDRAWN | **Yes** | Submitter explicitly withdraws a pre-LANDED candidate before any higher-priority stop is recorded; not Controller cancellation |
+| FAILED | **Yes** | Pre-LANDED integration conflict/error or required validation failure; entered from BLOCKED after custody reconciliation |
+| CANCELLED | **Yes** | Controller explicitly cancels a pre-LANDED attempt, or closes an uncertainty-only safety stop after reconciliation; not submitter withdrawal |
+| SUPERSEDED | **Yes** | Base moves or relevant candidate/reviewed identity changes before landing, invalidating this attempt; entered from BLOCKED after custody reconciliation |
+
+### Exhaustive transition graph and trigger mapping
+
+The normal graph is `NEW -> QUEUED -> INPUT_CHECKED -> RESERVED -> INTEGRATING
+-> VALIDATING -> ACCEPTED -> LANDED -> CLOSED`, with NEW an allocation event,
+not a state. Define PRE as exactly QUEUED, INPUT_CHECKED, RESERVED,
+INTEGRATING, VALIDATING and ACCEPTED. The following edges complete the graph;
+no other edge is allowed. A wait/no new event preserves the current state.
+
+| Source | Single trigger / required action | Destination |
+| --- | --- | --- |
+| PRE | Base move or relevant candidate/reviewed identity invalidation; record pending SUPERSEDED | BLOCKED |
+| INTEGRATING or VALIDATING | Integration conflict/error or required validation failure with identities still current; record pending FAILED | BLOCKED |
+| INPUT_CHECKED | Permissions, A/B/adjudication or scope rejection, with no identity invalidation | REJECTED |
+| PRE | Submitter withdrawal, with no prior/higher-priority stop | WITHDRAWN |
+| PRE | Explicit Controller cancellation, with no prior/higher-priority stop | CANCELLED |
+| PRE | Uncertain process/resource custody or other safety stop not classified above; abort this attempt, record pending CANCELLED | BLOCKED |
+| BLOCKED, landed=false | Controller verifies stopped processes, preserved evidence and reconciled resource custody | Recorded pending SUPERSEDED, FAILED or CANCELLED, and no other state |
+| LANDED | Synchronization, identity verification or custody check fails/is uncertain; record pending CLOSED | BLOCKED |
+| LANDED or BLOCKED, landed=true | Section 9 synchronization and custody/release checks all succeed, explicitly recorded by Controller | CLOSED |
+
+For one observation containing multiple triggers, apply the first matching
+exceptional row in table order; exceptional rows take precedence over normal
+progress. Thus base drift is SUPERSEDED rather than FAILED, withdrawal is not
+cancellation, and intake rejection is not validation failure. Once BLOCKED,
+its pre-LANDED pending disposition is fixed: later withdrawal/cancellation or
+successful retry of a probe cannot overwrite it or return to an active state.
+Unresolved custody stays BLOCKED. If an in-flight authorized landing is found
+to have completed, its confirmed commit/tree instead sets landed=true and
+pending CLOSED; never classify an actual landed result as an unsuccessful
+pre-LANDED outcome. An uncertain landing remains BLOCKED until resolved.
+Post-LANDED failures can only hold in BLOCKED and recover to CLOSED, never to
+FAILED, CANCELLED, SUPERSEDED, REJECTED or WITHDRAWN; corrective product work
+requires a separately authorized new candidate, not a rollback fiction.
+
+### Terminal custody and retry identity
+
+Terminal means no outgoing state edge, including no terminal-to-CLOSED edge.
+REJECTED, WITHDRAWN and direct CANCELLED may be recorded before custody is
+settled; they retain any grants and block next-train admission until Controller
+reconciles processes/resources and records safe release. BLOCKED always retains
+custody; its successful reconciliation is an explicit Controller action, not
+timeout, lease expiry, a passing probe or automatic lock release. For every
+terminal outcome, retain candidate, receipts, reason and release evidence;
+release proven-safe grants explicitly in reverse order, never merely because
+the state changed. CLOSED requires this proof at entry. Failed integration
+remains quarantined with evidence; no force push, reset, branch deletion or
+invented green recovery.
+
+After an unsuccessful terminal outcome **and** verified custody closure,
+any retry allocates both a new train ID and a new attempt ID linked to the
+predecessor; never reuse either old ID, even for identical bytes. Recheck base,
+candidate, permissions and required evidence; re-evaluate impact, freeze anew,
+obtain applicable A/B reviews and rerun invalid evidence. No new train is
+admitted against retained predecessor custody. Recovery of a landed BLOCKED
+train to CLOSED is reconciliation of the same landing, not a retry/redispatch.
+Remote merge, approval and publication still require separate authorization.
 
 ## 8. Ten-minute coordination and bounded probes [G6,G0,G2]
 
@@ -442,7 +495,7 @@ an explicit deadline without Controller authorization. [G4,G6]
 | A/B leak, missing artifact or mismatched bundle | Hold gate; Controller requires fresh independent pair on one bundle; provider failure goes to dispatch operator | G3 |
 | Native overlap, shared report, unknown host activity | Reject affected evidence; Controller and DB Operations restore custody, then authorized serial rerun | G4 |
 | Lock inversion, unexplained owner or abandoned process | No new grants; Controller reconciles actual holders, releases only proven-safe grants and restarts ordered reservation | G5,G6 |
-| Base moves / integration conflict | Block train; Controller assesses delta, new freeze/review/evidence as applicable; never silent rebase-and-accept | G2,G3,G5 |
+| Base moves / integration conflict or validation failure | Pre-LANDED BLOCKED with pending SUPERSEDED for identity invalidation, otherwise FAILED for conflict/error or validation failure; Controller reconciles custody then records that terminal outcome before any new-ID retry; never silent rebase-and-accept | G2,G3,G5 |
 | Missing heartbeat / uncertain runner | Bounded protocol above; Controller/operator reconcile, never steal workspace or lock on timeout | G6 |
 | Governance scope needs code or product change | Stop S1; user/Controller renewed goal/plan required; no PA59 shortcut | G7,G8 |
 
@@ -471,8 +524,12 @@ Controller reconciles actual landed commit/tree and accepted bundle, then
 under `10-control-board` updates the current Control record and live board as
 one logical transaction with checked prior hashes. Record resulting Control
 revision, matching board revision, train terminal state, custody/release proof
-and next authorized gate. Partial update or mismatch stays BLOCKED until
-reconciled. Never rewrite immutable candidate snapshots or review receipts to
+and next authorized gate. A partial update, mismatch or uncertain custody takes
+`LANDED -> BLOCKED` with landed=true and pending CLOSED; retain all unreleased
+grants and admit no next train. After verified reconciliation, Controller
+explicitly records `BLOCKED -> CLOSED` (or `LANDED -> CLOSED` if no failure),
+with release proof. There is no automatic resume or pre-LANDED terminal outcome
+for this landed train. Never rewrite immutable candidate snapshots or review receipts to
 look current. New coordination-only bookkeeping requires its own authorized
 gate handling; any changed reviewed policy/candidate needs a new freeze and
 applicable review. Only after synchronization and custody checks may the train
@@ -597,7 +654,7 @@ future paths must be labeled, not asserted to exist. Do not fetch remote links.
 | V7 / G0,G1,G2,G7 | Filled samples admit I+P+A; deny second I/P/A, reused/stale worktree or branch, overlapping paths, missing manifest/input/owner/stop, and PA59 before closeout; child planning adds no current heading |
 | V8 / G2,G3 | Filled pair transcript has concurrent dispatch/overlapping lifetimes on identical canonical bundle, planning paused, A sealed first, B sealed before either read; deny missing receipt, hash mismatch, leaked status/log, unavailable sealing, serial substitute, third reviewer or mutation; failed pair requires fresh A/B |
 | V9 / G4 | Second native suite, even in another container, is queued; reused XML/shared database/overlap is rejected; owner/host/time/source/toolchain/report manifest required; no documentation check claims runtime coverage |
-| V10 / G0,G5 | Filled ordered/atomic lock and train samples deny inversion, lease theft, second train and moved base; terminal attempts never re-enter; new attempt/train IDs and post-LANDED board/Control resynchronization are explicit; only Controller-authorized writes |
+| V10 / G0,G5 | Filled ordered/atomic lock and closed-state graph samples deny inversion, lease theft, second train and unlisted edges; cover INPUT_CHECKED rejection, submitter withdrawal, Controller cancellation, base/identity invalidation and integration/validation failure with disjoint terminal outcomes; pre-LANDED BLOCKED retains custody then takes only its pending terminal edge, never resumes; LANDED synchronization failure holds BLOCKED then explicitly returns to CLOSED only after matched board/Control and release proof; terminal locks never auto-release, old train/attempt IDs never re-enter or get reused, and any retry waits for reconciliation and allocates both new IDs; only Controller-authorized writes |
 | V11 / G6 | Filled t=0/10m/20m transcripts distinguish valid receipt from process-alive/UNKNOWN; at 20m BLOCKED/escalation precedes optional final retry; no automatic resume/release; reject incapable long-command runner before dispatch |
 | V12 / G0–G8 | S1 receipt records concrete expected/actual document outcomes and references; same canonical diff for A/B; final-byte checks; input-relative S1 diff adds no Active resume checkpoint heading, all historical headings unchanged, live board links exactly one current Control checkpoint and revision; reject stale/unavailable routing; PA59 blocked until closeout |
 
@@ -626,7 +683,15 @@ resulting state, clause reference and pass/fail. At minimum fill these cases:
 | F8-negative | Independently remove B receipt, change one hash, send A verdict to status/log, remove sealing capability, start B only after A exits, or add reviewer C | Reject/block each variant; leaked/failed pair R1 cannot reuse A in R2; require two new isolated invocations and fresh pair/attempt identities |
 | F5-identity | Compare `abc` to `abc`; separately compare exact bytes `a\r\nb\r\n` to `a\nb\n`; mutate latter to `a\nb \n`, omit manifest, or use lone CR/BOM | Equal canonical bytes pass only with recorded raw differences; whitespace mutation/missing manifest/lone CR/BOM fail. Committed blob source and snapshot source remain explicitly distinguished |
 | F9-native | Native owner N1 holds host lock; N2 requests another container, then offers N1's XML | QUEUE N2; reject reused/shared evidence. Record no actual suite ran |
-| F10-train | T1/attempt1 requests 20 then 10, or expires a lease; T2 queues; T1 base changes and becomes SUPERSEDED | DENY inversion/theft; new T3/attempt2 links T1 after custody reconciliation, never restart T1. LANDED with stale board/Control blocks dispatch until matched revisions and custody closure |
+| F10-train / locks | T1/a1 requests 20 then 10 or expires a lease; T2/a2 queues while T1 retains grants | DENY inversion, lease theft, partial grants and second train admission; only Controller reconciliation plus explicit reverse-order release clears custody |
+| F10-train / rejection | R1/r1 enters INPUT_CHECKED with current identities but scope outside allowlist; after REJECTED, try RESERVED or CLOSED and release by status alone | INPUT_CHECKED -> REJECTED; DENY either outgoing edge and automatic release; retain any custody until Controller proves safe release |
+| F10-train / withdrawal | W1/w1 submitter withdraws from RESERVED before any stop; C1/c1 instead receives Controller cancellation from ACCEPTED before landing | W1 -> WITHDRAWN, C1 -> CANCELLED, never synonyms; terminal status keeps grants until safe release; DENY withdrawal/cancellation of a confirmed landed train |
+| F10-train / superseded | S1/s1 base moves in VALIDATING; same observation also reports a validation failure; a later submitter withdrawal arrives | VALIDATING -> BLOCKED (pending SUPERSEDED by precedence), retains grants; passing probe or withdrawal cannot resume/change disposition; verified custody reconciliation -> SUPERSEDED |
+| F10-train / failed | E1/e1 integration conflicts with base unchanged; E2/e2 required validation fails with all identities current | Each -> BLOCKED (pending FAILED), no ACCEPTED/resume despite later passing probe; verified custody reconciliation -> FAILED, never REJECTED or SUPERSEDED |
+| F10-train / uncertain | U1/u1 loses process/custody certainty in RESERVED, without another classified cause; probe succeeds but no Controller custody proof yet | RESERVED -> BLOCKED (pending CANCELLED); stays BLOCKED despite probe/timeout, then explicit reconciliation -> CANCELLED; no old-attempt restart |
+| F10-train / retry | For each unsuccessful terminal above, request retry before custody closure, reuse old train ID or old attempt ID, then request fresh N1/n1 after proven closure | DENY premature admission and either ID reuse; allow new QUEUED identity only after closure, linked predecessor and freshly checked inputs/reviews/evidence; no terminal-to-QUEUED or terminal-to-CLOSED edge |
+| F10-train / landed | L1/l1 lands with matching board/Control; L2/l2 lands but board is stale or custody uncertain | L1: LANDED -> CLOSED only with sync/release proof. L2: LANDED -> BLOCKED (landed=true, pending CLOSED); DENY automatic release, next train, FAILED/cancellation and QUEUED/resume; Controller records matched revisions and custody/release proof, then BLOCKED -> CLOSED under same IDs |
+| F10-train / late confirmation | L3/l3 is BLOCKED while an authorized in-flight landing is uncertain; confirmation supplies actual landed commit/tree but board remains stale | Stay BLOCKED, set landed=true/pending CLOSED, never finalize pre-LANDED terminal; after section 9 checks Controller records BLOCKED -> CLOSED, no retry or invented rollback |
 | F11-receipts | t=0 12:00 receipt; none at 12:10; one probe returns process-alive only or times out; none at 12:20 | UNCERTAIN at 12:10; BLOCKED/escalated at 12:20 before optional one retry; even retry success retains BLOCKED/locks pending Controller reconciliation |
 | F11-success | Alternate branch: valid same-attempt receipt at 12:10:20Z after first probe; separate long-command runner unable to yield session control | Receipt resets cadence without claiming task success; incapable runner denied before native dispatch |
 | F12-authority | Preserve all input historical Active headings; add no heading; board points once to current checkpoint/revision. Try second current link, added Active heading, stale revision, old provider paragraph or unavailable route | First sample passes; each variant blocks. Current routing must match handoff and invocation, not historical prose |
