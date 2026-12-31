@@ -504,6 +504,57 @@ CI before merge; this policy applies to PA58 and later work units.
   implementation submission before code review, staging, commit, push or
   external action beyond the Controller's own initialized files and commit.
 
+### Parallel development v1 S1 implementation returned - independent code-review entry
+
+- S1 implementation ran in the fresh I1 worktree on
+  `codex/parallel-development-v1-s1-impl`, frozen at Controller initialization
+  `3258b730511944542cde990bc59fc78679e6d6bd`: GPT/high task
+  `parallel-v1-s1-impl-gpt-20261231-2335` exited `0` with 57 parseable JSONL
+  records, one `turn.completed`, zero `turn.failed`/`error` events and a
+  nonempty final message. Stderr is known WSL/Windows gitdir diagnostics and
+  read-only command transcript only. The worker wrote exactly the three
+  I-owned files and no other tracked/untracked path except private `.codex`.
+- Controller had transitioned the live board to revision 2 (`RUNNING`) after
+  worker launch and fast-forwarded I1 to that Controller checkpoint
+  `63468553072db5280da2bf5ecbb880594bc5b2a2`. One bounded receipt
+  reconciliation by fresh GPT/high task
+  `parallel-v1-s1-receipt-reconcile-gpt-20261231-2345` updated only the
+  S1 receipt: 49 parseable JSONL records, one `turn.completed`, zero
+  `turn.failed`/`error` events, exit `0`. It preserved the original protocol
+  and handoff and reconciled final Controller board/Control hashes, C1/C2
+  provenance and the live `RUNNING` handoff digest.
+- Final I-owned artifacts: `docs/operations/parallel-development-v1.md`,
+  24,211 bytes / 382 lines, SHA256
+  `d2f2acc28ae10175ff7c0216613da0c884791c00b21dcca439938427488d1a23`;
+  `docs/gateflow/parallel-development-v1-handoff-template.md`, 18,819 bytes /
+  241 lines, SHA256
+  `882c62aa0a25df384c27576e3d7cb3bd70b1f1df6dcfab369cf8b26e1949a883`;
+  `docs/gateflow/parallel-development-v1-s1-implementation.md`, 28,569 bytes /
+  313 lines, SHA256
+  `f5d05594bd34800c5bec9091462f181de565a16485adf614b64103c3ce227a7e`.
+  Controller-owned S1 paths remain the board template, live board and bounded
+  Control entries. The protocol and templates contain the accepted lane/state/
+  lock/train/heartbeat/authority rules and completed non-live F5/F7-F12
+  fixtures; receipt claims are documentation/tabletop only.
+- Controller read the full receipt and implementation outputs, verified exact
+  three-file I scope plus three Controller-owned files, prior protected hashes,
+  links/UTF-8/LF/whitespace and no product/test/CI/runtime change. I1 was
+  committed as `280388bde7ac299f84ca30d835b061282a654927` and fast-forward
+  integrated into the Controller coordination branch. No remote merge,
+  approval, reviewer request or external comment occurred.
+- Current gate / next entry point is independent A/B `code review` under the
+  Deepreview skill. Controller updates this entry and live board to the exact
+  frozen candidate checkpoint; then freezes two peer-isolated worktrees and
+  dispatches fresh A=`claude-agent-run --provider ds` and
+  B=`claude-agent-run --provider mimo26flash` concurrently, with no peer read
+  before both submit. Each may create only its own timestamped
+  `docs/reviews/code-review-YYYYMMDD-HHMMSS.md` and must review the complete
+  six-path S1 candidate against the accepted plan/goal, including Controller
+  bookkeeping/hash freshness, state/lock/merge/heartbeat rules, fixtures,
+  links, scope, limitations and residual owners. No implementation edit,
+  stage, commit, push, PR, merge, approval, external comment or later gate is
+  authorized during review.
+
 ## Historical resume checkpoint - PA58 (merged)
 
 ### PA58 IVR call-event ingestion foundation - goal confirmed
