@@ -627,6 +627,43 @@ CI before merge; this policy applies to PA58 and later work units.
   stage, commit, push, PR, merge, approval, reviewer request, external comment
   or later gate is authorized during re-review.
 
+### Parallel development v1 S1 code re-review passed - accepted slice and aggregate deepreview entry
+
+- Fresh concurrent A/B code re-review ran from identical peer-isolated
+  worktrees at `5095cdb3e0d2598b34dda9de6973d7069151ee7a` under
+  `C:/Users/Administrator/AppData/Local/Temp/parallel-v1-s1-rereview-20261231-2000/{A,B}/workspace`.
+  A=`claude-agent-run --provider ds` and B=
+  `claude-agent-run --provider mimo26flash` exited `0` with valid JSON
+  `subtype=success`, `is_error=false`, nonempty result, `stop_reason=end_turn`
+  and empty stderr; A had 21 expected permission denials and B had 47. Each
+  used the harness Write tool only for its sole artifact because no
+  apply_patch tool was exposed; workspace status confirms one file each. A
+  exited first; Controller read neither conclusion until B also exited and
+  both files existed.
+- A artifact `docs/reviews/code-review-20270101-034510.md`, 16,044 bytes / 88
+  lines, SHA256
+  `946849178b13e822a78c2f9276a7a81ad1cca724e68f4603f82465227904d2ae`;
+  verdict pass, no material findings. B artifact
+  `docs/reviews/code-review-20261231-195408.md`, 14,565 bytes / 128 lines,
+  SHA256
+  `fb504748aa64c9c5eb7d1ac26faf3557b8f0b6288f71e7ea08a0156373d0e300`;
+  verdict pass, no material findings. Both close A01-A08 and B01-B02 with no
+  regression and confirm six-path scope, links, hashes, state/locks/heartbeat/
+  routing/fixture rules and owner-assigned residuals.
+- Controller accepts the code-review loop. The accepted S1 slice contains the
+  six implementation/governance paths, code-review-fix-1, both prior reviews,
+  both re-reviews and bounded Controller bookkeeping; private `.codex` and
+  temporary snapshots remain excluded.
+- Current gate / next entry point is independent `aggregate deepreview` on the
+  complete work-unit delta from merged PA58 main
+  `910196515acfe5c5559535c5679899d527febc49` through this accepted slice
+  commit. Freeze two peer-isolated worktrees at the accepted slice, run fresh
+  A/B concurrently with unique no-persist instances and no peer-read before
+  submission, and review complete plan/implementation/review/fix lifecycle,
+  all six S1 paths, Controller/board consistency, authority/state/locks/
+  heartbeat rules, fixtures/hashes/links and residual boundaries. No product
+  or later gate is authorized by this entry.
+
 ## Historical resume checkpoint - PA58 (merged)
 
 ### PA58 IVR call-event ingestion foundation - goal confirmed
