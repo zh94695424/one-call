@@ -5,6 +5,8 @@
 - Original C1 task/attempt: `parallel-v1-s1-impl-gpt-20261231-2335`.
 - C2 receipt-only continuation:
   `parallel-v1-s1-receipt-reconcile-gpt-20261231-2345`.
+- C3 bounded receipt finalization:
+  `parallel-v1-s1-receipt-finalize-gpt-20261231-2350`.
 - Work unit: `parallel-development-v1`; gate: **S1 implementation only**.
 - Author/provider: GPT through Codex, provider `gpt`, requested routing
   GPT/high. Exact runtime model identifier is not exposed in this session.
@@ -17,23 +19,29 @@
   the WSL representation of the Controller-assigned fresh Windows workspace.
 - C2 continuation input HEAD: `63468553072db5280da2bf5ecbb880594bc5b2a2`;
   tree: `152bd3f9e72683cc8943d64f5a345587ce35793a`; same branch/workspace.
-- C1 had three-path implementation ownership. C2 acknowledges the supplied
-  continuation and may change **only this receipt**; the original protocol
-  and handoff files remain byte-for-byte unchanged. No author-created
-  Controller grant, RUNNING transition or train is asserted.
+- C3 frozen Controller candidate: `5b5d7cff3eb1fbc279dbc0ab9f5fdd9fc32bd83c`;
+  tree: `87e44340780162cdc09e0d094ba6155a3316d429`; same branch/workspace.
+- C1 had three-path implementation ownership. C2 changed only this receipt;
+  C3 may likewise change **only this receipt**. Original protocol and handoff
+  bytes remain unchanged. The committed C2 receipt is preserved as provenance:
+  SHA256 `f5d05594bd34800c5bec9091462f181de565a16485adf614b64103c3ce227a7e`,
+  28569 bytes / 313 lines, blob `2e37a70137ea60547334f21f6ec1bbae035c8647`.
+  No author-created Controller grant, lane transition or train is asserted.
 - While C1 was active, Controller legally advanced its sole live board to
   revision 2: I1 `RUNNING`, handoff manifest SHA256
   `c906e314b7643d559c68fa31f0364b404a7e07803ab9b6605a196e83a5c0c9fb`.
   C1's revision-1 RESERVED observation is historical, not current authority.
-  C2 reconciles that observation; it does not backfill or edit the live board.
-- Stop: implementation submitted for Controller intake. No staging, commit,
+  C2 reconciled that observation; both revisions are now historical. C3 observes
+  Controller revision 3: I1 CLOSED, P review pair RESERVED and local
+  implementation train CLOSED; it does not backfill or edit the live board.
+- Stop: bounded S1 receipt finalization for Controller intake. No staging, commit,
   push, PR, reviewer dispatch/request, code review, merge, approval, external
   comment or later gate. PA59 remains blocked.
 
 ## Original C1 inputs and immutable provenance
 
 Read the accepted [plan](parallel-development-v1-plan.md), its sections 3-13,
-the [current S1 Control entry](project-execution-control.md#parallel-development-v1-s1-implementation-started),
+the [original S1 Control entry](project-execution-control.md#parallel-development-v1-s1-implementation-started),
 the immediately preceding accepted-plan adjudication, authoritative routing
 record, [board template](parallel-development-v1-lane-board-template.md) and
 [board snapshot](parallel-development-v1-lane-board.md). The accepted-plan
@@ -50,7 +58,7 @@ only Control. The earlier product merge baseline
 | Control | `100644` / `bb895baa3218556ecc6a5cc1bccb9c0e27c80539` | `498a8a01687ce0adce498cfa5adce2e3811de7605a9f49366cbd8f711db5ec7c` / 3955706 |
 
 The original C1 inputs were CRLF-materialized, with raw SHA256/bytes below.
-The revision-1 board identities are historical; revision 2 is recorded next:
+The revision-1 board identities are historical; C2 revision 2 is recorded next:
 
 | Input | Raw SHA256 | Bytes |
 | --- | --- | --- |
@@ -79,12 +87,12 @@ separately canonicalized SHA256 is
 ["docs/gateflow/parallel-development-v1-handoff-template.md","docs/gateflow/parallel-development-v1-s1-implementation.md","docs/operations/parallel-development-v1.md"]
 ```
 
-## C2 current authority and continuation boundary
+## C2 historical authority and continuation boundary
 
 The continuation HEAD differs from C1's input only at the Controller-owned
 board. Its revision-2 Git blob is
 `43356a1fb0735859d887507cdb14624ba2db436d`, mode `100644`. The supplied
-Controller continuation and that board are the current coordination evidence;
+Controller continuation and that board were C2's coordination evidence;
 the C1 four-input manifest above remains historical and is not silently
 regenerated or substituted for the Controller handoff manifest.
 
@@ -94,43 +102,78 @@ heartbeat is `2026-12-31T15:03:55Z`, next due `2026-12-31T15:13:55Z`; these
 are board evidence, not a newly observed heartbeat or renewed deadline.
 Control's S1 entry reserves ownership and freezes the checkpoint before launch;
 the later Controller board records launch. That historical reservation wording
-does not override the current RUNNING lane state. The board cites exactly one
-current checkpoint, `#parallel-development-v1-s1-implementation-started`, and
-Control blob `bb895baa3218556ecc6a5cc1bccb9c0e27c80539`. Current routing remains
+did not override C2's then-current RUNNING lane state. That board cited one
+checkpoint, `#parallel-development-v1-s1-implementation-started`, and
+Control blob `bb895baa3218556ecc6a5cc1bccb9c0e27c80539`. C2 routing was
 GPT/high via `codex-agent-run --provider gpt`; runtime model remains unexposed.
-The worker's board copy is an immutable observation of source live revision 2,
+The C2 worker's board copy was an immutable observation of source live revision 2,
 not a second live ledger. Controller alone may record subsequent transitions.
 
 C2 preserves the accepted plan at canonical/raw SHA256
 `784412ad5fa69018a4e7392ba4ecf1f0f4a2d1c17926b237a5ee8e8287572080` /
 `d86c46d2cb4c88de0c5e155f951b5041a17b10f1e32e1a8e5c6c295a47b28c13`
 (61334/62093 bytes, 759 lines). Control, board, board template, protocol and
-handoff identities are the current final table below. No plan/fix/review,
+handoff identities were checked at C2; C3 final identities supersede them below. No plan/fix/review,
 Controller-owned, product, test, CI or private path is changed by C2.
+
+## C3 current authority and bounded finalization
+
+The frozen C3 candidate includes Controller's integration of all three I files
+at `280388bde7ac299f84ca30d835b061282a654927` and its subsequent Control/board
+checkpoint. The [current implementation-return entry](project-execution-control.md#parallel-development-v1-s1-implementation-returned---independent-code-review-entry)
+records that intake, local fast-forward integration and independent review as
+Controller's next entry point. This task remains receipt finalization within
+the same S1 implementation slice, not entry into that review gate.
+
+Source live board `parallel-v1-live` revision 3 is committed as mode `100644`,
+blob `82bd44e24ea31a6970e7872b84f0dd10c3589038`. It records I1 CLOSED with
+worker exit and grants released; P RESERVED for Reviewer A `ds` and Reviewer B
+`mimo26flash`, planning paused; AUDIT CLOSED. The local-only implementation
+train `parallel-v1-s1-impl-train` / attempt 1 is CLOSED, `landed=true`, no
+pending disposition, candidate `280388bde7ac299f84ca30d835b061282a654927`.
+This is Controller-recorded local integration, not remote merge/publication or
+review acceptance. Lock `10-control-board` is RELEASED; `20-merge-train` is FREE.
+
+The board retains exactly one checkpoint anchor,
+`#parallel-development-v1-s1-implementation-started`, and cites current Control
+blob `ae6f7c393574a3f7224d2b184cb6e28eb25f6eaf`, canonical SHA256
+`b4542eff398fca1dfc1eb77bb002eba988cc92acfdf413498bf51e25e68b644a`.
+The later implementation-return entry supplies current disposition; historical
+start/reservation wording does not reopen I1. Recorded heartbeat
+`2026-12-31T15:14:49Z`, next due `2026-12-31T15:24:49Z`, is snapshot evidence,
+not a new heartbeat or renewed dispatch deadline. This workspace observes the
+source live ledger immutably; it is not another live authority. Reviewer routes
+are reserved only, not launched or verified available by this task.
+
+C3 preserves both original protocol/handoff bytes and the committed identity
+of the prior receipt; only receipt text is finalized. Plan and all three
+Controller inputs remain byte-for-byte unchanged. No new implementation,
+review artifact, Controller manifest, grant or transition is created here.
 
 ## Exact current six-path delivery manifest
 
-The three **I** rows are C1's original outputs. C2 changes only the receipt;
+The three **I** rows are C1's original outputs. C2/C3 change only the receipt;
 the protocol and handoff stay unchanged. Controller rows are immutable inputs
-to C2, not author changes. The board row is current revision 2, not revision 1.
-All new files are strict UTF-8 without BOM, LF, intended mode `100644`.
-Canonical/raw hashes coincide for new files. The receipt's own SHA256 and the
+to C3, not author changes. The board row is current revision 3, not revision 1/2.
+All three I files are strict UTF-8 without BOM, LF, committed mode `100644`.
+Canonical/raw hashes coincide for I files. The receipt's own SHA256 and the
 complete six-path manifest are emitted in the external completion report
 after final bytes are checked, avoiding recursive self-hashing.
 
 | Exact path | Action / owner | Final canonical SHA256 / bytes | Final raw SHA256 / bytes |
 | --- | --- | --- | --- |
-| `docs/operations/parallel-development-v1.md` | C1 new/I; C2 unchanged | `d2f2acc28ae10175ff7c0216613da0c884791c00b21dcca439938427488d1a23` / 24211 | Same / 24211 |
-| `docs/gateflow/parallel-development-v1-handoff-template.md` | C1 new/I; C2 unchanged | `882c62aa0a25df384c27576e3d7cb3bd70b1f1df6dcfab369cf8b26e1949a883` / 18819 | Same / 18819 |
-| `docs/gateflow/parallel-development-v1-s1-implementation.md` | C1 new/I; C2 receipt-only edit | External completion report; no recursive self-hash | Same; final bytes/lines external |
+| `docs/operations/parallel-development-v1.md` | C1 new/I; C2/C3 unchanged | `d2f2acc28ae10175ff7c0216613da0c884791c00b21dcca439938427488d1a23` / 24211 | Same / 24211 |
+| `docs/gateflow/parallel-development-v1-handoff-template.md` | C1 new/I; C2/C3 unchanged | `882c62aa0a25df384c27576e3d7cb3bd70b1f1df6dcfab369cf8b26e1949a883` / 18819 | Same / 18819 |
+| `docs/gateflow/parallel-development-v1-s1-implementation.md` | C1 new/I; C2/C3 receipt-only edit | External completion report; no recursive self-hash | Same; final bytes/lines external |
 | `docs/gateflow/parallel-development-v1-lane-board-template.md` | unchanged/Controller | `a82a96339e86098ec91e0ca5e84172a873e9d1fd676f673152519695d355983e` / 9206 | `a82f235031cc10dd69d180413fe36a8c28ede6282a1f3106e7da25c31ead8e9e` / 9347 |
-| `docs/gateflow/parallel-development-v1-lane-board.md` | revision 2/Controller; C2 unchanged | `d01772dc0dbaa75cedb2c5b0cf7d5a5658065ae02dfd95e18fbed5e9d1a63099` / 4534 | `045305ca34fe21b9eeb6fab6433be45391d19d9eabbe842baccf52e02ce50a89` / 4605 |
-| `docs/gateflow/project-execution-control.md` | unchanged/Controller | `498a8a01687ce0adce498cfa5adce2e3811de7605a9f49366cbd8f711db5ec7c` / 3955706 | `3893f3fe620e51f8c076d3bb4ca310f01d547e2008932ab095667ea73409da66` / 3975855 |
+| `docs/gateflow/parallel-development-v1-lane-board.md` | revision 3/Controller; C3 unchanged | `afa80d36642685230626f71e5147aade524ce78c6e4acd27094f399c89b7c05d` / 5113 | `5e34d2d0882eebccb6a5ba55a6620b15fe2664905d476df387f9f49128b3e2f6` / 5185 |
+| `docs/gateflow/project-execution-control.md` | C3 input/Controller; unchanged | `b4542eff398fca1dfc1eb77bb002eba988cc92acfdf413498bf51e25e68b644a` / 3959035 | `0857c62b26a22329e9bbd86ddb86048aebd3ed729158370f0f57d2ef166d1a5b` / 3979235 |
 
 The final review base/head/tree, binary-capable diff, canonical delivery bundle,
 review launch/overlap evidence, actual sealed A/B receipt IDs/hashes, release
-and first-read times, and conclusions are **not created/not applicable at this
-implementation gate**. Controller must freeze the complete candidate at the
+and first-read times, and conclusions are **not created by this receipt task**.
+The supplied C3 commit is a Controller candidate, not a review bundle produced
+here. Controller must include the finalized receipt when freezing the complete candidate at the
 separately authorized review gate. The F5 bundle below is only a synthetic
 identity test, never the delivery review identity. No implementation-author
 freeze substitutes for Controller's independent scope/hash verification.
@@ -143,13 +186,13 @@ leases, processes or host resources were exercised by those examples.
 
 | Check | Expected | Actual documentary outcome |
 | --- | --- | --- |
-| V6 | Six-path aggregate, ownership preserved; C2 only receipt; valid local links; no unrelated bytes | PASS: C1 produced the three I outputs; Controller owns its three paths and legally advanced board revision 2. C2 changes only this receipt; original two I files, plan and all current Controller bytes unchanged. Final canonical/raw identities and links checked; private `.codex` excluded |
-| V7 | One I/P/A, fresh disjoint inputs; reject missing fields/reuse/extra lanes/PA59 | PASS documentary: protocol admission/lifecycle and filled F7 decisions agree; current Controller revision 2 records I1 RUNNING, P/AUDIT CLOSED; C1 RESERVED observation is historical, not a new admission or author transition |
+| V6 | Six-path aggregate, ownership preserved; C3 only receipt; valid local links; no unrelated bytes | PASS: C1 produced the three I outputs; Controller owns its three paths and advanced board revision 3. C3 changes only this receipt; original two I files, prior receipt provenance, plan and current Controller inputs preserved. Final canonical/raw identities and links checked; private `.codex` excluded |
+| V7 | One I/P/A, fresh disjoint inputs; reject missing fields/reuse/extra lanes/PA59 | PASS documentary: protocol admission/lifecycle and filled F7 decisions agree; current Controller revision 3 records I1 CLOSED, P review pair RESERVED and AUDIT CLOSED; C1 RESERVED/C2 RUNNING observations are historical, not new admissions or author transitions |
 | V8 | Same canonical bundle, overlapping A/B, two sealed submissions before read; reject leaks/mismatch/serial/reuse | PASS: F5 computed identity and F8 transcript yield the required ordering; forms require actual ACL/log evidence. No real review conducted |
 | V9 | One host-native owner, queue second, reject borrowed evidence | PASS: F9 queues second container and rejects shared/stale reports/DB/overlap; native provenance form complete; no native execution |
-| V10 | Closed 14-state train, disjoint triggers, retained custody, fresh retry IDs, post-landed recovery | PASS: protocol's 14 rows, explicit lane/train names, landed/pending fields, nine F10 branches and clean post-ACCEPTED cancellation agree; no train actually allocated |
+| V10 | Closed 14-state train, disjoint triggers, retained custody, fresh retry IDs, post-landed recovery | PASS: protocol's 14 rows, explicit lane/train names, landed/pending fields, nine F10 branches and clean post-ACCEPTED cancellation agree; Controller records local implementation train CLOSED with landed=true and grants released; this author allocates no train |
 | V11 | t=10 uncertainty/probe, t=20 BLOCKED before retry; valid receipt vs alive; nonblocking long command | PASS: F11 missing/success/incapable-runner branches and <=30s bounds explicit; no runner cadence claimed demonstrated |
-| V12 | Historical headings unchanged; single current reference/revision and route; no later gate/PA59 | PASS documentary: unchanged Control and historical headings; source live board revision 2 cites S1-start once and matching Control blob. Current GPT/high route and handoff digest recorded; C1 reservation is not current state. Stale/unavailable-route fixture variants denied; no live availability, new heartbeat, review or later gate claimed |
+| V12 | Historical headings unchanged; single current reference/revision and route; no later gate/PA59 | PASS documentary: Control unchanged by C3; historical headings preserved; source live board revision 3 cites S1-start once and matching current Control blob/SHA256. Implementation-return entry records intake and next gate; I1 CLOSED, P A=ds/B=mimo26flash RESERVED. Historical C1/C2 states do not override it. No live route availability, new heartbeat, review dispatch or author gate advance claimed |
 
 ## Evaluated F5 identity transcript
 
@@ -263,11 +306,11 @@ count the closed-state table and nine F10 rows, and recalculate fixture JSON
 digests. Documentary scenario judgments are the explicit tables above, not
 claims that lexical assertions enforce real processes.
 
-## C2 final-byte read-only validation
+## C2 historical final-byte read-only validation
 
-C2 uses the same explicit read-only Git adapter, with `GIT_OPTIONAL_LOCKS=0`;
-plain Git still fails on inherited Windows metadata (exit 128). No metadata,
-index or configuration repair is performed. Continuation checks:
+C2 used the same explicit read-only Git adapter, with `GIT_OPTIONAL_LOCKS=0`;
+plain Git failed on inherited Windows metadata (exit 128). No metadata,
+index or configuration repair was performed. Historical continuation checks:
 
 | Check | Actual result |
 | --- | --- |
@@ -286,6 +329,26 @@ repository validator, runtime suite, review bundle or new Controller manifest
 is created. C1 command outcomes above are preserved as historical evidence,
 not misrepresented as commands rerun against the earlier frozen HEAD.
 
+## C3 final-byte read-only validation
+
+C3 uses the explicit read-only Git adapter with `GIT_OPTIONAL_LOCKS=0`;
+no metadata, index or configuration repair. Plain Git returned exit 128 for
+the inherited Windows gitdir. `python` was unavailable (exit 127); checks use
+`python3`. Baseline identities were captured before editing outside the repo.
+
+| Check | Actual result |
+| --- | --- |
+| Frozen identity and scope | HEAD/tree/branch match C3 above; relative to C3 HEAD exactly this receipt is modified, staged diff empty, private `.codex` remains excluded/unread |
+| Committed inputs and byte preservation | Canonical bytes of plan, protocol, handoff and all three Controller inputs equal C3 blobs; raw baseline hashes unchanged; prior committed receipt still matches its recorded C2 identity |
+| UTF-8 / LF / whitespace | Six delivery files and plan decode strictly as UTF-8 without BOM; three I files retain LF without CR and final newline; existing Controller/plan CRLF bytes preserved; tracked `diff --check` passes |
+| Links and authority | Local Markdown targets/fragments in protocol, handoff, receipt, board and template resolve; Control historical Active headings preserved; board has one current anchor, matching Control blob/SHA256 and revision-3 lane/train disposition |
+| Final identity | Six-path canonical/raw SHA256, byte lengths and line counts computed from final bytes; receipt self-hash reported externally, not recursively embedded |
+
+These checks validate documentary consistency, not runtime behavior or review
+acceptance. C1/C2 validation and fixture outcomes above remain historical;
+they are not represented as newly executed against their earlier checkpoints.
+No repository validator, review bundle or Controller manifest is created.
+
 ## Limitations, residual owners and next boundary
 
 | Residual / classification | Owner | Destination |
@@ -293,7 +356,7 @@ not misrepresented as commands rerun against the earlier frozen HEAD.
 | Cooperative rules cannot enforce nonparticipating writers/processes | Controller / workspace operator | Verify allowed writers/custody at dispatch; quarantine violations; separate enforcement scope only if justified |
 | Windows Git path portability; inherited environment limitation | Controller / workspace administrator | Read-only per-attempt resolution; environment maintenance, never metadata repair in S1 |
 | Private `.codex` input; preserved/excluded | Controller / runner operator | Explicit-path intake, no broad staging/cleanup or private content inspection |
-| C1 revision-1 reservation is historical; C2 observes Controller revision 2 RUNNING, not a second live authority | Controller | Independently verify current handoff/receipt and record submission or later transitions in sole live ledger; no author backfill |
+| C1 revision-1 reservation and C2 revision-2 RUNNING are historical; C3 observes revision 3 I1 CLOSED, P RESERVED and local train CLOSED | Controller | Include finalized receipt in a fresh candidate freeze before separately authorized review; sole live ledger remains Controller-owned; no author backfill |
 | Actual route availability, concurrency, sealed ACL and log withholding not proven | Controller / dispatch operator | Verify evidence before each actual review; unavailable/uncertain means BLOCKED and fresh pair after failure |
 | Long-session receipt cadence and runtime isolation not proven by tabletop | Controller / runner operator | Demonstrate nonblocking session and receipt delivery before long native work |
 | Exclusive host-native custody and runtime evidence deferred | Controller / DB Operations | Reconcile host, serialize authorized future native runs; no S1 runtime claim |
@@ -304,10 +367,13 @@ not misrepresented as commands rerun against the earlier frozen HEAD.
 Tabletop cannot prove runtime isolation, Controller-only filesystem authority,
 access-scoped sealing, actual concurrent execution, heartbeat reliability or
 host-wide custody. No Maven, Docker, native PostgreSQL, runtime or CI suite ran;
-no hosted-green, runtime pass, actual A/B review or merge-train acceptance is
-claimed. Remaining dispatch prerequisites are stop conditions, not waived risks.
+no hosted-green, runtime pass, actual A/B review or remote merge is claimed.
+Controller's local implementation integration/train closure is recorded, not
+independently repeated here. Remaining dispatch prerequisites are stop
+conditions, not waived risks.
 
 Controller alone may verify receipt/scope/hashes, reconcile the live board and
-freeze the complete candidate for a separately authorized next gate. This
-author stops at S1 implementation submission: **no stage, no commit, no push,
+freeze the complete candidate including these final receipt bytes for a
+separately authorized next gate. This author stops at bounded S1 receipt
+finalization, not code review: **no stage, no commit, no push,
 no review or external action**.
