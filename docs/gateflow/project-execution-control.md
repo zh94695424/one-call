@@ -594,6 +594,39 @@ CI before merge; this policy applies to PA58 and later work units.
   candidate while preserving historical gate evidence. No product/test/CI,
   runtime action, stage, push, PR, merge or external comment is authorized.
 
+### Parallel development v1 S1 code fix 1 returned - fresh A/B code re-review entry
+
+- Controller fixed Controller-owned A01-A04/A06/A07 in commit
+  `cd7d4ac21e47a9f66cafaeb38ce5447f4d1024b0`: current Control anchor,
+  revision-4 live board, full I1 tree/manifest identities, closed review pair,
+  historical routing label and explicit F7 P1-close-before-pair sequence.
+- Fresh GPT/high task `parallel-v1-s1-fix1-gpt-20261231-2350` completed
+  I-owned A05/B02 and A08 with 61 parseable JSONL records, one
+  `turn.completed`, zero `turn.failed`/`error` events and exit `0`. Exact
+  outputs: handoff template 28,407 bytes / 274 lines SHA256
+  `0363e3de414e48ad049582d37e2c49f8f4ac025dd5c1f32177315311156bc165`;
+  S1 receipt 43,379 bytes / 406 lines SHA256
+  `e2bb4ee10c681ce22367dddfaffd2979238faaaa4d5fe0dbd4dfd99a89831b13`;
+  fix report `docs/gateflow/parallel-development-v1-s1-code-review-fix-1.md`
+  6,044 bytes / 90 lines SHA256
+  `29d6951724ed37a3903b6921f760eb0ef49a2f567414c33a2b37841cbda005ae`.
+  Protocol is unchanged. Fix commit
+  `2cafc8939dd359d43350a6a2e0edd85631d9860b` is fast-forward integrated.
+  Receipt now records F12 revision 4/I1 CLOSED/P CLOSED/current Control and
+  explicit clause/result-state/pass-fail fields on all F7-F12 rows; Controller
+  ledger hashes are explicitly snapshot-bound, later append-only gate
+  bookkeeping does not retroactively alter the immutable fix-input evidence.
+- Current gate / next entry point is fresh concurrent A/B `code re-review` on
+  the identical frozen post-fix checkpoint. Freeze peer-isolated worktrees at
+  that commit after Controller records this entry and board revision 5, then
+  dispatch A=`claude-agent-run --provider ds` and
+  B=`claude-agent-run --provider mimo26flash` concurrently with unique
+  no-persist instances. Each submits one timestamped `code-review-*.md` before
+  Controller reads either. Reviewers must close A01-A08/B01-B02, verify all
+  prior closed findings and six-path scope, and find no regression. No edits,
+  stage, commit, push, PR, merge, approval, reviewer request, external comment
+  or later gate is authorized during re-review.
+
 ## Historical resume checkpoint - PA58 (merged)
 
 ### PA58 IVR call-event ingestion foundation - goal confirmed
