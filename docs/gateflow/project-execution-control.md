@@ -771,6 +771,28 @@ CI before merge; this policy applies to PA58 and later work units.
   run fresh concurrent A/B PR re-review. No merge, approval, mark-ready,
   reviewer request or external comment is authorized.
 
+### Parallel development v1 PR #72 re-review passed - accepted PR review commit and exact-head CI observation
+
+- Fresh concurrent A/B PR re-review ran on identical peer-isolated worktrees
+  at head `49328520dc6f4cbce43b023fc19de29d894b3978`.
+  A artifact `docs/reviews/pr-72-review-20270101-045703.md`, 16,007 bytes,
+  SHA256
+  `fbe683123ecac0bf5fe01000630aa3db4114b8cf742745ccc7f96bdc7efc21f3`,
+  pass; B artifact `docs/reviews/pr-72-review-20270101-050224.md`, 19,036
+  bytes, SHA256
+  `b1aa079fdab975c184c88f4ce6905e1bc308f2ad9fd0dbd14fdc07c0d85c4567`,
+  pass. Both valid JSON envelopes, empty stderr, one artifact each and
+  submit-before-read. Both close PR72-A01/PR-72-B1, preserve prior findings
+  and PR claims, and confirm no product/runtime/CI mutation or green claim.
+- Controller accepts the PR review loop. This accepted PR review commit adds
+  the two final PR re-review artifacts and this Control entry only. Push
+  non-force and observe a new exact-head GitHub Actions run; no further
+  bookkeeping commit is manufactured to chase CI. Only if the exact head
+  passes all required jobs and PR is Draft/MERGEABLE/CLEAN may Controller
+  record draft-PR-pass, final closeout and the post-merge parallel-v1 entry.
+  No merge, approval, mark-ready, GitHub reviewer request, external comment or
+  branch deletion is authorized.
+
 ## Historical resume checkpoint - PA58 (merged)
 
 ### PA58 IVR call-event ingestion foundation - goal confirmed
