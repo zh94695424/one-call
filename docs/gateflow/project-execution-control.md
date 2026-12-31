@@ -664,6 +664,34 @@ CI before merge; this policy applies to PA58 and later work units.
   heartbeat rules, fixtures/hashes/links and residual boundaries. No product
   or later gate is authorized by this entry.
 
+### Parallel development v1 aggregate deepreview split - Controller bookkeeping fix required
+
+- Independent aggregate deepreview ran concurrently on peer-isolated
+  worktrees at accepted slice `78702dadee545ea1264a371b7dceb9fc8fe3866c`
+  against PA58 base `910196515acfe5c5559535c5679899d527febc49`.
+  A=`claude-agent-run --provider ds` and B=
+  `claude-agent-run --provider mimo26flash` both exited `0` with valid JSON
+  envelopes, empty stderr and one artifact each; neither conclusion was read
+  before both existed.
+- A artifact `docs/reviews/code-review-20270101-035852.md`, 18,069 bytes,
+  SHA256
+  `aa60311ce868395312aee433a7e735af874278cffe92aea8f991703d608a8265`;
+  B artifact `docs/reviews/code-review-20270101-041527.md`, 27,750 bytes,
+  SHA256
+  `6d64ebb5de3cf558f27d1ba73f6f67872c4f8c5ce9162d35e94fa9a7c997c80b`.
+  Both verdicts fail with the same Medium Controller-bookkeeping finding:
+  live board revision 5 still points to the superseded code-fix-1-returned
+  Control checkpoint/hash/gate after Control advanced to accepted-slice and
+  aggregate-deepreview. All prior findings and six-path rules are otherwise
+  closed with no product/CI/runtime finding.
+- Controller accepts `PARALLEL-V1-S1-ADR-A01` / `PARALLEL-V1-AGG-B01`.
+  This is a bounded Controller-only bookkeeping fix: update live board to the
+  current aggregate-deepreview checkpoint/hash, close the aggregate review
+  train, preserve historical revisions and do not edit I-owned or product
+  files. After this checkpoint, dispatch a fresh concurrent A/B aggregate
+  re-review on the exact fixed candidate; no implementation or later gate is
+  authorized.
+
 ## Historical resume checkpoint - PA58 (merged)
 
 ### PA58 IVR call-event ingestion foundation - goal confirmed

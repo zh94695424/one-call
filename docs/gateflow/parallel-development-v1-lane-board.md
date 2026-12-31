@@ -11,16 +11,16 @@ normative field and transition definitions.
 
 | Field | Value |
 | --- | --- |
-| Board ID / revision | `parallel-v1-live` / `5` |
+| Board ID / revision | `parallel-v1-live` / `6` |
 | Authority / source | `live` / Controller coordination workspace |
 | Coordination workspace | `C:\Users\Administrator\.codex\worktrees\parallel-development-v1\codex-call` |
-| Control checkpoint | `Parallel development v1 S1 code fix 1 returned - fresh A/B code re-review entry` (`#parallel-development-v1-s1-code-fix-1-returned---fresh-ab-code-re-review-entry`) |
-| Control canonical Git blob / SHA256 | `5d2c47dde3a21ea723d4e45b5b3fa9eed734022d` / `22819565daa08d5211384b833faf9a05b1572c4362aaf27ef49ce2fd85210f6b` |
+| Control checkpoint | `Parallel development v1 aggregate deepreview split - Controller bookkeeping fix required` (`#parallel-development-v1-aggregate-deepreview-split---controller-bookkeeping-fix-required`) |
+| Control canonical Git blob / SHA256 | `3cacb9ab48a03944500820c0df63221c3d1a4502` / `7fc4f8cc59c6368bf97fa597bcd4f811917265ff2ddbd378da8babc73b0caee6` |
 | Accepted plan revision | `e657eb7ef60a5dab2cdc53bf55c7619dc87bc723` |
-| Work unit / gate | `parallel-development-v1` / S1 code re-review |
+| Work unit / gate | `parallel-development-v1` / aggregate re-review after bookkeeping fix |
 | Controller | Phaseflow Controller |
-| Last heartbeat UTC | `2026-12-31T19:42:47Z` |
-| Next heartbeat due UTC | `2026-12-31T19:52:47Z` |
+| Last heartbeat UTC | `2026-12-31T20:18:08Z` |
+| Next heartbeat due UTC | `2026-12-31T20:28:08Z` |
 | Contradiction / blocker | none |
 
 ## Lane ledger
@@ -28,18 +28,18 @@ normative field and transition definitions.
 | Lane / slot | Owner / route | Lane state | Worktree / branch | Frozen input | Owned paths | Stop / next receipt |
 | --- | --- | --- | --- | --- | --- | --- |
 | `I1` / implementation | GPT/high via `codex-agent-run --provider gpt` | `CLOSED` | `C:\Users\Administrator\.codex\worktrees\parallel-development-v1-s1-impl\codex-call` / `codex/parallel-development-v1-s1-impl` | Initial commit `3258b730511944542cde990bc59fc78679e6d6bd` tree `ae0a06fea3f6147d827b01090e63545af3ad6bcc`; continuation commit `63468553072db5280da2bf5ecbb880594bc5b2a2` tree `152bd3f9e72683cc8943d64f5a345587ce35793a`; full handoff SHA256 `c906e314b7643d559c68fa31f0364b404a7e07803ab9b6605a196e83a5c0c9fb`; output `280388bde7ac299f84ca30d835b061282a654927` | Three I-owned S1 paths verified and integrated | Stop reached; worker exited, scope/hashes verified, all grants released |
-| `P` / re-review pair | Reviewer A `claude-agent-run --provider ds` + Reviewer B `claude-agent-run --provider mimo26flash` | `PROPOSED` | Fresh worktrees/branches will be created only after this candidate checkpoint commit | Post-fix candidate commit to be recorded in handoff freeze; frozen accepted-plan base `e657eb7e…` | Only one timestamped `docs/reviews/code-review-*.md` per reviewer | Hold RUNNING until fresh isolated worktrees and exact manifest are proven |
+| `P` / aggregate review pair | Reviewer A `claude-agent-run --provider ds` + Reviewer B `claude-agent-run --provider mimo26flash` | `CLOSED` | Peer-isolated aggregate worktrees under `C:\Users\Administrator\AppData\Local\Temp\parallel-v1-aggregate-20270101-0410\{A,B}\workspace` | Accepted slice `78702dadee545ea1264a371b7dceb9fc8fe3866c`; PA58 base `910196515acfe5c5559535c5679899d527febc49` | `docs/reviews/code-review-20270101-035852.md`; `docs/reviews/code-review-20270101-041527.md` | Both submitted before read; same Controller-board staleness finding accepted and fixed; pair closed |
 | `AUDIT` / read-only | unassigned | `CLOSED` (no active activity) | none | none | none | None |
 
-No additional planning/review pair or audit beyond the closed code-review pair
-is reserved for this S1. The earlier revision-3 `RESERVED` wording was premature;
-revision 4 records the verified closed state and required fresh worktrees.
+No active P/AUDIT pair remains. The earlier revision-3 `RESERVED` and revision-5
+stale checkpoint wording are historical corrections; revision 6 points to the
+current Controller bookkeeping-fix checkpoint.
 
 ## Ordered lock ledger
 
 | Lock | Owner / train | State | Protected paths/resources | Release proof |
 | --- | --- | --- | --- | --- |
-| `10-control-board` | Controller | `RELEASED` after revision 5 record | Control, this board, capacity and lock ledger | Controller checkpoint commit containing this revision |
+| `10-control-board` | Controller | `RELEASED` after revision 6 record | Control, this board, capacity and lock ledger | Controller checkpoint commit containing this revision |
 | `20-merge-train` | unassigned | `FREE` | One future integration candidate | None required |
 | `30-pom` | forbidden to S1 | `FORBIDDEN` | none | No S1 write |
 | `40-ci` | forbidden to S1 | `FORBIDDEN` | none | No S1 write |
@@ -57,6 +57,7 @@ in the template and protocol. No lock is granted by file ownership alone.
 | --- | --- | --- | --- | --- | --- | --- |
 | `parallel-v1-s1-impl-train` / attempt 1 | none | `CLOSED` | `true` | none | Candidate `280388bde7ac299f84ca30d835b061282a654927`; local I1 fast-forward integration only | Implementation gate integration verified; no remote merge/publication; grants closed before review reservation |
 | `parallel-v1-s1-review-train` / attempt 1 | none | `CLOSED` | `true` | none | Review candidate `3febe76bd4a62374a9b0b21222e47b1cadfea53d`; A/B artifacts above | Both reviews completed and read; fixes accepted; no publication or remote merge |
+| `parallel-v1-aggregate-train` / attempt 1 | none | `CLOSED` | `true` | none | Accepted slice `78702dadee545ea1264a371b7dceb9fc8fe3866c`; A/B aggregate artifacts above | Both aggregate reviews completed; Controller-only board finding accepted; no product/runtime finding |
 
 The closed 14-state train vocabulary is separate from `lane_state`. In
 particular, `BLOCKED` is non-terminal and retains custody; a landed failure can
@@ -71,6 +72,7 @@ after verified release.
 | `2026-12-31T15:14:49Z` | Controller | I1 submitted exact three I files; receipt reconciled to live board revision 2/RUNNING; I1 commit `280388bd…` verified and fast-forward integrated; I1 closed | Freeze S1 candidate and reserve P for concurrent A/B code review |
 | `2026-12-31T15:39:06Z` | Controller | Review candidate `3febe76b…` frozen; A/B isolated worktrees created and both completed before conclusion read; findings A01-A08/B01-B02 accepted | Correct Controller bookkeeping and I-owned fixture/receipt precision before fresh re-review |
 | `2026-12-31T19:42:47Z` | Controller | Controller fixes `cd7d4ac2…` and I fixes `2cafc893…` integrated; six-path candidate and fix report recorded; old A/B pair closed | P remains PROPOSED until fresh re-review worktrees are created from this commit |
+| `2026-12-31T20:18:08Z` | Controller | S1 code re-review accepted; aggregate A/B found only stale board checkpoint ADR-A01/AGG-B01; Controller reconciles board/Control at revision 6 | Fresh aggregate re-review required; no product change |
 
 The completed examples in the template are explicitly non-live. Runtime
 isolation, sealed output, heartbeat capability and host custody are verified
