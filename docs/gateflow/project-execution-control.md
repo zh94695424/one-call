@@ -197,6 +197,95 @@ CI before merge; this policy applies to PA58 and later work units.
   approval, ready action, reviewer request or external comment is authorized
   during review.
 
+### PA58 plan review split - bounded plan fix 1 required
+
+- Independent plan review ran from identical peer-isolated snapshots under
+  `C:\Users\Administrator\AppData\Local\Temp\pa58-plan-review-20261231-02\{A,B}\workspace`,
+  both at frozen commit `f7476d4537ce1c10555dcf669e7858b436ffb470`.
+  Reviewer A=`claude-agent-run --provider ds` and Reviewer B=
+  `claude-agent-run --provider mimo26flash` both exited `0` with valid Claude
+  JSON envelopes (`subtype=success`, `is_error=false`, `stop_reason=end_turn`,
+  nonempty results), empty stderr and one own artifact. A submitted before B
+  completed; Controller read neither conclusion until both artifacts existed.
+- A artifact `docs/reviews/plan-review-20261231-074005.md`, 27,244 bytes,
+  SHA256 `28e64206df99b28187caf01956cea6b351a818ea1cec7d81a9685b583d825048`;
+  conclusion `fail` with four material findings. B artifact
+  `docs/reviews/plan-review-20261231-073214.md`, 23,659 bytes, SHA256
+  `c58fc140afc30d09db88a345aff1f12c90e49beed360317028f3a82507bf9942`;
+  conclusion `pass` with zero material findings. Both reviewers explicitly
+  adjudicated the four §3.1 interpretation proposals; their WSL sandbox could
+  not re-execute the Windows-managed gitdir, so Controller verifies commit and
+  raw/LF artifact hashes independently. B's pass does not cancel A's
+  evidence-backed material findings.
+- **PA58-PR-A1 (High, accepted):** Plan §7.4 forbids all ordinary leg progress
+  while call status is `UNKNOWN`, but A0 §9.24 step 6 requires every
+  out-of-order consistent fact to apply once and applies forward/terminal
+  rules to `call_leg`; V005 `guard_call_leg` fixes only leg identity and
+  `started_at`, while `ivr_role` may update `state`, `answered_at`,
+  `ended_at`, `end_reason` and `revision`. The `call_record` UNKNOWN guard
+  does not prohibit consistent owned leg progress. A delayed valid leg fact
+  can arrive after `CALL_TERMINATION_UNKNOWN`; quarantining it can then make a
+  later valid reconciliation omit the already-reported time and fail for lack
+  of leg evidence, leaving the call occupied forever. The plan must allow
+  forward-consistent leg facts while UNKNOWN without mutating call_record
+  status/revision, define quarantine for call-record-only bridge/recording
+  progress that the V005 guard prevents, and prove delayed leg fact followed
+  by a concise valid reconciliation in PostgreSQL 16.
+- **PA58-PR-A2 (Medium, accepted):** Plan §6.1 correctly requires replay to
+  return the persisted receipt without cipher/decryption, while §8.2's
+  "cipher before rank 1 if practical" can invoke an unavailable cipher before
+  global replay/conflict is known and turn a valid replay into 503. The plan
+  must make the order explicit: replay/conflict check first (with the
+  necessary locked recheck), seal only for a proven fresh write, and roll back
+  on seal failure before any domain/owner row; cipher-unavailable replay must
+  have zero cipher calls and fresh writes must leave no partial row.
+- **PA58-PR-A3 (Medium, accepted):** A0 §9.24 step 2 orders replay/conflict
+  before step 3 parent validation, while Plan §7.1/§8.2 return
+  `CALL_UNKNOWN` before consulting the globally unique event identity. For an
+  unknown requested callId whose eventId already exists on another call, the
+  frozen order yields `EVENT_ID_CONFLICT` without disclosing that other
+  receipt. The plan must perform the nonlocking identity precheck and locked
+  recheck with the frozen precedence, return `CALL_UNKNOWN` only when no
+  existing event identity/conflict exists, and prove both cross-call conflict
+  and fresh unknown parent create no placeholder.
+- **PA58-PR-A4 (Medium, accepted):** The plan adds new packaged
+  `TrustedEventVerifier` and `EventPayloadCipher` provider seams and edits
+  `ci.yml`, but §4.5/§10.4 only mentions event route probes and leaves the new
+  seams outside the existing packaged class-file firewall. It must extend the
+  existing unavailable-only anonymous positive, alternate/fixture interface
+  negatives and renamed packaged-class negatives for both new seams, while
+  preserving inbound/confirmation/direct firewall probes and production
+  fail-closed behavior.
+- Controller records the four shared interpretation decisions: (1) persist
+  the exact A0 six-field fingerprint and compare normalized `occurredAt`
+  separately on replay; (2) an otherwise-consistent over-authorized terminal
+  communication event is `APPLIED`, while metering alone enters
+  `RECONCILING` with `DURATION_EXCEEDS_AUTHORIZED` and no usage/settlement/
+  release/evidence, satisfying A0's audit/quarantine intent without making a
+  quarantined event mutate business facts; (3) production follows A0/A2/V005
+  rather than the evaluator's client-time, sequence-index and leg-start
+  shortcuts; (4) a fresh UNKNOWN observation at/after expiry may seed
+  `HELD→RECONCILING` under owner locks without claiming the Q28 scheduler,
+  while replay/heartbeat remain write-free and the future scheduler
+  coordination remains an owned residual.
+- Plan-fix clarifications also accepted: define a typed trusted attestation
+  carried by the verifier result that distinguishes proof of no line request
+  for `OUTBOUND_NOT_STARTED` from mere envelope authentication, with
+  unproven/forged negatives; include the existing test-Java file inventory
+  transition `318→331` in all affected guards; and make timestamp semantic
+  precision and invalid-eventId error precedence explicit and tested.
+- Current gate / next entry point is bounded `plan fix 1` by fresh GPT/high
+  through `sub-agents`. The author may edit only
+  `docs/gateflow/pa58-ivr-call-event-ingestion-foundation-plan.md` and add
+  `docs/gateflow/pa58-ivr-call-event-ingestion-foundation-plan-fix-1.md`.
+  It must close A1-A4 and the accepted clarifications without changing Goal
+  Confirmation, expanding the 55-path implementation allowlist, editing
+  source/tests/migrations/OpenAPI/Control/review history or entering
+  implementation. No V025 or new policy value may be invented. If closure
+  requires an out-of-goal path or schema change, stop blocked. After author
+  return, freeze the fixed plan and dispatch fresh independent A/B plan
+  re-review.
+
 ## Historical resume checkpoint - PA57 (merged)
 
 ### PA57 IVR direct outbound authorization foundation - goal confirmed
