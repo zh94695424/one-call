@@ -19,6 +19,19 @@
 > state. All artifacts and adjudications follow the current confirmed goal and
 > accepted plan.
 >
+> Authoritative routing record for Active PARALLEL-V1: planning,
+> implementation and fixes use GPT/high via
+> `codex-agent-run --provider gpt --sandbox workspace-write --no-persist`;
+> Reviewer A uses `claude-agent-run --provider ds` official
+> `deepseek-flash[1m]`; Reviewer B uses
+> `claude-agent-run --provider mimo26flash`; heartbeat/liveness probing uses a
+> fresh read-only `claude-agent-run --provider ds` instance with
+> `--no-persist --permission-mode plan`. A/B run concurrently on one frozen
+> canonical bundle and neither conclusion is read before both sealed receipts
+> exist. Only the current Active checkpoint and matching handoff are routing
+> authority.
+>
+> Historical routing-probe record (non-authoritative; preserved facts):
 > Reviewer B route probe 2026-12-01: `glm54` is registered and its private
 > credential loads, but the provider lists `glm-5.4` while both the Responses
 > and Chat Completions routes return `404 model_not_found` / no available
@@ -459,6 +472,37 @@ CI before merge; this policy applies to PA58 and later work units.
   and residual owners; validate exact scope/UTF-8/LF/Markdown links and keep
   `.codex` private. It stops before code review and does not stage, commit,
   push, create a PR or enter a later gate.
+
+### Parallel development v1 S1 implementation started
+
+- Accepted plan checkpoint: `e657eb7ef60a5dab2cdc53bf55c7619dc87bc723`
+  (`gateflow: accept plan for parallel-development-v1`). Current gate is the
+  single documentation-only implementation slice S1; no PA59 work is admitted.
+- Controller owns and records
+  `docs/gateflow/parallel-development-v1-lane-board-template.md` and
+  `docs/gateflow/parallel-development-v1-lane-board.md`, plus this bounded
+  PARALLEL-V1 Control entry and the authoritative routing record above. The
+  template supplies copyable lanes, locks, closed train states and filled
+  non-live tabletop fixtures; the live board's authority is `live`, its
+  coordination workspace is
+  `C:\Users\Administrator\.codex\worktrees\parallel-development-v1\codex-call`,
+  and it links exactly this current checkpoint.
+- Implementation lane I1 is reserved for GPT/high at fresh worktree
+  `C:\Users\Administrator\.codex\worktrees\parallel-development-v1-s1-impl\codex-call`
+  on branch `codex/parallel-development-v1-s1-impl`. Its exact write allowlist
+  is `docs/operations/parallel-development-v1.md`,
+  `docs/gateflow/parallel-development-v1-handoff-template.md` and
+  `docs/gateflow/parallel-development-v1-s1-implementation.md`; it may not
+  edit Controller-owned files, historical evidence, product/tests/CI/POM/
+  migrations/OpenAPI or `.codex`. Handoff freezes this implementation-start
+  checkpoint and exact paths before launch.
+- S1 must include the normative protocol, handoff/sealed-review forms, completed
+  illustrative F7–F12 transcripts, explicit `lane_state`/`train_state`,
+  `pending_disposition`, `landed`, canonical identity and heartbeat rules,
+  routing authority, live/snapshot markers, and residual owners/destinations.
+  Documentation checks only; no runtime or hosted-green claim. Stop at
+  implementation submission before code review, staging, commit, push or
+  external action beyond the Controller's own initialized files and commit.
 
 ## Historical resume checkpoint - PA58 (merged)
 
