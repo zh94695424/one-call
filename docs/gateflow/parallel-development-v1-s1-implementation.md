@@ -1,6 +1,26 @@
 # Parallel development v1 S1 implementation receipt
 
-## Identity and disposition
+## Fix 1 current disposition and scope
+
+- Task: `parallel-v1-s1-fix1-gpt-20261231-2350`; gate: bounded S1 code fix 1 only.
+- Frozen HEAD: `cd7d4ac21e47a9f66cafaeb38ce5447f4d1024b0`; tree:
+  `0e8aee73449b5fc6e8ba338122cc7be0ea3fe505`; same assigned branch/workspace.
+- Binding [Control adjudication](project-execution-control.md#parallel-development-v1-s1-code-review-split---bounded-code-fix-1-required)
+  accepts A01-A08/B01-B02. This fix addresses only I-owned A05/B02 and A08;
+  Controller-owned A01-A04/A06/A07/B01 are read-only inputs, not author fixes.
+- Source board `parallel-v1-live` revision 4 has I1 CLOSED, P CLOSED, AUDIT
+  CLOSED and the existing implementation train CLOSED, landed=true. This is
+  an immutable observation, not an author lane reservation or state change.
+  Sole current checkpoint and exact Control identity are in the F12 row and
+  six-path snapshot table below; C1/C2/C3 sections remain historical evidence.
+- Exact writes: handoff template, this receipt, and new
+  [fix receipt](parallel-development-v1-s1-code-review-fix-1.md). Protocol is
+  allowed but unchanged; no Controller, plan, review, product, test or CI edit.
+- Read-only fix checks supersede historical C3 assertions only for the current
+  fix output. No runtime proof, acceptance, fresh pair, re-review or next gate
+  is claimed. Stop before re-review; PA59 remains blocked.
+
+## Historical C1-C3 identity and disposition
 
 - Original C1 task/attempt: `parallel-v1-s1-impl-gpt-20261231-2335`.
 - C2 receipt-only continuation:
@@ -116,7 +136,7 @@ C2 preserves the accepted plan at canonical/raw SHA256
 handoff identities were checked at C2; C3 final identities supersede them below. No plan/fix/review,
 Controller-owned, product, test, CI or private path is changed by C2.
 
-## C3 current authority and bounded finalization
+## C3 historical authority and bounded finalization
 
 The frozen C3 candidate includes Controller's integration of all three I files
 at `280388bde7ac299f84ca30d835b061282a654927` and its subsequent Control/board
@@ -150,24 +170,27 @@ of the prior receipt; only receipt text is finalized. Plan and all three
 Controller inputs remain byte-for-byte unchanged. No new implementation,
 review artifact, Controller manifest, grant or transition is created here.
 
-## Exact current six-path delivery manifest
+## Fix 1 six-path delivery and immutable input snapshot
 
-The three **I** rows are C1's original outputs. C2/C3 change only the receipt;
-the protocol and handoff stay unchanged. Controller rows are immutable inputs
-to C3, not author changes. The board row is current revision 3, not revision 1/2.
-All three I files are strict UTF-8 without BOM, LF, committed mode `100644`.
-Canonical/raw hashes coincide for I files. The receipt's own SHA256 and the
-complete six-path manifest are emitted in the external completion report
-after final bytes are checked, avoiding recursive self-hashing.
+The six-path S1 delivery is separate from the additional fix receipt. I-owned
+handoff/receipt rows reflect this fix; the protocol is unchanged. Controller
+rows bind **only** frozen fix input `cd7d4ac21e47a9f66cafaeb38ce5447f4d1024b0`
+(tree `0e8aee73449b5fc6e8ba338122cc7be0ea3fe505`), not future live ledger
+contents. Board revision 4 and Control may later receive append-only gate
+bookkeeping; such later hashes must be recorded at the later gate, not treated
+as drift in this immutable input snapshot or silently backfilled here.
+Canonical means UTF-8 with CRLF replaced by LF; raw means checkout bytes.
+Receipt self-hash and the additional fix-receipt hash are reported externally
+only after final bytes, avoiding recursive self-hashing.
 
-| Exact path | Action / owner | Final canonical SHA256 / bytes | Final raw SHA256 / bytes |
+| Exact path | Action / owner | Canonical SHA256 / bytes | Raw SHA256 / bytes |
 | --- | --- | --- | --- |
-| `docs/operations/parallel-development-v1.md` | C1 new/I; C2/C3 unchanged | `d2f2acc28ae10175ff7c0216613da0c884791c00b21dcca439938427488d1a23` / 24211 | Same / 24211 |
-| `docs/gateflow/parallel-development-v1-handoff-template.md` | C1 new/I; C2/C3 unchanged | `882c62aa0a25df384c27576e3d7cb3bd70b1f1df6dcfab369cf8b26e1949a883` / 18819 | Same / 18819 |
-| `docs/gateflow/parallel-development-v1-s1-implementation.md` | C1 new/I; C2/C3 receipt-only edit | External completion report; no recursive self-hash | Same; final bytes/lines external |
-| `docs/gateflow/parallel-development-v1-lane-board-template.md` | unchanged/Controller | `a82a96339e86098ec91e0ca5e84172a873e9d1fd676f673152519695d355983e` / 9206 | `a82f235031cc10dd69d180413fe36a8c28ede6282a1f3106e7da25c31ead8e9e` / 9347 |
-| `docs/gateflow/parallel-development-v1-lane-board.md` | revision 3/Controller; C3 unchanged | `afa80d36642685230626f71e5147aade524ce78c6e4acd27094f399c89b7c05d` / 5113 | `5e34d2d0882eebccb6a5ba55a6620b15fe2664905d476df387f9f49128b3e2f6` / 5185 |
-| `docs/gateflow/project-execution-control.md` | C3 input/Controller; unchanged | `b4542eff398fca1dfc1eb77bb002eba988cc92acfdf413498bf51e25e68b644a` / 3959035 | `0857c62b26a22329e9bbd86ddb86048aebd3ed729158370f0f57d2ef166d1a5b` / 3979235 |
+| `docs/operations/parallel-development-v1.md` | unchanged/I | `d2f2acc28ae10175ff7c0216613da0c884791c00b21dcca439938427488d1a23` / 24211 | Same / 24211 |
+| `docs/gateflow/parallel-development-v1-handoff-template.md` | fix 1 modified/I | `0363e3de414e48ad049582d37e2c49f8f4ac025dd5c1f32177315311156bc165` / 28407 | Same / 28407 |
+| `docs/gateflow/parallel-development-v1-s1-implementation.md` | fix 1 modified/I | External completion report; no recursive self-hash | Same; bytes/lines external |
+| `docs/gateflow/parallel-development-v1-lane-board-template.md` | fix-input snapshot/Controller; unchanged | `e736ab8e94279785577f9a9e93b0ab98da5ff3f0a432afce9f31e859ab33676f` / 9290 | `1f4a45de25ad3cb00e6623920a0afb52f22e75be0af1b9f2585bc366171bce59` / 9431 |
+| `docs/gateflow/parallel-development-v1-lane-board.md` | revision 4 fix-input snapshot/Controller; unchanged | `2207a0588347c8e1fba8d3e0092fd641ef2978fd959b217b6757fdb453a1b7b4` / 6130 | `1c3c0ecc9ca7a16aaf891fd7ad06a59ff29f76517097af929567db14516ca3b6` / 6206 |
+| `docs/gateflow/project-execution-control.md` | fix-input snapshot/Controller; unchanged | `b1514e3e3e3d7fd20c4593b30d8f25a2d04cbea019f6b7410474a7b60a16e321` / 3961605 | `82c054016444b499012502377f7a16c016c2d0e814e63da0eb9fe6a9f18dbcc0` / 3981844 |
 
 The final review base/head/tree, binary-capable diff, canonical delivery bundle,
 review launch/overlap evidence, actual sealed A/B receipt IDs/hashes, release
@@ -178,7 +201,7 @@ separately authorized review gate. The F5 bundle below is only a synthetic
 identity test, never the delivery review identity. No implementation-author
 freeze substitutes for Controller's independent scope/hash verification.
 
-## V6-V12 expected and actual documentary checks
+## C3 historical V6-V12 expected and actual documentary checks
 
 “PASS” here means final-byte/documentary consistency, not operational proof.
 Filled fixtures reproduce the plan's required decisions; no agents, suites,
@@ -211,17 +234,22 @@ Python canonical JSON serialization and SHA256 calculation returned exit 0:
 
 ## Evaluated F7-F9 transcripts
 
+Required schema and full initial identities: [CTX-F5](parallel-development-v1-handoff-template.md#shared-transcript-context-and-required-row-fields).
+Each row inherits that immutable context and reset/default time rules, retaining
+its exact original IDs, events and observations; per-row fields below are the
+actual tabletop evaluation, not a dispatch or review acceptance.
+
 These copy the completed handoff scenarios, not live events. All fixture times
 are illustrative UTC on 2026-12-31; `example-*` IDs and `/example` worktrees
 are synthetic. “Observed” means the written rule applied to the stated input.
 
-| Fixture and filled inputs | Expected | Observed documentary result |
-| --- | --- | --- |
-| F7: example-board/r7 and Control/r7, Controller example-C; example-I/a1 `/example/I1` `codex/example-I1` writes `sample.txt`; example-P/a1 `/example/P1` `codex/example-P1` writes `next-plan.md`; example-A/a1 `/example/A1` `codex/example-A1` read-only. All acknowledge 12:00Z, receipt due 12:10Z, stop 12:30Z, F5 bundle, own evidence, no locks/train/blockers | Admit one I+P+AUDIT | ADMIT; disjoint sample paths, no real ownership grant |
-| F7 mutations: second I/P/A separately; reused worktree/branch; stale input; overlap `sample.txt`; missing manifest/input/owner/stop; PA59 | Deny each; child planning adds no current heading | DENY each independently; no timer release |
-| F8: example-R1/ra1, P planning paused, isolated `/example/RA1` and `/example/RB1` with distinct `codex/example-*` branches; operator example-O records illustrative ACL/log suppression at 11:59Z; same F5 bundle; A launch 12:00:00, B launch 12:00:02; A sealed example-seal-A 12:03:00, B sealed example-seal-B 12:04:00; release and first reads 12:04:01 | Both dispatched before result, overlap and double receipt before read | PASS [12:00:02,12:03:00] overlap, both seals before read; attempted 12:03:01 read DENIED; actual sealed receipt hashes absent because no review ran |
-| F8 negative variants: missing B, mismatched hash, A verdict in stdout/status/log, unavailable ACL/sealing, B starts after A exits, third C, post-freeze mutation | Reject/block; fresh pair, no reused A or B-only retry | DENY each; example-R2/ra2 requires both fresh contexts/receipts; no partial acceptance |
-| F9: example-N1/n1 owns example-WSL lock80 from 12:00 through cleanup, F5 source, example-JDK/Maven, example-PG/illustrative 160000, illustrative-native command, `/example/N1/reports`; N2 requests other container 12:01 and offers N1 XML | Queue N2; reject overlap/shared DB/reused reports | QUEUE/DENY; provenance requires actual command/times/exit and raw hashes before any runtime acceptance; no suite ran |
+| Fixture and filled inputs | Expected | Observed documentary result | Initial context / event / actor | Clause reference | Actual tabletop decision | Resulting state | Check pass/fail |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| F7: example-board/r7 and Control/r7, Controller example-C; example-I/a1 `/example/I1` `codex/example-I1` writes `sample.txt`; example-P/a1 `/example/P1` `codex/example-P1` writes `next-plan.md`; example-A/a1 `/example/A1` `codex/example-A1` read-only. All acknowledge 12:00Z, receipt due 12:10Z, stop 12:30Z, F5 bundle, own evidence, no locks/train/blockers | Admit one I+P+AUDIT | ADMIT; disjoint sample paths, no real ownership grant | CTX-F5; example-I/P/A submit; example-C admits/closes; default times unless specified | [Protocol: lane-admission-and-lifecycle](../operations/parallel-development-v1.md#lane-admission-and-lifecycle) | PASS admission | I/P/AUDIT RUNNING; example-P/a1 CLOSED before example-R1/ra1 RESERVED | PASS (expected decision/state matched) |
+| F7 mutations: second I/P/A separately; reused worktree/branch; stale input; overlap `sample.txt`; missing manifest/input/owner/stop; PA59 | Deny each; child planning adds no current heading | DENY each independently; no timer release | CTX-F5; Invalid submitter requests; example-C denies; default times unless specified | [Protocol: lane-admission-and-lifecycle](../operations/parallel-development-v1.md#lane-admission-and-lifecycle) | DENY each invalid admission | Existing lanes unchanged; invalid attempt not RUNNING; quarantine/new attempt required | PASS (expected decision/state matched) |
+| F8: example-R1/ra1, P planning paused, isolated `/example/RA1` and `/example/RB1` with distinct `codex/example-*` branches; operator example-O records illustrative ACL/log suppression at 11:59Z; same F5 bundle; A launch 12:00:00, B launch 12:00:02; A sealed example-seal-A 12:03:00, B sealed example-seal-B 12:04:00; release and first reads 12:04:01 | Both dispatched before result, overlap and double receipt before read | PASS [12:00:02,12:03:00] overlap, both seals before read; attempted 12:03:01 read DENIED; actual sealed receipt hashes absent because no review ran | CTX-F5; example-O/A/B; use explicit launch/seal/read times; default times unless specified | [Protocol: concurrent-review-and-sealed-intake](../operations/parallel-development-v1.md#concurrent-review-and-sealed-intake) | PASS overlap/barrier; DENY early read | example-R1/ra1 RUNNING -> SUBMITTED after both seals; remains SUBMITTED at read, not accepted | PASS (expected decision/state matched) |
+| F8 negative variants: missing B, mismatched hash, A verdict in stdout/status/log, unavailable ACL/sealing, B starts after A exits, third C, post-freeze mutation | Reject/block; fresh pair, no reused A or B-only retry | DENY each; example-R2/ra2 requires both fresh contexts/receipts; no partial acceptance | CTX-F5; example-O/A/B variants; example-C blocks; default times unless specified | [Protocol: concurrent-review-and-sealed-intake](../operations/parallel-development-v1.md#concurrent-review-and-sealed-intake) | DENY each invalid pair | example-R1/ra1 BLOCKED; no acceptance; fresh example-R2/ra2 only after reconciliation | PASS (expected decision/state matched) |
+| F9: example-N1/n1 owns example-WSL lock80 from 12:00 through cleanup, F5 source, example-JDK/Maven, example-PG/illustrative 160000, illustrative-native command, `/example/N1/reports`; N2 requests other container 12:01 and offers N1 XML | Queue N2; reject overlap/shared DB/reused reports | QUEUE/DENY; provenance requires actual command/times/exit and raw hashes before any runtime acceptance; no suite ran | CTX-F5; example-N2 requests at 12:01Z; example-C queues; default times unless specified | [Protocol: host-wide-native-custody](../operations/parallel-development-v1.md#host-wide-native-custody) | DENY overlap/reused evidence; PASS queue | example-N1/n1 RUNNING, lock80 retained; example-N2 unadmitted/queued | PASS (expected decision/state matched) |
 
 F8's post-barrier toy receipt bodies are reproduced in the handoff template:
 canonical JSON keys `bundle_sha256`, `conclusion`=`illustrative-pass`,
@@ -239,17 +267,17 @@ Synthetic grants 10/20, if held, require explicit Controller reverse release
 20 then 10 after custody proof. All initial identities are current unless
 the row says otherwise. No real train ID or lock is allocated by this receipt.
 
-| Branch | Filled input and expected transition | Actual documentary result |
-| --- | --- | --- |
-| 1 locks | example-T1/t1 requests 20 then 10; lease expires; example-T2/t2 requests slot before T1 custody closure | DENY inversion, partial grant, lease theft and second train; no release from silence |
-| 2 rejection | example-R1/r1 INPUT_CHECKED, current bundle, path outside allowlist -> REJECTED | REJECTED, landed=false, pending=none; DENY terminal -> RESERVED/CLOSED and status-only release; custody retained |
-| 3 withdrawal/cancellation | example-W1/w1 RESERVED submitter withdraws -> WITHDRAWN; example-C1/c1 ACCEPTED Controller cancels -> CANCELLED; example-C2/c2 clean post-ACCEPTED landing fails, confirmed not landed/no drift/no validation failure -> CANCELLED | Three expected outcomes applied, distinct actors/triggers; custody retained until proof; DENY withdrawal/cancellation after confirmed landing |
-| 4 superseded | example-S1/s1 VALIDATING base moves plus validation fails; later withdrawal | BLOCKED, landed=false, origin VALIDATING, pending SUPERSEDED; identity trigger wins; later withdrawal/passing probe cannot overwrite; custody proof -> SUPERSEDED |
-| 5 failed | example-E1/e1 INTEGRATING conflicts, base current; example-E2/e2 VALIDATING required check fails, identities current | Both BLOCKED, landed=false, pending FAILED; no resume after passed probe; proof -> FAILED, never REJECTED/SUPERSEDED |
-| 6 uncertain | example-U1/u1 RESERVED uncertain process/custody; process-alive later | BLOCKED, landed=false, pending CANCELLED; stays blocked despite probe/timeout; reconciliation -> CANCELLED, no old attempt restart |
-| 7 retry | Each unsuccessful predecessor above: retry before release, reuse old train ID or old attempt ID, then new example-N3/n3 after release | DENY premature/reused identities; admit new QUEUED only with predecessor link and fresh input/review/evidence checks; no terminal outgoing edge |
-| 8 landed | example-L1/l1 LANDED with matching revisions/release; example-L2/l2 LANDED with stale board/uncertain custody, later matched example-Control/r9 and example-board/r9 plus release | L1 -> CLOSED; L2 -> BLOCKED, landed=true, pending CLOSED, then same-ID CLOSED; deny next train, automatic release, FAILED/CANCELLED/QUEUED |
-| 9 late confirmation | example-L3/l3 BLOCKED origin ACCEPTED, uncertain authorized landing, initially landed=false/pending CANCELLED; actual landed commit/tree confirmed while board stale | Remain BLOCKED, set landed=true/pending CLOSED; never pre-landing terminal; matched revisions and custody/release -> same-ID CLOSED, no retry/fictional rollback |
+| Branch | Filled input and expected transition | Actual documentary result | Initial context / event / actor | Clause reference | Actual tabletop decision | Resulting state | Check pass/fail |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 locks | example-T1/t1 requests 20 then 10; lease expires; example-T2/t2 requests slot before T1 custody closure | DENY inversion, partial grant, lease theft and second train; no release from silence | CTX-F5; T1 initially RESERVED; T2 initially QUEUED; default times unless specified | [Protocol: ordered-cooperative-locks](../operations/parallel-development-v1.md#ordered-cooperative-locks) | DENY inversion/theft/partial/second grant | example-T1/t1 RESERVED retains grants; example-T2/t2 QUEUED | PASS (expected decision/state matched) |
+| 2 rejection | example-R1/r1 INPUT_CHECKED, current bundle, path outside allowlist -> REJECTED | REJECTED, landed=false, pending=none; DENY terminal -> RESERVED/CLOSED and status-only release; custody retained | CTX-F5; R1 initially INPUT_CHECKED; default times unless specified | [Protocol: closed-train-model](../operations/parallel-development-v1.md#closed-train-model) | PASS rejection; DENY outgoing edge/release | example-R1/r1 INPUT_CHECKED -> REJECTED; landed=false, pending=none; custody retained | PASS (expected decision/state matched) |
+| 3 withdrawal/cancellation | example-W1/w1 RESERVED submitter withdraws -> WITHDRAWN; example-C1/c1 ACCEPTED Controller cancels -> CANCELLED; example-C2/c2 clean post-ACCEPTED landing fails, confirmed not landed/no drift/no validation failure -> CANCELLED | Three expected outcomes applied, distinct actors/triggers; custody retained until proof; DENY withdrawal/cancellation after confirmed landing | CTX-F5; W1 initially RESERVED; C1/C2 initially ACCEPTED; default times unless specified | [Protocol: closed-train-model](../operations/parallel-development-v1.md#closed-train-model) | PASS distinct terminal decisions; DENY after landing | example-W1/w1 WITHDRAWN; example-C1/c1 and example-C2/c2 CANCELLED; landed=false; custody retained | PASS (expected decision/state matched) |
+| 4 superseded | example-S1/s1 VALIDATING base moves plus validation fails; later withdrawal | BLOCKED, landed=false, origin VALIDATING, pending SUPERSEDED; identity trigger wins; later withdrawal/passing probe cannot overwrite; custody proof -> SUPERSEDED | CTX-F5; S1 initially VALIDATING; later withdrawal before reconciliation; default times unless specified | [Protocol: closed-train-model](../operations/parallel-development-v1.md#closed-train-model) | PASS supersession; DENY resume/relabel | example-S1/s1 VALIDATING -> BLOCKED(pending SUPERSEDED, landed=false) -> SUPERSEDED after proof | PASS (expected decision/state matched) |
+| 5 failed | example-E1/e1 INTEGRATING conflicts, base current; example-E2/e2 VALIDATING required check fails, identities current | Both BLOCKED, landed=false, pending FAILED; no resume after passed probe; proof -> FAILED, never REJECTED/SUPERSEDED | CTX-F5; E1 initially INTEGRATING; E2 initially VALIDATING; default times unless specified | [Protocol: closed-train-model](../operations/parallel-development-v1.md#closed-train-model) | PASS failure; DENY resume/relabel | example-E1/e1 INTEGRATING and example-E2/e2 VALIDATING -> BLOCKED(pending FAILED, landed=false) -> FAILED after proof | PASS (expected decision/state matched) |
+| 6 uncertain | example-U1/u1 RESERVED uncertain process/custody; process-alive later | BLOCKED, landed=false, pending CANCELLED; stays blocked despite probe/timeout; reconciliation -> CANCELLED, no old attempt restart | CTX-F5; U1 initially RESERVED; probe before reconciliation; default times unless specified | [Protocol: closed-train-model](../operations/parallel-development-v1.md#closed-train-model) | PASS safety stop; DENY probe resume | example-U1/u1 RESERVED -> BLOCKED(pending CANCELLED, landed=false) -> CANCELLED after proof | PASS (expected decision/state matched) |
+| 7 retry | Each unsuccessful predecessor above: retry before release, reuse old train ID or old attempt ID, then new example-N3/n3 after release | DENY premature/reused identities; admit new QUEUED only with predecessor link and fresh input/review/evidence checks; no terminal outgoing edge | CTX-F5; Named predecessors request retries; example-C adjudicates; default times unless specified | [Protocol: closed-train-model](../operations/parallel-development-v1.md#closed-train-model) | DENY early/reused IDs; PASS fresh admission after proof | Predecessors terminal/custody retained until proof; example-N3/n3 newly QUEUED only after release | PASS (expected decision/state matched) |
+| 8 landed | example-L1/l1 LANDED with matching revisions/release; example-L2/l2 LANDED with stale board/uncertain custody, later matched example-Control/r9 and example-board/r9 plus release | L1 -> CLOSED; L2 -> BLOCKED, landed=true, pending CLOSED, then same-ID CLOSED; deny next train, automatic release, FAILED/CANCELLED/QUEUED | CTX-F5; L1/L2 initially LANDED; Controller syncs example-Control/r9 and example-board/r9; default times unless specified | [Protocol: failure-recovery-and-post-landing-synchronization](../operations/parallel-development-v1.md#failure-recovery-and-post-landing-synchronization) | PASS same-ID closure; DENY next train/automatic release | example-L1/l1 LANDED -> CLOSED; example-L2/l2 LANDED -> BLOCKED(landed=true,pending CLOSED) -> CLOSED after r9 sync/proof | PASS (expected decision/state matched) |
+| 9 late confirmation | example-L3/l3 BLOCKED origin ACCEPTED, uncertain authorized landing, initially landed=false/pending CANCELLED; actual landed commit/tree confirmed while board stale | Remain BLOCKED, set landed=true/pending CLOSED; never pre-landing terminal; matched revisions and custody/release -> same-ID CLOSED, no retry/fictional rollback | CTX-F5; L3 initially BLOCKED, origin ACCEPTED; Controller receives confirmation; default times unless specified | [Protocol: failure-recovery-and-post-landing-synchronization](../operations/parallel-development-v1.md#failure-recovery-and-post-landing-synchronization) | PASS late-confirmed same-ID closure; DENY retry/rollback | example-L3/l3 BLOCKED(landed=false,pending CANCELLED) -> BLOCKED(landed=true,pending CLOSED) -> CLOSED after proof | PASS (expected decision/state matched) |
 
 All 14 train states and six terminal flags are explicit in the protocol.
 BLOCKED is non-terminal. Pre-landing pending disposition is fixed except
@@ -258,12 +286,12 @@ Direct unsuccessful terminals do not release grants merely by being terminal.
 
 ## Evaluated F11-F12 transcripts
 
-| Fixture | Filled input and expected action | Actual documentary result |
-| --- | --- | --- |
-| F11 missing | 12:00Z example-I/a1 valid F5-bound receipt, RUNNING, freeze done, docs underway, no child/locks, evidence `/example/I1`, due 12:10, stop 12:30; no 12:10 receipt; probe 12:10:00-12:10:20 alive-only (alternate UNKNOWN/timeout); none by 12:20 | UNCERTAIN at 12:10, one <=30s probe; at 12:20:00 first BLOCKED/escalate, then optional retry 12:20:01-12:20:21 for reconciliation; even success retains custody; no third retry |
-| F11 valid receipt | Independent branch: same-attempt receipt 12:10:20, same bundle, draft milestone, docs ongoing, no child/locks/blocker, own evidence, due 12:20:20, deadline 12:30 | Resets cadence, not task acceptance; at/after BLOCKED receipt cannot resume |
-| F11 long command | Proposed example-native-session returns foreground control; alternate runner blocks receipts | Demand real capability evidence before native dispatch; deny incapable runner, no daemon/tight polling; no actual capability demonstrated |
-| F12 authority | example-board/r7 has one current reference matching example-Control/r7 and route; preserve history; independently add second link/new Active heading, stale revision, historical provider route, unavailable route | Positive PASS; each mutation DENY, reconcile via Controller; PA59 remains blocked. Current source live board revision 2 S1-start anchor/blob matches unchanged Control; C2 records Controller's RUNNING update, never forges it |
+| Fixture | Filled input and expected action | Actual documentary result | Initial context / event / actor | Clause reference | Actual tabletop decision | Resulting state | Check pass/fail |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| F11 missing | 12:00Z example-I/a1 valid F5-bound receipt, RUNNING, freeze done, docs underway, no child/locks, evidence `/example/I1`, due 12:10, stop 12:30; no 12:10 receipt; probe 12:10:00-12:10:20 alive-only (alternate UNKNOWN/timeout); none by 12:20 | UNCERTAIN at 12:10, one <=30s probe; at 12:20:00 first BLOCKED/escalate, then optional retry 12:20:01-12:20:21 for reconciliation; even success retains custody; no third retry | CTX-F5; example-I/example-C/operator; explicit row times; default times unless specified | [Protocol: receipts-and-bounded-uncertainty](../operations/parallel-development-v1.md#receipts-and-bounded-uncertainty) | PASS timed block/escalation; DENY resume/release | example-I/a1 RUNNING with coordination UNCERTAIN at 12:10 -> BLOCKED at 12:20 before optional retry | PASS (expected decision/state matched) |
+| F11 valid receipt | Independent branch: same-attempt receipt 12:10:20, same bundle, draft milestone, docs ongoing, no child/locks/blocker, own evidence, due 12:20:20, deadline 12:30 | Resets cadence, not task acceptance; at/after BLOCKED receipt cannot resume | CTX-F5; example-I emits 12:10:20Z; example-C validates; default times unless specified | [Protocol: receipts-and-bounded-uncertainty](../operations/parallel-development-v1.md#receipts-and-bounded-uncertainty) | PASS cadence reset; DENY late resume | example-I/a1 remains RUNNING, due 12:20:20; alternate already-BLOCKED lane stays BLOCKED | PASS (expected decision/state matched) |
+| F11 long command | Proposed example-native-session returns foreground control; alternate runner blocks receipts | Demand real capability evidence before native dispatch; deny incapable runner, no daemon/tight polling; no actual capability demonstrated | CTX-F5; example-native-session operator requests at 12:01Z; default times unless specified | [Protocol: receipts-and-bounded-uncertainty](../operations/parallel-development-v1.md#receipts-and-bounded-uncertainty) | DENY incapable/unproven native launch | No native RUNNING transition; documentation lane unchanged; no lock grant | PASS (expected decision/state matched) |
+| F12 authority | example-board/r7 has one current reference matching example-Control/r7 and route; preserve history; independently add second link/new Active heading, stale revision, historical provider route, unavailable route | Positive PASS; each mutation DENY, reconcile via Controller; PA59 remains blocked. Current fix-input source board `parallel-v1-live` revision 4 records I1 CLOSED, P review pair CLOSED and AUDIT CLOSED; its sole checkpoint is `#parallel-development-v1-s1-code-review-split---bounded-code-fix-1-required`, Control blob `7aa8f84f59ef1d97adc3d0a78657c2bb21c0dc1b`, canonical SHA256 `b1514e3e3e3d7fd20c4593b30d8f25a2d04cbea019f6b7410474a7b60a16e321`. These match the unchanged fix-input Controller bytes; C1/C2/C3 observations remain historical, not current authority | CTX-F5; example-C checks authority at 12:01Z; live observation separately snapshot-scoped; default times unless specified | [Protocol: authority-and-boundary](../operations/parallel-development-v1.md#authority-and-boundary) | PASS matching authority; DENY each mutation | Positive lane/train states unchanged; mutation blocks dispatch pending Controller reconciliation | PASS (expected decision/state matched) |
 
 ## Original C1 read-only command evidence
 
@@ -356,7 +384,7 @@ No repository validator, review bundle or Controller manifest is created.
 | Cooperative rules cannot enforce nonparticipating writers/processes | Controller / workspace operator | Verify allowed writers/custody at dispatch; quarantine violations; separate enforcement scope only if justified |
 | Windows Git path portability; inherited environment limitation | Controller / workspace administrator | Read-only per-attempt resolution; environment maintenance, never metadata repair in S1 |
 | Private `.codex` input; preserved/excluded | Controller / runner operator | Explicit-path intake, no broad staging/cleanup or private content inspection |
-| C1 revision-1 reservation and C2 revision-2 RUNNING are historical; C3 observes revision 3 I1 CLOSED, P RESERVED and local train CLOSED | Controller | Include finalized receipt in a fresh candidate freeze before separately authorized review; sole live ledger remains Controller-owned; no author backfill |
+| C1/C2/C3 lane observations are historical; fix 1 observes revision 4 I1 CLOSED, P CLOSED and local train CLOSED | Controller | Controller must separately reconcile/freeze fix outputs before any authorized re-review; sole live ledger remains Controller-owned; no author backfill |
 | Actual route availability, concurrency, sealed ACL and log withholding not proven | Controller / dispatch operator | Verify evidence before each actual review; unavailable/uncertain means BLOCKED and fresh pair after failure |
 | Long-session receipt cadence and runtime isolation not proven by tabletop | Controller / runner operator | Demonstrate nonblocking session and receipt delivery before long native work |
 | Exclusive host-native custody and runtime evidence deferred | Controller / DB Operations | Reconcile host, serialize authorized future native runs; no S1 runtime claim |
@@ -374,6 +402,5 @@ conditions, not waived risks.
 
 Controller alone may verify receipt/scope/hashes, reconcile the live board and
 freeze the complete candidate including these final receipt bytes for a
-separately authorized next gate. This author stops at bounded S1 receipt
-finalization, not code review: **no stage, no commit, no push,
+separately authorized next gate. This author stops at bounded S1 code fix 1 before re-review: **no stage, no commit, no push,
 no review or external action**.
