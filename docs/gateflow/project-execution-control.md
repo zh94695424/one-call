@@ -682,6 +682,54 @@ CI before merge; this policy applies to PA58 and later work units.
   implementation/fix/stage/commit/push/PR/merge/approval/ready action,
   reviewer request or external comment is authorized during re-review.
 
+### PA58 code re-review passed - accepted slice and aggregate deepreview entry
+
+- Fresh code re-review ran from identical peer-isolated snapshots at
+  post-fix candidate `e594d72b8ec4fffa381576e8ac35162722ff9c5e`.
+  Fresh Reviewer A=`claude-agent-run --provider ds` and Reviewer B=
+  `claude-agent-run --provider mimo26flash` both exited `0` with valid Claude
+  JSON envelopes, empty stderr and one own artifact. Both submitted before
+  Controller read either conclusion.
+- A artifact `docs/reviews/code-review-20261231-141743.md`, 13,671 bytes,
+  SHA256 `7e361b0da221eefc80a91949a5b23582556dcef4fb6afc302e0a601b4c4a7a78`;
+  conclusion no material finding. B artifact
+  `docs/reviews/code-review-20261231-141457.md`, 16,585 bytes, SHA256
+  `080610b3f53ca7a4eed8618ae09b199580d8bc8dec4e7e2ce00ff567a63de724`;
+  conclusion no material finding. Both explicitly close PA58-CR-F1 High,
+  PA58-CR-F2 Medium in substance, PA58-CR-F3 Medium, `-00:00` rejection,
+  null/blank callId `503`, and seam-specific firewall naming after reading
+  the actual revised sources/tests.
+- A's two non-gating hash notes are resolved: the fix artifact's listed
+  hashes for `test_ci_validation.py` and `ci.yml` are the exact raw-CRLF
+  worktree hashes; A compared LF-normalized bytes. Both representations
+  correspond to the same committed content and boundary inverses. Remaining
+  narrow test-surface residuals (payload-time exact Problem level, stored
+  bridge/recording exact-time IGNORE under UNKNOWN, exact-equality expiry,
+  native invalid-input no-write) are `deferred-with-owner` to IVR test
+  maintenance: the shared production validators were inspected, no material
+  defect was found by either reviewer, and the rows do not block this
+  foundation. Evidence execution limits, hosted CI and the single final clean
+  full retain their later owners/destinations.
+- Controller accepts the code-review loop. Accepted slice checkpoint stages
+  exactly the two fresh re-review artifacts and this Control on top of
+  post-fix candidate `e594d72b...`; reviewed implementation/report/fix bytes
+  are unchanged by acceptance bookkeeping. No final clean full, hosted CI,
+  production provider, approval or merge is claimed.
+- Current gate / next entry point is independent aggregate `deepreview` of
+  the complete composed PA58 branch delta from `origin/main`
+  `eaf74490ba0ffe043b6b71c1abe2d19d81f4b434` through the accepted slice
+  checkpoint. Freeze identical peer-isolated snapshots and dispatch fresh
+  A=`claude-agent-run --provider ds` and B=
+  `claude-agent-run --provider mimo26flash` concurrently; each may write
+  only its own timestamped `docs/reviews/code-review-*.md`, with neither
+  reading the current peer before submission. They must review complete
+  work-unit semantics, accepted plan/fix lifecycles, F1-F3 closure, exact
+  55-path implementation plus gate artifacts, source/CI/POM/XML/inverse
+  integrity, frozen contracts, security/transaction/concurrency/regression
+  risk and evidence provenance. No source/fix/stage/commit/push/PR/merge/
+  approval/ready action, reviewer request or external comment is authorized
+  during aggregate deepreview.
+
 ## Historical resume checkpoint - PA57 (merged)
 
 ### PA57 IVR direct outbound authorization foundation - goal confirmed
