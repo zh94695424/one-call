@@ -827,6 +827,69 @@ CI before merge; this policy applies to PA58 and later work units.
   PR head. No merge, approval, mark-ready action, GitHub reviewer request,
   external comment or branch deletion is authorized.
 
+### PA58 Draft PR #71 created - mandatory PR review entry
+
+- Final validation and readiness checkpoint
+  `049068f699d8e57768beba7b4305493f5ea4e0f7` was non-force pushed to
+  `origin/codex/pa58-ivr-call-event-ingestion-foundation`. Local HEAD,
+  remote branch and `refs/pull/71/head` all match that commit.
+- Draft PR #71: https://github.com/zh94695424/one-call/pull/71, title
+  `PA58: IVR call-event ingestion foundation`, state `OPEN`, `isDraft=true`,
+  base `main` at `eaf74490ba0ffe043b6b71c1abe2d19d81f4b434`, mergeable
+  `MERGEABLE`, `mergeStateStatus=UNSTABLE`. `classify`, `fast-java` and
+  `fast-contracts` are `QUEUED`; hosted exact-head CI is not green and no
+  hosted pass is claimed. The PR body correctly states local final-byte
+  evidence and explicit non-goals/not-production-readiness boundaries.
+- Current gate / next entry point is mandatory independent A/B `PR review`
+  on exact frozen PR head `049068f6...` relative to base `eaf74490...`, plus
+  this locally updated but uncommitted Controller bookkeeping as identical
+  context. Freeze two peer-isolated copies of the exact PR head, overlay/read
+  the same Control state in both, and dispatch fresh A=`claude-agent-run
+  --provider ds` and B=`claude-agent-run --provider mimo26flash`
+  concurrently. Each may write only its own timestamped
+  `docs/reviews/pr-71-review-*.md` and must submit before Controller reads
+  either conclusion. Reviewers must verify the complete PR delta and body
+  claims, full plan/code/fix/re-review/aggregate lifecycle, 55 implementation
+  paths plus report/fix/review artifacts, final clean-full evidence and its
+  bookkeeping limitations, frozen contracts, hosted-CI status, residual
+  ownership and absence of private/generated content. No product/test/CI
+  edit, fix, staging, commit/push, PR mutation, merge, approval, mark-ready
+  action, GitHub reviewer request, external comment or branch deletion is
+  authorized during PR review.
+
+### PA58 PR #71 review passed - accepted PR-review checkpoint and hosted-CI observation
+
+- Mandatory PR review ran from identical peer-isolated snapshots at exact
+  PR head `049068f699d8e57768beba7b4305493f5ea4e0f7`, each with the same
+  uncommitted Control overlay. Fresh Reviewer A=`claude-agent-run --provider
+  ds` and Reviewer B=`claude-agent-run --provider mimo26flash` both exited
+  `0` with valid Claude JSON envelopes, empty stderr and one own artifact.
+- A artifact `docs/reviews/pr-71-review-20261231-183201.md`, 11,773 bytes,
+  SHA256 `8c220b84eeefacd7916569ed59a431b984e2733dd8629bade4124098ef547dae`;
+  conclusion no material finding. B artifact
+  `docs/reviews/pr-71-review-20261231-184815.md`, 13,160 bytes, SHA256
+  `ac469b09fead13b802a92243c5d2007e19e89e1b955054e16e43ea2332ca22a0`;
+  conclusion no material finding. Both verified the 55-path/104-identity
+  scope, full plan/code/fix/re-review/aggregate lifecycle, F1-F3 closure,
+  final clean-full/JAR/firewall evidence and disclosures, frozen contracts,
+  private-content exclusion and queued-hosted-CI/non-production boundaries.
+  Their live-PR-body/git-metadata limitations are Controller-resolved by the
+  actual `gh pr view` facts and exact commit scope; the PR body was created
+  directly from the recorded summary and does not claim hosted green.
+- Controller accepts the PR review loop. The accepted PR-review commit stages
+  exactly the two PR-review artifacts and this Control on top of the readiness
+  head; product/test/CI/frozen bytes do not change. It must be pushed
+  non-force and observed with a new exact-head GitHub Actions run. Existing
+  `QUEUED`, `UNSTABLE` or absent checks are never represented as green.
+- Current gate / next entry point is exact-head hosted-CI observation after
+  the accepted PR-review push. Wait for completion; if it fails, read and
+  classify logs and reuse the impact-based validation policy rather than
+  blindly rerunning code. If it succeeds and required jobs are green, record
+  `draft-PR-pass`, execute final closeout, residual reconciliation,
+  post-merge next entry and merge-guard statement. Do not manufacture
+  documentation-only commits to chase CI and do not merge, approve, mark
+  ready, request GitHub reviewers, send external comments or delete branches.
+
 ## Historical resume checkpoint - PA57 (merged)
 
 ### PA57 IVR direct outbound authorization foundation - goal confirmed
