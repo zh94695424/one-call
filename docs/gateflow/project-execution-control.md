@@ -8,7 +8,8 @@
 >
 > Dispatch protocol: `sub-agents` via one-shot runner processes
 >
-> Dispatch providers: current ONECALL planning, implementation and fixes use
+> Historical dispatch-provider record (non-authoritative; facts preserved as of
+> prior routing): planning, implementation and fixes used
 > GPT through `codex-agent-run`; Qwen4 Max is retired. Independent Reviewer A
 > uses the DeepSeek official model through
 > `claude-agent-run --provider ds` (`deepseek-flash[1m]`, 1,048,576-token
@@ -554,6 +555,37 @@ CI before merge; this policy applies to PA58 and later work units.
   links, scope, limitations and residual owners. No implementation edit,
   stage, commit, push, PR, merge, approval, external comment or later gate is
   authorized during review.
+
+### Parallel development v1 S1 code review split - bounded code fix 1 required
+
+- Independent code review ran concurrently on identical peer-isolated
+  worktrees at frozen candidate `3febe76bd4a62374a9b0b21222e47b1cadfea53d`
+  under `C:/Users/Administrator/AppData/Local/Temp/parallel-v1-code-review-20261231-2355/{A,B}/workspace`.
+  A=`claude-agent-run --provider ds` and B=
+  `claude-agent-run --provider mimo26flash` exited `0` with valid JSON
+  envelopes, empty stderr and one authorized artifact each; A exited first and
+  neither conclusion was read until both existed.
+- A artifact `docs/reviews/code-review-20261231-232200.md`, 19,880 bytes,
+  SHA256
+  `02d0fda705aceaab8ec8f409ba03433f51e969aedca16d534e12a1402837fd06`;
+  fail with A01..A05 Medium and A06..A08 Low. B artifact
+  `docs/reviews/code-review-20261231-233625.md`, 12,812 bytes, SHA256
+  `d5c8e84bb541cbbc4f3524fed7a7282462f070d324fb49152cdc870708e1ba5b`;
+  not-clean with B01/B02 Medium.
+- Controller adjudicates all findings `accepted`: A01/B01 stale Controller
+  receipt/candidate bookkeeping; A02 premature P RESERVED and contradictory
+  summary; A03 board points to superseded Control checkpoint; A04 old routing
+  introduction still says current; A05/B02 current F12 row still says revision
+  2; A06 abbreviated I1 input identities; A07 F7 fixture omits P1 close before
+  review pair; A08 F7-F12 tables omit required clause/result-state/pass fields.
+- Fix ownership remains strict: Controller fixes only Control, live board and
+  board template; GPT/high fixes only I-owned protocol, handoff template and
+  S1 receipt plus one new `docs/gateflow/parallel-development-v1-s1-code-review-fix-1.md`.
+  Controller first records the current authoritative checkpoint/ledger state;
+  I fix then updates receipt/fixture schemas without editing Controller paths.
+  Controller finalization reconciles board/Control pointers to the fixed
+  candidate while preserving historical gate evidence. No product/test/CI,
+  runtime action, stage, push, PR, merge or external comment is authorized.
 
 ## Historical resume checkpoint - PA58 (merged)
 
