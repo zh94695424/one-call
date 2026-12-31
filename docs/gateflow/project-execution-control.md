@@ -774,6 +774,59 @@ CI before merge; this policy applies to PA58 and later work units.
   after readiness. No merge, approval, mark-ready action, GitHub reviewer
   request, external comment or branch deletion is authorized.
 
+### PA58 final clean full and evidence passed - ready-to-open-draft-PR
+
+- The single acceptance clean full ran once on final candidate bytes at
+  `6b186343e35471b7ac3bdb7e169f8194f0e8e0dd`:
+  `(cd backend && ./mvnw -B -ntp -Pcontainer-smoke clean verify)` under
+  Temurin 21.0.13+9 / Maven 3.9.9, start
+  `2026-12-31T15:29:12.237521133+08:00`, finish
+  `2026-12-31T18:12:41.035936827+08:00`, total 2:43 h. Maven logged
+  `BUILD SUCCESS`; Surefire ran 192 classes / 1,652 tests and Failsafe 77
+  classes / 1,064 tests, all with failures/errors/skips 0/0/0. PostgreSQL
+  containers reported 16.16 / `server_version_num=160016`, Flyway validated
+  and applied all 24 migrations. Raw `clean-verify.log` SHA256 is
+  `35e5fc0d0791a303d9320b729ea94557d1e62a12d1e899b13e1f35a46ecb2412`;
+  `exit-code.txt` is `0\n` and the log ends `CLEAN_VERIFY_EXIT=0`. The
+  PowerShell-piped temporary wrapper appended CR to its final `exit`
+  argument and returned shell status 1 after Maven had completed; this is
+  retained as a wrapper/bookkeeping diagnostic, not represented as a Maven
+  or test failure. Clean verify was not rerun.
+- `ci_validation.py unit-reports` passed (192/1,652; 0/0/0) with log SHA256
+  `dd5f4471e614ad46ea83e072e51ddd3cc12f30f17b5b4bf873910624d06dd6cb`;
+  92 helper tests passed (`b569050421b454c92e163806a209fc9000d8e437f8dd9220ba8c3a704d34c133`).
+  Exact decoded full-runtime block 3 passed
+  (`4e6f75433687e45f22d1bab2305069ee64787e58b28b2ababf352676a0c1dfb9`),
+  confirming current PA58 `192/1652 + 77/1064 = 269/2716`, annotation
+  2,717, POM 77 and reconstructed historical source/CI/POM/XML identities.
+  Exact decoded blocks 0 and 1 confirmed pinned toolchains and Docker.
+- Contracts: A1 `npm ci` + `npm run check:s3` passed. The Windows CRLF
+  worktree materialization made A2 report missing A0 dictionaries, while
+  Git blob/Linux canonical-LF temporary copies of unchanged docs14/16/17/19
+  made A2 protocol s3, A3 security s3, A4 capacity s2, and A5 acceptance
+  s1+s2 (including doc links) all pass; no frozen doc or source byte was
+  changed. Logs: initial A1+mixed diagnostic `contracts-linux-lf.log` with
+  A2/A3/A4 passing before the accidentally incomplete first A5 invocation;
+  A5 s1 passed in `contracts-a5-lf.log`; A5 s2 passed in
+  `contracts-a5-s2-lf.log` (`bd9b2aebbb0a20e01303eb88382884d0e7012164f44e1a0951d0b3a48dd84043`,
+  exit 0). The original CRLF failure is a platform materialization
+  diagnostic, not a contract-content failure.
+- Exact decoded packaged workflow bodies 4 and 5 passed against the final
+  rebuilt JAR, SHA256
+  `38e159427430a1886cccce2f10f65179af5bb89f2999cb2dc972f9571650fff2`;
+  body hashes remain `e6b19c8b...` and `4458833a...`, default/custom web
+  route probes, unavailable event routes and all provider/dependency
+  firewalls exit 0 (`packaged-final.log`,
+  `cce024ce6e739596095e08565b0fb05b56e3067cb258f6f3ae8815e0b31d2f2b`).
+- `git diff --check` passes and worktree staging is empty; only private
+  `.codex` is untracked. Candidate implementation/report/fix bytes are
+  unchanged from accepted review checkpoints. Ready-to-open-draft-PR is
+  satisfied. Current gate / next entry point is push the readiness
+  checkpoint, create the Draft PR, verify its number/URL/base/head/draft and
+  hosted CI state, then run mandatory independent A/B PR review on the exact
+  PR head. No merge, approval, mark-ready action, GitHub reviewer request,
+  external comment or branch deletion is authorized.
+
 ## Historical resume checkpoint - PA57 (merged)
 
 ### PA57 IVR direct outbound authorization foundation - goal confirmed
