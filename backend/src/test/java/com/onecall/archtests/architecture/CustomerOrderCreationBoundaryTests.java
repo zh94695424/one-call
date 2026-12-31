@@ -98,7 +98,7 @@ class CustomerOrderCreationBoundaryTests {
     @Test void productionAndTestAllowlistIsExact() throws Exception {
         assertThat(PRODUCTION).hasSize(18).doesNotHaveDuplicates(); assertThat(CURRENT_PRODUCTION).hasSize(21).doesNotHaveDuplicates(); for (String path : CURRENT_PRODUCTION) assertThat(MAIN.resolve(path)).isRegularFile();
         try (var production = Files.walk(Path.of("src/main/java")); var tests = Files.walk(Path.of("src/test/java"))) {
-            assertThat(production.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(450); assertThat(tests.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(318);
+            assertThat(production.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(463); assertThat(tests.filter(path -> path.toString().endsWith(".java")).count()).isEqualTo(331);
         }
         for (String directory : List.of("catalog_order/internal/customerorder", "activation_consent/internal/purchase", "catalog_order/customerorder", "activation_consent/purchaseconsent")) {
             try (var files = Files.list(MAIN.resolve(directory))) { assertThat(files.filter(Files::isRegularFile).map(path -> MAIN.relativize(path).toString().replace('\\', '/')).toList()).containsExactlyInAnyOrderElementsOf(CURRENT_PRODUCTION.stream().filter(path -> path.startsWith(directory + "/")).toList()); }
@@ -106,7 +106,7 @@ class CustomerOrderCreationBoundaryTests {
     }
     @Test void sourceCiPomAndXmlInventoryIsExact() throws Exception {
         new CustomerCatalogOfferReadAclBoundaryTests().sourceCiPomAndXmlIdentitiesMatchExactly();
-        String pom = Files.readString(Path.of("pom.xml")); assertThat(Pattern.compile("<include>\\*\\*/[^<]+IT.java</include>").matcher(pom).results().count()).isEqualTo(73);
-        String ci = Files.readString(Path.of("../.github/workflows/ci.yml")); assertThat(ci).contains("pa41_start_totals == [1071, 701]", "pa41_start_line_scan_total == 1773", "method_totals == [1127, 738]", "line_scan_total == 1866", "current_method_totals == [1588, 1024]", "current_line_scan_total == 2613", "exact_inventory(\"target/surefire-reports/TEST-*.xml\", unit_expected, 1588)", "exact_inventory(\"target/failsafe-reports/TEST-*.xml\", container_expected, 1024)", "len(unit_expected) == 184", "len(container_expected) == 73", "len(includes) == 73");
+        String pom = Files.readString(Path.of("pom.xml")); assertThat(Pattern.compile("<include>\\*\\*/[^<]+IT.java</include>").matcher(pom).results().count()).isEqualTo(77);
+        String ci = Files.readString(Path.of("../.github/workflows/ci.yml")); assertThat(ci).contains("pa41_start_totals == [1071, 701]", "pa41_start_line_scan_total == 1773", "method_totals == [1127, 738]", "line_scan_total == 1866", "current_method_totals == [1652, 1064]", "current_line_scan_total == 2717", "exact_inventory(\"target/surefire-reports/TEST-*.xml\", unit_expected, 1652)", "exact_inventory(\"target/failsafe-reports/TEST-*.xml\", container_expected, 1064)", "len(unit_expected) == 192", "len(container_expected) == 77", "len(includes) == 77");
     }
 }

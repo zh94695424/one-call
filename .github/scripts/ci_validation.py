@@ -22,8 +22,8 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 
-UNIT_CLASSES = 184
-UNIT_METHODS = 1588
+UNIT_CLASSES = 192
+UNIT_METHODS = 1652
 TEST_METHOD = re.compile(r"@Test\s+(?:public\s+)?void\s+(\w+)\s*\(")
 UNSUPPORTED_TEST = re.compile(
     r"@(?:[\w.]+\.)?(?:ParameterizedTest|RepeatedTest|TestFactory|TestTemplate|"
@@ -39,9 +39,11 @@ class LookupTimeout(ValidationError):
     pass
 
 
-def source_inventory(source_root, expected_classes=UNIT_CLASSES, expected_methods=UNIT_METHODS):
+def source_inventory(source_root, expected_classes=UNIT_CLASSES, expected_methods=UNIT_METHODS,
+                     expected_files=None):
     inventory = {}
-    for path in sorted(source_root.rglob("*.java")):
+    files = sorted(source_root.rglob("*.java"))
+    for path in files:
         if path.name.endswith("IT.java"):
             continue
         source = path.read_text(encoding="utf-8")
@@ -67,6 +69,10 @@ def source_inventory(source_root, expected_classes=UNIT_CLASSES, expected_method
             f"source inventory: expected {expected_classes}/{expected_methods}, "
             f"got {len(inventory)}/{method_count}"
         )
+    if expected_files is None and (expected_classes, expected_methods) == (UNIT_CLASSES, UNIT_METHODS):
+        expected_files = 331
+    if expected_files is not None and len(files) != expected_files:
+        raise ValidationError(f"source file inventory: expected {expected_files}, got {len(files)}")
     return inventory
 
 
@@ -111,8 +117,8 @@ def validate_unit_reports(source_root, report_dir, started_ns,
 
 WORKFLOW = ".github/workflows/ci.yml"
 PR_ACTIONS = {"opened", "reopened", "synchronize", "ready_for_review", "converted_to_draft"}
-INVENTORY = {"unit_classes": 177, "unit_methods": 1532,
-             "integration_classes": 73, "integration_methods": 1024}
+INVENTORY = {"unit_classes": 192, "unit_methods": 1652,
+             "integration_classes": 77, "integration_methods": 1064}
 OUTPUTS = {"full_required", "runtime_tree", "tested_sha", "reason",
            "origin_run", "origin_attempt", "origin_artifact"}
 

@@ -227,7 +227,7 @@ Map.entry("com.onecall.core.subject_number.internal.ivrinbound.IvrSubjectIdentit
     }
     @Test void publishesOnlyTwoNarrowOwnerInterfacesWithoutCycle()throws Exception{
         for(String owner:List.of("subject_number/ivrinbound","entitlement_metering/ivrreservation")){
-            Path directory=Path.of("src/main/java/com/onecall/core/"+owner);try(var files=Files.list(directory)){assertThat(files.filter(Files::isRegularFile).count()).isEqualTo(2);}
+            Path directory=Path.of("src/main/java/com/onecall/core/"+owner);try(var files=Files.list(directory)){assertThat(files.filter(Files::isRegularFile).count()).isEqualTo(owner.equals("entitlement_metering/ivrreservation") ? 3 : 2);}
             for(Path file:Files.list(directory).toList())assertThat(Files.readString(file)).doesNotContain("core.ivr.internal","java.sql","org.jooq","DataSource");
         }
         String module=Files.readString(Path.of("src/main/java/com/onecall/core/ivr/package-info.java"));assertThat(module).contains("subject_number::ivr-subject-identity","entitlement_metering::ivr-call-usage-reservation");
@@ -278,7 +278,7 @@ Map.entry("com.onecall.core.subject_number.internal.ivrinbound.IvrSubjectIdentit
             if(entry.getKey().endsWith("IT")){integration+=names.size();assertThat(pom).contains("**/"+source.getFileName());}else unit+=names.size();
         }
         assertThat(unit).isEqualTo(54);assertThat(integration).isEqualTo(40);
-        assertThat(ci).contains("!= 1588:","expected exactly 1588 Surefire unit/module tests","current_method_totals == [1588, 1024]","current_line_scan_total == 2613");
+        assertThat(ci).contains("!= 1652:","expected exactly 1652 Surefire unit/module tests","current_method_totals == [1652, 1064]","current_line_scan_total == 2717");
     }
     @Test void forbidsUnapprovedWritesProvidersAndSensitiveProjections()throws Exception{
         for(String name:NEW_MAIN.keySet())if(name.endsWith(".java")){

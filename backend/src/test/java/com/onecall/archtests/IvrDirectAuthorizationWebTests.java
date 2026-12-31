@@ -46,7 +46,7 @@ class IvrDirectAuthorizationWebTests {
             var response = new MockHttpServletResponse();
             var filter = new IvrBoundaryFilter(beans.getBeanProvider(IvrInboundProviders.TrustedIngressVerifier.class),
                     beans.getBeanProvider(com.onecall.core.ivr.internal.activationconfirm.IvrActivationConfirmProviders.TrustedConfirmationVerifier.class),
-                    beans.getBeanProvider(IvrDirectAuthorizationProviders.TrustedDirectAuthorizationVerifier.class), new IvrProblemWriter(), "/custom-error");
+                    beans.getBeanProvider(IvrDirectAuthorizationProviders.TrustedDirectAuthorizationVerifier.class), beans.getBeanProvider(com.onecall.core.ivr.internal.callevent.IvrCallEventProviders.TrustedEventVerifier.class), new IvrProblemWriter(), "/custom-error");
             var controller = new IvrDirectAuthorizationController(beans.getBeanProvider(IvrDirectAuthorizationService.class));
             filter.doFilter(request, response, (incoming, outgoing) -> customer().doFilter(incoming, outgoing, (trusted, output) -> {
                 var payload = controller.authorizeIvrDirectOutbound((HttpServletRequest) trusted);
@@ -192,7 +192,7 @@ class IvrDirectAuthorizationWebTests {
         }
         var available = new Harness();
         var traces = new HashSet<String>();
-        for (var code : IvrInboundResolveException.Code.values()) {
+        for (var code : java.util.Arrays.stream(IvrInboundResolveException.Code.values()).filter(code -> code != IvrInboundResolveException.Code.CALL_UNKNOWN && code != IvrInboundResolveException.Code.EVENT_ID_CONFLICT).toList()) {
             available.failure = new IvrInboundResolveException(code);
             var response = available.run(available.request("POST", PATH, BODY));
             assertThat(response.getStatus()).isEqualTo(code.status());

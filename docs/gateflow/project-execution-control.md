@@ -511,6 +511,54 @@ CI before merge; this policy applies to PA58 and later work units.
   Controller can freeze the implementation candidate for independent A/B
   code review.
 
+### PA58 S1 implementation returned - independent code-review entry
+
+- Fresh GPT/high final-validation continuation
+  `pa58-call-event-s1-impl4-gpt-20261231-01` exited `0` with 163 parseable
+  JSONL records, one `turn.completed`, zero `turn.failed`/`type=error`
+  events, empty stderr and a nonempty final message. It did not alter any
+  implementation byte; it completed the inherited final validation and
+  replaced the implementation report's pending section.
+- Final implementation report
+  `docs/gateflow/pa58-ivr-call-event-ingestion-foundation-s1-implementation.md`
+  is 38,205 bytes, SHA256
+  `c218237e7fcd41350238e27439a05e8bd3d4301527b81197ebcdf87341bde90`.
+  Controller exact path audit confirms the non-private worktree scope is
+  exactly the 55 accepted implementation paths plus this report: 29 edited
+  and 26 new implementation paths, zero missing, zero extra, empty staging,
+  with `.codex` private/excluded. The accepted-plan/frozen contract/Control
+  history remains outside the implementation delta.
+- Author evidence is bounded but substantive: 52 focused classes / 358 tests
+  exit 0; four PA58 native classes / 40 tests exit 0 on PostgreSQL 16.16
+  (`server_version_num=160016`) with real Testcontainers and restricted
+  roles; 16 adjacent native classes / 176 tests exit 0; native-only sentinel
+  proves zero fresh unit cases and one requested native case; 92 helper tests
+  exit 0; current-JAR packaged route/firewall workflow bodies exit 0 and all
+  1,132 packaged entries match compiled bytes; 72 fresh/copy-verified XML
+  files and exact 104-method identity hashes are recorded. The report
+  discloses a console-reader gap during the still-live adjacent Maven process,
+  but retained actual final Maven `COMMAND_EXIT=0`, complete fresh per-class
+  XML, unchanged before/after report manifests and explicit copy/time checks.
+  Controller accepts this as sufficient implementation evidence to start
+  independent code review, not as full-suite/hosted/production acceptance; A/B
+  reviewers must judge the code and evidence independently.
+- The final clean full remains correctly deferred until final candidate bytes
+  settle after review/fixes: `(cd backend && ./mvnw -B -ntp
+  -Pcontainer-smoke clean verify)` plus final XML/contract/JAR/hosted
+  evidence. No final full, hosted CI or production-provider claim is made.
+- Current gate / next entry point is fresh independent A/B `code review` of
+  the frozen implementation checkpoint containing exactly the 55 accepted
+  paths, this final report and this Control. Freeze identical peer-isolated
+  snapshots and dispatch fresh A=`claude-agent-run --provider ds` and
+  B=`claude-agent-run --provider mimo26flash` concurrently. Each may write
+  only its own timestamped `docs/reviews/code-review-*.md`; both must submit
+  before Controller reads either current conclusion. Review the complete
+  frozen candidate and evidence for semantic correctness, frozen-plan
+  compliance, scope/inventory integrity, transaction/lock/rollback/security,
+  validation provenance and regression risk. No implementation/fix/stage/
+  commit/push/PR/merge/approval/ready action/reviewer request or external
+  comment is authorized during code review.
+
 ## Historical resume checkpoint - PA57 (merged)
 
 ### PA57 IVR direct outbound authorization foundation - goal confirmed

@@ -158,7 +158,7 @@ public class IvrActivationConfirmBoundaryTests {
         String relative=input.normalize().toString().replace((char) 92,'/');
         return relative.startsWith("../")?relative.substring(3):relative;
     }
-    private static byte[] pa57Bytes(Path path) throws java.io.IOException { byte[] bytes=Files.readAllBytes(path);return IvrDirectAuthorizationBoundaryTests.isCurrentSource(path,bytes)?IvrDirectAuthorizationBoundaryTests.prePa57Source(path,bytes):bytes; }
+    private static byte[] pa57Bytes(Path path) throws java.io.IOException { byte[] bytes=IvrCallEventBoundaryTests.prePa58Source(path,Files.readAllBytes(path));return IvrDirectAuthorizationBoundaryTests.isCurrentSource(path,bytes)?IvrDirectAuthorizationBoundaryTests.prePa57Source(path,bytes):bytes; }
     private static byte[] lf(byte[] bytes) { return new String(bytes,StandardCharsets.UTF_8).replace("\r\n","\n").getBytes(StandardCharsets.UTF_8); }
     private static String hash(byte[] bytes) {
         try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));}
@@ -168,6 +168,7 @@ public class IvrActivationConfirmBoundaryTests {
     public static boolean isNewProductionPath(Path input){return IvrDirectAuthorizationBoundaryTests.isNewProductionPath(input)||NEW_MAIN.containsKey(path(input));}
     public static boolean isNewTestIdentity(String identity){if(IvrDirectAuthorizationBoundaryTests.isNewTestIdentity(identity))return true;int split=identity.indexOf('#');return split>0&&METHODS.getOrDefault(identity.substring(0,split),Set.of()).contains(identity.substring(split+1));}
     public static byte[] prePa52Source(Path input,byte[] bytes){
+        if(IvrCallEventBoundaryTests.isCurrentSource(input,bytes))bytes=IvrCallEventBoundaryTests.prePa58Source(input,bytes);
         String normalized=path(input);
         if(!INVERSES.containsKey(normalized)){
             String absolute=input.toAbsolutePath().normalize().toString().replace((char) 92,'/');
@@ -284,8 +285,8 @@ public class IvrActivationConfirmBoundaryTests {
         }assertThat(total).isEqualTo(94);assertThat(isNewProductionPath(Path.of("backend/src/main/java/com/onecall/core/ivr/internal/activationconfirm/Other.java"))).isFalse();assertThat(isNewTestIdentity("com.onecall.archtests.IvrActivationConfirmWebTests#unlisted")).isFalse();
     }
     @Test void enrollsExactCiPomXmlAndPackagedInventory()throws Exception{
-        try(var main=Files.walk(Path.of("src/main/java"));var tests=Files.walk(Path.of("src/test/java"))){assertThat(main.filter(file->file.toString().endsWith(".java")).count()).isEqualTo(450);assertThat(tests.filter(file->file.toString().endsWith(".java")).count()).isEqualTo(318);}
-        String pom=Files.readString(Path.of("pom.xml"));for(String name:List.of("IvrActivationConfirmIT","IvrActivationConfirmConcurrencyIT","IvrActivationConfirmRollbackIT","IvrActivationConfirmRoleLeastPrivilegeIT"))assertThat(pom.split(Pattern.quote("<include>**/"+name+".java</include>"),-1)).hasSize(2);assertThat(Files.readString(Path.of("../.github/scripts/ci_validation.py"))).contains("UNIT_CLASSES = 184","UNIT_METHODS = 1588");
+        try(var main=Files.walk(Path.of("src/main/java"));var tests=Files.walk(Path.of("src/test/java"))){assertThat(main.filter(file->file.toString().endsWith(".java")).count()).isEqualTo(463);assertThat(tests.filter(file->file.toString().endsWith(".java")).count()).isEqualTo(331);}
+        String pom=Files.readString(Path.of("pom.xml"));for(String name:List.of("IvrActivationConfirmIT","IvrActivationConfirmConcurrencyIT","IvrActivationConfirmRollbackIT","IvrActivationConfirmRoleLeastPrivilegeIT"))assertThat(pom.split(Pattern.quote("<include>**/"+name+".java</include>"),-1)).hasSize(2);assertThat(Files.readString(Path.of("../.github/scripts/ci_validation.py"))).contains("UNIT_CLASSES = 192","UNIT_METHODS = 1652");
         String ci=Files.readString(Path.of("../.github/workflows/ci.yml"));assertThat(ci).contains("IvrActivationConfirmProviders$TrustedConfirmationVerifier", "IvrActivationConfirmUnavailableProviders", "confirmation_verifier_guard(entry, interfaces)", "AlternateVerifier", "FixtureVerifier", "IvrInboundUnavailableProviders$");
         String web=Files.readString(Path.of("src/main/java/com/onecall/core/ivr/internal/web/IvrWebConfiguration.java"));assertThat(web).contains("confirmationVerifiers", "Ordered.HIGHEST_PRECEDENCE", "DispatcherType.REQUEST, DispatcherType.ERROR");
     }

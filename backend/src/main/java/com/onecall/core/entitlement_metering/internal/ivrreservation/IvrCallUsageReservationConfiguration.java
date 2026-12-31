@@ -12,6 +12,10 @@ import org.springframework.context.annotation.Configuration;
 @org.springframework.context.annotation.Profile("persistence")
 @ConditionalOnProperty(name = "onecall.ivr-inbound.enabled", havingValue = "true")
 public class IvrCallUsageReservationConfiguration {
+    @Bean com.onecall.core.entitlement_metering.ivrreservation.IvrCallUsageSettlement ivrCallUsageSettlement(
+            @Qualifier("ivrInboundDataSource") DataSource source, @Qualifier("ivrInboundDsl") DSLContext dsl) {
+        return new DefaultIvrCallUsageSettlement(source, dsl);
+    }
     @Bean IvrCallUsageReservation ivrCallUsageReservation(@Qualifier("ivrInboundDataSource") DataSource source,
             @Qualifier("ivrInboundDsl") DSLContext dsl) { return new DefaultIvrCallUsageReservation(source, dsl); }
 }

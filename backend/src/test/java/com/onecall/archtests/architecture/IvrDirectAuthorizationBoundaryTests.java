@@ -64,13 +64,14 @@ private static final Map<String,List<String>> FROZEN=Map.ofEntries(Map.entry("ba
             return new String(input.readAllBytes(), StandardCharsets.UTF_8);
         } catch (Exception failure) { throw new AssertionError(failure); }
     }
-    public static boolean isNewProductionPath(Path input) { return NEW_MAIN.containsKey(path(input)); }
-    public static boolean isNewTestIdentity(String identity) { return METHODS.contains(identity); }
+    public static boolean isNewProductionPath(Path input) { return IvrCallEventBoundaryTests.isNewProductionPath(input) || NEW_MAIN.containsKey(path(input)); }
+    public static boolean isNewTestIdentity(String identity) { return IvrCallEventBoundaryTests.isNewTestIdentity(identity) || METHODS.contains(identity); }
     public static boolean isCurrentSource(Path input, byte[] bytes) {
         var inverse = INVERSES.get(path(input));
-        return inverse != null && hash(lf(bytes)).equals(inverse.currentHash());
+        return inverse != null && (hash(lf(bytes)).equals(inverse.currentHash()) || IvrCallEventBoundaryTests.isCurrentSource(input, bytes));
     }
     public static byte[] prePa57Source(Path input, byte[] bytes) {
+        if (IvrCallEventBoundaryTests.isCurrentSource(input, bytes)) bytes = IvrCallEventBoundaryTests.prePa58Source(input, bytes);
         var inverse = INVERSES.get(path(input));
         return inverse == null ? bytes : restore(inverse, bytes);
     }
@@ -101,7 +102,7 @@ private static final Map<String,List<String>> FROZEN=Map.ofEntries(Map.entry("ba
         assertThat(ALLOWLIST).hasSize(49); assertThat(INVERSES).hasSize(26); assertThat(NEW_MAIN).hasSize(10);
         String plan = Files.readString(Path.of("../docs/gateflow/pa57-ivr-direct-outbound-authorization-foundation-plan.md"));
         for (var entry : INVERSES.entrySet()) {
-            Path file = Path.of("..").resolve(entry.getKey()); byte[] current = Files.readAllBytes(file);
+            Path file = Path.of("..").resolve(entry.getKey()); byte[] current = IvrCallEventBoundaryTests.prePa58Source(file, Files.readAllBytes(file));
             byte[] before = prePa57Source(file, current);
             assertThat(plan).contains("`" + entry.getKey() + "` | `" + hash(before) + "`");
             assertThat(prePa57Source(file, before)).isEqualTo(before);
@@ -133,7 +134,7 @@ private static final Map<String,List<String>> FROZEN=Map.ofEntries(Map.entry("ba
         try (var files = Files.walk(Path.of("src/test/java"))) {
             for (Path file : files.filter(file -> file.toString().endsWith(".java")).toList()) {
                 var names = identities(file, prePa57Source(file, Files.readAllBytes(file)));
-                names.removeAll(METHODS); previous.addAll(names);
+                names.removeAll(METHODS); names.removeIf(IvrCallEventBoundaryTests::isNewTestIdentity); previous.addAll(names);
             }
         }
         assertThat(previous).hasSize(2516);
@@ -179,35 +180,35 @@ private static final Map<String,List<String>> FROZEN=Map.ofEntries(Map.entry("ba
                 "activation_consent::ivr-activation-confirmation", "entitlement_metering::ivr-activation-trial", "entitlement_metering", "evidence", "operations_iam::operations-subject-read");
     }
     @Test void enrollsExactCurrentSourceCiPomAndXmlInventory() throws Exception {
-        try (var files = Files.walk(Path.of("src/main"))) { assertThat(files.filter(Files::isRegularFile).count()).isEqualTo(477); }
-        try (var files = Files.walk(Path.of("src/main/java"))) { assertThat(files.filter(file -> file.toString().endsWith(".java")).count()).isEqualTo(450); }
+        try (var files = Files.walk(Path.of("src/main"))) { assertThat(files.filter(Files::isRegularFile).count()).isEqualTo(490); }
+        try (var files = Files.walk(Path.of("src/main/java"))) { assertThat(files.filter(file -> file.toString().endsWith(".java")).count()).isEqualTo(463); }
         Set<String> names = new TreeSet<>(); int testFiles;
         try (var files = Files.walk(Path.of("src/test/java"))) {
             var java = files.filter(file -> file.toString().endsWith(".java")).toList(); testFiles = java.size();
             for (var file : java) names.addAll(identities(file, Files.readAllBytes(file)));
         }
-        assertThat(testFiles).isEqualTo(318); assertThat(names).hasSize(2612); assertThat(names).containsAll(METHODS); assertThat(METHODS).hasSize(96);
+        assertThat(testFiles).isEqualTo(331); assertThat(names).hasSize(2716); assertThat(names).containsAll(METHODS); assertThat(METHODS).hasSize(96);
         long nativeMethods = names.stream().filter(name -> name.substring(0, name.indexOf('#')).endsWith("IT")).count();
-        assertThat(nativeMethods).isEqualTo(1024); assertThat(names.size() - nativeMethods).isEqualTo(1588);
-        assertThat(names.stream().map(name -> name.substring(0, name.indexOf('#'))).distinct().count()).isEqualTo(257);
-        String pom = Files.readString(Path.of("pom.xml")); assertThat(Pattern.compile("<include>.*IT.java</include>").matcher(pom).results().count()).isEqualTo(73);
+        assertThat(nativeMethods).isEqualTo(1064); assertThat(names.size() - nativeMethods).isEqualTo(1652);
+        assertThat(names.stream().map(name -> name.substring(0, name.indexOf('#'))).distinct().count()).isEqualTo(269);
+        String pom = Files.readString(Path.of("pom.xml")); assertThat(Pattern.compile("<include>.*IT.java</include>").matcher(pom).results().count()).isEqualTo(77);
         String ci = Files.readString(Path.of("../.github/workflows/ci.yml"));
-        assertThat(ci).contains("current_method_totals == [1588, 1024]", "current_line_scan_total == 2613", "len(unit_expected) == 184", "len(container_expected) == 73", "len(includes) == 73");
+        assertThat(ci).contains("current_method_totals == [1652, 1064]", "current_line_scan_total == 2717", "len(unit_expected) == 192", "len(container_expected) == 77", "len(includes) == 77");
         for (String identity : METHODS) assertThat(ci).contains("'" + identity.substring(identity.indexOf('#') + 1) + "'");
-        assertThat(Files.readString(Path.of("../.github/scripts/ci_validation.py"))).contains("UNIT_CLASSES = 184", "UNIT_METHODS = 1588", "\"integration_classes\": 73", "\"integration_methods\": 1024");
-        assertThat(names.stream().filter(name -> !name.substring(0, name.indexOf('#')).endsWith("IT")).map(name -> name.substring(0, name.indexOf('#'))).distinct().count()).isEqualTo(184);
-        assertThat(names.stream().filter(name -> name.substring(0, name.indexOf('#')).endsWith("IT")).map(name -> name.substring(0, name.indexOf('#'))).distinct().count()).isEqualTo(73);
+        assertThat(Files.readString(Path.of("../.github/scripts/ci_validation.py"))).contains("UNIT_CLASSES = 192", "UNIT_METHODS = 1652", "\"integration_classes\": 77", "\"integration_methods\": 1064");
+        assertThat(names.stream().filter(name -> !name.substring(0, name.indexOf('#')).endsWith("IT")).map(name -> name.substring(0, name.indexOf('#'))).distinct().count()).isEqualTo(192);
+        assertThat(names.stream().filter(name -> name.substring(0, name.indexOf('#')).endsWith("IT")).map(name -> name.substring(0, name.indexOf('#'))).distinct().count()).isEqualTo(77);
         try (var resources = Files.walk(Path.of("src/main/resources"))) { assertThat(resources.filter(Files::isRegularFile).count()).isEqualTo(27); }
         try (var migrations = Files.list(Path.of("src/main/resources/db/migration"))) { assertThat(migrations.filter(path -> path.toString().endsWith(".sql")).count()).isEqualTo(24); }
         long annotations = 0;
         try (var files = Files.walk(Path.of("src/test/java"))) {
             for (var file : files.filter(path -> path.toString().endsWith(".java")).toList()) annotations += Files.readAllLines(file).stream().filter(line -> Pattern.compile("@" + "Test\\b").matcher(line).find()).count();
         }
-        assertThat(annotations).isEqualTo(2613);
+        assertThat(annotations).isEqualTo(2717);
         for (String consumer : List.of("IvrInboundResolveBoundaryTests", "IvrActivationConfirmBoundaryTests", "CustomerOutboundCallTaskBoundaryTests", "CustomerCatalogOfferReadAclBoundaryTests", "CustomerOrderCreationBoundaryTests", "CustomerOrderReadBoundaryTests", "OperationsCatalogDraftBoundaryTests", "OperationsCatalogVersionBoundaryTests", "OperationsTrialPolicyWriteBoundaryTests", "EvidenceRoleIvrAssociationAclBoundaryTests")) {
             String key = "backend/src/test/java/com/onecall/archtests/architecture/" + consumer + ".java";
             var inverse = INVERSES.get(key); assertThat(inverse).as(consumer).isNotNull();
-            assertThat(hash(lf(Files.readAllBytes(Path.of("..").resolve(key))))).as(consumer).isEqualTo(inverse.currentHash());
+            assertThat(hash(lf(IvrCallEventBoundaryTests.prePa58Source(Path.of(key), Files.readAllBytes(Path.of("..").resolve(key)))))).as(consumer).isEqualTo(inverse.currentHash());
         }
     }
     @Test void enforcesPackagedVerifierAndSensitiveProjectionFirewall() throws Exception {

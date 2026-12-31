@@ -11,6 +11,9 @@ import com.onecall.core.ivr.internal.activationconfirm.IvrActivationConfirmServi
 import com.onecall.core.ivr.internal.directauthorization.IvrDirectAuthorizationProviders;
 import com.onecall.core.ivr.internal.directauthorization.IvrDirectAuthorizationSemantics;
 import com.onecall.core.ivr.internal.directauthorization.IvrDirectAuthorizationService;
+import com.onecall.core.ivr.internal.callevent.IvrCallEventProviders;
+import com.onecall.core.ivr.internal.callevent.IvrCallEventSemantics;
+import com.onecall.core.ivr.internal.callevent.IvrCallEventService;
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
 import java.io.IOException;
@@ -24,15 +27,25 @@ public final class IvrBoundaryFilter implements Filter {
     private final ObjectProvider<IvrInboundProviders.TrustedIngressVerifier> verifiers;
     private final ObjectProvider<IvrActivationConfirmProviders.TrustedConfirmationVerifier> confirmationVerifiers;
     private final ObjectProvider<IvrDirectAuthorizationProviders.TrustedDirectAuthorizationVerifier> directVerifiers;
+    private final ObjectProvider<IvrCallEventProviders.TrustedEventVerifier> eventVerifiers;
     private final IvrProblemWriter problems;
     private final String errorPath;
     private final IvrInboundResolveJsonBinder binder = new IvrInboundResolveJsonBinder();
     public IvrBoundaryFilter(ObjectProvider<IvrInboundProviders.TrustedIngressVerifier> verifiers,
             ObjectProvider<IvrActivationConfirmProviders.TrustedConfirmationVerifier> confirmationVerifiers,
             ObjectProvider<IvrDirectAuthorizationProviders.TrustedDirectAuthorizationVerifier> directVerifiers,
+            ObjectProvider<IvrCallEventProviders.TrustedEventVerifier> eventVerifiers,
             IvrProblemWriter problems, String errorPath) {
         this.verifiers = verifiers; this.confirmationVerifiers = confirmationVerifiers;
-        this.directVerifiers = directVerifiers; this.problems = problems; this.errorPath = errorPath;
+        this.directVerifiers = directVerifiers; this.eventVerifiers = eventVerifiers; this.problems = problems; this.errorPath = errorPath;
+    }
+    private static final class VerifiedEventRequest extends HttpServletRequestWrapper {
+        private final IvrCallEventService.Invocation invocation;
+        VerifiedEventRequest(HttpServletRequest request, IvrCallEventService.Invocation invocation) { super(request); this.invocation = invocation; }
+    }
+    static IvrCallEventService.Invocation eventInvocation(HttpServletRequest request) {
+        if (request instanceof VerifiedEventRequest verified) return verified.invocation;
+        throw new IvrInboundResolveException(Code.UNAUTHENTICATED);
     }
     private static final class VerifiedRequest extends HttpServletRequestWrapper {
         private final Invocation invocation;
@@ -72,7 +85,8 @@ public final class IvrBoundaryFilter implements Filter {
                     && original.endsWith(IvrActivationConfirmSemantics.SUFFIX);
             boolean directOrigin = origin instanceof String original && original.startsWith(request.getContextPath() + IvrDirectAuthorizationSemantics.PREFIX)
                     && original.endsWith(IvrDirectAuthorizationSemantics.SUFFIX);
-            if (((request.getContextPath() + ROUTE).equals(origin) || confirmationOrigin || directOrigin) && ("/error".equals(request.getServletPath()) || errorPath.equals(request.getServletPath()))) {
+            boolean eventOrigin = origin instanceof String original && original.startsWith(request.getContextPath() + "/api/v1/ivr/calls/") && original.endsWith("/events");
+            if (((request.getContextPath() + ROUTE).equals(origin) || confirmationOrigin || directOrigin || eventOrigin) && ("/error".equals(request.getServletPath()) || errorPath.equals(request.getServletPath()))) {
                 problems.write(response, Code.INTERNAL, UUID.randomUUID()); return;
             }
             chain.doFilter(incoming, outgoing); return;
@@ -84,12 +98,33 @@ public final class IvrBoundaryFilter implements Filter {
                 ? IvrActivationConfirmSemantics.route(request.getContextPath(), uri, request.getServletPath()) : null;
         String directCallId = request.getDispatcherType() == DispatcherType.REQUEST && "POST".equals(request.getMethod()) && request.getQueryString() == null
                 ? IvrDirectAuthorizationSemantics.route(request.getContextPath(), uri, request.getServletPath()) : null;
-        if (!admitted(request) && confirmationCallId == null && directCallId == null) { problems.notFound(response, trace); return; }
+        String eventCallId = request.getDispatcherType() == DispatcherType.REQUEST && "POST".equals(request.getMethod()) && request.getQueryString() == null
+                ? IvrCallEventSemantics.route(request.getContextPath(), uri, request.getServletPath()) : null;
+        if (!admitted(request) && confirmationCallId == null && directCallId == null && eventCallId == null) { problems.notFound(response, trace); return; }
         byte[] body = null;
         try {
-            if (directCallId != null ? directVerifiers.stream().count() != 1
+            if (eventCallId != null ? eventVerifiers.stream().count() != 1 : directCallId != null ? directVerifiers.stream().count() != 1
                     : confirmationCallId == null ? verifiers.stream().count() != 1 : confirmationVerifiers.stream().count() != 1) throw IvrInboundResolveException.unavailable();
             body = request.getInputStream().readNBytes(8193);
+            if (eventCallId != null) {
+                IvrInboundProviders.Result<IvrCallEventProviders.VerifiedEvent> result;
+                byte[] verifierBody = body.length > 8192 ? null : body.clone();
+                try { result = eventVerifiers.getObject().verify(request, verifierBody); }
+                catch (RuntimeException failure) { throw IvrInboundResolveException.unavailable(); }
+                finally { if (verifierBody != null) Arrays.fill(verifierBody, (byte) 0); }
+                if (result instanceof IvrInboundProviders.Denied<?> denied) {
+                    if (denied.code() == null || !java.util.Set.of(Code.UNAUTHENTICATED, Code.FORBIDDEN, Code.RATE_LIMITED).contains(denied.code())) throw IvrInboundResolveException.unavailable();
+                    throw new IvrInboundResolveException(denied.code());
+                }
+                var verified = IvrInboundProviders.required(result);
+                header(request, "X-ONECALL-SIGNATURE", null); header(request, "X-ONECALL-TIMESTAMP", 64); header(request, "X-ONECALL-NONCE", 128);
+                var invocation = new IvrCallEventService.Invocation(eventCallId, new IvrCallEventJsonBinder().bind(body), verified, trace, body);
+                try {
+                    IvrCallEventSemantics.validate(invocation);
+                    chain.doFilter(new VerifiedEventRequest(request, invocation), response);
+                } finally { invocation.erase(); }
+                return;
+            }
             if (directCallId != null) {
                 IvrInboundProviders.Result<IvrDirectAuthorizationProviders.VerifiedDirectAuthorization> result;
                 try { result = directVerifiers.getObject().verify(request, body.length > 8192 ? null : body); }
@@ -139,7 +174,7 @@ public final class IvrBoundaryFilter implements Filter {
         catch (IOException unavailable) { problems.write(response, Code.SERVICE_UNAVAILABLE, trace); }
         catch (Exception failure) {
             Code code = Code.INTERNAL;
-            if (confirmationCallId != null || directCallId != null) {
+            if (confirmationCallId != null || directCallId != null || eventCallId != null) {
                 for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
                     if (cause instanceof IvrInboundResolveException known) { code = known.code(); break; }
                 }
