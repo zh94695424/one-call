@@ -136,6 +136,51 @@ CI before merge; this policy applies to PA58 and later work units.
   exact file allowlist, slice count and validation, and classify every
   residual with an owner/destination.
 
+### Parallel development v1 plan returned - independent plan-review entry
+
+- Fresh GPT planner task `parallel-v1-plan-gpt-20261231-1325` via
+  `codex-agent-run --provider gpt --sandbox workspace-write --no-persist`
+  exited `0` from `/tmp/parallel-v1-plan-gpt-20261231-1325`. The JSONL has 30
+  parseable records: 16 `item.completed`, 11 `item.started`, one
+  `thread.started`, one `turn.started` and one `turn.completed`; zero
+  `turn.failed` and zero `error` events. Stderr is 4,587 bytes of known
+  WSL/Windows worktree-gitdir diagnostics only; no terminal runner failure was
+  emitted.
+- Planner artifact `docs/gateflow/parallel-development-v1-plan.md` is 38,154
+  bytes / 528 lines with SHA256
+  `6fd63f6c41a5d35ee3f2894bcf70d50607b5288cc987367fc4ff9b7bfb423048`;
+  Controller read it completely. It proposes one coherent documentation-only
+  S1 with no executable validator and a closed six-path allowlist:
+  `docs/operations/parallel-development-v1.md`,
+  `docs/gateflow/parallel-development-v1-lane-board-template.md`,
+  `docs/gateflow/parallel-development-v1-handoff-template.md`,
+  `docs/gateflow/parallel-development-v1-lane-board.md`,
+  `docs/gateflow/project-execution-control.md` and
+  `docs/gateflow/parallel-development-v1-s1-implementation.md`.
+- The plan defines Controller-only lane board/Control, write/plan-review/audit
+  capacity, worktree and manifest freezing, reviewer barrier, serial native
+  PostgreSQL custody, ordered shared locks, merge-train states, ten-minute
+  heartbeat and bounded probes, failure recovery, documentation-only
+  validation and classified residual owners/destinations.
+- Controller intake concern for independent adjudication: plan §4 assigns
+  Reviewer A/B sequentially inside the single P slot, while the user's routing
+  requires independent parallel A/B review of the same frozen diff with
+  submission-before-peer-read isolation. Plan review must decide whether this
+  is a material conflict with the confirmed parallel-review requirement or an
+  acceptable bounded interpretation.
+- Current gate / next entry point is independent A/B `plan review` on the
+  identical protected checkpoint containing this Control and the plan. Freeze
+  peer-isolated copies of the exact checkpoint; dispatch fresh
+  A=`claude-agent-run --provider ds` and
+  B=`claude-agent-run --provider mimo26flash` concurrently. Each reviewer may
+  create only its own timestamped
+  `docs/reviews/plan-review-YYYYMMDD-HHMMSS.md`, must apply Planreview
+  adversarially against the binding goal and current repository facts, and
+  must submit before Controller reads either conclusion. No reviewer may read
+  the peer artifact, edit the plan or Control, stage, commit, push, review
+  future implementation, merge, approve, request GitHub reviewers, send
+  external comments or enter implementation.
+
 ## Historical resume checkpoint - PA58 (merged)
 
 ### PA58 IVR call-event ingestion foundation - goal confirmed
