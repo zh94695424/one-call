@@ -181,6 +181,72 @@ CI before merge; this policy applies to PA58 and later work units.
   future implementation, merge, approve, request GitHub reviewers, send
   external comments or enter implementation.
 
+### Parallel development v1 plan review split - bounded plan fix 1 required
+
+- Independent plan review ran from identical peer-isolated detached worktrees
+  at frozen checkpoint `e599825d` under
+  `C:/Users/Administrator/AppData/Local/Temp/parallel-v1-plan-review-20261231-1335/{A,B}/workspace`.
+  Fresh Reviewer A=`claude-agent-run --provider ds` and Reviewer B=
+  `claude-agent-run --provider mimo26flash` ran concurrently with unique,
+  no-persist instances. Both exited `0` with valid Claude JSON
+  `subtype=success`, `is_error=false`, nonempty result, `stop_reason=end_turn`
+  and empty stderr. A had 14 expected plan-mode permission denials; B had 10.
+  Each created exactly its own new review artifact. A exited first; Controller
+  read neither conclusion until B also exited and both artifacts existed.
+- A artifact `docs/reviews/plan-review-20261231-213512.md`, 30,309 bytes /
+  138 lines, SHA256
+  `06429ead11b7a83bfc5790932ab59c38d3692a5d4ccfa3530997cbbc58889579`;
+  conclusion `fail` with five material findings (one High, four Medium).
+  B artifact `docs/reviews/plan-review-20261231-214625.md`, 18,154 bytes /
+  92 lines, SHA256
+  `72e35c88a00b83817d0273bc86fae9f910ff9b703f694c1d9c59dbe704556737`;
+  conclusion `fail` with two material findings (one High, one Medium).
+- Controller adjudication: the High findings duplicate and are
+  `accepted` as `PARALLEL-V1-PR-A01`: plan §4/§10/V8 serialize A/B in one P
+  slot despite the confirmed independent parallel A/B routing and the current
+  concurrent review dispatch. Replace that capacity interpretation with one
+  review-pair activity whose two isolated reviewer invocations run
+  concurrently on the same frozen bundle, submit before either conclusion is
+  read, pause next-unit planning, and do not add a third reviewer or extra
+  lane. Update the barrier, sequence and V8 negative/positive cases.
+- The remaining material findings are `accepted`:
+  `PARALLEL-V1-PR-A02` separates document-verifiable assertions from dispatch
+  preconditions and requires concrete tabletop fixtures/transcripts and
+  missing/hash-mismatch/leak/reuse denials;
+  `PARALLEL-V1-PR-A03` defines canonical committed/blob and uncommitted
+  LF/text snapshot identities plus raw representation disclosure so
+  Windows/WSL CRLF materialization cannot change the bound hash;
+  `PARALLEL-V1-PR-A04` defines how a long blocking native command emits
+  ten-minute receipts without a daemon or tight polling, or fail-closes the
+  dispatch prerequisite, and makes t=10m/t=20m retry/BLOCKED ordering exact;
+  `PARALLEL-V1-PR-A05` makes provider routing authoritative only in the
+  current checkpoint/handoff, defines mismatch/unavailable blocking and
+  bounds the future Control edit that marks conflicting old routing sections
+  as historical or non-authoritative;
+  `PARALLEL-V1-PR-B02` replaces literal "one Active heading" counting with an
+  incremental no-new-active-heading plus one live-board link and preserved
+  history assertion.
+- Bounded clarifications accepted for the plan fix: mark live board versus
+  immutable snapshot and bind its Control checkpoint/revision; make sealed
+  reviewer destinations and log-withholding explicit dispatch prerequisites;
+  define merge-train terminal exit and re-entry identity; define post-LANDED
+  board/Control resynchronization; replace fragile historical line-number
+  citations with headings. No new allowlist path is authorized. The
+  conservative rule that a failed pair requires a fresh independent pair is
+  retained; partial B-only retry is `rejected-with-reason` as unnecessary
+  provenance complexity. Hosted CI behavior remains an observation for a
+  later authorized publication gate, not a new promise or CI change.
+- Current gate / next entry point is bounded `plan fix 1` under GPT/high via
+  `codex-agent-run --provider gpt --sandbox workspace-write --no-persist`.
+  The author may modify only
+  `docs/gateflow/parallel-development-v1-plan.md` and add
+  `docs/gateflow/parallel-development-v1-plan-fix-1.md`. It must resolve the
+  accepted findings within the same one-slice, six-path, documentation-only
+  scope, preserve all confirmed goals/non-goals and residuals, run plan-only
+  static validation, and stop before plan re-review, implementation, staging,
+  commit, push or any external action. Controller will validate and freeze the
+  fixed plan for a fresh concurrent A/B re-review.
+
 ## Historical resume checkpoint - PA58 (merged)
 
 ### PA58 IVR call-event ingestion foundation - goal confirmed
