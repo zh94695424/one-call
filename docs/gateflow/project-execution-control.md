@@ -443,6 +443,44 @@ CI before merge; this policy applies to PA58 and later work units.
   report is final. No code review is dispatched on the zero-delta blocked
   report.
 
+### PA58 S1 partial implementation blocked on child patch-tool availability
+
+- Fresh GPT/high continuation `pa58-call-event-s1-impl2-gpt-20261231-01`
+  exited `0` with 150 parseable JSONL records, one `turn.completed`, zero
+  `turn.failed` / `type=error` events and empty stderr. It confirmed Docker
+  Engine 29.1.3, PostgreSQL 16.16 (`server_version_num=160016`), Temurin
+  21.0.13 and Maven 3.9.9 using `danger-full-access`.
+- The author made real but **incomplete and unaccepted** progress: 38/55
+  authorized implementation paths currently changed (25/26 additions and
+  13/29 edits), covering the partial event/settlement production set,
+  initial tests, POM and filter/config edits. Seventeen remaining paths
+  include the architecture boundary test, historical guards, CI
+  helper/workflow and docs. The implementation report was not updated and
+  still contains its earlier blocked text/hash (12,794 bytes, SHA256
+  `ead7ef5c9809a2059e5c36a1d674dc62bd381f52b7bbffdfadd286b4676b2651`);
+  therefore it is not implementation evidence for the partial candidate.
+- The author stopped because its child session exposed no dedicated
+  `apply_patch` tool and it interpreted the repository patch discipline as
+  prohibiting shell writes. Controller records this as a tool-availability
+  blocker, not a design or schema blocker. Focused validation exited `1`
+  during test compilation at
+  `IvrCallUsageSettlementTests.java:51` (`Record.set(int,Object)`
+  unsupported); no fresh test XML passed. Required native endpoint/
+  transaction/skip-route proofs remain outstanding. No test, review,
+  acceptance or production claim is made from the PostgreSQL binary check.
+- Current gate / next entry point remains the same approved S1. Preserve
+  all 38 partial uncommitted paths and `.codex`; do not reset or stage them.
+  Resume with fresh GPT/high through the working `danger-full-access` child
+  and explicitly authorize the sanctioned `apply_patch` mechanism: use the
+  dedicated tool when present, or expressly invoke the installed
+  `apply_patch` helper through `exec_command` to apply patch-formatted
+  edits when the dedicated tool is absent. Shell redirection, `cat` writes,
+  Python file writes and other write tricks remain prohibited. The resumed
+  author must complete the exact remaining allowlist, repair the compile
+  failure, update the same implementation report, and produce focused plus
+  required real PostgreSQL 16 evidence. No path, repository, permission or
+  external scope expansion is authorized.
+
 ## Historical resume checkpoint - PA57 (merged)
 
 ### PA57 IVR direct outbound authorization foundation - goal confirmed
