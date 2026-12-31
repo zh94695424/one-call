@@ -247,6 +247,54 @@ CI before merge; this policy applies to PA58 and later work units.
   commit, push or any external action. Controller will validate and freeze the
   fixed plan for a fresh concurrent A/B re-review.
 
+### Parallel development v1 plan fix 1 returned - fresh A/B plan re-review entry
+
+- Fresh GPT/high bounded-fix task
+  `parallel-v1-plan-fix1-gpt-20261231-2200` via
+  `codex-agent-run --provider gpt --sandbox workspace-write --no-persist`
+  exited `0` from `/tmp/parallel-v1-plan-fix1-gpt-20261231-2200`. The JSONL
+  has 45 parseable records, one `turn.completed`, zero `turn.failed` and zero
+  `error` events. Stderr is 8,491 bytes of known WSL/Windows gitdir
+  diagnostics plus read-only command transcript lines; no terminal runner
+  failure was emitted.
+- Author scope is exactly two paths: modified
+  `docs/gateflow/parallel-development-v1-plan.md` and new
+  `docs/gateflow/parallel-development-v1-plan-fix-1.md`. Fixed plan is 52,960
+  bytes / 694 lines, SHA256
+  `0762ac2ce60cce37871b11091136e6e1a309b050d7bf6d1730495e5de5fced4a`;
+  fix report is 10,554 bytes / 108 lines, SHA256
+  `28e2778047fa20070a9050eabc5ea0df905cba96477c435de746eb98988b0a52`.
+  Both immutable review artifacts retain their exact hashes; `.codex` is
+  private and excluded. Controller read the full fix report and plan diff.
+- Accepted correction mapping is present: one concurrent A/B review-pair
+  activity with overlapping launch and double-sealed-receipt barrier; explicit
+  document-verifiable versus dispatch-time prerequisites with filled fixture
+  transcripts and negative cases; canonical Git/blob and UTF-8 LF snapshot
+  identity separated from checkout representation; nonblocking runner-session
+  receipts for long commands with explicit t=10m/t=20m ordering; current
+  checkpoint/handoff routing authority and bounded future Control cleanup;
+  incremental current-checkpoint validation; live/snapshot board markers;
+  train re-entry/post-LANDED synchronization and heading-based citations. The
+  six-path future S1 allowlist remains unchanged.
+- Controller intake concern for independent re-review: plan §7 first declares
+  `BLOCKED`, `REJECTED` and `WITHDRAWN` explicit exits, then defines a second
+  terminal set `FAILED`, `CANCELLED`, `SUPERSEDED` for unsuccessful train
+  attempts. Re-review must decide whether the relationship between those two
+  sets is unambiguous enough for implementation or remains a material state-
+  machine finding. This concern does not authorize a Controller edit to the
+  plan.
+- Current gate / next entry point is fresh independent A/B `plan re-review` on
+  the identical protected checkpoint containing this Control, fixed plan and
+  fix report. Freeze peer-isolated worktrees at the exact checkpoint; dispatch
+  fresh A=`claude-agent-run --provider ds` and
+  B=`claude-agent-run --provider mimo26flash` concurrently with unique
+  no-persist instances. Each may create only its own timestamped
+  `docs/reviews/plan-review-YYYYMMDD-HHMMSS.md`, must verify closure of all
+  accepted findings and the intake concern, and must submit before Controller
+  reads either conclusion. No plan/Control edit, stage, commit, push, future
+  implementation review, merge, approval, GitHub reviewer request, external
+  comment or gate advancement is authorized.
+
 ## Historical resume checkpoint - PA58 (merged)
 
 ### PA58 IVR call-event ingestion foundation - goal confirmed
