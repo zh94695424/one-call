@@ -522,7 +522,7 @@ CI before merge; this policy applies to PA58 and later work units.
 - Final implementation report
   `docs/gateflow/pa58-ivr-call-event-ingestion-foundation-s1-implementation.md`
   is 38,205 bytes, SHA256
-  `c218237e7fcd41350238e27439a05e8bd3d4301527b81197ebcdf87341bde90`.
+  `c218237e7fcd41350238e27439a05e8bd3d4301527b81197ebcdf873b41dbe90`.
   Controller exact path audit confirms the non-private worktree scope is
   exactly the 55 accepted implementation paths plus this report: 29 edited
   and 26 new implementation paths, zero missing, zero extra, empty staging,
@@ -558,6 +558,74 @@ CI before merge; this policy applies to PA58 and later work units.
   validation provenance and regression risk. No implementation/fix/stage/
   commit/push/PR/merge/approval/ready action/reviewer request or external
   comment is authorized during code review.
+
+### PA58 S1 code review split - bounded code fix 1 required
+
+- Independent code review ran on identical peer-isolated snapshots at frozen
+  candidate `d3d2208c11992a637cd57394d622ce9e8e3e867b` over base
+  `eaf74490ba0ffe043b6b71c1abe2d19d81f4b434`. Fresh Reviewer A=
+  `claude-agent-run --provider ds` and Reviewer B=
+  `claude-agent-run --provider mimo26flash` both exited `0` with valid Claude
+  JSON envelopes, empty stderr and one own artifact. Both submitted before
+  Controller read either conclusion.
+- A artifact `docs/reviews/code-review-20261231-114606.md`, 14,688 bytes,
+  SHA256 `6d5cf3d8fd9413c9b78db5f7ad895445ae04620daf74f1a401f60464923d9a15`;
+  conclusion fail / changes requested with three material findings. B
+  artifact `docs/reviews/code-review-20261231-123747.md`, 11,791 bytes,
+  SHA256 `3aad14d45a41057ee10b824477c9eacd296b202ab32e156cc8550567c9354b16`;
+  conclusion no material finding. B also identified the 63-hex Control
+  report-hash typo, now corrected above; its pass does not override A's
+  direct code evidence.
+- **PA58-CR-F1 (High, accepted):** `IvrCallEventSemantics.terminalBundle`
+  can accept a post-bridge `CALL_TERMINATED`/reconciled terminal with
+  `bridgedAt` and caller facts but no callee leg/callee answer. The
+  completed/bridge checks only require `completed == (bridge != null)` and
+  the leg loop treats a missing callee identity with no existing callee as
+  absent. This persists an impossible bridged call/task/accounting state and
+  can settle/release instead of `QUARANTINED/CONTRADICTORY_FACT`. The fix
+  must require an effective answered callee for every non-null bridge in
+  both terminal types, reject missing/contradictory callee facts, and add
+  positive/negative unit and real-PostgreSQL cases.
+- **PA58-CR-F2 (Medium, accepted):** the plan §9.1/§9.2/§9.2.1 behavioral
+  assertion matrix is not substantively implemented even though all 104
+  named methods ran. Controller inspection confirms several repository,
+  service, settlement and role tests are source-text/substring or shallow
+  smoke assertions and do not execute the specified named-unique two-attempt
+  retry, read-only lost-ack proof, owner absorption/unique-fact behavior,
+  savepoint restore, full redaction matrix or all status/error/precedence
+  cases. The fix must strengthen the existing 104 method identities to
+  execute the plan's assertions without merely renaming or adding empty
+  methods; no new test method may be added.
+- **PA58-CR-F3 (Medium, accepted):** `IvrCallEventCodec.verify` validates
+  `processing_status` and `reason_code` only against independent sets, so
+  impossible replay shapes such as `APPLIED` plus `SEQUENCE_CONFLICT` or
+  `IGNORED` plus `CONTRADICTORY_FACT` can be returned as authoritative
+  receipts. It also accepts a null indexed sequence with
+  `SEQUENCE_CONFLICT` without proving the retained original sequence and
+  quarantine status agree. Enforce the closed status/reason pairs and
+  sequence-conflict shape, failing closed as `SERVICE_UNAVAILABLE`, with
+  corruption tests in the existing codec method.
+- Additional accepted bounded corrections: reject RFC3339 `-00:00` as an
+  unknown local offset rather than UTC-equivalent; treat a null/blank
+  verified callId as malformed provider output (`503`), not an ordinary
+  forbidden parent; align both event firewall negative probe names with the
+  accepted plan's verifier/cipher names. Open question 4 is closed:
+  Controller independently audited frozen `d3d2208c` as exactly 29 edits +
+  26 new implementation paths + report + Control, with `.codex` excluded.
+- Current gate / next entry point is bounded `code fix 1` by fresh GPT/high
+  through `sub-agents`. Repository writes remain the accepted 55 paths plus
+  one new artifact
+  `docs/gateflow/pa58-ivr-call-event-ingestion-foundation-s1-code-review-fix-1.md`.
+  Do not edit the reviewed implementation report, plan/fix/reviews/Control,
+  migrations/OpenAPI, dependencies, roles/pools/module scope or `.codex`.
+  Fix F1-F3 and the accepted corrections, strengthen only existing method
+  identities, and preserve all plan/frozen inventories. Run affected focused
+  unit/web/architecture/helper checks and required PA58/adjacent real
+  PostgreSQL 16 proofs on final fix bytes. The single clean full remains
+  deferred until independent re-review/fixes settle. After author return,
+  freeze the post-fix candidate and dispatch fresh independent A/B code
+  re-review; no implementation/commit/push/PR/merge/approval/ready action or
+  external comment is authorized during fix.
 
 ## Historical resume checkpoint - PA57 (merged)
 
