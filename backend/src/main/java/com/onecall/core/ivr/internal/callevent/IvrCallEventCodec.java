@@ -44,7 +44,7 @@ public final class IvrCallEventCodec {
         try {
             if (event.id() == null || event.receivedAt() == null || event.occurredAt() == null || event.revision() != 2
                     || !Set.of("APPLIED", "IGNORED", "QUARANTINED").contains(event.status())
-                    || event.reason() != null && !IvrCallEventSemantics.PROCESSING_REASONS.contains(event.reason())
+                    || !validOutcome(event.status(), event.reason())
                     || event.ciphertext() == null || !event.ciphertext().matches("v1\\.[A-Za-z0-9._:/-]+\\..+")) throw IvrInboundResolveException.unavailable();
             var mapper = JsonMapper.builder().build(); var root = mapper.readTree(event.source());
             if (!root.isObject() || root.size() != 2 || !root.has("source") || !root.has("receipt")
@@ -58,11 +58,22 @@ public final class IvrCallEventCodec {
             bytes = mapper.writeValueAsBytes(envelope); Command command = new IvrCallEventJsonBinder().bind(bytes);
             if (!command.eventType().equals(event.eventType()) || !payloadSha256(command).equals(event.payloadSha256())
                     || !mapper.readTree(source(event.callId(), command)).equals(root)
-                    || !Objects.equals(event.sequenceNo(), command.sequenceNo()) && !(event.sequenceNo() == null && "SEQUENCE_CONFLICT".equals(event.reason())))
+                    || ("SEQUENCE_CONFLICT".equals(event.reason())
+                        ? event.sequenceNo() != null || command.sequenceNo() == null
+                        : !Objects.equals(event.sequenceNo(), command.sequenceNo())))
                 throw IvrInboundResolveException.unavailable();
             return command;
         } catch (RuntimeException failure) { throw IvrInboundResolveException.unavailable(); }
         finally { if (bytes != null) Arrays.fill(bytes, (byte) 0); }
+    }
+    private static boolean validOutcome(String status, String reason) {
+        return switch (status) {
+            case "APPLIED" -> reason == null;
+            case "IGNORED" -> reason == null || Set.of("ALREADY_TERMINAL", "HEARTBEAT_IGNORED").contains(reason);
+            case "QUARANTINED" -> reason != null && IvrCallEventSemantics.PROCESSING_REASONS.contains(reason)
+                    && !Set.of("ALREADY_TERMINAL", "HEARTBEAT_IGNORED").contains(reason);
+            default -> false;
+        };
     }
     public Receipt receipt(Event event) { verify(event); return new Receipt(event.callId(), event.eventId(), event.status(), event.receivedAt(), event.reason()); }
 }

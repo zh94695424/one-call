@@ -91,7 +91,21 @@ class IvrCallEventRoleLeastPrivilegeIT {
     }
     @Test void savepointRollbackAndCheckoutRestoreRoles() throws Exception {
         try (var fixture = new IvrCallEventFixture()) {
-            fixture.start(); fixture.ingest("heartbeat", "CALL_HEARTBEAT", null, 0, Map.of());
+            fixture.start();
+            fixture.direct.activation.write().execute(status -> {
+                var inbound = new JooqIvrInboundResolveRepository(fixture.direct.activation.source(), fixture.direct.activation.dsl(), fixture.direct.inbound.login);
+                var witness = inbound.begin(false);
+                try {
+                    Object savepoint = status.createSavepoint();
+                    fixture.direct.activation.dsl().execute("SET LOCAL ROLE entitlement_metering_role");
+                    assertThatThrownBy(() -> fixture.direct.activation.dsl().fetch("SELECT * FROM ivr.call_record")).isInstanceOf(RuntimeException.class);
+                    status.rollbackToSavepoint(savepoint); status.releaseSavepoint(savepoint);
+                    assertThat(fixture.direct.activation.dsl().fetchSingle("SELECT current_user").get(0, String.class)).isEqualTo("ivr_role");
+                    assertThat(fixture.repository().event("absent", witness)).isEmpty();
+                    return null;
+                } finally { inbound.restore(witness); }
+            });
+            fixture.ingest("heartbeat", "CALL_HEARTBEAT", null, 0, Map.of());
             try (var connection = fixture.direct.activation.source().getConnection(); var statement = connection.createStatement(); var row = statement.executeQuery("SELECT session_user=current_user")) {
                 assertThat(row.next()).isTrue(); assertThat(row.getBoolean(1)).isTrue();
             }
@@ -110,6 +124,21 @@ class IvrCallEventRoleLeastPrivilegeIT {
             assertThat(receipt.toString()).isEqualTo("Receipt[redacted]");
             String payload = fixture.sql("SELECT payload_redacted::text FROM platform.outbox_event WHERE event_type='CALL_EVENT_APPLIED'");
             assertThat(payload).doesNotContain("ciphertext", "12345678", "fixture.");
+            fixture.ingest("heartbeat", "CALL_HEARTBEAT", null, 1, Map.of());
+            fixture.ingest("conflict", "CALLER_LEG_ANSWERED", "caller", 2, Map.of());
+            fixture.ingest("terminal", "CALL_TERMINATED", null, 10, fixture.terminal(2, "CALLER_HANGUP_AFTER_BRIDGE"));
+            for (String query : List.of("SELECT jsonb_agg(payload_redacted)::text FROM platform.outbox_event",
+                    "SELECT jsonb_agg(to_jsonb(row))::text FROM audit.audit_fact row",
+                    "SELECT jsonb_agg(payload_redacted)::text FROM ivr.call_event")) {
+                assertThat(fixture.sql(query)).doesNotContain("v1.fixture.", "verified body", "callerNumber", "calleeNumber", "authorizationHeader", "private-provider");
+            }
+            assertThat(fixture.sql("SELECT count(*) FROM platform.outbox_event WHERE event_type='CALL_EVENT_APPLIED'")).isEqualTo("2");
+            assertThat(fixture.sql("SELECT count(*) FROM platform.outbox_event WHERE event_type='USAGE_SETTLED'")).isEqualTo("1");
+            assertThat(fixture.sql("SELECT count(*) FROM audit.audit_fact WHERE action_code='IVR_CALL_EVENT'")).isEqualTo("4");
+            for (var code : List.of(IvrInboundResolveException.Code.CALL_UNKNOWN, IvrInboundResolveException.Code.EVENT_ID_CONFLICT,
+                    IvrInboundResolveException.Code.IVR_ARGUMENT_INVALID, IvrInboundResolveException.Code.SERVICE_UNAVAILABLE)) {
+                assertThat(new IvrInboundResolveException(code).getMessage()).doesNotContain("fixture", "ciphertext", "callerNumber");
+            }
         }
     }
 }

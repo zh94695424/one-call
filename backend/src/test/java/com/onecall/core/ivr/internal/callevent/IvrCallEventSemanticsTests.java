@@ -43,11 +43,12 @@ public class IvrCallEventSemanticsTests {
     @Test void normalizesInstantsWithoutPrecisionLoss() {
         for (String spelling : List.of("2026-12-30T00:00:00.123456Z", "2026-12-30T00:00:00.123456000Z", "2026-12-30T00:00:00.123456+00:00"))
             assertThat(IvrCallEventSemantics.instant(spelling)).isEqualTo(TIME);
-        for (String invalid : List.of("2026-12-30T00:00:00.123456001Z", "2026-12-30T01:00:00+01:00", "2026-02-30T00:00:00Z", "infinity"))
+        for (String invalid : List.of("2026-12-30T00:00:00.123456001Z", "2026-12-30T01:00:00+01:00", "2026-12-30T00:00:00-00:00", "2026-02-30T00:00:00Z", "infinity"))
             assertThatThrownBy(() -> IvrCallEventSemantics.instant(invalid)).isInstanceOf(IvrInboundResolveException.class);
     }
     @Test void fingerprintsOriginalSequenceAndDetectsTimeChanges() {
         var original = command("CALL_HEARTBEAT", null, 0, Map.of());
+        assertThat(IvrCallEventCodec.fingerprint("call", original)).isEqualTo("2db39ef2e53f530fb4b28f274ffa287688fded557e749cf1c9647ed355aae820");
         var changedTime = new Command(original.eventId(), original.eventType(), null, 1, TIME.plusNanos(1000), Map.of());
         assertThat(IvrCallEventCodec.fingerprint("call", changedTime)).isEqualTo(IvrCallEventCodec.fingerprint("call", original));
         assertThat(changedTime.occurredAt()).isNotEqualTo(original.occurredAt());
@@ -63,6 +64,28 @@ public class IvrCallEventSemanticsTests {
         assertThat(propose(command("BRIDGE_STARTED", null, 3, Map.of("callerLegId", "caller", "calleeLegId", "callee")), answer.state()).reason()).isEqualTo("LEG_UNKNOWN");
     }
     @Test void validatesCompleteTerminalBundles() {
+        for (String type : List.of("CALL_TERMINATED", "CALL_TERMINAL_RECONCILED")) {
+            var payload = new TreeMap<String, Object>(terminal());
+            payload.put("endReason", "CALLER_HANGUP_AFTER_BRIDGE"); payload.put("bridgedAt", TIME.plusSeconds(3).toString());
+            if (type.equals("CALL_TERMINAL_RECONCILED")) payload.put("resolvesUnknownEventId", "unknown");
+            var initial = type.equals("CALL_TERMINAL_RECONCILED")
+                    ? propose(command("CALL_TERMINATION_UNKNOWN", null, 1, Map.of("reasonCode", "LINE_OUTCOME_UNKNOWN")), state()).state() : state();
+            assertThat(propose(command(type, null, 10, payload), initial).reason()).isEqualTo("CONTRADICTORY_FACT");
+            payload.put("calleeLegId", "callee"); payload.put("calleeLegOutcome", "ENDED");
+            payload.put("calleeLegStartedAt", TIME.plusSeconds(1).toString());
+            assertThat(propose(command(type, null, 10, payload), initial).reason()).isEqualTo("CONTRADICTORY_FACT");
+            payload.put("calleeLegAnsweredAt", TIME.plusSeconds(4).toString());
+            assertThat(propose(command(type, null, 10, payload), initial).reason()).isEqualTo("CONTRADICTORY_FACT");
+            payload.put("calleeLegAnsweredAt", TIME.plusSeconds(2).toString());
+            var accepted = propose(command(type, null, 10, payload), initial);
+            assertThat(accepted.status()).isEqualTo("APPLIED"); assertThat(accepted.terminal()).isTrue();
+            assertThat(accepted.state().legs()).hasSize(2);
+            var answered = propose(command("CALLEE_LEG_ANSWERED", "callee", 2, Map.of()), initial).state();
+            payload.remove("calleeLegAnsweredAt"); payload.remove("calleeLegStartedAt");
+            assertThat(propose(command(type, null, 10, payload), answered).status()).isEqualTo("APPLIED");
+            payload.put("calleeLegAnsweredAt", TIME.plusSeconds(1).toString());
+            assertThat(propose(command(type, null, 10, payload), answered).reason()).isEqualTo("CONTRADICTORY_FACT");
+        }
         var terminal = propose(command("CALL_TERMINATED", null, 10, terminal()), state());
         assertThat(terminal.terminal()).isTrue(); assertThat(terminal.state().status()).isEqualTo("FAILED");
         assertThat(terminal.state().legs().getFirst().state()).isEqualTo("ENDED");
@@ -80,6 +103,14 @@ public class IvrCallEventSemanticsTests {
         assertThat(propose(command("RECORDING_STARTED", null, 4, Map.of()), unknown).status()).isEqualTo("QUARANTINED");
     }
     @Test void requiresBackendExpiryAndSameCallReconciliation() {
+        var base = invocation(command("CALL_HEARTBEAT", null, 0, Map.of()));
+        for (String callId : Arrays.asList(null, "", " ")) {
+            var verified = base.verified();
+            var malformed = new Invocation(base.callId(), base.command(), new IvrCallEventProviders.VerifiedEvent(verified.serviceId(), callId,
+                    verified.sessionId(), verified.nodeId(), verified.protocolVersion(), verified.attestation()), base.traceId(), base.originalBody());
+            assertThatThrownBy(() -> IvrCallEventSemantics.validate(malformed)).isInstanceOfSatisfying(IvrInboundResolveException.class,
+                    failure -> assertThat(failure.code()).isEqualTo(IvrInboundResolveException.Code.SERVICE_UNAVAILABLE));
+        }
         var notStarted = command("OUTBOUND_NOT_STARTED", null, -1000, Map.of("reasonCode", "AUTHORIZATION_EXPIRED"));
         assertThatThrownBy(() -> IvrCallEventSemantics.validate(invocation(notStarted))).isInstanceOfSatisfying(IvrInboundResolveException.class,
                 failure -> assertThat(failure.code()).isEqualTo(IvrInboundResolveException.Code.FORBIDDEN));

@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.*;
 import static com.onecall.core.ivr.internal.callevent.IvrCallEventSemanticsTests.*;
 
 class IvrCallEventServiceTests {
-    private static final class Fixture {
+    static final class Fixture {
         final TransactionTemplate write = mock(TransactionTemplate.class), read = mock(TransactionTemplate.class);
         final TransactionStatus transaction = mock(TransactionStatus.class);
         final IvrInboundResolveRepository inbound = mock(IvrInboundResolveRepository.class);
@@ -45,12 +45,30 @@ class IvrCallEventServiceTests {
         verifyNoInteractions(fixture.write, fixture.repository, fixture.owner, fixture.cipher);
     }
     @Test void checksKnownParentAndTrustedBinding() {
+        var global = new Fixture(); var known = global.stored("IGNORED", "HEARTBEAT_IGNORED");
+        var other = new IvrCallEventService.Invocation("unknown", global.invocation.command(), new IvrCallEventProviders.VerifiedEvent(
+                global.invocation.verified().serviceId(), "unknown", global.invocation.verified().sessionId(), "node", "v1",
+                new IvrCallEventProviders.EnvelopeAuthenticated()), global.invocation.traceId(), global.invocation.originalBody());
+        when(global.repository.event("event", global.witness)).thenReturn(Optional.of(known)); clearInvocations(global.cipher);
+        assertThatThrownBy(() -> global.service.ingestIvrCallEvent(other)).isInstanceOfSatisfying(IvrInboundResolveException.class,
+                failure -> assertThat(failure.code()).isEqualTo(IvrInboundResolveException.Code.EVENT_ID_CONFLICT));
+        verify(global.inbound, never()).call(anyString(), anyBoolean()); verifyNoInteractions(global.cipher, global.owner);
         var fixture = new Fixture(); when(fixture.inbound.call("call", false)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> fixture.service.ingestIvrCallEvent(fixture.invocation)).isInstanceOfSatisfying(IvrInboundResolveException.class,
                 failure -> assertThat(failure.code()).isEqualTo(IvrInboundResolveException.Code.CALL_UNKNOWN));
         verifyNoInteractions(fixture.cipher, fixture.owner);
     }
     @Test void replaysBeforeTransitionOrExpiryWork() {
+        for (String status : List.of("APPLIED", "IGNORED", "QUARANTINED")) {
+            var candidate = new Fixture();
+            var receipt = candidate.stored(status, status.equals("APPLIED") ? null : status.equals("IGNORED") ? "HEARTBEAT_IGNORED" : "CONTRADICTORY_FACT");
+            clearInvocations(candidate.cipher);
+            when(candidate.cipher.seal(any(), any())).thenThrow(new IllegalStateException("must not seal"));
+            when(candidate.repository.event("event", candidate.witness)).thenReturn(Optional.empty(), Optional.of(receipt));
+            assertThat(candidate.service.ingestIvrCallEvent(candidate.invocation).processingStatus()).isEqualTo(status);
+            verifyNoInteractions(candidate.cipher, candidate.owner);
+            verify(candidate.repository, never()).insert(any(), any());
+        }
         var fixture = new Fixture(); var stored = fixture.stored("IGNORED", "HEARTBEAT_IGNORED"); clearInvocations(fixture.cipher);
         when(fixture.repository.event("event", fixture.witness)).thenReturn(Optional.of(stored));
         assertThat(fixture.service.ingestIvrCallEvent(fixture.invocation).receivedAt()).isEqualTo(TIME);
@@ -94,5 +112,33 @@ class IvrCallEventServiceTests {
         var fixture = new Fixture(); doThrow(new IllegalStateException("private failure")).when(fixture.repository).insert(any(), any());
         assertThatThrownBy(() -> fixture.service.ingestIvrCallEvent(fixture.invocation)).isInstanceOf(IvrInboundResolveException.class);
         verify(fixture.write, times(1)).execute(any()); verify(fixture.transaction).rollbackToSavepoint(any()); verify(fixture.inbound).restore(fixture.witness);
+        for (String constraint : List.of("uq_call_event_domain_id", "uq_call_event_sequence")) {
+            var retry = new Fixture();
+            var failure = new org.postgresql.util.PSQLException(new org.postgresql.util.ServerErrorMessage(
+                    "SERROR\u0000C23505\u0000n" + constraint + "\u0000Mduplicate\u0000\u0000"));
+            doThrow(new org.springframework.dao.DuplicateKeyException("duplicate", failure)).when(retry.repository).insert(any(), any());
+            assertThatThrownBy(() -> retry.service.ingestIvrCallEvent(retry.invocation)).isInstanceOf(IvrInboundResolveException.class);
+            verify(retry.write, times(2)).execute(any()); verify(retry.cipher, times(2)).seal(any(), any());
+            verify(retry.transaction, times(2)).rollbackToSavepoint(any()); verify(retry.transaction, times(2)).releaseSavepoint(any());
+            verify(retry.inbound, times(2)).restore(retry.witness); verify(retry.repository, never()).apply(any(), any(), any(), any(), any(), any());
+            verifyNoInteractions(retry.read);
+            var winner = new Fixture(); var stored = winner.stored("IGNORED", "HEARTBEAT_IGNORED"); clearInvocations(winner.cipher);
+            when(winner.repository.event("event", winner.witness)).thenReturn(Optional.empty(), Optional.empty(), Optional.of(stored));
+            doThrow(new org.springframework.dao.DuplicateKeyException("duplicate", failure)).when(winner.repository).insert(any(), any());
+            assertThat(winner.service.ingestIvrCallEvent(winner.invocation).receivedAt()).isEqualTo(TIME);
+            verify(winner.write, times(2)).execute(any()); verify(winner.cipher, times(1)).seal(any(), any());
+            verify(winner.transaction).rollbackToSavepoint(any()); verify(winner.repository, never()).apply(any(), any(), any(), any(), any(), any());
+        }
+        var recovered = new Fixture(); var winner = new java.util.concurrent.atomic.AtomicReference<IvrCallEventRepository.Event>();
+        doAnswer(answer -> { var event = (IvrCallEventRepository.Event) answer.getArgument(0);
+            winner.set(new IvrCallEventRepository.Event(event.id(), event.callId(), event.eventId(), event.eventType(), event.sequenceNo(), event.occurredAt(),
+                    event.receivedAt(), event.ciphertext(), event.source(), event.payloadSha256(), "IGNORED", "HEARTBEAT_IGNORED", 2)); return null;
+        }).when(recovered.repository).finish(any(), any(), any(), any(), any(), any());
+        when(recovered.repository.event(anyString(), any())).thenAnswer(answer -> Optional.ofNullable(winner.get()));
+        doAnswer(answer -> { ((TransactionCallback<?>) answer.getArgument(0)).doInTransaction(recovered.transaction); throw new IllegalStateException("lost acknowledgement"); })
+                .when(recovered.write).execute(any());
+        assertThat(recovered.service.ingestIvrCallEvent(recovered.invocation).processingStatus()).isEqualTo("IGNORED");
+        verify(recovered.read).execute(any()); verify(recovered.inbound).begin(true); verify(recovered.cipher).seal(any(), any());
+        verify(recovered.repository).insert(any(), any()); verify(recovered.inbound, times(2)).restore(recovered.witness);
     }
 }

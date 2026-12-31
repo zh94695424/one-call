@@ -99,9 +99,52 @@ class IvrCallEventRollbackIT {
             fixture.error(fixture.service(repository, fixture.owner(), fixture.cipher(), fixture.direct.activation.write()), request, IvrInboundResolveException.Code.EVENT_ID_CONFLICT);
             assertThat(calls).hasValue(1); assertThat(fixture.sql("SELECT call_id FROM ivr.call_event WHERE event_id='global-race'")).isEqualTo("other-call");
             assertThat(fixture.sql("SELECT count(*) FROM ivr.call_event")).isEqualTo("1");
+            assertThat(fixture.seals).hasValue(2);
+            String before = fixture.state();
+            var winner = fixture.event("late-visible", "CALL_HEARTBEAT", null, 0, Map.of());
+            var reads = new AtomicInteger();
+            var lateVisible = (IvrCallEventRepository) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{IvrCallEventRepository.class}, (proxy, method, arguments) -> {
+                if (method.getName().equals("event") && reads.getAndIncrement() == 0) {
+                    fixture.service().ingestIvrCallEvent(winner); return Optional.empty();
+                }
+                try { return method.invoke(delegate, arguments); } catch (java.lang.reflect.InvocationTargetException failure) { throw failure.getCause(); }
+            });
+            assertThat(fixture.service(lateVisible, fixture.owner(), (body, context) -> { throw new AssertionError("winner must not seal"); }, fixture.direct.activation.write())
+                    .ingestIvrCallEvent(winner).processingStatus()).isEqualTo("IGNORED");
+            fixture.unchanged(before); assertThat(fixture.seals).hasValue(3);
         }
     }
     @Test void unknownUniqueAndMaskedOwnerFailureNeverRetry() throws Exception {
+        try (var fixture = new IvrCallEventFixture()) {
+            fixture.start(); String before = fixture.state(); var calls = new AtomicInteger();
+            var repository = (IvrCallEventRepository) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{IvrCallEventRepository.class}, (proxy, method, arguments) -> {
+                try {
+                    Object result = method.invoke(fixture.repository(), arguments);
+                    if (method.getName().equals("insert")) {
+                        calls.incrementAndGet(); var event = (IvrCallEventRepository.Event) arguments[0];
+                        try {
+                            fixture.direct.activation.dsl().execute("INSERT INTO ivr.call_event(id,call_id,event_domain,event_id,event_type,occurred_at,received_at,payload_ciphertext,payload_redacted,payload_sha256) VALUES (?,?,'IVR_EVENT',?,?,?::timestamptz,?::timestamptz,?,?::jsonb,?)",
+                                    event.id(), event.callId(), "unknown-constraint", event.eventType(), event.occurredAt().atOffset(java.time.ZoneOffset.UTC),
+                                    event.receivedAt().atOffset(java.time.ZoneOffset.UTC), event.ciphertext(), event.source(), event.payloadSha256());
+                            throw new AssertionError("primary-key collision expected");
+                        } catch (org.jooq.exception.DataAccessException failure) {
+                            Throwable cause = failure;
+                            while (cause != null && !(cause instanceof org.postgresql.util.PSQLException)) cause = cause.getCause();
+                            assertThat(cause).isInstanceOf(org.postgresql.util.PSQLException.class);
+                            var sql = (org.postgresql.util.PSQLException) cause;
+                            assertThat(sql.getSQLState()).isEqualTo("23505");
+                            assertThat(sql.getServerErrorMessage().getConstraint()).isNotIn("uq_call_event_domain_id", "uq_call_event_sequence");
+                            throw failure;
+                        }
+                    }
+                    return result;
+                } catch (java.lang.reflect.InvocationTargetException failure) { throw failure.getCause(); }
+            });
+            fixture.error(fixture.service(repository, fixture.owner(), fixture.cipher(), fixture.direct.activation.write()),
+                    fixture.event("unknown-unique", "CALL_HEARTBEAT", null, 0, Map.of()), IvrInboundResolveException.Code.SERVICE_UNAVAILABLE);
+            assertThat(calls).hasValue(1); assertThat(fixture.seals).hasValue(1); fixture.unchanged(before);
+            assertThat(fixture.sql("SELECT count(*) FROM ivr.call_event")).isEqualTo("0");
+        }
         try (var fixture = new IvrCallEventFixture()) {
             fixture.start(); var calls = new AtomicInteger();
             var owner = after(IvrCallUsageSettlement.class, fixture.owner(), "settle", () -> { calls.incrementAndGet();
@@ -134,6 +177,7 @@ class IvrCallEventRollbackIT {
             var request = fixture.event("heartbeat", "CALL_HEARTBEAT", null, 0, Map.of());
             var receipt = fixture.service(fixture.repository(), fixture.owner(), fixture.cipher(), write).ingestIvrCallEvent(request);
             assertThat(fixture.service().ingestIvrCallEvent(request)).isEqualTo(receipt); assertThat(fixture.sql("SELECT count(*) FROM ivr.call_event")).isEqualTo("1");
+            assertThat(fixture.seals).hasValue(1);
         }
     }
 }

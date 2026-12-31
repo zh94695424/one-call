@@ -41,6 +41,22 @@ class IvrCallEventConfigurationTests {
             assertThat(context.getBean(IvrCallEventProviders.EventPayloadCipher.class).seal(null, null)).isInstanceOf(IvrInboundProviders.Unavailable.class);
         }
         assertThat(source()).contains("ciphers.stream().count() != 1");
+        for (int count : List.of(0, 2)) {
+            var dataSource = org.mockito.Mockito.mock(javax.sql.DataSource.class);
+            var manager = new org.springframework.jdbc.datasource.DataSourceTransactionManager(dataSource); manager.setRollbackOnCommitFailure(true);
+            var write = new org.springframework.transaction.support.TransactionTemplate(manager);
+            write.setPropagationBehavior(3); write.setIsolationLevel(2); write.setTimeout(5);
+            var read = new org.springframework.transaction.support.TransactionTemplate(manager);
+            read.setPropagationBehavior(3); read.setIsolationLevel(2); read.setTimeout(5); read.setReadOnly(true);
+            var beans = new org.springframework.beans.factory.support.DefaultListableBeanFactory();
+            for (int index = 0; index < count; index++) beans.registerSingleton("cipher" + index,
+                    (IvrCallEventProviders.EventPayloadCipher) (body, context) -> { throw new AssertionError("ambiguous cipher invoked"); });
+            assertThatThrownBy(() -> org.springframework.test.util.ReflectionTestUtils.invokeMethod(new IvrCallEventConfiguration(), "ivrCallEventService",
+                    dataSource, org.mockito.Mockito.mock(org.jooq.DSLContext.class), new IvrInboundPersistenceProperties(null, null, null), write, read,
+                    org.mockito.Mockito.mock(IvrCallEventRepository.class), org.mockito.Mockito.mock(com.onecall.core.entitlement_metering.ivrreservation.IvrCallUsageSettlement.class),
+                    beans.getBeanProvider(IvrCallEventProviders.EventPayloadCipher.class))).isInstanceOf(IvrInboundResolveException.class);
+            org.mockito.Mockito.verifyNoInteractions(dataSource);
+        }
     }
     @Test void reusesQualifiedIvrTransactionInfrastructure() throws Exception {
         assertThat(source()).contains("@Qualifier(\"ivrInboundDataSource\")", "@Qualifier(\"ivrInboundDsl\")", "ivrInboundWriteTransaction", "ivrInboundReadTransaction")

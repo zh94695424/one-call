@@ -4178,7 +4178,8 @@ jobs:
           for name, number in event_interfaces.items():
               seam = ["com/onecall/core/ivr/internal/callevent/IvrCallEventProviders$" + name]
               event_provider_guard(event_prefix + "IvrCallEventUnavailableProviders$" + number + ".class", seam)
-              for alternate in ("AlternateProvider", "FixtureProvider", "IvrCallEventUnavailableProviders$Alternate"):
+              kind = "Verifier" if name == "TrustedEventVerifier" else "Cipher"
+              for alternate in ("Alternate" + kind, "Fixture" + kind, "IvrCallEventUnavailableProviders$Alternate" + kind):
                   try:
                       event_provider_guard(event_prefix + alternate + ".class", seam)
                   except AssertionError:
@@ -4265,7 +4266,8 @@ jobs:
                       and entry.endswith(".class") and seam in direct_interfaces(product.read(entry))]
                   assert implementations == [unavailable], implementations
                   event_provider_guard(unavailable, actual)
-                  for alternate in ("AlternateProvider", "FixtureProvider"):
+                  kind = "Verifier" if name == "TrustedEventVerifier" else "Cipher"
+                  for alternate in ("Alternate" + kind, "Fixture" + kind):
                       try:
                           event_provider_guard(event_prefix + alternate + ".class", actual)
                       except AssertionError:

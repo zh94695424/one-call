@@ -627,6 +627,61 @@ CI before merge; this policy applies to PA58 and later work units.
   re-review; no implementation/commit/push/PR/merge/approval/ready action or
   external comment is authorized during fix.
 
+### PA58 code fix 1 returned - fresh A/B code re-review entry
+
+- Fresh GPT/high bounded fix task `pa58-code-fix1-gpt-20261231-01` exited `0`
+  with 341 parseable JSONL records, one `turn.completed`, zero
+  `turn.failed`/`type=error` events, empty stderr and a nonempty final
+  message. It changed exactly 15 authorized implementation paths inside the
+  accepted 55-path allowlist and added the one authorized fix artifact; no
+  implementation report, plan, review, Control, migration, OpenAPI,
+  dependency, role/pool/module or `.codex` path was edited, and staging is
+  empty.
+- Fix artifact
+  `docs/gateflow/pa58-ivr-call-event-ingestion-foundation-s1-code-review-fix-1.md`
+  is 26,505 bytes, SHA256
+  `c26b1a83c1e0a68c3e8082b8c87c32a23e53984aca55b4755c0260c9204f1cac`.
+  Controller production diff confirms:
+  - **PA58-CR-F1 fixed-candidate:** terminalBundle now rejects any absent
+    leg when the effective bridge is non-null; all non-null bridge paths
+    require both caller and answered callee chronology. Unit and real
+    PostgreSQL post-bridge terminal/reconciliation negative and positive
+    cases are added without changing identities.
+  - **PA58-CR-F2 fixed-candidate:** existing methods were strengthened with
+    executable repository JDBC bindings/affected-row assertions, two-attempt
+    PostgreSQL structured named-race coverage, winner-on-recheck zero-second-
+    seal behavior, read-only lost-ack recovery, owner absorption/unique-fact
+    SQL, real savepoint/role restoration, redaction/publication matrices and
+    remaining replay/time/error/precedence cases while retaining exactly
+    8×8 unit and 4×10 native identities.
+  - **PA58-CR-F3 fixed-candidate:** codec replay now enforces closed
+    status/reason pairs and requires SEQUENCE_CONFLICT to be QUARANTINED with
+    null indexed sequence and non-null original sequence; corrupt shapes fail
+    closed.
+  - Accepted corrections are present: `-00:00` rejected, null/blank verified
+    callId maps to malformed-provider 503, and both firewall negative loops
+    use seam-specific verifier/cipher names with updated reversible helper
+    hashes.
+- Author final-byte evidence: 52 focused classes / 358 tests, 92 helper
+  tests, native-only sentinel, four PA58 native classes / 40 tests and 16
+  adjacent native classes / 176 tests all exit 0 with zero
+  failures/errors/skips on PostgreSQL 16.16
+  (`server_version_num=160016`); exact packaged workflow route/firewall
+  bodies exit 0 against final JAR SHA256
+  `a4a714d3e5c8ba1a26b0bb0ccc1e5140b5cac9cd257166fef4110e2a63769936`;
+  fresh XML/log hashes and 104-method identity set are recorded. The single
+  final clean full remains deferred until independent re-review/fixes settle.
+- Current gate / next entry point is fresh independent A/B `code re-review`
+  on the post-fix candidate. Freeze identical peer-isolated snapshots and
+  dispatch fresh A=`claude-agent-run --provider ds` and B=
+  `claude-agent-run --provider mimo26flash` concurrently. Each may write
+  only its own new timestamped `docs/reviews/code-review-*.md`; both must
+  submit before Controller reads either new conclusion. They must explicitly
+  close/reopen F1-F3 and the bounded corrections, inspect the strengthened
+  104-method assertions and no-regression/scope/evidence integrity. No
+  implementation/fix/stage/commit/push/PR/merge/approval/ready action,
+  reviewer request or external comment is authorized during re-review.
+
 ## Historical resume checkpoint - PA57 (merged)
 
 ### PA57 IVR direct outbound authorization foundation - goal confirmed

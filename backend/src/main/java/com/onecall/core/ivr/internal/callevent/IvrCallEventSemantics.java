@@ -43,7 +43,7 @@ public final class IvrCallEventSemantics {
     public static void text(String value, int maximum) { IvrInboundResolveSemantics.text(value, maximum); }
     public static Instant instant(String value) {
         try {
-            if (value == null || !value.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,9})?(?:Z|\\+00:00|-00:00)"))
+            if (value == null || !value.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,9})?(?:Z|\\+00:00)"))
                 throw new IllegalArgumentException();
             var parsed = OffsetDateTime.parse(value);
             if (parsed.getYear() < 1 || parsed.getNano() % 1000 != 0) throw new IllegalArgumentException();
@@ -115,7 +115,7 @@ public final class IvrCallEventSemantics {
         validate(invocation.command()); text(invocation.callId(), 128);
         var verified = invocation.verified();
         if (verified.serviceId() == null || verified.sessionId() == null || verified.attestation() == null) throw IvrInboundResolveException.unavailable();
-        try { text(verified.nodeId(), 64); text(verified.protocolVersion(), 32); }
+        try { text(verified.callId(), 128); text(verified.nodeId(), 64); text(verified.protocolVersion(), 32); }
         catch (RuntimeException failure) { throw IvrInboundResolveException.unavailable(); }
         if (!invocation.callId().equals(verified.callId())) throw new IvrInboundResolveException(Code.FORBIDDEN);
         if (invocation.command().eventType().equals("OUTBOUND_NOT_STARTED")) {
@@ -238,7 +238,7 @@ public final class IvrCallEventSemantics {
                 String prefix = role.equals("CALLER") ? "callerLeg" : "calleeLeg";
                 String identity = (String) payload.get(prefix + "Id");
                 Leg existing = state.legs().stream().filter(leg -> leg.role().equals(role)).findFirst().orElse(null);
-                if (identity == null) { if (existing != null) throw new IllegalArgumentException(); else continue; }
+                if (identity == null) { if (existing != null || bridge != null) throw new IllegalArgumentException(); else continue; }
                 if (existing != null && !existing.legId().equals(identity)) throw new IllegalArgumentException();
                 Instant answer = merge(existing == null ? null : existing.answeredAt(), payloadTime(command, prefix + "AnsweredAt"));
                 Instant legStart = role.equals("CALLER") ? existing == null ? answer : existing.startedAt()

@@ -58,6 +58,14 @@ class IvrCallEventWebTests {
         assertThat(dispatch(duplicate, (transport, body) -> new IvrInboundProviders.Available<>(verified()), null).getStatus()).isEqualTo(400);
         String noStart = BODY.replace("CALL_HEARTBEAT", "OUTBOUND_NOT_STARTED").replace("\"payload\":{}", "\"payload\":{\"reasonCode\":\"AUTHORIZATION_EXPIRED\"}");
         assertThat(dispatch(request(ROUTE, noStart), (transport, body) -> new IvrInboundProviders.Available<>(verified()), service("APPLIED", null)).getStatus()).isEqualTo(403);
+        for (int field = 0; field < 7; field++) {
+            var proof = new IvrCallEventProviders.NoLineRequestProven(field == 0 ? UUID.randomUUID() : SERVICE,
+                    field == 1 ? "other" : "call", field == 2 ? UUID.randomUUID() : SESSION, field == 3 ? "other" : "node",
+                    field == 4 ? "other" : "v1", field == 5 ? "other" : "event", "OUTBOUND_NOT_STARTED",
+                    field == 6 ? "a".repeat(64) : IvrCallEventSemantics.digest(noStart.getBytes(StandardCharsets.UTF_8)));
+            var bound = new IvrCallEventProviders.VerifiedEvent(SERVICE, "call", SESSION, "node", "v1", proof);
+            assertThat(dispatch(request(ROUTE, noStart), (transport, body) -> new IvrInboundProviders.Available<>(bound), service("APPLIED", null)).getStatus()).isEqualTo(403);
+        }
     }
     @Test void rejectsMalformedEnvelopeAndClosedPayloads() throws Exception {
         for (String invalid : List.of("{}", BODY + " {}", BODY.replace("\"event\"", "null"), BODY.replace("\"event\"", "\" \""), BODY.replace("\"event\"", "42"), BODY.replace("\"event\"", "\"" + "x".repeat(129) + "\""))) {
@@ -66,6 +74,21 @@ class IvrCallEventWebTests {
         }
         assertThat(dispatch(request(ROUTE, BODY.replace("\"payload\":{}", "\"payload\":{\"proof\":\"forged\"}")), (transport, body) -> new IvrInboundProviders.Available<>(verified()), null).getStatus()).isEqualTo(400);
         assertThat(dispatch(request(ROUTE, BODY.replace(".123456Z", ".123456001Z")), (transport, body) -> new IvrInboundProviders.Available<>(verified()), null).getStatus()).isEqualTo(422);
+        for (String invalid : List.of(BODY.replace("{\"eventId\"", "{\"unknown\":true,\"eventId\""),
+                BODY.replace("\"payload\":{}", "\"legId\":null,\"payload\":{}"),
+                BODY.replace("\"payload\":{}", "\"sequenceNo\":null,\"payload\":{}"),
+                BODY.replace("\"payload\":{}", "\"sequenceNo\":\"1\",\"payload\":{}"),
+                BODY.replace("\"payload\":{}", "\"sequenceNo\":2147483648,\"payload\":{}"),
+                BODY.replace(".123456Z", ".123456-00:00"), BODY.replace("\"eventType\"", "\"eventId\":\"other\",\"eventType\""))) {
+            assertThat(dispatch(request(ROUTE, invalid), (transport, body) -> new IvrInboundProviders.Available<>(verified()), null).getStatus()).as(invalid).isEqualTo(422);
+        }
+        for (String invalidId : List.of("null", "false", "[]", "{}", "\"\"", "\" \"")) {
+            String invalid = BODY.replace("\"eventId\":\"event\"", "\"eventId\":" + invalidId).replace(".123456Z", ".123456001Z");
+            assertThat(dispatch(request(ROUTE, invalid), (transport, body) -> new IvrInboundProviders.Available<>(verified()), null).getStatus()).as(invalid).isEqualTo(400);
+        }
+        for (String spelling : List.of(".123456000Z", ".123456+00:00")) {
+            assertThat(dispatch(request(ROUTE, BODY.replace(".123456Z", spelling)), (transport, body) -> new IvrInboundProviders.Available<>(verified()), service("IGNORED", "HEARTBEAT_IGNORED")).getStatus()).isEqualTo(200);
+        }
     }
     @Test void returnsExactReceiptForAllThreeOutcomes() throws Exception {
         var mapper = tools.jackson.databind.json.JsonMapper.builder().build();
@@ -88,6 +111,11 @@ class IvrCallEventWebTests {
         assertThat(dispatch(request(ROUTE, BODY), (transport, body) -> { throw new IllegalStateException("private-provider"); }, null).getStatus()).isEqualTo(503);
         var error = request("/custom-error", BODY); error.setDispatcherType(jakarta.servlet.DispatcherType.ERROR); error.setAttribute(jakarta.servlet.RequestDispatcher.ERROR_REQUEST_URI, ROUTE);
         assertThat(dispatch(error, null, null).getStatus()).isEqualTo(500);
+        for (String callId : Arrays.asList(null, "", " ")) {
+            var malformed = new IvrCallEventProviders.VerifiedEvent(SERVICE, callId, SESSION, "node", "v1", new IvrCallEventProviders.EnvelopeAuthenticated());
+            assertThat(dispatch(request(ROUTE, BODY), (transport, body) -> new IvrInboundProviders.Available<>(malformed), service("IGNORED", null)).getStatus()).isEqualTo(503);
+        }
+        assertThat(dispatch(request(ROUTE, BODY), (transport, body) -> null, null).getStatus()).isEqualTo(503);
     }
     @Test void keepsOldRoutesAndCustomerAuthenticationIntact() throws Exception {
         for (String route : List.of("/api/v1/ivr/inbound/resolve", "/api/v1/ivr/calls/call/activation-confirmations", "/api/v1/ivr/calls/call/outbound-authorizations"))
