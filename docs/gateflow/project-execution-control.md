@@ -890,6 +890,46 @@ CI before merge; this policy applies to PA58 and later work units.
   documentation-only commits to chase CI and do not merge, approve, mark
   ready, request GitHub reviewers, send external comments or delete branches.
 
+### PA58 draft-PR-pass and final closeout
+
+- Exact-head GitHub Actions run `52952355021` on accepted PR-review head
+  `27678d64daba3a59fc2afa673e881bf990bb0a43` completed `success`. All five jobs
+  are `SUCCESS`: `classify` (10:59:39-10:59:51 UTC), `fast-java`
+  (10:59:29-11:01:17 UTC), `fast-contracts` (10:59:44-11:00:12 UTC),
+  `full-runtime` (11:00:13-13:06:37 UTC) and `full-evidence`
+  (13:06:45-13:06:58 UTC). PR #71 remains OPEN/Draft/MERGEABLE/CLEAN and
+  `closingIssuesReferences` is empty. `draft-PR-pass` is accepted.
+- Final closeout artifact:
+  `docs/gateflow/pa58-ivr-call-event-ingestion-foundation-final-closeout.md`.
+  It records the 55-path/104-identity implementation, local final clean-full
+  and exact packaged evidence, hosted five-job success, all finding
+  dispositions, issue status and residual owners/destinations.
+- Residual reconciliation is complete: narrow edge-test assertions go to IVR
+  test maintenance; production verifier/no-line/D10/Q15/Q26 and provider
+  readiness to IVR/Security/Provider and a later production-provider unit;
+  Q28 scheduling to Metering/Operations; telephony/B-leg/recording/media/load
+  to Telephony/Media/Platform later units; noncooperating SQL to
+  IVR/Metering/Database operational ownership; policy/retention and dependency
+  audit findings to their Product/Legal/Security/Platform owners. Every
+  residual has an owner and destination; none blocks this foundation.
+- Work unit status: **PA58 final closeout pass / complete**. No merge,
+  approval, mark-ready action, GitHub reviewer request, external comment,
+  issue mutation or branch deletion occurred. The final closeout artifact and
+  this Control update are the one permitted final-document commit; they do not
+  alter accepted implementation evidence and are not followed by further
+  bookkeeping commits to chase CI.
+- Merge guard and post-merge next entry: merge is user-authorized only. After
+  the user merges PR #71, fetch updated `main`, create a fresh managed
+  worktree and `codex/parallel-development-v1` branch from the merge commit,
+  and land the user-approved parallel development governance v1 before PA59
+  product implementation. V1 uses Controller-owned lane board/Control, at most
+  one write implementation lane, one next-unit plan/review lane and one
+  read-only audit lane; A/B share the frozen diff but submit before reading
+  each other; native PostgreSQL runs serially on one WSL host; POM/CI/
+  migration/OpenAPI/global-count/Control changes use shared locks and a merge
+  train; coordination heartbeat is ten minutes. Only after v1 passes its gate
+  does PA59 product work begin.
+
 ## Historical resume checkpoint - PA57 (merged)
 
 ### PA57 IVR direct outbound authorization foundation - goal confirmed
