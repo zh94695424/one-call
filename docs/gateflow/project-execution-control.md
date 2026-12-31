@@ -751,6 +751,26 @@ CI before merge; this policy applies to PA58 and later work units.
   findings closure, tabletop-only validation boundary, residual owners and
   hosted CI observation without merge/approval/ready/reviewer request/comment.
 
+### Parallel development v1 PR #72 review split - Controller board fix and PR re-review entry
+
+- Mandatory A/B PR review ran concurrently on exact head `b1251fe8` with
+  peer-isolated workspaces. A artifact
+  `docs/reviews/pr-72-review-20270101-044540.md`, 19,478 bytes, SHA256
+  `d655c4deeee7af5e86826f44f1ae592a0e002eab12b5009bf42c41399557ce08`;
+  B artifact `docs/reviews/pr-72-review-20270101-044913.md`, 23,834 bytes,
+  SHA256
+  `411db80b4a07a09a998f2806cb5f7f3abd97471e36e8816e234bd1a8b7f77476`.
+  Both valid envelopes, empty stderr, one artifact each, submit-before-read.
+- Both fail with the same Medium Controller-only finding
+  `PARALLEL-V1-PR72-A01` / `PR-72-B1`: live board revision 6 remains pinned
+  to the superseded aggregate-bookkeeping-fix Control checkpoint while
+  Control advanced through aggregate re-review pass, readiness and PR #72
+  review entry. Controller accepts the finding; no product/implementation
+  defect is reported. Fix only live board to a new revision and current PR
+  review-fix Control checkpoint, commit/push the bookkeeping correction, then
+  run fresh concurrent A/B PR re-review. No merge, approval, mark-ready,
+  reviewer request or external comment is authorized.
+
 ## Historical resume checkpoint - PA58 (merged)
 
 ### PA58 IVR call-event ingestion foundation - goal confirmed
