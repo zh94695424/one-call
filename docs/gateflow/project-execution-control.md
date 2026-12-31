@@ -408,6 +408,41 @@ CI before merge; this policy applies to PA58 and later work units.
   Controller validates the 55-path candidate and dispatches fresh independent
   A/B code review.
 
+### PA58 S1 author blocked in restricted sandbox - resume implementation
+
+- Fresh GPT/high task `pa58-call-event-s1-impl-gpt-20261231-01` exited `0`
+  with 51 parseable JSONL records, one `turn.completed`, zero `turn.failed` /
+  `type=error`; stderr contains the known managed-gitdir diagnostics. The
+  author deliberately stopped **blocked before implementation**: it reported
+  Docker API permission denied inside its `workspace-write` Codex sandbox.
+  It changed 0 of 26 new implementation paths and 0 of 29 edited paths.
+- Blocked report
+  `docs/gateflow/pa58-ivr-call-event-ingestion-foundation-s1-implementation.md`
+  is 12,794 bytes, SHA256
+  `ead7ef5c9809a2059e5c36a1d674dc62bd381f52b7bbffdfadd286b4676b2651`.
+  It records JDK 21.0.13+9 and Maven 3.9.9 preflight success, all 91 existing
+  helper tests passing, Docker client-only failure, zero PA58/native tests,
+  zero implementation delta and unchanged frozen contract manifest. This is
+  blocker evidence, not implementation completion or code-review evidence.
+- Controller independently checked the host/WSL runtime outside the Codex
+  child sandbox: `wsl docker version` reaches Docker Engine 29.1.3/API 1.52
+  as UID 0 in the `docker` group, and `/var/run/docker.sock` resolves to the
+  existing `/var/run/dify.sock`. The blocker is therefore the child
+  `workspace-write` sandbox denying the Unix socket/Testcontainers path, not
+  missing Docker or PostgreSQL capability. No repository or host permission
+  change is required or authorized.
+- Current gate / next entry point remains the same approved single S1
+  implementation. Resume with a fresh GPT/high Codex author using the
+  existing working Docker runtime and `danger-full-access` child sandbox,
+  which is required for the already-authorized PostgreSQL 16/Testcontainers
+  validation. Its repository write scope remains exactly the 55 accepted
+  paths plus updating the same implementation report; every other path and
+  Git/external action remains prohibited. Re-run the accepted impact-based
+  validation, require real PostgreSQL 16 evidence before claiming completion,
+  and stop for Controller code-review dispatch only after the implementation
+  report is final. No code review is dispatched on the zero-delta blocked
+  report.
+
 ## Historical resume checkpoint - PA57 (merged)
 
 ### PA57 IVR direct outbound authorization foundation - goal confirmed
