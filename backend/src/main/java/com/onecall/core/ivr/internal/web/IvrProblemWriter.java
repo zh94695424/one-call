@@ -20,7 +20,7 @@ public final class IvrProblemWriter {
         if (response.isCommitted()) return;
         response.reset(); headers(response); response.setStatus(status); response.setContentType("application/problem+json");
         String title = switch (status) { case 400 -> "Invalid IVR argument"; case 401 -> "Authentication required"; case 403 -> "Access denied";
-            case 404 -> "Not found"; case 409 -> "Session identity mismatch"; case 422 -> "Request validation failed";
+            case 404 -> "Not found"; case 409 -> "EVENT_ID_CONFLICT".equals(code) ? "Event identity conflict" : "Session identity mismatch"; case 422 -> "Request validation failed";
             case 429 -> "Too many requests"; case 503 -> "Service unavailable"; default -> "Internal error"; };
         byte[] body = mapper.writeValueAsBytes(Map.of("type", "about:blank", "title", title, "status", status, "code", code, "traceId", trace.toString()));
         response.setContentLength(body.length); response.getOutputStream().write(body);

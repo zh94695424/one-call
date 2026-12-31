@@ -4,27 +4,20 @@
 >
 > Design source: `docs/12-technology-stack-and-system-architecture.md`
 >
-> Branch: `codex/pa52-ivr-activation-confirm-foundation`
+> Branch: `codex/pa58-ivr-call-event-ingestion-foundation`
 >
 > Dispatch protocol: `sub-agents` via one-shot runner processes
 >
-> Dispatch providers: by user decision on 2026-12-01, ONECALL planning,
-> implementation and fixes use GPT through `codex-agent-run`; Qwen4 Max is
-> retired. By user decision on 2026-12-18, independent Reviewer A's primary
-> was `deepseekv41` / `deepseek-V4.1-Flash` through `codex-agent-run`. On
-> 2026-12-23 the user explicitly reassigned Reviewer A to the DeepSeek official
-> model through the Claude Code runner: `claude-agent-run --provider ds`,
-> endpoint `https://api.deepseek.com/anthropic`, model
-> `deepseek-flash[1m]` (DeepSeek-V4.1-Flash, 1,048,576-token context),
-> credential in private `DEEPSEEK_API_KEY`. Codex/DeepSeek Responses profiles
-> `deepseekv41` and `ds` are manual reserves only after explicit reassignment;
-> their recurring orphaned tool-call protocol failure is documented below.
-> Reviewer B's primary is
-> `gpt56terra` / `gpt-5.6-terra`. `glm54` is a retained
-> manual-reserve role after its provider route failed. A/B use fresh isolated
-> inputs, submit before the Controller reads either conclusion, and never
-> mutate source or remote state. All artifacts and adjudications follow the
-> current confirmed goal and accepted plan.
+> Dispatch providers: current ONECALL planning, implementation and fixes use
+> GPT through `codex-agent-run`; Qwen4 Max is retired. Independent Reviewer A
+> uses the DeepSeek official model through
+> `claude-agent-run --provider ds` (`deepseek-flash[1m]`, 1,048,576-token
+> context, private `DEEPSEEK_API_KEY`). Reviewer B's primary uses the MiMo 2.6
+> Flash route through `claude-agent-run --provider mimo26flash` with private
+> `MIMO_PLAN_API_KEY`. A/B use fresh isolated inputs, submit before the
+> Controller reads either conclusion, and never mutate source or remote
+> state. All artifacts and adjudications follow the current confirmed goal and
+> accepted plan.
 >
 > Reviewer B route probe 2026-12-01: `glm54` is registered and its private
 > credential loads, but the provider lists `glm-5.4` while both the Responses
@@ -45,9 +38,8 @@
 
 User confirmed on 2026-12-30 that subsequent ONECALL work units must use
 impact-based validation rather than automatically repeating the full suite at
-every fix iteration. This policy does not weaken or retroactively alter the
-currently frozen PA57 plan/evidence; PA57 must still finish its running
-final-byte full validation and exact-head CI gate.
+every fix iteration. PA57 completed its final-byte validation and exact-head
+CI before merge; this policy applies to PA58 and later work units.
 
 - Fast feedback: run affected/focused unit/web/architecture tests, canonical
   line-ending/contracts/helper checks and only the directly affected native
@@ -83,7 +75,862 @@ final-byte full validation and exact-head CI gate.
   plan/review; it must not parallelize cooperating lock/database proofs on one
   shared PostgreSQL instance.
 
-## Active resume checkpoint - PA57
+## Active resume checkpoint - PA58
+
+### PA58 IVR call-event ingestion foundation - goal confirmed
+
+- Work unit: `PA58-ivr-call-event-ingestion-foundation`, a bounded IVR backend
+  feature foundation, not live telephony, provider ingress or media delivery.
+- Origin: PA57 PR #70 merged as
+  `eaf74490ba0ffe043b6b71c1abe2d19d81f4b434`; `origin/main` was fetched and
+  matched that merge commit. A fresh managed worktree was created from the
+  merged main commit at
+  `C:\Users\Administrator\.codex\worktrees\pa58-next-work-unit\codex-call`
+  on branch `codex/pa58-ivr-call-event-ingestion-foundation`. The PA57
+  worktree, its `.codex` and private helper files were preserved and not
+  copied.
+- Direct evidence:
+  `docs/13-ivr-call-task-and-inbound-design.md:226-249` places
+  `POST /api/v1/ivr/calls/{callId}/events` immediately after the completed
+  direct-authorization endpoint and defines execution-fact convergence;
+  `api/openapi/onecall-v1.openapi.yaml:3344-3413,6886-6945` freezes
+  `ingestIvrCallEvent`; `docs/16-production-ivr-protocol-spec.md:192-267`
+  freezes the 11 event types, closed payloads, replay, ordering, quarantine,
+  terminal, UNKNOWN and reconciliation semantics; V005 already defines
+  `ivr.call_event`, `ivr.call_record`, `ivr.call_leg` and terminal guards;
+  V006 already defines usage reservation/fact shapes and unique settlement
+  identities. Current backend has resolve, activation-confirm and
+  direct-authorization controllers but no call-event controller or service.
+- Goal: implement the frozen event-ingestion endpoint for a known parent call.
+  Accept only the 11 frozen event types and closed payloads, authenticate and
+  bind them through the trusted IVR boundary, compute server-side semantic
+  fingerprints, enforce global `(IVR_EVENT, eventId)` replay/conflict and
+  sequence/leg ordering, converge call/leg/bridge/recording/terminal facts,
+  quarantine contradictions, absorb post-terminal facts, preserve UNKNOWN
+  occupancy until reconciliation, treat heartbeats as no-op durable events,
+  and atomically settle or release the involved task/reservation/usage state
+  under the existing owner boundaries. `OUTBOUND_NOT_STARTED` uses the
+  backend-observed receive time for authorization-expiry proof. Unknown parent
+  calls never create placeholders. Raw payload/ciphertext, full numbers and
+  provider/DB error details are never returned.
+- Success signals: exact OpenAPI route/filter/request/response/error contract;
+  every frozen event type has deterministic APPLIED/IGNORED/QUARANTINED
+  behavior; same-identity replay returns the first receipt without duplicate
+  mutation; semantic conflict returns `EVENT_ID_CONFLICT`; out-of-order and
+  contradictory facts converge or quarantine exactly; first terminal wins;
+  UNKNOWN never releases or double-settles and only valid reconciliation
+  converges it; expiry proof cannot release from client time or before the
+  deadline; call, task, reservation and usage facts commit or roll back
+  atomically with owner-role restoration; real PostgreSQL 16 proves normal,
+  replay/conflict, late/out-of-order, terminal, UNKNOWN/reconciliation,
+  authorization-expiry, concurrent-winner and rollback paths; affected
+  unit/web/architecture/native checks, independent A/B review and the
+  policy-compliant final clean full pass.
+- Non-goals: no recording declaration/upload/completion or evidence/media
+  lifecycle; no real telephony, B-leg local store, IVR event outbox runtime,
+  object storage, malware scanning, mTLS/signature key custody, provider
+  adapter or production ingress; no Q8/Q13/Q15/Q26/Q28 policy-value
+  invention beyond the already frozen protocol mapping; no new public
+  operation, schema, role, dependency, pool or module edge assumed. Preserve
+  V001-V024 and the frozen OpenAPI/protocol surfaces. If planning proves the
+  existing frozen database contract insufficient, stop and request renewed
+  goal confirmation rather than adding a migration silently.
+- Slice principle: Control defines no PA58-specific override. Use Gateflow's
+  fewest behaviorally verifiable slices, normally at most three; prefer one
+  coherent end-to-end event-ingestion slice unless an independently risky
+  settlement/reconciliation boundary requires a separate slice. Do not split
+  mechanically by controller/service/repository/test layer.
+- Validation: apply the Control-documented impact-based validation tiering.
+  The plan must name the exact fast layer, impact triggers, final clean-full
+  command, evidence-reuse proof and invalidation rule, while preserving one
+  final clean full on final candidate bytes and real PostgreSQL 16 evidence.
+- Overdesign boundary: reuse the established PA51/PA52/PA57 trusted boundary,
+  sealed request wrapper, decision/cipher seam, transaction/savepoint,
+  role-restoration, named-unique retry and owner-collaborator patterns. Do not
+  build a generic workflow engine, provider simulator, scheduler, external
+  IVR runtime or future media/payment abstraction.
+- Blocking open questions: none at goal level. Current gate / next entry point
+  is `plan` under GPT through `sub-agents`; the planner may create only its
+  PA58 plan artifact and must stop before implementation or plan review.
+
+### PA58 plan return - independent plan-review entry
+
+- Planner task `pa58-call-event-plan-gpt-20261231-01` (`codex-agent-run
+  --provider gpt`, fresh/no-persist, workspace-write, high planner role)
+  exited `0`. Its 128 nonempty JSONL records all parse, with one
+  `turn.completed`, zero `turn.failed` and zero `type=error` events. The
+  4,482-byte stderr contains only the known managed-worktree Windows `.git`
+  resolution diagnostics; the structured turn completed and the final
+  message is nonempty. No blocker or provider switch occurred.
+- Plan artifact
+  `docs/gateflow/pa58-ivr-call-event-ingestion-foundation-plan.md` is 78,378
+  bytes / 507 lines, SHA-256
+  `a18d4d66720e922063379e659e482da6f613329fb73c5e002006cb8ec73acc4c`.
+  Controller intake confirms only this new plan artifact changed in the
+  repository; every tracked base file remains byte-identical, the private
+  untracked `.codex` output is excluded, and no source/test/migration/OpenAPI
+  or historical artifact was edited.
+- The plan proposes one coherent behavioral slice and a prospective
+  implementation allowlist of 55 paths: 26 new (13 production + 13 test) and
+  29 edited (6 production + 17 test + 6 CI/documentation). Controller path
+  audit confirms all new paths are absent, all edited paths exist, and the
+  26/29/55 arithmetic is internally consistent. Proposed target inventories
+  are 192 classes / 1,652 unit methods plus 77 classes / 1,064 native
+  methods; these are planning claims, not executed evidence.
+- The plan preserves V001-V024 and OpenAPI/protocol bytes, claims the
+  existing schema is sufficient, defines the trusted boundary, 11 closed
+  events, replay/conflict, apply/ignore/quarantine, terminal/UNKNOWN/
+  reconciliation, backend-receive-time expiry, owner settlement/release and
+  rollback/concurrency/role proofs. Its four §3.1 contract interpretations
+  (occurredAt replay comparison, excess-duration terminal versus metering
+  quarantine, sequence/immutable leg-start handling, and fresh UNKNOWN
+  expiry maintenance) are explicitly untrusted author proposals pending
+  independent review; they are not accepted by Controller intake.
+- Current gate / next entry point is independent `plan review` on the exact
+  plan bytes above under the `planreview` skill. Freeze two peer-isolated
+  copies of the same committed plan/Control checkpoint and dispatch fresh
+  Reviewer A=`claude-agent-run --provider ds` and Reviewer B=
+  `claude-agent-run --provider mimo26flash` concurrently. Each may write
+  only its own timestamped `docs/reviews/plan-review-*.md` artifact and must
+  submit before Controller reads either conclusion. No plan edit,
+  implementation, staging, commit beyond this checkpoint, push, PR, merge,
+  approval, ready action, reviewer request or external comment is authorized
+  during review.
+
+### PA58 plan review split - bounded plan fix 1 required
+
+- Independent plan review ran from identical peer-isolated snapshots under
+  `C:\Users\Administrator\AppData\Local\Temp\pa58-plan-review-20261231-02\{A,B}\workspace`,
+  both at frozen commit `f7476d4537ce1c10555dcf669e7858b436ffb470`.
+  Reviewer A=`claude-agent-run --provider ds` and Reviewer B=
+  `claude-agent-run --provider mimo26flash` both exited `0` with valid Claude
+  JSON envelopes (`subtype=success`, `is_error=false`, `stop_reason=end_turn`,
+  nonempty results), empty stderr and one own artifact. A submitted before B
+  completed; Controller read neither conclusion until both artifacts existed.
+- A artifact `docs/reviews/plan-review-20261231-074005.md`, 27,244 bytes,
+  SHA256 `28e64206df99b28187caf01956cea6b351a818ea1cec7d81a9685b583d825048`;
+  conclusion `fail` with four material findings. B artifact
+  `docs/reviews/plan-review-20261231-073214.md`, 23,659 bytes, SHA256
+  `c58fc140afc30d09db88a345aff1f12c90e49beed360317028f3a82507bf9942`;
+  conclusion `pass` with zero material findings. Both reviewers explicitly
+  adjudicated the four §3.1 interpretation proposals; their WSL sandbox could
+  not re-execute the Windows-managed gitdir, so Controller verifies commit and
+  raw/LF artifact hashes independently. B's pass does not cancel A's
+  evidence-backed material findings.
+- **PA58-PR-A1 (High, accepted):** Plan §7.4 forbids all ordinary leg progress
+  while call status is `UNKNOWN`, but A0 §9.24 step 6 requires every
+  out-of-order consistent fact to apply once and applies forward/terminal
+  rules to `call_leg`; V005 `guard_call_leg` fixes only leg identity and
+  `started_at`, while `ivr_role` may update `state`, `answered_at`,
+  `ended_at`, `end_reason` and `revision`. The `call_record` UNKNOWN guard
+  does not prohibit consistent owned leg progress. A delayed valid leg fact
+  can arrive after `CALL_TERMINATION_UNKNOWN`; quarantining it can then make a
+  later valid reconciliation omit the already-reported time and fail for lack
+  of leg evidence, leaving the call occupied forever. The plan must allow
+  forward-consistent leg facts while UNKNOWN without mutating call_record
+  status/revision, define quarantine for call-record-only bridge/recording
+  progress that the V005 guard prevents, and prove delayed leg fact followed
+  by a concise valid reconciliation in PostgreSQL 16.
+- **PA58-PR-A2 (Medium, accepted):** Plan §6.1 correctly requires replay to
+  return the persisted receipt without cipher/decryption, while §8.2's
+  "cipher before rank 1 if practical" can invoke an unavailable cipher before
+  global replay/conflict is known and turn a valid replay into 503. The plan
+  must make the order explicit: replay/conflict check first (with the
+  necessary locked recheck), seal only for a proven fresh write, and roll back
+  on seal failure before any domain/owner row; cipher-unavailable replay must
+  have zero cipher calls and fresh writes must leave no partial row.
+- **PA58-PR-A3 (Medium, accepted):** A0 §9.24 step 2 orders replay/conflict
+  before step 3 parent validation, while Plan §7.1/§8.2 return
+  `CALL_UNKNOWN` before consulting the globally unique event identity. For an
+  unknown requested callId whose eventId already exists on another call, the
+  frozen order yields `EVENT_ID_CONFLICT` without disclosing that other
+  receipt. The plan must perform the nonlocking identity precheck and locked
+  recheck with the frozen precedence, return `CALL_UNKNOWN` only when no
+  existing event identity/conflict exists, and prove both cross-call conflict
+  and fresh unknown parent create no placeholder.
+- **PA58-PR-A4 (Medium, accepted):** The plan adds new packaged
+  `TrustedEventVerifier` and `EventPayloadCipher` provider seams and edits
+  `ci.yml`, but §4.5/§10.4 only mentions event route probes and leaves the new
+  seams outside the existing packaged class-file firewall. It must extend the
+  existing unavailable-only anonymous positive, alternate/fixture interface
+  negatives and renamed packaged-class negatives for both new seams, while
+  preserving inbound/confirmation/direct firewall probes and production
+  fail-closed behavior.
+- Controller records the four shared interpretation decisions: (1) persist
+  the exact A0 six-field fingerprint and compare normalized `occurredAt`
+  separately on replay; (2) an otherwise-consistent over-authorized terminal
+  communication event is `APPLIED`, while metering alone enters
+  `RECONCILING` with `DURATION_EXCEEDS_AUTHORIZED` and no usage/settlement/
+  release/evidence, satisfying A0's audit/quarantine intent without making a
+  quarantined event mutate business facts; (3) production follows A0/A2/V005
+  rather than the evaluator's client-time, sequence-index and leg-start
+  shortcuts; (4) a fresh UNKNOWN observation at/after expiry may seed
+  `HELD→RECONCILING` under owner locks without claiming the Q28 scheduler,
+  while replay/heartbeat remain write-free and the future scheduler
+  coordination remains an owned residual.
+- Plan-fix clarifications also accepted: define a typed trusted attestation
+  carried by the verifier result that distinguishes proof of no line request
+  for `OUTBOUND_NOT_STARTED` from mere envelope authentication, with
+  unproven/forged negatives; include the existing test-Java file inventory
+  transition `318→331` in all affected guards; and make timestamp semantic
+  precision and invalid-eventId error precedence explicit and tested.
+- Current gate / next entry point is bounded `plan fix 1` by fresh GPT/high
+  through `sub-agents`. The author may edit only
+  `docs/gateflow/pa58-ivr-call-event-ingestion-foundation-plan.md` and add
+  `docs/gateflow/pa58-ivr-call-event-ingestion-foundation-plan-fix-1.md`.
+  It must close A1-A4 and the accepted clarifications without changing Goal
+  Confirmation, expanding the 55-path implementation allowlist, editing
+  source/tests/migrations/OpenAPI/Control/review history or entering
+  implementation. No V025 or new policy value may be invented. If closure
+  requires an out-of-goal path or schema change, stop blocked. After author
+  return, freeze the fixed plan and dispatch fresh independent A/B plan
+  re-review.
+
+### PA58 plan fix 1 returned - fresh plan re-review entry
+
+- Fresh GPT/high plan-fix task `pa58-call-event-plan-fix1-gpt-20261231-01`
+  exited `0`. Its 71 nonempty JSONL records all parse, with one
+  `turn.completed`, zero `turn.failed` and zero `type=error` events. The
+  12,123-byte stderr contains only the known managed-worktree Windows `.git`
+  resolution diagnostics; the structured turn completed and the final message
+  is nonempty. No provider switch or retry occurred.
+- Revised plan
+  `docs/gateflow/pa58-ivr-call-event-ingestion-foundation-plan.md` is 98,656
+  bytes / 545 LF lines, SHA256
+  `23d4e44ba5576a7e9f460d626cd51ed05e7d998d877ebb4c9f601a9655cd5029`.
+  Fix artifact
+  `docs/gateflow/pa58-ivr-call-event-ingestion-foundation-plan-fix-1.md` is
+  19,318 bytes, SHA256
+  `2537303de919dd9d62fec3e099eb77c9852c4c3439eaf23121fe891ddf6bf84e`.
+  The author changed exactly those two authorized Gateflow files; all tracked
+  source/test/migration/OpenAPI/CI/review/Control files remain at the fix-entry
+  bytes. `.codex` is private, untracked and excluded.
+- Controller closure intake accepts the bounded revisions:
+  - **PA58-PR-A1 fixed-candidate:** Plan §7.4 now freezes only `call_record`
+    fields/revision under UNKNOWN while allowing forward-only owned leg
+    creation/advance under V005; bridge/recording call-record-only progress is
+    quarantined/ignored without mutation. The named PostgreSQL case proves a
+    delayed valid answer after UNKNOWN then a concise reconciliation using
+    stored leg facts, exactly one zero-use release and no stranded call.
+  - **PA58-PR-A2 fixed-candidate:** §§6.1/7.1/8.2 now require global
+    precheck, parent binding and locked identity recheck before any seal;
+    only a proven fresh candidate seals, once per fresh transaction attempt,
+    before inserts/domain/owner writes. Replays of all outcomes use zero
+    cipher calls even with unavailable/throwing cipher; failed fresh seal
+    leaves no partial row.
+  - **PA58-PR-A3 fixed-candidate:** §§7.1/8.2 now perform global identity
+    precheck and absent-parent recheck before `CALL_UNKNOWN`; an existing
+    other-call identity is `EVENT_ID_CONFLICT` without receipt disclosure,
+    while absent identity remains `404` with no placeholder. Same-call
+    visibility and cross-call unique races have explicit recheck/retry paths.
+  - **PA58-PR-A4 fixed-candidate:** §5.3 enrolls both new provider interfaces
+    in the actual packaged class-file firewall: two unavailable positives,
+    six interface-bearing alternate/fixture negatives and four renamed
+    packaged-class negatives, with cardinality/actual-class checks and all
+    inbound/confirmation/direct probes preserved.
+  - The fix also closes the accepted clarifications: a typed verifier
+    attestation distinguishes `EnvelopeAuthenticated` from
+    `NoLineRequestProven`; the test-Java inventory transition `318→331` is
+    explicit in all affected guards; timestamp precision and invalid
+    eventId error precedence are fixed with tests; and all four Controller
+    interpretation decisions are incorporated as binding plan contracts.
+- Scope/inventory reconciliation is unchanged: one behavioral slice, 55
+  prospective implementation paths (26 new + 29 edited), zero additional
+  methods/classes/fixture beyond 8×8 unit and 4×10 native, target 192/1,652
+  unit plus 77/1,064 native, `318→331` test Java files and one final clean
+  full on final candidate bytes. Planning/fix made no runtime, PostgreSQL,
+  contract, packaged-JAR or hosted-CI claim.
+- Current gate / next entry point is fresh independent A/B `plan re-review`
+  on the exact revised plan, fix artifact, prior A/B review artifacts and
+  this Control checkpoint. Freeze identical peer-isolated snapshots and
+  dispatch fresh A=`claude-agent-run --provider ds` and B=
+  `claude-agent-run --provider mimo26flash` concurrently. Each may write
+  only its own new timestamped `docs/reviews/plan-review-*.md`. Both must
+  submit before Controller reads either current conclusion. Reviewers must
+  close or reopen A1-A4/clarifications against the exact revised plan and
+  check for regressions/scope creep. No implementation, source edit, push,
+  PR, merge, approval, ready action, reviewer request or external comment is
+  authorized at this re-review.
+
+### PA58 plan re-review passed - accepted plan and implementation entry
+
+- Fresh plan re-review ran from identical peer-isolated snapshots under
+  `C:\Users\Administrator\AppData\Local\Temp\pa58-plan-rereview-20261231-01\{A,B}\workspace`,
+  both at frozen commit `221c4dfcd4d30e5704b58d0915232ac3b5f5b094`.
+  Fresh Reviewer A=`claude-agent-run --provider ds` and Reviewer B=
+  `claude-agent-run --provider mimo26flash` both exited `0` with valid Claude
+  JSON envelopes (`subtype=success`, `is_error=false`, `stop_reason=end_turn`,
+  nonempty results), empty stderr and one own artifact. A submitted before B
+  completed; Controller read neither current conclusion until both artifacts
+  existed.
+- A artifact `docs/reviews/plan-review-20261231-085315.md`, 21,927 bytes,
+  SHA256 `90fe76b565102db080a950c92dca03a49797fcefac3f915680e9a7bade6bf68d`;
+  conclusion `pass`, zero material findings. B artifact
+  `docs/reviews/plan-review-20261231-085901.md`, 22,380 bytes, SHA256
+  `494cd9ae958beaa25b814b4d216401c613d17046217c4e0116c08bcbc23f1df7`;
+  conclusion `pass`, zero material findings. Both independently verified the
+  exact LF plan/fix hashes, checked the frozen commit/tree at their sandbox
+  boundary, and explicitly closed A1-A4, typed no-line proof, `318→331`,
+  timestamp/eventId precedence and all four Controller interpretation
+  decisions. Neither found a new material regression, scope drift or
+  code-generation-readiness blocker.
+- Nonblocking review notes remain implementation-test obligations, not open
+  plan questions: pin the §5.2 split between unknown top-level envelope
+  members (422) and unknown event type/payload members (400), including
+  present-null optional envelope members and non-integral/overflow
+  `sequenceNo`; tests must resolve these inside
+  `rejectsMalformedEnvelopeAndClosedPayloads`. Production verifier/D10
+  custody, Q28 scheduler coordination, real PostgreSQL/ACL/guard evidence,
+  final packaged-JAR/firewall, exact inventories and final-head CI remain
+  assigned implementation/Controller/Platform/Security residuals. The
+  reviewers' inability to execute the Windows-managed gitdir is a sandbox
+  limitation already closed by Controller commit/hash verification.
+- Controller adjudication: plan review loop is accepted. The accepted fixed
+  plan is SHA256
+  `23d4e44ba5576a7e9f460d626cd51ed05e7d998d877ebb4c9f601a9655cd5029`;
+  its bounded fix-1 evidence is SHA256
+  `2537303de919dd9d62fec3e099eb77c9852c4c3439eaf23121fe891ddf6bf84e`.
+  The protected accepted-plan commit contains exactly the revised plan, fix
+  artifact, both fresh re-review artifacts, both prior review artifacts and
+  this Control (prior review artifacts remain byte-identical), with `.codex`
+  excluded.
+- Current gate / next entry point is implementation of the single approved
+  S1 under fresh GPT/high through `sub-agents`. Its code/test/CI/doc
+  allowlist is exactly the 55 prospective paths in plan §4 (26 new + 29
+  edited); its separate completion artifact is
+  `docs/gateflow/pa58-ivr-call-event-ingestion-foundation-s1-implementation.md`.
+  It must implement the fixed plan without adding V025, scope, providers or
+  dependencies; run the plan's impact-based fast feedback and targeted real
+  PostgreSQL 16 proofs, with the final clean full deferred until the final
+  candidate bytes are stable as the validation-tiering policy requires.
+  No commit, push, PR, merge, approval, ready action, reviewer request or
+  external comment is authorized during implementation. After author return,
+  Controller validates the 55-path candidate and dispatches fresh independent
+  A/B code review.
+
+### PA58 S1 author blocked in restricted sandbox - resume implementation
+
+- Fresh GPT/high task `pa58-call-event-s1-impl-gpt-20261231-01` exited `0`
+  with 51 parseable JSONL records, one `turn.completed`, zero `turn.failed` /
+  `type=error`; stderr contains the known managed-gitdir diagnostics. The
+  author deliberately stopped **blocked before implementation**: it reported
+  Docker API permission denied inside its `workspace-write` Codex sandbox.
+  It changed 0 of 26 new implementation paths and 0 of 29 edited paths.
+- Blocked report
+  `docs/gateflow/pa58-ivr-call-event-ingestion-foundation-s1-implementation.md`
+  is 12,794 bytes, SHA256
+  `ead7ef5c9809a2059e5c36a1d674dc62bd381f52b7bbffdfadd286b4676b2651`.
+  It records JDK 21.0.13+9 and Maven 3.9.9 preflight success, all 91 existing
+  helper tests passing, Docker client-only failure, zero PA58/native tests,
+  zero implementation delta and unchanged frozen contract manifest. This is
+  blocker evidence, not implementation completion or code-review evidence.
+- Controller independently checked the host/WSL runtime outside the Codex
+  child sandbox: `wsl docker version` reaches Docker Engine 29.1.3/API 1.52
+  as UID 0 in the `docker` group, and `/var/run/docker.sock` resolves to the
+  existing `/var/run/dify.sock`. The blocker is therefore the child
+  `workspace-write` sandbox denying the Unix socket/Testcontainers path, not
+  missing Docker or PostgreSQL capability. No repository or host permission
+  change is required or authorized.
+- Current gate / next entry point remains the same approved single S1
+  implementation. Resume with a fresh GPT/high Codex author using the
+  existing working Docker runtime and `danger-full-access` child sandbox,
+  which is required for the already-authorized PostgreSQL 16/Testcontainers
+  validation. Its repository write scope remains exactly the 55 accepted
+  paths plus updating the same implementation report; every other path and
+  Git/external action remains prohibited. Re-run the accepted impact-based
+  validation, require real PostgreSQL 16 evidence before claiming completion,
+  and stop for Controller code-review dispatch only after the implementation
+  report is final. No code review is dispatched on the zero-delta blocked
+  report.
+
+### PA58 S1 partial implementation blocked on child patch-tool availability
+
+- Fresh GPT/high continuation `pa58-call-event-s1-impl2-gpt-20261231-01`
+  exited `0` with 150 parseable JSONL records, one `turn.completed`, zero
+  `turn.failed` / `type=error` events and empty stderr. It confirmed Docker
+  Engine 29.1.3, PostgreSQL 16.16 (`server_version_num=160016`), Temurin
+  21.0.13 and Maven 3.9.9 using `danger-full-access`.
+- The author made real but **incomplete and unaccepted** progress: 38/55
+  authorized implementation paths currently changed (25/26 additions and
+  13/29 edits), covering the partial event/settlement production set,
+  initial tests, POM and filter/config edits. Seventeen remaining paths
+  include the architecture boundary test, historical guards, CI
+  helper/workflow and docs. The implementation report was not updated and
+  still contains its earlier blocked text/hash (12,794 bytes, SHA256
+  `ead7ef5c9809a2059e5c36a1d674dc62bd381f52b7bbffdfadd286b4676b2651`);
+  therefore it is not implementation evidence for the partial candidate.
+- The author stopped because its child session exposed no dedicated
+  `apply_patch` tool and it interpreted the repository patch discipline as
+  prohibiting shell writes. Controller records this as a tool-availability
+  blocker, not a design or schema blocker. Focused validation exited `1`
+  during test compilation at
+  `IvrCallUsageSettlementTests.java:51` (`Record.set(int,Object)`
+  unsupported); no fresh test XML passed. Required native endpoint/
+  transaction/skip-route proofs remain outstanding. No test, review,
+  acceptance or production claim is made from the PostgreSQL binary check.
+- Current gate / next entry point remains the same approved S1. Preserve
+  all 38 partial uncommitted paths and `.codex`; do not reset or stage them.
+  Resume with fresh GPT/high through the working `danger-full-access` child
+  and explicitly authorize the sanctioned `apply_patch` mechanism: use the
+  dedicated tool when present, or expressly invoke the installed
+  `apply_patch` helper through `exec_command` to apply patch-formatted
+  edits when the dedicated tool is absent. Shell redirection, `cat` writes,
+  Python file writes and other write tricks remain prohibited. The resumed
+  author must complete the exact remaining allowlist, repair the compile
+  failure, update the same implementation report, and produce focused plus
+  required real PostgreSQL 16 evidence. No path, repository, permission or
+  external scope expansion is authorized.
+
+### PA58 S1 continuation reached all paths but ended without runner completion
+
+- GPT/high continuation `pa58-call-event-s1-impl3-gpt-20261231-01`
+  produced 513 parseable JSONL events and made substantive progress: all 55
+  accepted implementation paths are now present/changed in the worktree,
+  and the implementation report was updated to 27,430 bytes, SHA256
+  `40fcce8b112263fd57893b0081c7a5f2984e6f3b87ecc70d4994de9ffb74ea83`.
+  The report records positive focused-building evidence, PostgreSQL 16.16,
+  all 40 direct PA58 native tests passing, native-only sentinel proof,
+  packaged route/firewall checks and corrected failed attempts. No
+  implementation path was staged or committed.
+- The runner stream contains **no `turn.completed`**, no `turn.failed/error`
+  event, no final-message file and no trustworthy process exit record;
+  stderr is empty. This is an incomplete Codex runner session, not a pass.
+  The report itself still says final focused and adjacent validation is
+  pending and “must not be used to claim implementation completion.”
+  Therefore the worktree is preserved as an unaccepted near-complete
+  candidate; independent A/B code review is not authorized yet.
+- Current gate / next entry point remains the same approved S1. Use a fresh
+  GPT/high continuation under the working `danger-full-access` runtime and
+  the explicitly authorized `apply_patch` mechanism to finish only the
+  outstanding final focused/adjacent validation, repair any remaining
+  failure within the exact 55-path allowlist, and replace the report's
+  pending section with final commands, exits, XML/log hashes and any
+  residual limitations. Preserve all current code, evidence logs and
+  `.codex`; do not stage/commit or restart completed work. A valid
+  `turn.completed`, final message and final report are required before
+  Controller can freeze the implementation candidate for independent A/B
+  code review.
+
+### PA58 S1 implementation returned - independent code-review entry
+
+- Fresh GPT/high final-validation continuation
+  `pa58-call-event-s1-impl4-gpt-20261231-01` exited `0` with 163 parseable
+  JSONL records, one `turn.completed`, zero `turn.failed`/`type=error`
+  events, empty stderr and a nonempty final message. It did not alter any
+  implementation byte; it completed the inherited final validation and
+  replaced the implementation report's pending section.
+- Final implementation report
+  `docs/gateflow/pa58-ivr-call-event-ingestion-foundation-s1-implementation.md`
+  is 38,205 bytes, SHA256
+  `c218237e7fcd41350238e27439a05e8bd3d4301527b81197ebcdf873b41dbe90`.
+  Controller exact path audit confirms the non-private worktree scope is
+  exactly the 55 accepted implementation paths plus this report: 29 edited
+  and 26 new implementation paths, zero missing, zero extra, empty staging,
+  with `.codex` private/excluded. The accepted-plan/frozen contract/Control
+  history remains outside the implementation delta.
+- Author evidence is bounded but substantive: 52 focused classes / 358 tests
+  exit 0; four PA58 native classes / 40 tests exit 0 on PostgreSQL 16.16
+  (`server_version_num=160016`) with real Testcontainers and restricted
+  roles; 16 adjacent native classes / 176 tests exit 0; native-only sentinel
+  proves zero fresh unit cases and one requested native case; 92 helper tests
+  exit 0; current-JAR packaged route/firewall workflow bodies exit 0 and all
+  1,132 packaged entries match compiled bytes; 72 fresh/copy-verified XML
+  files and exact 104-method identity hashes are recorded. The report
+  discloses a console-reader gap during the still-live adjacent Maven process,
+  but retained actual final Maven `COMMAND_EXIT=0`, complete fresh per-class
+  XML, unchanged before/after report manifests and explicit copy/time checks.
+  Controller accepts this as sufficient implementation evidence to start
+  independent code review, not as full-suite/hosted/production acceptance; A/B
+  reviewers must judge the code and evidence independently.
+- The final clean full remains correctly deferred until final candidate bytes
+  settle after review/fixes: `(cd backend && ./mvnw -B -ntp
+  -Pcontainer-smoke clean verify)` plus final XML/contract/JAR/hosted
+  evidence. No final full, hosted CI or production-provider claim is made.
+- Current gate / next entry point is fresh independent A/B `code review` of
+  the frozen implementation checkpoint containing exactly the 55 accepted
+  paths, this final report and this Control. Freeze identical peer-isolated
+  snapshots and dispatch fresh A=`claude-agent-run --provider ds` and
+  B=`claude-agent-run --provider mimo26flash` concurrently. Each may write
+  only its own timestamped `docs/reviews/code-review-*.md`; both must submit
+  before Controller reads either current conclusion. Review the complete
+  frozen candidate and evidence for semantic correctness, frozen-plan
+  compliance, scope/inventory integrity, transaction/lock/rollback/security,
+  validation provenance and regression risk. No implementation/fix/stage/
+  commit/push/PR/merge/approval/ready action/reviewer request or external
+  comment is authorized during code review.
+
+### PA58 S1 code review split - bounded code fix 1 required
+
+- Independent code review ran on identical peer-isolated snapshots at frozen
+  candidate `d3d2208c11992a637cd57394d622ce9e8e3e867b` over base
+  `eaf74490ba0ffe043b6b71c1abe2d19d81f4b434`. Fresh Reviewer A=
+  `claude-agent-run --provider ds` and Reviewer B=
+  `claude-agent-run --provider mimo26flash` both exited `0` with valid Claude
+  JSON envelopes, empty stderr and one own artifact. Both submitted before
+  Controller read either conclusion.
+- A artifact `docs/reviews/code-review-20261231-114606.md`, 14,688 bytes,
+  SHA256 `6d5cf3d8fd9413c9b78db5f7ad895445ae04620daf74f1a401f60464923d9a15`;
+  conclusion fail / changes requested with three material findings. B
+  artifact `docs/reviews/code-review-20261231-123747.md`, 11,791 bytes,
+  SHA256 `3aad14d45a41057ee10b824477c9eacd296b202ab32e156cc8550567c9354b16`;
+  conclusion no material finding. B also identified the 63-hex Control
+  report-hash typo, now corrected above; its pass does not override A's
+  direct code evidence.
+- **PA58-CR-F1 (High, accepted):** `IvrCallEventSemantics.terminalBundle`
+  can accept a post-bridge `CALL_TERMINATED`/reconciled terminal with
+  `bridgedAt` and caller facts but no callee leg/callee answer. The
+  completed/bridge checks only require `completed == (bridge != null)` and
+  the leg loop treats a missing callee identity with no existing callee as
+  absent. This persists an impossible bridged call/task/accounting state and
+  can settle/release instead of `QUARANTINED/CONTRADICTORY_FACT`. The fix
+  must require an effective answered callee for every non-null bridge in
+  both terminal types, reject missing/contradictory callee facts, and add
+  positive/negative unit and real-PostgreSQL cases.
+- **PA58-CR-F2 (Medium, accepted):** the plan §9.1/§9.2/§9.2.1 behavioral
+  assertion matrix is not substantively implemented even though all 104
+  named methods ran. Controller inspection confirms several repository,
+  service, settlement and role tests are source-text/substring or shallow
+  smoke assertions and do not execute the specified named-unique two-attempt
+  retry, read-only lost-ack proof, owner absorption/unique-fact behavior,
+  savepoint restore, full redaction matrix or all status/error/precedence
+  cases. The fix must strengthen the existing 104 method identities to
+  execute the plan's assertions without merely renaming or adding empty
+  methods; no new test method may be added.
+- **PA58-CR-F3 (Medium, accepted):** `IvrCallEventCodec.verify` validates
+  `processing_status` and `reason_code` only against independent sets, so
+  impossible replay shapes such as `APPLIED` plus `SEQUENCE_CONFLICT` or
+  `IGNORED` plus `CONTRADICTORY_FACT` can be returned as authoritative
+  receipts. It also accepts a null indexed sequence with
+  `SEQUENCE_CONFLICT` without proving the retained original sequence and
+  quarantine status agree. Enforce the closed status/reason pairs and
+  sequence-conflict shape, failing closed as `SERVICE_UNAVAILABLE`, with
+  corruption tests in the existing codec method.
+- Additional accepted bounded corrections: reject RFC3339 `-00:00` as an
+  unknown local offset rather than UTC-equivalent; treat a null/blank
+  verified callId as malformed provider output (`503`), not an ordinary
+  forbidden parent; align both event firewall negative probe names with the
+  accepted plan's verifier/cipher names. Open question 4 is closed:
+  Controller independently audited frozen `d3d2208c` as exactly 29 edits +
+  26 new implementation paths + report + Control, with `.codex` excluded.
+- Current gate / next entry point is bounded `code fix 1` by fresh GPT/high
+  through `sub-agents`. Repository writes remain the accepted 55 paths plus
+  one new artifact
+  `docs/gateflow/pa58-ivr-call-event-ingestion-foundation-s1-code-review-fix-1.md`.
+  Do not edit the reviewed implementation report, plan/fix/reviews/Control,
+  migrations/OpenAPI, dependencies, roles/pools/module scope or `.codex`.
+  Fix F1-F3 and the accepted corrections, strengthen only existing method
+  identities, and preserve all plan/frozen inventories. Run affected focused
+  unit/web/architecture/helper checks and required PA58/adjacent real
+  PostgreSQL 16 proofs on final fix bytes. The single clean full remains
+  deferred until independent re-review/fixes settle. After author return,
+  freeze the post-fix candidate and dispatch fresh independent A/B code
+  re-review; no implementation/commit/push/PR/merge/approval/ready action or
+  external comment is authorized during fix.
+
+### PA58 code fix 1 returned - fresh A/B code re-review entry
+
+- Fresh GPT/high bounded fix task `pa58-code-fix1-gpt-20261231-01` exited `0`
+  with 341 parseable JSONL records, one `turn.completed`, zero
+  `turn.failed`/`type=error` events, empty stderr and a nonempty final
+  message. It changed exactly 15 authorized implementation paths inside the
+  accepted 55-path allowlist and added the one authorized fix artifact; no
+  implementation report, plan, review, Control, migration, OpenAPI,
+  dependency, role/pool/module or `.codex` path was edited, and staging is
+  empty.
+- Fix artifact
+  `docs/gateflow/pa58-ivr-call-event-ingestion-foundation-s1-code-review-fix-1.md`
+  is 26,505 bytes, SHA256
+  `c26b1a83c1e0a68c3e8082b8c87c32a23e53984aca55b4755c0260c9204f1cac`.
+  Controller production diff confirms:
+  - **PA58-CR-F1 fixed-candidate:** terminalBundle now rejects any absent
+    leg when the effective bridge is non-null; all non-null bridge paths
+    require both caller and answered callee chronology. Unit and real
+    PostgreSQL post-bridge terminal/reconciliation negative and positive
+    cases are added without changing identities.
+  - **PA58-CR-F2 fixed-candidate:** existing methods were strengthened with
+    executable repository JDBC bindings/affected-row assertions, two-attempt
+    PostgreSQL structured named-race coverage, winner-on-recheck zero-second-
+    seal behavior, read-only lost-ack recovery, owner absorption/unique-fact
+    SQL, real savepoint/role restoration, redaction/publication matrices and
+    remaining replay/time/error/precedence cases while retaining exactly
+    8×8 unit and 4×10 native identities.
+  - **PA58-CR-F3 fixed-candidate:** codec replay now enforces closed
+    status/reason pairs and requires SEQUENCE_CONFLICT to be QUARANTINED with
+    null indexed sequence and non-null original sequence; corrupt shapes fail
+    closed.
+  - Accepted corrections are present: `-00:00` rejected, null/blank verified
+    callId maps to malformed-provider 503, and both firewall negative loops
+    use seam-specific verifier/cipher names with updated reversible helper
+    hashes.
+- Author final-byte evidence: 52 focused classes / 358 tests, 92 helper
+  tests, native-only sentinel, four PA58 native classes / 40 tests and 16
+  adjacent native classes / 176 tests all exit 0 with zero
+  failures/errors/skips on PostgreSQL 16.16
+  (`server_version_num=160016`); exact packaged workflow route/firewall
+  bodies exit 0 against final JAR SHA256
+  `a4a714d3e5c8ba1a26b0bb0ccc1e5140b5cac9cd257166fef4110e2a63769936`;
+  fresh XML/log hashes and 104-method identity set are recorded. The single
+  final clean full remains deferred until independent re-review/fixes settle.
+- Current gate / next entry point is fresh independent A/B `code re-review`
+  on the post-fix candidate. Freeze identical peer-isolated snapshots and
+  dispatch fresh A=`claude-agent-run --provider ds` and B=
+  `claude-agent-run --provider mimo26flash` concurrently. Each may write
+  only its own new timestamped `docs/reviews/code-review-*.md`; both must
+  submit before Controller reads either new conclusion. They must explicitly
+  close/reopen F1-F3 and the bounded corrections, inspect the strengthened
+  104-method assertions and no-regression/scope/evidence integrity. No
+  implementation/fix/stage/commit/push/PR/merge/approval/ready action,
+  reviewer request or external comment is authorized during re-review.
+
+### PA58 code re-review passed - accepted slice and aggregate deepreview entry
+
+- Fresh code re-review ran from identical peer-isolated snapshots at
+  post-fix candidate `e594d72b8ec4fffa381576e8ac35162722ff9c5e`.
+  Fresh Reviewer A=`claude-agent-run --provider ds` and Reviewer B=
+  `claude-agent-run --provider mimo26flash` both exited `0` with valid Claude
+  JSON envelopes, empty stderr and one own artifact. Both submitted before
+  Controller read either conclusion.
+- A artifact `docs/reviews/code-review-20261231-141743.md`, 13,671 bytes,
+  SHA256 `7e361b0da221eefc80a91949a5b23582556dcef4fb6afc302e0a601b4c4a7a78`;
+  conclusion no material finding. B artifact
+  `docs/reviews/code-review-20261231-141457.md`, 16,585 bytes, SHA256
+  `080610b3f53ca7a4eed8618ae09b199580d8bc8dec4e7e2ce00ff567a63de724`;
+  conclusion no material finding. Both explicitly close PA58-CR-F1 High,
+  PA58-CR-F2 Medium in substance, PA58-CR-F3 Medium, `-00:00` rejection,
+  null/blank callId `503`, and seam-specific firewall naming after reading
+  the actual revised sources/tests.
+- A's two non-gating hash notes are resolved: the fix artifact's listed
+  hashes for `test_ci_validation.py` and `ci.yml` are the exact raw-CRLF
+  worktree hashes; A compared LF-normalized bytes. Both representations
+  correspond to the same committed content and boundary inverses. Remaining
+  narrow test-surface residuals (payload-time exact Problem level, stored
+  bridge/recording exact-time IGNORE under UNKNOWN, exact-equality expiry,
+  native invalid-input no-write) are `deferred-with-owner` to IVR test
+  maintenance: the shared production validators were inspected, no material
+  defect was found by either reviewer, and the rows do not block this
+  foundation. Evidence execution limits, hosted CI and the single final clean
+  full retain their later owners/destinations.
+- Controller accepts the code-review loop. Accepted slice checkpoint stages
+  exactly the two fresh re-review artifacts and this Control on top of
+  post-fix candidate `e594d72b...`; reviewed implementation/report/fix bytes
+  are unchanged by acceptance bookkeeping. No final clean full, hosted CI,
+  production provider, approval or merge is claimed.
+- Current gate / next entry point is independent aggregate `deepreview` of
+  the complete composed PA58 branch delta from `origin/main`
+  `eaf74490ba0ffe043b6b71c1abe2d19d81f4b434` through the accepted slice
+  checkpoint. Freeze identical peer-isolated snapshots and dispatch fresh
+  A=`claude-agent-run --provider ds` and B=
+  `claude-agent-run --provider mimo26flash` concurrently; each may write
+  only its own timestamped `docs/reviews/code-review-*.md`, with neither
+  reading the current peer before submission. They must review complete
+  work-unit semantics, accepted plan/fix lifecycles, F1-F3 closure, exact
+  55-path implementation plus gate artifacts, source/CI/POM/XML/inverse
+  integrity, frozen contracts, security/transaction/concurrency/regression
+  risk and evidence provenance. No source/fix/stage/commit/push/PR/merge/
+  approval/ready action, reviewer request or external comment is authorized
+  during aggregate deepreview.
+
+### PA58 aggregate deepreview passed - accepted deepreview and final validation entry
+
+- Aggregate deepreview ran from identical peer-isolated snapshots at accepted
+  slice `381cdcf6b02c00d10a5b957dbabcd7a07f6345bd` over base
+  `eaf74490ba0ffe043b6b71c1abe2d19d81f4b434`. Fresh Reviewer A=
+  `claude-agent-run --provider ds` and Reviewer B=
+  `claude-agent-run --provider mimo26flash` both exited `0` with valid Claude
+  JSON envelopes, empty stderr and one own artifact. Both submitted before
+  Controller read either conclusion.
+- A artifact `docs/reviews/code-review-20261231-143338.md`, 15,704 bytes,
+  SHA256 `d64dcc5e4df52c192b0af1963e76c361914f1b41d0d1de671dd2c1909bef6dbe`;
+  conclusion no material finding. B artifact
+  `docs/reviews/code-review-20261231-152120.md`, 19,657 bytes, SHA256
+  `f5ddc1e31fc93738d1fa773eff0d568db5024d482b005f706810ea6ede15bcb0`;
+  conclusion no material finding. Both independently re-verified the complete
+  composed branch, Goal/plan compliance, F1-F3 closure, accepted corrections,
+  55-path scope/inventories, frozen contracts, all major state/transaction/
+  security paths and 104 behavioral test identities; no new material
+  regression or out-of-scope change was found.
+- Residuals are classified with owners rather than hidden: the narrow
+  §9.2.1 edge-test surface remains `deferred-with-owner` to IVR test
+  maintenance; the single final clean full, exact XML/contract/JAR/firewall
+  evidence and later hosted exact-head CI belong to Controller/Platform;
+  production verifier/NoLineRequest proof/D10 custody remain
+  IVR/Security/Provider Q15/Q26; Q28 scheduler coordination belongs to
+  Metering/Operations; noncooperating SQL, telephony/B-leg, media/evidence,
+  policy, retention and dependency audit findings retain the accepted-plan
+  owners/destinations. None blocks aggregate acceptance.
+- Controller accepts the aggregate review loop. The accepted deepreview
+  checkpoint stages exactly the two aggregate artifacts and this Control on
+  top of `381cdcf6...`; reviewed implementation/fix/report/re-review bytes
+  do not change.
+- Current gate / next entry point remains `ready-to-open-draft-PR`, beginning
+  with the one final acceptance clean full on final candidate bytes as
+  required by the Control Validation tiering policy:
+  `export CI_UNIT_STARTED_NS="$(date +%s%N)"` and
+  `(cd backend && ./mvnw -B -ntp -Pcontainer-smoke clean verify)` under pinned
+  JDK 21.0.13/Maven 3.9.9 with real PostgreSQL 16. After it passes, run the
+  complete unit-report/XML/source/CI/POM/helper/contracts and exact decoded
+  packaged route/firewall/JAR evidence, record final candidate hashes and
+  create the draft-PR readiness checkpoint, push, and create Draft PR only
+  after readiness. No merge, approval, mark-ready action, GitHub reviewer
+  request, external comment or branch deletion is authorized.
+
+### PA58 final clean full and evidence passed - ready-to-open-draft-PR
+
+- The single acceptance clean full ran once on final candidate bytes at
+  `6b186343e35471b7ac3bdb7e169f8194f0e8e0dd`:
+  `(cd backend && ./mvnw -B -ntp -Pcontainer-smoke clean verify)` under
+  Temurin 21.0.13+9 / Maven 3.9.9, start
+  `2026-12-31T15:29:12.237521133+08:00`, finish
+  `2026-12-31T18:12:41.035936827+08:00`, total 2:43 h. Maven logged
+  `BUILD SUCCESS`; Surefire ran 192 classes / 1,652 tests and Failsafe 77
+  classes / 1,064 tests, all with failures/errors/skips 0/0/0. PostgreSQL
+  containers reported 16.16 / `server_version_num=160016`, Flyway validated
+  and applied all 24 migrations. Raw `clean-verify.log` SHA256 is
+  `35e5fc0d0791a303d9320b729ea94557d1e62a12d1e899b13e1f35a46ecb2412`;
+  `exit-code.txt` is `0\n` and the log ends `CLEAN_VERIFY_EXIT=0`. The
+  PowerShell-piped temporary wrapper appended CR to its final `exit`
+  argument and returned shell status 1 after Maven had completed; this is
+  retained as a wrapper/bookkeeping diagnostic, not represented as a Maven
+  or test failure. Clean verify was not rerun.
+- `ci_validation.py unit-reports` passed (192/1,652; 0/0/0) with log SHA256
+  `dd5f4471e614ad46ea83e072e51ddd3cc12f30f17b5b4bf873910624d06dd6cb`;
+  92 helper tests passed (`b569050421b454c92e163806a209fc9000d8e437f8dd9220ba8c3a704d34c133`).
+  Exact decoded full-runtime block 3 passed
+  (`4e6f75433687e45f22d1bab2305069ee64787e58b28b2ababf352676a0c1dfb9`),
+  confirming current PA58 `192/1652 + 77/1064 = 269/2716`, annotation
+  2,717, POM 77 and reconstructed historical source/CI/POM/XML identities.
+  Exact decoded blocks 0 and 1 confirmed pinned toolchains and Docker.
+- Contracts: A1 `npm ci` + `npm run check:s3` passed. The Windows CRLF
+  worktree materialization made A2 report missing A0 dictionaries, while
+  Git blob/Linux canonical-LF temporary copies of unchanged docs14/16/17/19
+  made A2 protocol s3, A3 security s3, A4 capacity s2, and A5 acceptance
+  s1+s2 (including doc links) all pass; no frozen doc or source byte was
+  changed. Logs: initial A1+mixed diagnostic `contracts-linux-lf.log` with
+  A2/A3/A4 passing before the accidentally incomplete first A5 invocation;
+  A5 s1 passed in `contracts-a5-lf.log`; A5 s2 passed in
+  `contracts-a5-s2-lf.log` (`bd9b2aebbb0a20e01303eb88382884d0e7012164f44e1a0951d0b3a48dd84043`,
+  exit 0). The original CRLF failure is a platform materialization
+  diagnostic, not a contract-content failure.
+- Exact decoded packaged workflow bodies 4 and 5 passed against the final
+  rebuilt JAR, SHA256
+  `38e159427430a1886cccce2f10f65179af5bb89f2999cb2dc972f9571650fff2`;
+  body hashes remain `e6b19c8b...` and `4458833a...`, default/custom web
+  route probes, unavailable event routes and all provider/dependency
+  firewalls exit 0 (`packaged-final.log`,
+  `cce024ce6e739596095e08565b0fb05b56e3067cb258f6f3ae8815e0b31d2f2b`).
+- `git diff --check` passes and worktree staging is empty; only private
+  `.codex` is untracked. Candidate implementation/report/fix bytes are
+  unchanged from accepted review checkpoints. Ready-to-open-draft-PR is
+  satisfied. Current gate / next entry point is push the readiness
+  checkpoint, create the Draft PR, verify its number/URL/base/head/draft and
+  hosted CI state, then run mandatory independent A/B PR review on the exact
+  PR head. No merge, approval, mark-ready action, GitHub reviewer request,
+  external comment or branch deletion is authorized.
+
+### PA58 Draft PR #71 created - mandatory PR review entry
+
+- Final validation and readiness checkpoint
+  `049068f699d8e57768beba7b4305493f5ea4e0f7` was non-force pushed to
+  `origin/codex/pa58-ivr-call-event-ingestion-foundation`. Local HEAD,
+  remote branch and `refs/pull/71/head` all match that commit.
+- Draft PR #71: https://github.com/zh94695424/one-call/pull/71, title
+  `PA58: IVR call-event ingestion foundation`, state `OPEN`, `isDraft=true`,
+  base `main` at `eaf74490ba0ffe043b6b71c1abe2d19d81f4b434`, mergeable
+  `MERGEABLE`, `mergeStateStatus=UNSTABLE`. `classify`, `fast-java` and
+  `fast-contracts` are `QUEUED`; hosted exact-head CI is not green and no
+  hosted pass is claimed. The PR body correctly states local final-byte
+  evidence and explicit non-goals/not-production-readiness boundaries.
+- Current gate / next entry point is mandatory independent A/B `PR review`
+  on exact frozen PR head `049068f6...` relative to base `eaf74490...`, plus
+  this locally updated but uncommitted Controller bookkeeping as identical
+  context. Freeze two peer-isolated copies of the exact PR head, overlay/read
+  the same Control state in both, and dispatch fresh A=`claude-agent-run
+  --provider ds` and B=`claude-agent-run --provider mimo26flash`
+  concurrently. Each may write only its own timestamped
+  `docs/reviews/pr-71-review-*.md` and must submit before Controller reads
+  either conclusion. Reviewers must verify the complete PR delta and body
+  claims, full plan/code/fix/re-review/aggregate lifecycle, 55 implementation
+  paths plus report/fix/review artifacts, final clean-full evidence and its
+  bookkeeping limitations, frozen contracts, hosted-CI status, residual
+  ownership and absence of private/generated content. No product/test/CI
+  edit, fix, staging, commit/push, PR mutation, merge, approval, mark-ready
+  action, GitHub reviewer request, external comment or branch deletion is
+  authorized during PR review.
+
+### PA58 PR #71 review passed - accepted PR-review checkpoint and hosted-CI observation
+
+- Mandatory PR review ran from identical peer-isolated snapshots at exact
+  PR head `049068f699d8e57768beba7b4305493f5ea4e0f7`, each with the same
+  uncommitted Control overlay. Fresh Reviewer A=`claude-agent-run --provider
+  ds` and Reviewer B=`claude-agent-run --provider mimo26flash` both exited
+  `0` with valid Claude JSON envelopes, empty stderr and one own artifact.
+- A artifact `docs/reviews/pr-71-review-20261231-183201.md`, 11,773 bytes,
+  SHA256 `8c220b84eeefacd7916569ed59a431b984e2733dd8629bade4124098ef547dae`;
+  conclusion no material finding. B artifact
+  `docs/reviews/pr-71-review-20261231-184815.md`, 13,160 bytes, SHA256
+  `ac469b09fead13b802a92243c5d2007e19e89e1b955054e16e43ea2332ca22a0`;
+  conclusion no material finding. Both verified the 55-path/104-identity
+  scope, full plan/code/fix/re-review/aggregate lifecycle, F1-F3 closure,
+  final clean-full/JAR/firewall evidence and disclosures, frozen contracts,
+  private-content exclusion and queued-hosted-CI/non-production boundaries.
+  Their live-PR-body/git-metadata limitations are Controller-resolved by the
+  actual `gh pr view` facts and exact commit scope; the PR body was created
+  directly from the recorded summary and does not claim hosted green.
+- Controller accepts the PR review loop. The accepted PR-review commit stages
+  exactly the two PR-review artifacts and this Control on top of the readiness
+  head; product/test/CI/frozen bytes do not change. It must be pushed
+  non-force and observed with a new exact-head GitHub Actions run. Existing
+  `QUEUED`, `UNSTABLE` or absent checks are never represented as green.
+- Current gate / next entry point is exact-head hosted-CI observation after
+  the accepted PR-review push. Wait for completion; if it fails, read and
+  classify logs and reuse the impact-based validation policy rather than
+  blindly rerunning code. If it succeeds and required jobs are green, record
+  `draft-PR-pass`, execute final closeout, residual reconciliation,
+  post-merge next entry and merge-guard statement. Do not manufacture
+  documentation-only commits to chase CI and do not merge, approve, mark
+  ready, request GitHub reviewers, send external comments or delete branches.
+
+### PA58 draft-PR-pass and final closeout
+
+- Exact-head GitHub Actions run `52952355021` on accepted PR-review head
+  `27678d64daba3a59fc2afa673e881bf990bb0a43` completed `success`. All five jobs
+  are `SUCCESS`: `classify` (10:59:39-10:59:51 UTC), `fast-java`
+  (10:59:29-11:01:17 UTC), `fast-contracts` (10:59:44-11:00:12 UTC),
+  `full-runtime` (11:00:13-13:06:37 UTC) and `full-evidence`
+  (13:06:45-13:06:58 UTC). PR #71 remains OPEN/Draft/MERGEABLE/CLEAN and
+  `closingIssuesReferences` is empty. `draft-PR-pass` is accepted.
+- Final closeout artifact:
+  `docs/gateflow/pa58-ivr-call-event-ingestion-foundation-final-closeout.md`.
+  It records the 55-path/104-identity implementation, local final clean-full
+  and exact packaged evidence, hosted five-job success, all finding
+  dispositions, issue status and residual owners/destinations.
+- Residual reconciliation is complete: narrow edge-test assertions go to IVR
+  test maintenance; production verifier/no-line/D10/Q15/Q26 and provider
+  readiness to IVR/Security/Provider and a later production-provider unit;
+  Q28 scheduling to Metering/Operations; telephony/B-leg/recording/media/load
+  to Telephony/Media/Platform later units; noncooperating SQL to
+  IVR/Metering/Database operational ownership; policy/retention and dependency
+  audit findings to their Product/Legal/Security/Platform owners. Every
+  residual has an owner and destination; none blocks this foundation.
+- Work unit status: **PA58 final closeout pass / complete**. No merge,
+  approval, mark-ready action, GitHub reviewer request, external comment,
+  issue mutation or branch deletion occurred. The final closeout artifact and
+  this Control update are the one permitted final-document commit; they do not
+  alter accepted implementation evidence and are not followed by further
+  bookkeeping commits to chase CI.
+- Merge guard and post-merge next entry: merge is user-authorized only. After
+  the user merges PR #71, fetch updated `main`, create a fresh managed
+  worktree and `codex/parallel-development-v1` branch from the merge commit,
+  and land the user-approved parallel development governance v1 before PA59
+  product implementation. V1 uses Controller-owned lane board/Control, at most
+  one write implementation lane, one next-unit plan/review lane and one
+  read-only audit lane; A/B share the frozen diff but submit before reading
+  each other; native PostgreSQL runs serially on one WSL host; POM/CI/
+  migration/OpenAPI/global-count/Control changes use shared locks and a merge
+  train; coordination heartbeat is ten minutes. Only after v1 passes its gate
+  does PA59 product work begin.
+
+## Historical resume checkpoint - PA57 (merged)
 
 ### PA57 IVR direct outbound authorization foundation - goal confirmed
 

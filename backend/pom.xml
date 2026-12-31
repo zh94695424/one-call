@@ -253,6 +253,10 @@
                 <include>**/IvrDirectAuthorizationConcurrencyIT.java</include>
                 <include>**/IvrDirectAuthorizationRollbackIT.java</include>
                 <include>**/IvrDirectAuthorizationRoleLeastPrivilegeIT.java</include>
+                <include>**/IvrCallEventIT.java</include>
+                <include>**/IvrCallEventConcurrencyIT.java</include>
+                <include>**/IvrCallEventRollbackIT.java</include>
+                <include>**/IvrCallEventRoleLeastPrivilegeIT.java</include>
               </includes>
               <failIfNoTests>true</failIfNoTests>
             </configuration>

@@ -89,7 +89,7 @@ class IvrActivationConfirmConfigurationTests {
         var customerFilter = new com.onecall.core.customer_iam.internal.web.CustomerBoundaryFilter(new com.onecall.core.customer_iam.internal.security.CustomerBearerAuthenticator(
                 beans.getBeanProvider(com.onecall.core.customer_iam.internal.security.CustomerSessionVerifier.class)), new com.onecall.core.customer_iam.internal.web.CustomerProblemWriter());
         var ivr = new com.onecall.core.ivr.internal.web.IvrBoundaryFilter(beans.getBeanProvider(com.onecall.core.ivr.internal.inboundresolve.IvrInboundProviders.TrustedIngressVerifier.class),
-                beans.getBeanProvider(IvrActivationConfirmProviders.TrustedConfirmationVerifier.class),beans.getBeanProvider(com.onecall.core.ivr.internal.directauthorization.IvrDirectAuthorizationProviders.TrustedDirectAuthorizationVerifier.class), new com.onecall.core.ivr.internal.web.IvrProblemWriter(), "/error");
+                beans.getBeanProvider(IvrActivationConfirmProviders.TrustedConfirmationVerifier.class),beans.getBeanProvider(com.onecall.core.ivr.internal.directauthorization.IvrDirectAuthorizationProviders.TrustedDirectAuthorizationVerifier.class), beans.getBeanProvider(com.onecall.core.ivr.internal.callevent.IvrCallEventProviders.TrustedEventVerifier.class), new com.onecall.core.ivr.internal.web.IvrProblemWriter(), "/error");
         for (String path : List.of("/api/v1/public/shares/code", "/api/v1/operations/subjects", "/api/v1/customer/me", "/api/v1/ivr/other")) {
             for (boolean authorized : List.of(false, true)) {
                 var request = new org.springframework.mock.web.MockHttpServletRequest("GET", path); request.setServletPath(path);

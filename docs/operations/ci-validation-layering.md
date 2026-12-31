@@ -216,3 +216,11 @@ run the hour-long full suite merely to document this policy. Controller owns
 final-candidate reconciliation; repository administration and inherited product
 limits retain their existing owners. Architecture/README/product contracts are
 unchanged. No commit/push/PR/merge/approval/ready/reviewer/comment is authorized.
+
+## PA58 Validation Boundary — 2026-12-31
+
+PA58 enrolls exactly 192 unit classes/1652 methods and 77 native classes/1064 methods: 269 classes/2716 methods, 2717 annotation lines, 77 Failsafe includes and 331 test Java files. Source, workflow method sets, POM, fresh XML and provenance must agree. Historical PA57 and older inventories remain reconstructed through hash-checked inverse hunks, not replaced with current totals.
+
+Fast feedback uses the accepted plan's affected event/owner/web/architecture selection and `.github/scripts/test_ci_validation.py`. Native feedback requires actual `postgres:16`, all 24 migrations and the existing restricted four-role login; capture image identity, container identity, `server_version_num`, commands, exits, timestamps and fresh report hashes. The sentinel `-Dtest=__PA58_NATIVE_ONLY__ -Dsurefire.failIfNoSpecifiedTests=false` is usable only after proving zero fresh Surefire executions and exactly the selected Failsafe method. It does not permit skipped native tests or mocked database evidence. Shared owner/transaction/filter changes additionally require the plan's adjacent native and packaged-route proofs.
+
+Run the accepted command `export CI_UNIT_STARTED_NS="$(date +%s%N)"` followed by `(cd backend && ./mvnw -B -ntp -Pcontainer-smoke clean verify)` only on final candidate bytes after fixes and independent review. This implementation continuation defers that run; focused results are not full-suite acceptance. Changed production/test/CI/helper bytes invalidate affected evidence. Controller owns scope validation, independent A/B review, final-byte clean full and exact-head hosted evidence. Production verifier trust, D10 keys and Q28 scheduling remain Security/IVR/Metering/Operations responsibilities.

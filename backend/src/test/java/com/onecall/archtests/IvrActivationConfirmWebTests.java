@@ -26,7 +26,7 @@ class IvrActivationConfirmWebTests {
     private MockHttpServletResponse filter(MockHttpServletRequest request, IvrActivationConfirmProviders.TrustedConfirmationVerifier verifier, jakarta.servlet.FilterChain chain) throws Exception {
         var beans = new DefaultListableBeanFactory(); beans.registerSingleton("confirmation", verifier);
         var response = new MockHttpServletResponse();
-        new IvrBoundaryFilter(beans.getBeanProvider(IvrInboundProviders.TrustedIngressVerifier.class), beans.getBeanProvider(IvrActivationConfirmProviders.TrustedConfirmationVerifier.class),beans.getBeanProvider(com.onecall.core.ivr.internal.directauthorization.IvrDirectAuthorizationProviders.TrustedDirectAuthorizationVerifier.class), new IvrProblemWriter(), "/custom-error").doFilter(request, response, chain);
+        new IvrBoundaryFilter(beans.getBeanProvider(IvrInboundProviders.TrustedIngressVerifier.class), beans.getBeanProvider(IvrActivationConfirmProviders.TrustedConfirmationVerifier.class),beans.getBeanProvider(com.onecall.core.ivr.internal.directauthorization.IvrDirectAuthorizationProviders.TrustedDirectAuthorizationVerifier.class), beans.getBeanProvider(com.onecall.core.ivr.internal.callevent.IvrCallEventProviders.TrustedEventVerifier.class), new IvrProblemWriter(), "/custom-error").doFilter(request, response, chain);
         return response;
     }
     @Test void admitsOnlyExactConfirmationRouteAndMethod() throws Exception {
@@ -50,7 +50,7 @@ class IvrActivationConfirmWebTests {
             var controller = new IvrActivationConfirmController(controllers.getBeanProvider(IvrActivationConfirmService.class));
             customerBeans.registerSingleton("confirmation", (IvrActivationConfirmProviders.TrustedConfirmationVerifier) (transport, complete) -> new IvrInboundProviders.Available<>(invocationFacts));
             org.springframework.boot.web.servlet.FilterRegistrationBean<?> ivr = org.springframework.test.util.ReflectionTestUtils.invokeMethod(new IvrWebConfiguration(), "ivrBoundaryFilterRegistration",
-                    customerBeans.getBeanProvider(IvrInboundProviders.TrustedIngressVerifier.class), customerBeans.getBeanProvider(IvrActivationConfirmProviders.TrustedConfirmationVerifier.class),customerBeans.getBeanProvider(com.onecall.core.ivr.internal.directauthorization.IvrDirectAuthorizationProviders.TrustedDirectAuthorizationVerifier.class), new IvrProblemWriter(), "/custom-error");
+                    customerBeans.getBeanProvider(IvrInboundProviders.TrustedIngressVerifier.class), customerBeans.getBeanProvider(IvrActivationConfirmProviders.TrustedConfirmationVerifier.class),customerBeans.getBeanProvider(com.onecall.core.ivr.internal.directauthorization.IvrDirectAuthorizationProviders.TrustedDirectAuthorizationVerifier.class), customerBeans.getBeanProvider(com.onecall.core.ivr.internal.callevent.IvrCallEventProviders.TrustedEventVerifier.class), new IvrProblemWriter(), "/custom-error");
             assertThat(ivr.getOrder()).isEqualTo(org.springframework.core.Ordered.HIGHEST_PRECEDENCE);
             assertThat(ivr.getUrlPatterns()).containsExactly("/*");
             var request = request("POST", context + ROUTE); request.setContextPath(context); request.setServletPath(ROUTE);
@@ -157,7 +157,7 @@ class IvrActivationConfirmWebTests {
         }
     }
     @Test void mapsEveryNormalDecisionAndFrozenProblem() throws Exception {
-        for (var code : IvrInboundResolveException.Code.values()) {
+        for (var code : java.util.Arrays.stream(IvrInboundResolveException.Code.values()).filter(code -> code != IvrInboundResolveException.Code.CALL_UNKNOWN && code != IvrInboundResolveException.Code.EVENT_ID_CONFLICT).toList()) {
             var response = filter(request("POST", ROUTE), (request, complete) -> new IvrInboundProviders.Available<>(facts()), (request, outgoing) -> { throw new IvrInboundResolveException(code); });
             assertThat(response.getStatus()).isEqualTo(code.status());
             var json = tools.jackson.databind.json.JsonMapper.builder().build().readTree(response.getContentAsString());

@@ -113,7 +113,7 @@ class IvrDirectAuthorizationConfigurationTests {
                 var response = new org.springframework.mock.web.MockHttpServletResponse();
                 var filter = new IvrBoundaryFilter(scenario.getBeanProvider(IvrInboundProviders.TrustedIngressVerifier.class),
                         scenario.getBeanProvider(com.onecall.core.ivr.internal.activationconfirm.IvrActivationConfirmProviders.TrustedConfirmationVerifier.class),
-                        scenario.getBeanProvider(IvrDirectAuthorizationProviders.TrustedDirectAuthorizationVerifier.class), new IvrProblemWriter(), "/error");
+                        scenario.getBeanProvider(IvrDirectAuthorizationProviders.TrustedDirectAuthorizationVerifier.class), scenario.getBeanProvider(com.onecall.core.ivr.internal.callevent.IvrCallEventProviders.TrustedEventVerifier.class), new IvrProblemWriter(), "/error");
                 filter.doFilter(request, response, (incoming, outgoing) -> new IvrDirectAuthorizationController(scenario.getBeanProvider(IvrDirectAuthorizationService.class))
                         .authorizeIvrDirectOutbound((jakarta.servlet.http.HttpServletRequest) incoming));
                 assertThat(response.getStatus()).as(type.getSimpleName() + "/" + mode).isEqualTo(type == IvrDirectAuthorizationService.class && mode.equals("throwing") ? 500 : 503);
@@ -185,7 +185,7 @@ class IvrDirectAuthorizationConfigurationTests {
         var registration = org.springframework.test.util.ReflectionTestUtils.invokeMethod(new IvrWebConfiguration(), "ivrBoundaryFilterRegistration",
                 beans.getBeanProvider(IvrInboundProviders.TrustedIngressVerifier.class),
                 beans.getBeanProvider(com.onecall.core.ivr.internal.activationconfirm.IvrActivationConfirmProviders.TrustedConfirmationVerifier.class),
-                beans.getBeanProvider(IvrDirectAuthorizationProviders.TrustedDirectAuthorizationVerifier.class), new IvrProblemWriter(), "/custom-error");
+                beans.getBeanProvider(IvrDirectAuthorizationProviders.TrustedDirectAuthorizationVerifier.class), beans.getBeanProvider(com.onecall.core.ivr.internal.callevent.IvrCallEventProviders.TrustedEventVerifier.class), new IvrProblemWriter(), "/custom-error");
         assertThat(registration).isInstanceOf(org.springframework.boot.web.servlet.FilterRegistrationBean.class);
         assertThat(((org.springframework.boot.web.servlet.FilterRegistrationBean<?>) registration).getOrder()).isEqualTo(org.springframework.core.Ordered.HIGHEST_PRECEDENCE);
         var filter = (org.springframework.boot.web.servlet.FilterRegistrationBean<?>) registration;

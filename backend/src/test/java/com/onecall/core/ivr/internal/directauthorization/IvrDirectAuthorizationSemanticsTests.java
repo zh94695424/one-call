@@ -34,7 +34,7 @@ class IvrDirectAuthorizationSemanticsTests {
             var beans = new org.springframework.beans.factory.support.DefaultListableBeanFactory();
             var filter = new com.onecall.core.ivr.internal.web.IvrBoundaryFilter(beans.getBeanProvider(IvrInboundProviders.TrustedIngressVerifier.class),
                     beans.getBeanProvider(com.onecall.core.ivr.internal.activationconfirm.IvrActivationConfirmProviders.TrustedConfirmationVerifier.class),
-                    beans.getBeanProvider(IvrDirectAuthorizationProviders.TrustedDirectAuthorizationVerifier.class), new com.onecall.core.ivr.internal.web.IvrProblemWriter(), "/error");
+                    beans.getBeanProvider(IvrDirectAuthorizationProviders.TrustedDirectAuthorizationVerifier.class), beans.getBeanProvider(com.onecall.core.ivr.internal.callevent.IvrCallEventProviders.TrustedEventVerifier.class), new com.onecall.core.ivr.internal.web.IvrProblemWriter(), "/error");
             var request = new org.springframework.mock.web.MockHttpServletRequest(method, prefix + "call" + suffix); request.setServletPath(request.getRequestURI());
             if (method.equals("POST")) request.setQueryString("");
             var response = new org.springframework.mock.web.MockHttpServletResponse();

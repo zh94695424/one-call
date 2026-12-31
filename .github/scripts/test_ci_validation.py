@@ -70,6 +70,16 @@ class UnitReportTests(OfflineTests):
         with self.assertRaisesRegex(validation.ValidationError, message):
             self.validate()
 
+    def test_pa58_current_inventory_and_file_count(self):
+        self.assertEqual(validation.INVENTORY, {"unit_classes": 192, "unit_methods": 1652,
+                                              "integration_classes": 77, "integration_methods": 1064})
+        self.assertEqual(len(validation.source_inventory(self.source, 1, 2, expected_files=1)), 1)
+        with self.assertRaisesRegex(validation.ValidationError, "source file inventory"):
+            validation.source_inventory(self.source, 1, 2, expected_files=2)
+        (self.source / "Fixture.java").write_text("class Fixture {}", encoding="utf-8")
+        with self.assertRaisesRegex(validation.ValidationError, "source file inventory"):
+            validation.source_inventory(self.source, 1, 2, expected_files=1)
+
     def test_exact_green_inventory(self):
         self.assertEqual(self.validate(), (1, 2))
 
@@ -94,7 +104,7 @@ class UnitReportTests(OfflineTests):
         self.reject("source inventory")
 
     def test_wrong_frozen_counts(self):
-        with self.assertRaisesRegex(validation.ValidationError, "expected 184/1588"):
+        with self.assertRaisesRegex(validation.ValidationError, "expected 192/1652"):
             validation.source_inventory(self.source)
 
     def test_duplicate_source_method(self):
@@ -249,10 +259,10 @@ class UnitReportTests(OfflineTests):
             self.assertIn("fixture", output.getvalue())
 
     def test_cli_success(self):
-        with patch.object(validation, "validate_unit_reports", return_value=(184, 1588)):
+        with patch.object(validation, "validate_unit_reports", return_value=(192, 1652)):
             with redirect_stdout(io.StringIO()) as output:
                 self.assertEqual(validation.main(["unit-reports"]), 0)
-            self.assertIn("184 classes / 1588 methods", output.getvalue())
+            self.assertIn("192 classes / 1652 methods", output.getvalue())
 
 
 class WorkflowContractTests(OfflineTests):
@@ -434,9 +444,9 @@ class WorkflowContractTests(OfflineTests):
             "8143727d8befaa8dcb401919b35d07ea41eeeab1f20b2b07b734e8b4b05f2444",
             "4c32d9892772d9b9ea466ddf678b974fceb79404511fad4fdfe177a3dec663e3",
             "73c31634e01787727e3abbb00c3d7568e4052da5c68ceb5aec3e9b4d6221d54b",
-            "0f314e881c2cff5385712fbe0b3ccf99fca6f4484e66b21dd815a7511f60aa16",
-            "eb60ff63d29b2f2a045c8ce417ce0450389dc18a495493b2b96a954d34285e1c",
-            "1830a0824d6d29dfd8b58bdb3e09749e7b08af1538bf66a752ad834f53add293",
+            "2e218e073cf44b63af30a28991cd57c555080602255744501b6b71b04e95d3cc",
+            "e6b19c8b614582211774de2d663cfea42f4af72f9d4be426ef9e87ef799c4a88",
+            "4458833a9ed51fb13c1b636ca1ce6d7def0daa510c7210f1f64ce87d3243ef9a",
         ])
         self.assertEqual(len(self.decoded_runs("full-runtime")), 7)
 
