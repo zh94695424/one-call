@@ -401,6 +401,65 @@ CI before merge; this policy applies to PA58 and later work units.
   review, merge, approval, GitHub reviewer request, external comment or gate
   advancement is authorized.
 
+### Parallel development v1 plan re-review 2 passed - accepted plan and S1 implementation entry
+
+- Fresh independent plan re-review 2 ran from identical peer-isolated
+  detached worktrees at `5f7bdae2` under
+  `C:/Users/Administrator/AppData/Local/Temp/parallel-v1-plan-rereview2-20261231-2320/{A,B}/workspace`.
+  Reviewer A=`claude-agent-run --provider ds` and Reviewer B=
+  `claude-agent-run --provider mimo26flash` ran concurrently with unique
+  no-persist instances. Both exited `0` with valid Claude JSON
+  `subtype=success`, `is_error=false`, nonempty result, `stop_reason=end_turn`
+  and empty stderr; A had 9 expected permission denials and B had 13. Both
+  disclosed that the isolated harness exposed no apply_patch and used its
+  Write tool for exactly the sole authorized artifact; workspace status
+  confirms only that file. A exited first; Controller read neither conclusion
+  until B also exited and both files existed.
+- A artifact `docs/reviews/plan-review-20261231-225255.md`, 17,287 bytes / 83
+  lines, SHA256
+  `ab2c9bbae7e477732a37d24444022ba592f6e466e400a686292fa05b9722ecb0`;
+  conclusion `pass-with-risks`, no material finding. B artifact
+  `docs/reviews/plan-review-20261231-225809.md`, 19,251 bytes / 92 lines,
+  SHA256
+  `65f0bf86762ab4161516ccbaa8d60310dcc0fa99a349be9359d6f773090d9a36`;
+  conclusion `pass-with-risks`, no material finding.
+- Both reviewers independently close PARALLEL-V1-PRR-A01: closed 14-state
+  train vocabulary and terminal flags, exhaustive ordered trigger mapping,
+  non-terminal custody-retaining BLOCKED, disjoint terminal outcomes,
+  post-LANDED BLOCKED-to-CLOSED recovery, no old-ID reuse or premature lock
+  release, and expanded V10/nine F10 branches. All earlier accepted findings
+  remain closed; scope, six-path allowlist, ownership and one-slice design are
+  unchanged.
+- Controller adjudication: plan is accepted. Non-blocking precision is carried
+  into implementation: S1 must state clean post-ACCEPTED landing failure
+  resolves to CANCELLED with custody retained; templates must expose explicit
+  `pending_disposition`, `landed`, `lane_state` and `train_state`; historical
+  citations use headings; dispatch/access/sealing/native-custody prerequisites
+  remain fail-closed; Windows Git metadata is read-only resolved; hosted CI is
+  observed only at the later authorized publication gate. Every residual has
+  an owner/destination and none blocks implementation.
+- Accepted plan: `docs/gateflow/parallel-development-v1-plan.md`, 61,334
+  bytes / 759 lines, SHA256
+  `784412ad5fa69018a4e7392ba4ecf1f0f4a2d1c17926b237a5ee8e8287572080`;
+  fix-2 report SHA256
+  `ddae595f5b5d6bde3cee2b349dba50c7728fb3dfbba2891b62e30071249a1c87`.
+  Current gate / next entry point is `implementation` S1 under GPT/high via
+  `sub-agents`/`codex-agent-run`.
+- S1 remains one documentation-only slice with the exact closed allowlist:
+  implementation lane writes `docs/operations/parallel-development-v1.md`,
+  `docs/gateflow/parallel-development-v1-handoff-template.md` and
+  `docs/gateflow/parallel-development-v1-s1-implementation.md`; Controller
+  alone writes `docs/gateflow/parallel-development-v1-lane-board-template.md`,
+  `docs/gateflow/parallel-development-v1-lane-board.md` and the bounded
+  PARALLEL-V1 sections of `docs/gateflow/project-execution-control.md`.
+  No other path, validator, service, product/test/CI/POM/migration/OpenAPI
+  change or external action is authorized. Implementation must instantiate all
+  required protocol rules, filled illustrative fixtures/transcripts, live vs
+  snapshot labels, state/lock/train tables, routing authority, Control links
+  and residual owners; validate exact scope/UTF-8/LF/Markdown links and keep
+  `.codex` private. It stops before code review and does not stage, commit,
+  push, create a PR or enter a later gate.
+
 ## Historical resume checkpoint - PA58 (merged)
 
 ### PA58 IVR call-event ingestion foundation - goal confirmed
