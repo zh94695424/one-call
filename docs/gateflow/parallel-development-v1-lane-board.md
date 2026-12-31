@@ -11,16 +11,16 @@ normative field and transition definitions.
 
 | Field | Value |
 | --- | --- |
-| Board ID / revision | `parallel-v1-live` / `7` |
+| Board ID / revision | `parallel-v1-live` / `8` |
 | Authority / source | `live` / Controller coordination workspace |
 | Coordination workspace | `C:\Users\Administrator\.codex\worktrees\parallel-development-v1\codex-call` |
-| Control checkpoint | `Parallel development v1 PR #72 review split - Controller board fix and PR re-review entry` (`#parallel-development-v1-pr-72-review-split---controller-board-fix-and-pr-re-review-entry`) |
-| Control canonical Git blob / SHA256 | `54dee2ef2546ba62186c665fc8a2f710855e4e3d` / `26e5c5543c069d9f05a3db4deb4910cbead8965c8e25380206033884dfdf101e` |
+| Control checkpoint | `Parallel development v1 draft-PR-pass and final closeout` (`#parallel-development-v1-draft-pr-pass-and-final-closeout`) |
+| Control canonical Git blob / SHA256 | `dab077208a5a33054a75ab4ca78775759fbad5e3` / `7791771ff4fcfdba1faa3f26cf5bc94414c6528a27df9d69691a67a98778bd0a` |
 | Accepted plan revision | `e657eb7ef60a5dab2cdc53bf55c7619dc87bc723` |
-| Work unit / gate | `parallel-development-v1` / PR #72 Controller fix before PR re-review |
+| Work unit / gate | `parallel-development-v1` / final closeout pass — complete |
 | Controller | Phaseflow Controller |
-| Last heartbeat UTC | `2026-12-31T20:54:34Z` |
-| Next heartbeat due UTC | `2026-12-31T21:04:34Z` |
+| Last heartbeat UTC | `2026-12-31T22:56:22Z` |
+| Next heartbeat due UTC | none — work unit complete |
 | Contradiction / blocker | none |
 
 ## Lane ledger
@@ -39,7 +39,7 @@ Controller-fix checkpoint.
 
 | Lock | Owner / train | State | Protected paths/resources | Release proof |
 | --- | --- | --- | --- | --- |
-| `10-control-board` | Controller | `RELEASED` after revision 7 record | Control, this board, capacity and lock ledger | Controller checkpoint commit containing this revision |
+| `10-control-board` | Controller | `RELEASED` after revision 8 final record | Control, this board, capacity and lock ledger | Controller final-document commit containing this revision |
 | `20-merge-train` | unassigned | `FREE` | One future integration candidate | None required |
 | `30-pom` | forbidden to S1 | `FORBIDDEN` | none | No S1 write |
 | `40-ci` | forbidden to S1 | `FORBIDDEN` | none | No S1 write |
@@ -75,6 +75,7 @@ after verified release.
 | `2026-12-31T19:42:47Z` | Controller | Controller fixes `cd7d4ac2…` and I fixes `2cafc893…` integrated; six-path candidate and fix report recorded; old A/B pair closed | P remains PROPOSED until fresh re-review worktrees are created from this commit |
 | `2026-12-31T20:18:08Z` | Controller | S1 code re-review accepted; aggregate A/B found only stale board checkpoint ADR-A01/AGG-B01; Controller reconciles board/Control at revision 6 | Fresh aggregate re-review required; no product change |
 | `2026-12-31T20:54:34Z` | Controller | Aggregate re-review passed, accepted deepreview and PR #72 created; mandatory PR A/B found only stale board checkpoint; board reconciled at revision 7 | Fresh PR re-review required; no product change |
+| `2026-12-31T22:56:22Z` | Controller | PR #72 exact-head CI all five jobs succeeded, PR Draft/MERGEABLE/CLEAN; final closeout recorded; board revision 8 | Work unit complete; user merge authorized only |
 
 The completed examples in the template are explicitly non-live. Runtime
 isolation, sealed output, heartbeat capability and host custody are verified
