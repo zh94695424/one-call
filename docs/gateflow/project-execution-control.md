@@ -4,11 +4,12 @@
 >
 > Design source: `docs/12-technology-stack-and-system-architecture.md`
 >
-> Branch: `codex/pa58-ivr-call-event-ingestion-foundation`
+> Branch: `codex/parallel-development-v1`
 >
 > Dispatch protocol: `sub-agents` via one-shot runner processes
 >
-> Dispatch providers: current ONECALL planning, implementation and fixes use
+> Historical dispatch-provider record (non-authoritative; facts preserved as of
+> prior routing): planning, implementation and fixes used
 > GPT through `codex-agent-run`; Qwen4 Max is retired. Independent Reviewer A
 > uses the DeepSeek official model through
 > `claude-agent-run --provider ds` (`deepseek-flash[1m]`, 1,048,576-token
@@ -19,6 +20,19 @@
 > state. All artifacts and adjudications follow the current confirmed goal and
 > accepted plan.
 >
+> Authoritative routing record for Active PARALLEL-V1: planning,
+> implementation and fixes use GPT/high via
+> `codex-agent-run --provider gpt --sandbox workspace-write --no-persist`;
+> Reviewer A uses `claude-agent-run --provider ds` official
+> `deepseek-flash[1m]`; Reviewer B uses
+> `claude-agent-run --provider mimo26flash`; heartbeat/liveness probing uses a
+> fresh read-only `claude-agent-run --provider ds` instance with
+> `--no-persist --permission-mode plan`. A/B run concurrently on one frozen
+> canonical bundle and neither conclusion is read before both sealed receipts
+> exist. Only the current Active checkpoint and matching handoff are routing
+> authority.
+>
+> Historical routing-probe record (non-authoritative; preserved facts):
 > Reviewer B route probe 2026-12-01: `glm54` is registered and its private
 > credential loads, but the provider lists `glm-5.4` while both the Responses
 > and Chat Completions routes return `404 model_not_found` / no available
@@ -75,7 +89,735 @@ CI before merge; this policy applies to PA58 and later work units.
   plan/review; it must not parallelize cooperating lock/database proofs on one
   shared PostgreSQL instance.
 
-## Active resume checkpoint - PA58
+## Active resume checkpoint - PARALLEL-V1
+
+### Parallel development governance v1 - goal confirmed
+
+- Work unit: `parallel-development-v1`, a development-governance and
+  repository-tooling work unit, not a product feature.
+- Origin: PR #71 merged as
+  `910196515acfe5c5559535c5679899d527febc49`; `origin/main` was fetched and
+  matched that merge commit. A fresh managed worktree was created from it at
+  `C:\Users\Administrator\.codex\worktrees\parallel-development-v1\codex-call`
+  on branch `codex/parallel-development-v1`. The PA58 worktree, its `.codex`
+  and other private helper files were preserved and not copied.
+- Direct evidence: the PA58 closeout and Control next-entry record require
+  parallel governance v1 before PA59; `git worktree list` shows multiple
+  independent worktrees but the repository has no durable lane board,
+  ownership/lock/merge-train protocol or coordination heartbeat definition.
+  `docs/operations/ci-validation-layering.md` records the impact-based
+  validation and evidence ownership that parallel lanes must preserve, while
+  the Control validation policy restricts native database evidence to the
+  existing serial PostgreSQL environment and defers CI sharding to a separate
+  work unit.
+- Confirmed goal: land the user-approved parallel development governance v1
+  as repository-local, actionable Phaseflow/Gateflow rules, lane-board
+  templates and Control updates. Controller remains the sole owner of the
+  lane board and `docs/gateflow/project-execution-control.md`.
+- Confirmed success signals:
+  - At most one write implementation lane, one next-work-unit
+    planning/review lane and one read-only audit lane run in parallel.
+  - Every lane has a fresh managed worktree and `codex/` branch, an explicit
+    input commit/hash, disjoint file ownership, an owner and a stop condition.
+  - Reviewer A/B inspect the same frozen diff and submit their artifacts
+    before either conclusion is read by the Controller or the peer.
+  - Native PostgreSQL suites serialize on the single WSL host; a lane never
+    treats a concurrent run or shared database artifact as acceptance proof.
+  - POM, CI, migration, OpenAPI, global-count and Control changes take a
+    shared lock and enter through a single Controller-managed merge train.
+  - Coordination uses a ten-minute heartbeat and bounded status checks, never
+    continuous polling.
+  - Parallel governance v1 passes its own Gateflow before PA59 product work
+    starts.
+- Scope boundary: repository-local governance documentation, lane-board and
+  handoff templates, Control bookkeeping, and a small read-only validator
+  only if the plan proves it is necessary to enforce the written invariants.
+- Non-goals: no product backend/web/API behavior, migration, OpenAPI, build or
+  CI execution-semantics change; no persistent scheduler, daemon, lock server,
+  message broker or distributed lock service; no automatic merge, approval,
+  mark-ready action, GitHub reviewer request, external comment, issue
+  mutation or branch deletion. No PA59 implementation is authorized.
+- Overdesign boundary: v1 is a repository-local operating protocol for the
+  Controller and sub-agents. Prefer durable Markdown rules and templates; add
+  validation only where it prevents a concrete ownership, frozen-input,
+  lock-order or merge-train mistake. Do not build an orchestration platform.
+- Blocking open questions: none. The user confirmed this goal in the current
+  continuation. Current gate / next entry point is `plan` under GPT/high
+  through `sub-agents` via `codex-agent-run`. The planner may create only
+  `docs/gateflow/parallel-development-v1-plan.md` and must stop before plan
+  review, implementation, staging, commit, push or any external action. The
+  plan must be code-generation-ready, preserve the confirmed scope, name its
+  exact file allowlist, slice count and validation, and classify every
+  residual with an owner/destination.
+
+### Parallel development v1 plan returned - independent plan-review entry
+
+- Fresh GPT planner task `parallel-v1-plan-gpt-20261231-1325` via
+  `codex-agent-run --provider gpt --sandbox workspace-write --no-persist`
+  exited `0` from `/tmp/parallel-v1-plan-gpt-20261231-1325`. The JSONL has 30
+  parseable records: 16 `item.completed`, 11 `item.started`, one
+  `thread.started`, one `turn.started` and one `turn.completed`; zero
+  `turn.failed` and zero `error` events. Stderr is 4,587 bytes of known
+  WSL/Windows worktree-gitdir diagnostics only; no terminal runner failure was
+  emitted.
+- Planner artifact `docs/gateflow/parallel-development-v1-plan.md` is 38,154
+  bytes / 528 lines with SHA256
+  `6fd63f6c41a5d35ee3f2894bcf70d50607b5288cc987367fc4ff9b7bfb423048`;
+  Controller read it completely. It proposes one coherent documentation-only
+  S1 with no executable validator and a closed six-path allowlist:
+  `docs/operations/parallel-development-v1.md`,
+  `docs/gateflow/parallel-development-v1-lane-board-template.md`,
+  `docs/gateflow/parallel-development-v1-handoff-template.md`,
+  `docs/gateflow/parallel-development-v1-lane-board.md`,
+  `docs/gateflow/project-execution-control.md` and
+  `docs/gateflow/parallel-development-v1-s1-implementation.md`.
+- The plan defines Controller-only lane board/Control, write/plan-review/audit
+  capacity, worktree and manifest freezing, reviewer barrier, serial native
+  PostgreSQL custody, ordered shared locks, merge-train states, ten-minute
+  heartbeat and bounded probes, failure recovery, documentation-only
+  validation and classified residual owners/destinations.
+- Controller intake concern for independent adjudication: plan §4 assigns
+  Reviewer A/B sequentially inside the single P slot, while the user's routing
+  requires independent parallel A/B review of the same frozen diff with
+  submission-before-peer-read isolation. Plan review must decide whether this
+  is a material conflict with the confirmed parallel-review requirement or an
+  acceptable bounded interpretation.
+- Current gate / next entry point is independent A/B `plan review` on the
+  identical protected checkpoint containing this Control and the plan. Freeze
+  peer-isolated copies of the exact checkpoint; dispatch fresh
+  A=`claude-agent-run --provider ds` and
+  B=`claude-agent-run --provider mimo26flash` concurrently. Each reviewer may
+  create only its own timestamped
+  `docs/reviews/plan-review-YYYYMMDD-HHMMSS.md`, must apply Planreview
+  adversarially against the binding goal and current repository facts, and
+  must submit before Controller reads either conclusion. No reviewer may read
+  the peer artifact, edit the plan or Control, stage, commit, push, review
+  future implementation, merge, approve, request GitHub reviewers, send
+  external comments or enter implementation.
+
+### Parallel development v1 plan review split - bounded plan fix 1 required
+
+- Independent plan review ran from identical peer-isolated detached worktrees
+  at frozen checkpoint `e599825d` under
+  `C:/Users/Administrator/AppData/Local/Temp/parallel-v1-plan-review-20261231-1335/{A,B}/workspace`.
+  Fresh Reviewer A=`claude-agent-run --provider ds` and Reviewer B=
+  `claude-agent-run --provider mimo26flash` ran concurrently with unique,
+  no-persist instances. Both exited `0` with valid Claude JSON
+  `subtype=success`, `is_error=false`, nonempty result, `stop_reason=end_turn`
+  and empty stderr. A had 14 expected plan-mode permission denials; B had 10.
+  Each created exactly its own new review artifact. A exited first; Controller
+  read neither conclusion until B also exited and both artifacts existed.
+- A artifact `docs/reviews/plan-review-20261231-213512.md`, 30,309 bytes /
+  138 lines, SHA256
+  `06429ead11b7a83bfc5790932ab59c38d3692a5d4ccfa3530997cbbc58889579`;
+  conclusion `fail` with five material findings (one High, four Medium).
+  B artifact `docs/reviews/plan-review-20261231-214625.md`, 18,154 bytes /
+  92 lines, SHA256
+  `72e35c88a00b83817d0273bc86fae9f910ff9b703f694c1d9c59dbe704556737`;
+  conclusion `fail` with two material findings (one High, one Medium).
+- Controller adjudication: the High findings duplicate and are
+  `accepted` as `PARALLEL-V1-PR-A01`: plan §4/§10/V8 serialize A/B in one P
+  slot despite the confirmed independent parallel A/B routing and the current
+  concurrent review dispatch. Replace that capacity interpretation with one
+  review-pair activity whose two isolated reviewer invocations run
+  concurrently on the same frozen bundle, submit before either conclusion is
+  read, pause next-unit planning, and do not add a third reviewer or extra
+  lane. Update the barrier, sequence and V8 negative/positive cases.
+- The remaining material findings are `accepted`:
+  `PARALLEL-V1-PR-A02` separates document-verifiable assertions from dispatch
+  preconditions and requires concrete tabletop fixtures/transcripts and
+  missing/hash-mismatch/leak/reuse denials;
+  `PARALLEL-V1-PR-A03` defines canonical committed/blob and uncommitted
+  LF/text snapshot identities plus raw representation disclosure so
+  Windows/WSL CRLF materialization cannot change the bound hash;
+  `PARALLEL-V1-PR-A04` defines how a long blocking native command emits
+  ten-minute receipts without a daemon or tight polling, or fail-closes the
+  dispatch prerequisite, and makes t=10m/t=20m retry/BLOCKED ordering exact;
+  `PARALLEL-V1-PR-A05` makes provider routing authoritative only in the
+  current checkpoint/handoff, defines mismatch/unavailable blocking and
+  bounds the future Control edit that marks conflicting old routing sections
+  as historical or non-authoritative;
+  `PARALLEL-V1-PR-B02` replaces literal "one Active heading" counting with an
+  incremental no-new-active-heading plus one live-board link and preserved
+  history assertion.
+- Bounded clarifications accepted for the plan fix: mark live board versus
+  immutable snapshot and bind its Control checkpoint/revision; make sealed
+  reviewer destinations and log-withholding explicit dispatch prerequisites;
+  define merge-train terminal exit and re-entry identity; define post-LANDED
+  board/Control resynchronization; replace fragile historical line-number
+  citations with headings. No new allowlist path is authorized. The
+  conservative rule that a failed pair requires a fresh independent pair is
+  retained; partial B-only retry is `rejected-with-reason` as unnecessary
+  provenance complexity. Hosted CI behavior remains an observation for a
+  later authorized publication gate, not a new promise or CI change.
+- Current gate / next entry point is bounded `plan fix 1` under GPT/high via
+  `codex-agent-run --provider gpt --sandbox workspace-write --no-persist`.
+  The author may modify only
+  `docs/gateflow/parallel-development-v1-plan.md` and add
+  `docs/gateflow/parallel-development-v1-plan-fix-1.md`. It must resolve the
+  accepted findings within the same one-slice, six-path, documentation-only
+  scope, preserve all confirmed goals/non-goals and residuals, run plan-only
+  static validation, and stop before plan re-review, implementation, staging,
+  commit, push or any external action. Controller will validate and freeze the
+  fixed plan for a fresh concurrent A/B re-review.
+
+### Parallel development v1 plan fix 1 returned - fresh A/B plan re-review entry
+
+- Fresh GPT/high bounded-fix task
+  `parallel-v1-plan-fix1-gpt-20261231-2200` via
+  `codex-agent-run --provider gpt --sandbox workspace-write --no-persist`
+  exited `0` from `/tmp/parallel-v1-plan-fix1-gpt-20261231-2200`. The JSONL
+  has 45 parseable records, one `turn.completed`, zero `turn.failed` and zero
+  `error` events. Stderr is 8,491 bytes of known WSL/Windows gitdir
+  diagnostics plus read-only command transcript lines; no terminal runner
+  failure was emitted.
+- Author scope is exactly two paths: modified
+  `docs/gateflow/parallel-development-v1-plan.md` and new
+  `docs/gateflow/parallel-development-v1-plan-fix-1.md`. Fixed plan is 52,960
+  bytes / 694 lines, SHA256
+  `0762ac2ce60cce37871b11091136e6e1a309b050d7bf6d1730495e5de5fced4a`;
+  fix report is 10,554 bytes / 108 lines, SHA256
+  `28e2778047fa20070a9050eabc5ea0df905cba96477c435de746eb98988b0a52`.
+  Both immutable review artifacts retain their exact hashes; `.codex` is
+  private and excluded. Controller read the full fix report and plan diff.
+- Accepted correction mapping is present: one concurrent A/B review-pair
+  activity with overlapping launch and double-sealed-receipt barrier; explicit
+  document-verifiable versus dispatch-time prerequisites with filled fixture
+  transcripts and negative cases; canonical Git/blob and UTF-8 LF snapshot
+  identity separated from checkout representation; nonblocking runner-session
+  receipts for long commands with explicit t=10m/t=20m ordering; current
+  checkpoint/handoff routing authority and bounded future Control cleanup;
+  incremental current-checkpoint validation; live/snapshot board markers;
+  train re-entry/post-LANDED synchronization and heading-based citations. The
+  six-path future S1 allowlist remains unchanged.
+- Controller intake concern for independent re-review: plan §7 first declares
+  `BLOCKED`, `REJECTED` and `WITHDRAWN` explicit exits, then defines a second
+  terminal set `FAILED`, `CANCELLED`, `SUPERSEDED` for unsuccessful train
+  attempts. Re-review must decide whether the relationship between those two
+  sets is unambiguous enough for implementation or remains a material state-
+  machine finding. This concern does not authorize a Controller edit to the
+  plan.
+- Current gate / next entry point is fresh independent A/B `plan re-review` on
+  the identical protected checkpoint containing this Control, fixed plan and
+  fix report. Freeze peer-isolated worktrees at the exact checkpoint; dispatch
+  fresh A=`claude-agent-run --provider ds` and
+  B=`claude-agent-run --provider mimo26flash` concurrently with unique
+  no-persist instances. Each may create only its own timestamped
+  `docs/reviews/plan-review-YYYYMMDD-HHMMSS.md`, must verify closure of all
+  accepted findings and the intake concern, and must submit before Controller
+  reads either conclusion. No plan/Control edit, stage, commit, push, future
+  implementation review, merge, approval, GitHub reviewer request, external
+  comment or gate advancement is authorized.
+
+### Parallel development v1 plan re-review split - bounded plan fix 2 required
+
+- Fresh independent plan re-review ran from identical peer-isolated detached
+  worktrees at `323952d2` under
+  `C:/Users/Administrator/AppData/Local/Temp/parallel-v1-plan-rereview-20261231-2215/{A,B}/workspace`.
+  Reviewer A=`claude-agent-run --provider ds` and Reviewer B=
+  `claude-agent-run --provider mimo26flash` ran concurrently with unique
+  no-persist instances. Both exited `0` with valid Claude JSON
+  `subtype=success`, `is_error=false`, nonempty result, `stop_reason=end_turn`
+  and empty stderr; A had 13 expected permission denials and B had 17. A
+  disclosed that its isolated environment exposed no apply_patch tool and used
+  the Write tool for its sole authorized artifact; independent workspace status
+  shows exactly that one new file and no other change, so Controller accepts
+  the artifact with the tooling deviation recorded. A exited first; Controller
+  read neither conclusion until B also exited and both artifacts existed.
+- A artifact `docs/reviews/plan-review-20261231-215850.md`, 16,134 bytes / 70
+  lines, SHA256
+  `7692dc71b3f8e5c594004bc9551a9095c340d5eafb6398911d05e8b154f0c104`;
+  conclusion `fail` with one Medium finding (`PRR-01`). B artifact
+  `docs/reviews/plan-review-20261231-222330.md`, 14,992 bytes / 85 lines,
+  SHA256
+  `09f75702a1d9fbf5206a6cdc095c8be81f8252d625814bac5c979496255ca5f1`;
+  conclusion `pass-with-risks`, no material finding, with OQ-1 explicitly
+  deferring exact `REJECTED/WITHDRAWN/BLOCKED/FAILED/CANCELLED/SUPERSEDED`
+  usage to S1 drafting.
+- Controller adjudication: both reviewers confirm that prior
+  PARALLEL-V1-PR-A01..A05, B01/B02 and bounded clarifications are otherwise
+  closed. `PARALLEL-V1-PRR-A01` (Medium) is `accepted`: plan §7 names
+  `BLOCKED`, `REJECTED` and `WITHDRAWN` explicit exits, then names
+  `FAILED`, `CANCELLED` and `SUPERSEDED` terminal for unsuccessful attempts,
+  while §9 keeps post-LANDED failures in `BLOCKED` until reconciliation.
+  B's observation that the name sets are disjoint is adopted, but its own
+  OQ-1 leaves the trigger mapping, BLOCKED exits, lock-custody timing and
+  re-entry identity to S1 drafting rather than implementation-ready plan
+  rules. That gap is material because S1 must record train state and lock
+  release without inventing state-machine semantics.
+- Required bounded correction: define one closed train state table/transition
+  graph with a single unambiguous trigger-to-state mapping. `BLOCKED` must be
+  explicitly non-terminal holding state that retains custody and never
+  auto-resumes; post-LANDED reconciliation must have a named return to CLOSED;
+  pre-LANDED blocking/rejection/withdrawal must have explicit terminal exits
+  and a new train/attempt identity for any retry. Remove or map every synonym
+  so `REJECTED/WITHDRAWN` and `FAILED/CANCELLED/SUPERSEDED` cannot overlap.
+  Extend V10/F10 to cover INPUT_CHECKED rejection, withdrawal, base-move
+  BLOCKED-to-terminal, post-LANDED BLOCKED-to-CLOSED, no old-ID reuse and no
+  premature lock release. Preserve the six-path allowlist, all closed prior
+  findings and every non-goal.
+- Non-material observations remain classified: A's live-board wording is
+  resolved by the already-required live/snapshot markers; its fix-report
+  raw-equality wording is historical author workspace language and is
+  superseded by normative plan §5, not an edit to the immutable report;
+  hosted CI classification is a later observation; Controller independently
+  verified the frozen commit.
+- Current gate / next entry point is bounded `plan fix 2` under GPT/high via
+  `codex-agent-run --provider gpt --sandbox workspace-write --no-persist`.
+  The author may modify only
+  `docs/gateflow/parallel-development-v1-plan.md` and add
+  `docs/gateflow/parallel-development-v1-plan-fix-2.md`. It must resolve
+  PARALLEL-V1-PRR-A01 within the same documentation-only slice, run plan-only
+  validation, and stop before re-review, implementation, staging, commit,
+  push or any external action. Controller will validate and freeze for a
+  fresh concurrent A/B re-review.
+
+### Parallel development v1 plan fix 2 returned - fresh A/B plan re-review 2 entry
+
+- Fresh GPT/high bounded-fix task
+  `parallel-v1-plan-fix2-gpt-20261231-2305` via
+  `codex-agent-run --provider gpt --sandbox workspace-write --no-persist`
+  exited `0` from `/tmp/parallel-v1-plan-fix2-gpt-20261231-2305`. The JSONL
+  has 45 parseable records, one `turn.completed`, zero `turn.failed` and zero
+  `error` events. Stderr is 5,461 bytes of known WSL/Windows gitdir
+  diagnostics and read-only command transcript lines; no terminal failure was
+  emitted.
+- Author scope is exactly two paths: modified
+  `docs/gateflow/parallel-development-v1-plan.md` and new
+  `docs/gateflow/parallel-development-v1-plan-fix-2.md`. Corrected plan is
+  61,334 bytes / 759 lines, SHA256
+  `784412ad5fa69018a4e7392ba4ecf1f0f4a2d1c17926b237a5ee8e8287572080`;
+  fix-2 report is 9,904 bytes / 114 lines, SHA256
+  `ddae595f5b5d6bde3cee2b349dba50c7728fb3dfbba2891b62e30071249a1c87`.
+  Prior plan-fix-1 and both re-review artifacts retain their exact hashes;
+  `.codex` is private and excluded.
+- Controller read the full fix-2 report and plan diff. PARALLEL-V1-PRR-A01 is
+  addressed by one closed 14-state train vocabulary, explicit terminal flags,
+  an ordered exhaustive transition graph, non-terminal `BLOCKED` custody,
+  deterministic trigger precedence, a named post-LANDED
+  `BLOCKED -> CLOSED` recovery, disjoint rejection/withdrawal/cancellation/
+  failure/supersession outcomes, terminal lock-release proof and new
+  train/attempt IDs after custody closure. V10 and F10 now cover rejection,
+  withdrawal, cancellation, base drift, failure, uncertainty, retry, landing
+  and late-landing reconciliation. The six-path future S1 allowlist and all
+  earlier closed findings/non-goals remain unchanged. Controller found no new
+  intake blocker.
+- Current gate / next entry point is fresh independent A/B `plan re-review 2`
+  on the identical protected checkpoint containing this Control, corrected
+  plan and fix-2 report. Freeze peer-isolated worktrees at the exact
+  checkpoint; dispatch fresh A=`claude-agent-run --provider ds` and
+  B=`claude-agent-run --provider mimo26flash` concurrently with unique
+  no-persist instances. Each may create only its own timestamped
+  `docs/reviews/plan-review-YYYYMMDD-HHMMSS.md`, must verify closure of
+  PARALLEL-V1-PRR-A01, all prior closed findings and state-model
+  implementation-readiness, and must submit before Controller reads either
+  conclusion. No plan/Control edit, stage, commit, push, future implementation
+  review, merge, approval, GitHub reviewer request, external comment or gate
+  advancement is authorized.
+
+### Parallel development v1 plan re-review 2 passed - accepted plan and S1 implementation entry
+
+- Fresh independent plan re-review 2 ran from identical peer-isolated
+  detached worktrees at `5f7bdae2` under
+  `C:/Users/Administrator/AppData/Local/Temp/parallel-v1-plan-rereview2-20261231-2320/{A,B}/workspace`.
+  Reviewer A=`claude-agent-run --provider ds` and Reviewer B=
+  `claude-agent-run --provider mimo26flash` ran concurrently with unique
+  no-persist instances. Both exited `0` with valid Claude JSON
+  `subtype=success`, `is_error=false`, nonempty result, `stop_reason=end_turn`
+  and empty stderr; A had 9 expected permission denials and B had 13. Both
+  disclosed that the isolated harness exposed no apply_patch and used its
+  Write tool for exactly the sole authorized artifact; workspace status
+  confirms only that file. A exited first; Controller read neither conclusion
+  until B also exited and both files existed.
+- A artifact `docs/reviews/plan-review-20261231-225255.md`, 17,287 bytes / 83
+  lines, SHA256
+  `ab2c9bbae7e477732a37d24444022ba592f6e466e400a686292fa05b9722ecb0`;
+  conclusion `pass-with-risks`, no material finding. B artifact
+  `docs/reviews/plan-review-20261231-225809.md`, 19,251 bytes / 92 lines,
+  SHA256
+  `65f0bf86762ab4161516ccbaa8d60310dcc0fa99a349be9359d6f773090d9a36`;
+  conclusion `pass-with-risks`, no material finding.
+- Both reviewers independently close PARALLEL-V1-PRR-A01: closed 14-state
+  train vocabulary and terminal flags, exhaustive ordered trigger mapping,
+  non-terminal custody-retaining BLOCKED, disjoint terminal outcomes,
+  post-LANDED BLOCKED-to-CLOSED recovery, no old-ID reuse or premature lock
+  release, and expanded V10/nine F10 branches. All earlier accepted findings
+  remain closed; scope, six-path allowlist, ownership and one-slice design are
+  unchanged.
+- Controller adjudication: plan is accepted. Non-blocking precision is carried
+  into implementation: S1 must state clean post-ACCEPTED landing failure
+  resolves to CANCELLED with custody retained; templates must expose explicit
+  `pending_disposition`, `landed`, `lane_state` and `train_state`; historical
+  citations use headings; dispatch/access/sealing/native-custody prerequisites
+  remain fail-closed; Windows Git metadata is read-only resolved; hosted CI is
+  observed only at the later authorized publication gate. Every residual has
+  an owner/destination and none blocks implementation.
+- Accepted plan: `docs/gateflow/parallel-development-v1-plan.md`, 61,334
+  bytes / 759 lines, SHA256
+  `784412ad5fa69018a4e7392ba4ecf1f0f4a2d1c17926b237a5ee8e8287572080`;
+  fix-2 report SHA256
+  `ddae595f5b5d6bde3cee2b349dba50c7728fb3dfbba2891b62e30071249a1c87`.
+  Current gate / next entry point is `implementation` S1 under GPT/high via
+  `sub-agents`/`codex-agent-run`.
+- S1 remains one documentation-only slice with the exact closed allowlist:
+  implementation lane writes `docs/operations/parallel-development-v1.md`,
+  `docs/gateflow/parallel-development-v1-handoff-template.md` and
+  `docs/gateflow/parallel-development-v1-s1-implementation.md`; Controller
+  alone writes `docs/gateflow/parallel-development-v1-lane-board-template.md`,
+  `docs/gateflow/parallel-development-v1-lane-board.md` and the bounded
+  PARALLEL-V1 sections of `docs/gateflow/project-execution-control.md`.
+  No other path, validator, service, product/test/CI/POM/migration/OpenAPI
+  change or external action is authorized. Implementation must instantiate all
+  required protocol rules, filled illustrative fixtures/transcripts, live vs
+  snapshot labels, state/lock/train tables, routing authority, Control links
+  and residual owners; validate exact scope/UTF-8/LF/Markdown links and keep
+  `.codex` private. It stops before code review and does not stage, commit,
+  push, create a PR or enter a later gate.
+
+### Parallel development v1 S1 implementation started
+
+- Accepted plan checkpoint: `e657eb7ef60a5dab2cdc53bf55c7619dc87bc723`
+  (`gateflow: accept plan for parallel-development-v1`). Current gate is the
+  single documentation-only implementation slice S1; no PA59 work is admitted.
+- Controller owns and records
+  `docs/gateflow/parallel-development-v1-lane-board-template.md` and
+  `docs/gateflow/parallel-development-v1-lane-board.md`, plus this bounded
+  PARALLEL-V1 Control entry and the authoritative routing record above. The
+  template supplies copyable lanes, locks, closed train states and filled
+  non-live tabletop fixtures; the live board's authority is `live`, its
+  coordination workspace is
+  `C:\Users\Administrator\.codex\worktrees\parallel-development-v1\codex-call`,
+  and it links exactly this current checkpoint.
+- Implementation lane I1 is reserved for GPT/high at fresh worktree
+  `C:\Users\Administrator\.codex\worktrees\parallel-development-v1-s1-impl\codex-call`
+  on branch `codex/parallel-development-v1-s1-impl`. Its exact write allowlist
+  is `docs/operations/parallel-development-v1.md`,
+  `docs/gateflow/parallel-development-v1-handoff-template.md` and
+  `docs/gateflow/parallel-development-v1-s1-implementation.md`; it may not
+  edit Controller-owned files, historical evidence, product/tests/CI/POM/
+  migrations/OpenAPI or `.codex`. Handoff freezes this implementation-start
+  checkpoint and exact paths before launch.
+- S1 must include the normative protocol, handoff/sealed-review forms, completed
+  illustrative F7–F12 transcripts, explicit `lane_state`/`train_state`,
+  `pending_disposition`, `landed`, canonical identity and heartbeat rules,
+  routing authority, live/snapshot markers, and residual owners/destinations.
+  Documentation checks only; no runtime or hosted-green claim. Stop at
+  implementation submission before code review, staging, commit, push or
+  external action beyond the Controller's own initialized files and commit.
+
+### Parallel development v1 S1 implementation returned - independent code-review entry
+
+- S1 implementation ran in the fresh I1 worktree on
+  `codex/parallel-development-v1-s1-impl`, frozen at Controller initialization
+  `3258b730511944542cde990bc59fc78679e6d6bd`: GPT/high task
+  `parallel-v1-s1-impl-gpt-20261231-2335` exited `0` with 57 parseable JSONL
+  records, one `turn.completed`, zero `turn.failed`/`error` events and a
+  nonempty final message. Stderr is known WSL/Windows gitdir diagnostics and
+  read-only command transcript only. The worker wrote exactly the three
+  I-owned files and no other tracked/untracked path except private `.codex`.
+- Controller had transitioned the live board to revision 2 (`RUNNING`) after
+  worker launch and fast-forwarded I1 to that Controller checkpoint
+  `63468553072db5280da2bf5ecbb880594bc5b2a2`. One bounded receipt
+  reconciliation by fresh GPT/high task
+  `parallel-v1-s1-receipt-reconcile-gpt-20261231-2345` updated only the
+  S1 receipt: 49 parseable JSONL records, one `turn.completed`, zero
+  `turn.failed`/`error` events, exit `0`. It preserved the original protocol
+  and handoff and reconciled final Controller board/Control hashes, C1/C2
+  provenance and the live `RUNNING` handoff digest.
+- I-owned artifacts emitted at implementation return (receipt later finalized
+  by the bounded C3 reconciliation): `docs/operations/parallel-development-v1.md`,
+  24,211 bytes / 382 lines, SHA256
+  `d2f2acc28ae10175ff7c0216613da0c884791c00b21dcca439938427488d1a23`;
+  `docs/gateflow/parallel-development-v1-handoff-template.md`, 18,819 bytes /
+  241 lines, SHA256
+  `882c62aa0a25df384c27576e3d7cb3bd70b1f1df6dcfab369cf8b26e1949a883`;
+  `docs/gateflow/parallel-development-v1-s1-implementation.md`: initial C2
+  receipt 28,569 bytes / 313 lines, SHA256
+  `f5d05594bd34800c5bec9091462f181de565a16485adf614b64103c3ce227a7e`
+  (historical after reconciliation); C3 finalized review-candidate receipt
+  33,700 bytes / 379 lines, SHA256
+  `7acc2ef8f7c3f20368136c81f9891c5f666250115f6dbbdf72dd7a1d7de3f10a`.
+  The review candidate commit is
+  `3febe76bd4a62374a9b0b21222e47b1cadfea53d`; post-review fixed receipt
+  identity is recorded by the code-fix return checkpoint below.
+  Controller-owned S1 paths remain the board template, live board and bounded
+  Control entries. The protocol and templates contain the accepted lane/state/
+  lock/train/heartbeat/authority rules and completed non-live F5/F7-F12
+  fixtures; receipt claims are documentation/tabletop only.
+- Controller read the full receipt and implementation outputs, verified exact
+  three-file I scope plus three Controller-owned files, prior protected hashes,
+  links/UTF-8/LF/whitespace and no product/test/CI/runtime change. I1 was
+  committed as `280388bde7ac299f84ca30d835b061282a654927` and fast-forward
+  integrated into the Controller coordination branch. No remote merge,
+  approval, reviewer request or external comment occurred.
+- Current gate / next entry point is independent A/B `code review` under the
+  Deepreview skill. Controller updates this entry and live board to the exact
+  frozen candidate checkpoint; then freezes two peer-isolated worktrees and
+  dispatches fresh A=`claude-agent-run --provider ds` and
+  B=`claude-agent-run --provider mimo26flash` concurrently, with no peer read
+  before both submit. Each may create only its own timestamped
+  `docs/reviews/code-review-YYYYMMDD-HHMMSS.md` and must review the complete
+  six-path S1 candidate against the accepted plan/goal, including Controller
+  bookkeeping/hash freshness, state/lock/merge/heartbeat rules, fixtures,
+  links, scope, limitations and residual owners. No implementation edit,
+  stage, commit, push, PR, merge, approval, external comment or later gate is
+  authorized during review.
+
+### Parallel development v1 S1 code review split - bounded code fix 1 required
+
+- Independent code review ran concurrently on identical peer-isolated
+  worktrees at frozen candidate `3febe76bd4a62374a9b0b21222e47b1cadfea53d`
+  under `C:/Users/Administrator/AppData/Local/Temp/parallel-v1-code-review-20261231-2355/{A,B}/workspace`.
+  A=`claude-agent-run --provider ds` and B=
+  `claude-agent-run --provider mimo26flash` exited `0` with valid JSON
+  envelopes, empty stderr and one authorized artifact each; A exited first and
+  neither conclusion was read until both existed.
+- A artifact `docs/reviews/code-review-20261231-232200.md`, 19,880 bytes,
+  SHA256
+  `02d0fda705aceaab8ec8f409ba03433f51e969aedca16d534e12a1402837fd06`;
+  fail with A01..A05 Medium and A06..A08 Low. B artifact
+  `docs/reviews/code-review-20261231-233625.md`, 12,812 bytes, SHA256
+  `d5c8e84bb541cbbc4f3524fed7a7282462f070d324fb49152cdc870708e1ba5b`;
+  not-clean with B01/B02 Medium.
+- Controller adjudicates all findings `accepted`: A01/B01 stale Controller
+  receipt/candidate bookkeeping; A02 premature P RESERVED and contradictory
+  summary; A03 board points to superseded Control checkpoint; A04 old routing
+  introduction still says current; A05/B02 current F12 row still says revision
+  2; A06 abbreviated I1 input identities; A07 F7 fixture omits P1 close before
+  review pair; A08 F7-F12 tables omit required clause/result-state/pass fields.
+- Fix ownership remains strict: Controller fixes only Control, live board and
+  board template; GPT/high fixes only I-owned protocol, handoff template and
+  S1 receipt plus one new `docs/gateflow/parallel-development-v1-s1-code-review-fix-1.md`.
+  Controller first records the current authoritative checkpoint/ledger state;
+  I fix then updates receipt/fixture schemas without editing Controller paths.
+  Controller finalization reconciles board/Control pointers to the fixed
+  candidate while preserving historical gate evidence. No product/test/CI,
+  runtime action, stage, push, PR, merge or external comment is authorized.
+
+### Parallel development v1 S1 code fix 1 returned - fresh A/B code re-review entry
+
+- Controller fixed Controller-owned A01-A04/A06/A07 in commit
+  `cd7d4ac21e47a9f66cafaeb38ce5447f4d1024b0`: current Control anchor,
+  revision-4 live board, full I1 tree/manifest identities, closed review pair,
+  historical routing label and explicit F7 P1-close-before-pair sequence.
+- Fresh GPT/high task `parallel-v1-s1-fix1-gpt-20261231-2350` completed
+  I-owned A05/B02 and A08 with 61 parseable JSONL records, one
+  `turn.completed`, zero `turn.failed`/`error` events and exit `0`. Exact
+  outputs: handoff template 28,407 bytes / 274 lines SHA256
+  `0363e3de414e48ad049582d37e2c49f8f4ac025dd5c1f32177315311156bc165`;
+  S1 receipt 43,379 bytes / 406 lines SHA256
+  `e2bb4ee10c681ce22367dddfaffd2979238faaaa4d5fe0dbd4dfd99a89831b13`;
+  fix report `docs/gateflow/parallel-development-v1-s1-code-review-fix-1.md`
+  6,044 bytes / 90 lines SHA256
+  `29d6951724ed37a3903b6921f760eb0ef49a2f567414c33a2b37841cbda005ae`.
+  Protocol is unchanged. Fix commit
+  `2cafc8939dd359d43350a6a2e0edd85631d9860b` is fast-forward integrated.
+  Receipt now records F12 revision 4/I1 CLOSED/P CLOSED/current Control and
+  explicit clause/result-state/pass-fail fields on all F7-F12 rows; Controller
+  ledger hashes are explicitly snapshot-bound, later append-only gate
+  bookkeeping does not retroactively alter the immutable fix-input evidence.
+- Current gate / next entry point is fresh concurrent A/B `code re-review` on
+  the identical frozen post-fix checkpoint. Freeze peer-isolated worktrees at
+  that commit after Controller records this entry and board revision 5, then
+  dispatch A=`claude-agent-run --provider ds` and
+  B=`claude-agent-run --provider mimo26flash` concurrently with unique
+  no-persist instances. Each submits one timestamped `code-review-*.md` before
+  Controller reads either. Reviewers must close A01-A08/B01-B02, verify all
+  prior closed findings and six-path scope, and find no regression. No edits,
+  stage, commit, push, PR, merge, approval, reviewer request, external comment
+  or later gate is authorized during re-review.
+
+### Parallel development v1 S1 code re-review passed - accepted slice and aggregate deepreview entry
+
+- Fresh concurrent A/B code re-review ran from identical peer-isolated
+  worktrees at `5095cdb3e0d2598b34dda9de6973d7069151ee7a` under
+  `C:/Users/Administrator/AppData/Local/Temp/parallel-v1-s1-rereview-20261231-2000/{A,B}/workspace`.
+  A=`claude-agent-run --provider ds` and B=
+  `claude-agent-run --provider mimo26flash` exited `0` with valid JSON
+  `subtype=success`, `is_error=false`, nonempty result, `stop_reason=end_turn`
+  and empty stderr; A had 21 expected permission denials and B had 47. Each
+  used the harness Write tool only for its sole artifact because no
+  apply_patch tool was exposed; workspace status confirms one file each. A
+  exited first; Controller read neither conclusion until B also exited and
+  both files existed.
+- A artifact `docs/reviews/code-review-20270101-034510.md`, 16,044 bytes / 88
+  lines, SHA256
+  `946849178b13e822a78c2f9276a7a81ad1cca724e68f4603f82465227904d2ae`;
+  verdict pass, no material findings. B artifact
+  `docs/reviews/code-review-20261231-195408.md`, 14,565 bytes / 128 lines,
+  SHA256
+  `fb504748aa64c9c5eb7d1ac26faf3557b8f0b6288f71e7ea08a0156373d0e300`;
+  verdict pass, no material findings. Both close A01-A08 and B01-B02 with no
+  regression and confirm six-path scope, links, hashes, state/locks/heartbeat/
+  routing/fixture rules and owner-assigned residuals.
+- Controller accepts the code-review loop. The accepted S1 slice contains the
+  six implementation/governance paths, code-review-fix-1, both prior reviews,
+  both re-reviews and bounded Controller bookkeeping; private `.codex` and
+  temporary snapshots remain excluded.
+- Current gate / next entry point is independent `aggregate deepreview` on the
+  complete work-unit delta from merged PA58 main
+  `910196515acfe5c5559535c5679899d527febc49` through this accepted slice
+  commit. Freeze two peer-isolated worktrees at the accepted slice, run fresh
+  A/B concurrently with unique no-persist instances and no peer-read before
+  submission, and review complete plan/implementation/review/fix lifecycle,
+  all six S1 paths, Controller/board consistency, authority/state/locks/
+  heartbeat rules, fixtures/hashes/links and residual boundaries. No product
+  or later gate is authorized by this entry.
+
+### Parallel development v1 aggregate deepreview split - Controller bookkeeping fix required
+
+- Independent aggregate deepreview ran concurrently on peer-isolated
+  worktrees at accepted slice `78702dadee545ea1264a371b7dceb9fc8fe3866c`
+  against PA58 base `910196515acfe5c5559535c5679899d527febc49`.
+  A=`claude-agent-run --provider ds` and B=
+  `claude-agent-run --provider mimo26flash` both exited `0` with valid JSON
+  envelopes, empty stderr and one artifact each; neither conclusion was read
+  before both existed.
+- A artifact `docs/reviews/code-review-20270101-035852.md`, 18,069 bytes,
+  SHA256
+  `aa60311ce868395312aee433a7e735af874278cffe92aea8f991703d608a8265`;
+  B artifact `docs/reviews/code-review-20270101-041527.md`, 27,750 bytes,
+  SHA256
+  `6d64ebb5de3cf558f27d1ba73f6f67872c4f8c5ce9162d35e94fa9a7c997c80b`.
+  Both verdicts fail with the same Medium Controller-bookkeeping finding:
+  live board revision 5 still points to the superseded code-fix-1-returned
+  Control checkpoint/hash/gate after Control advanced to accepted-slice and
+  aggregate-deepreview. All prior findings and six-path rules are otherwise
+  closed with no product/CI/runtime finding.
+- Controller accepts `PARALLEL-V1-S1-ADR-A01` / `PARALLEL-V1-AGG-B01`.
+  This is a bounded Controller-only bookkeeping fix: update live board to the
+  current aggregate-deepreview checkpoint/hash, close the aggregate review
+  train, preserve historical revisions and do not edit I-owned or product
+  files. After this checkpoint, dispatch a fresh concurrent A/B aggregate
+  re-review on the exact fixed candidate; no implementation or later gate is
+  authorized.
+
+### Parallel development v1 aggregate re-review passed - accepted deepreview and final validation entry
+
+- Fresh aggregate re-review ran concurrently on identical peer-isolated
+  worktrees at `43979afd62ea823d5dcf8f96eb6420971c3d250f`:
+  A artifact `docs/reviews/code-review-20270101-042023.md`, 13,237 bytes,
+  SHA256
+  `7a7e8965e7696322b8713d40538c0d0e277c3195f30d37e46dab2d0e87b68691`,
+  pass; B artifact `docs/reviews/code-review-20270101-043904.md`, 26,385
+  bytes, SHA256
+  `c9b585ee76fada7711cb50f71ec4cd9cd759254a8794ec5900e9e5532bdecf42`,
+  pass. Both valid JSON envelopes, empty stderr, one authorized artifact each;
+  neither conclusion read before both existed.
+- Both close ADR-A01/AGG-B01, preserve prior A01-A08/B01-B02 closure and find
+  no product/CI/runtime change or regression. Board revision 6 points to the
+  current aggregate-bookkeeping-fix Control checkpoint, blob
+  `3cacb9ab48a03944500820c0df63221c3d1a4502`, canonical SHA256
+  `7fc4f8cc59c6368bf97fa597bcd4f811917265ff2ddbd378da8babc73b0caee6`.
+- Controller accepts the aggregate loop and creates the protected accepted
+  deepreview checkpoint with the two final aggregate artifacts and this
+  Control. Current gate / next entry point is final documentation validation
+  and `ready-to-open-draft-PR`: verify strict UTF-8/LF, exact scope/hashes,
+  local links and no runtime claim, then push the branch and create a Draft PR
+  only; no merge, approval, mark-ready, GitHub reviewer request or external
+  comment is authorized.
+
+### Parallel development v1 ready-to-open-draft-PR
+
+- Accepted deepreview checkpoint: `92051fa1a676af49a777e86705b2adfa2b9fea98`.
+  Final documentation validation passes: `git diff --check origin/main...HEAD`
+  exit 0; branch delta contains only governance/protocol/templates, plan/fix,
+  review and Control documents, no product/test/CI/POM/migration/OpenAPI or
+  private `.codex`; six S1 canonical hashes rechecked and all local artifacts
+  are UTF-8/LF-canonical. Validation is documentary only; no runtime or hosted
+  CI claim is made.
+- Current gate / next entry point is `push`, then create one Draft PR relative
+  to `main`. PR body must state the verified governance-v1 scope, all plan/code
+  and aggregate A/B evidence, tabletop-only validation boundary, residual
+  owners and that PA59 remains blocked until governance closeout. No merge,
+  approval, mark-ready, GitHub reviewer request or external comment is
+  authorized.
+
+### Parallel development v1 Draft PR #72 created - mandatory PR review entry
+
+- Branch `codex/parallel-development-v1` is pushed and tracks origin; Draft PR
+  #72 https://github.com/zh94695424/one-call/pull/72 is OPEN, Draft,
+  MERGEABLE/CLEAN at intake, base `main`, head branch above. Hosted run
+  `53035295069` initially had classify/fast-contracts QUEUED; no hosted-green
+  claim is made.
+- Current gate / next entry point is mandatory independent A/B `PR review` on
+  the exact frozen PR head plus identical Controller bookkeeping. Freeze
+  peer-isolated worktrees at the exact candidate commit; dispatch fresh
+  A=`claude-agent-run --provider ds` and B=
+  `claude-agent-run --provider mimo26flash` concurrently with no peer-read
+  before both submit. Each writes only one timestamped
+  `docs/reviews/pr-72-review-*.md`. Reviewers verify PR body claims, complete
+  governance delta/lifecycle, six-path rules/fixtures/hashes/links, aggregate
+  findings closure, tabletop-only validation boundary, residual owners and
+  hosted CI observation without merge/approval/ready/reviewer request/comment.
+
+### Parallel development v1 PR #72 review split - Controller board fix and PR re-review entry
+
+- Mandatory A/B PR review ran concurrently on exact head `b1251fe8` with
+  peer-isolated workspaces. A artifact
+  `docs/reviews/pr-72-review-20270101-044540.md`, 19,478 bytes, SHA256
+  `d655c4deeee7af5e86826f44f1ae592a0e002eab12b5009bf42c41399557ce08`;
+  B artifact `docs/reviews/pr-72-review-20270101-044913.md`, 23,834 bytes,
+  SHA256
+  `411db80b4a07a09a998f2806cb5f7f3abd97471e36e8816e234bd1a8b7f77476`.
+  Both valid envelopes, empty stderr, one artifact each, submit-before-read.
+- Both fail with the same Medium Controller-only finding
+  `PARALLEL-V1-PR72-A01` / `PR-72-B1`: live board revision 6 remains pinned
+  to the superseded aggregate-bookkeeping-fix Control checkpoint while
+  Control advanced through aggregate re-review pass, readiness and PR #72
+  review entry. Controller accepts the finding; no product/implementation
+  defect is reported. Fix only live board to a new revision and current PR
+  review-fix Control checkpoint, commit/push the bookkeeping correction, then
+  run fresh concurrent A/B PR re-review. No merge, approval, mark-ready,
+  reviewer request or external comment is authorized.
+
+### Parallel development v1 PR #72 re-review passed - accepted PR review commit and exact-head CI observation
+
+- Fresh concurrent A/B PR re-review ran on identical peer-isolated worktrees
+  at head `49328520dc6f4cbce43b023fc19de29d894b3978`.
+  A artifact `docs/reviews/pr-72-review-20270101-045703.md`, 16,007 bytes,
+  SHA256
+  `fbe683123ecac0bf5fe01000630aa3db4114b8cf742745ccc7f96bdc7efc21f3`,
+  pass; B artifact `docs/reviews/pr-72-review-20270101-050224.md`, 19,036
+  bytes, SHA256
+  `b1aa079fdab975c184c88f4ce6905e1bc308f2ad9fd0dbd14fdc07c0d85c4567`,
+  pass. Both valid JSON envelopes, empty stderr, one artifact each and
+  submit-before-read. Both close PR72-A01/PR-72-B1, preserve prior findings
+  and PR claims, and confirm no product/runtime/CI mutation or green claim.
+- Controller accepts the PR review loop. This accepted PR review commit adds
+  the two final PR re-review artifacts and this Control entry only. Push
+  non-force and observe a new exact-head GitHub Actions run; no further
+  bookkeeping commit is manufactured to chase CI. Only if the exact head
+  passes all required jobs and PR is Draft/MERGEABLE/CLEAN may Controller
+  record draft-PR-pass, final closeout and the post-merge parallel-v1 entry.
+  No merge, approval, mark-ready, GitHub reviewer request, external comment or
+  branch deletion is authorized.
+
+### Parallel development v1 draft-PR-pass and final closeout
+
+- Exact-head GitHub Actions run `53038206391` on accepted PR-review head
+  `9b0c7200b79359127065223c0b30136dbaf2a905` completed successfully. All five
+  jobs (`classify`, `fast-java`, `fast-contracts`, `full-runtime`,
+  `full-evidence`) are SUCCESS; PR #72 is OPEN, Draft, MERGEABLE and CLEAN.
+  `draft-PR-pass` is accepted.
+- Final closeout artifact:
+  `docs/gateflow/parallel-development-v1-final-closeout.md`. It records the
+  six-path governance-v1 delivery, full plan/code/aggregate/PR review and fix
+  lifecycle, exact hosted evidence, residual owner/destination reconciliation,
+  absence of issue association and post-merge entry.
+- Work unit status: **parallel-development-v1 final closeout pass / complete**.
+  The final closeout artifact, this Control entry and the final live-board
+  status are the single permitted final-document commit. They do not alter the
+  accepted code/review bytes and are not followed by bookkeeping commits to
+  chase CI.
+- Merge guard and next entry: merge remains user-authorized only. After the
+  user merges PR #72, fetch updated `main`, create a fresh managed worktree and
+  `codex/` branch from the merge commit, then run fresh Phaseflow goal
+  confirmation for PA59 using the merged v1 governance protocol. No merge,
+  approval, mark-ready action, GitHub reviewer request, external comment,
+  issue mutation or branch deletion occurred in this work unit.
+
+## Historical resume checkpoint - PA58 (merged)
 
 ### PA58 IVR call-event ingestion foundation - goal confirmed
 
